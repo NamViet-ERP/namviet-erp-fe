@@ -71,6 +71,10 @@ export interface DraftLine {
   lockProposalAmount: boolean;
   lockPurchaseAmount: boolean;
   lockSelectedAmount: boolean;
+  exactBudgetUnitPrice?: number | null;
+  exactProposalUnitPrice?: number | null;
+  exactPurchaseUnitPrice?: number | null;
+  exactSelectedUnitPrice?: number | null;
   quotes: DraftQuote[];
 }
 
@@ -120,6 +124,10 @@ export function emptyLine(lineType: PurchasePlanLineType = 'material'): DraftLin
     lockProposalAmount: false,
     lockPurchaseAmount: false,
     lockSelectedAmount: false,
+    exactBudgetUnitPrice: undefined,
+    exactProposalUnitPrice: undefined,
+    exactPurchaseUnitPrice: undefined,
+    exactSelectedUnitPrice: undefined,
     quotes: [],
   };
 }
@@ -188,6 +196,11 @@ export const STAGE_AMOUNT_CONFIG: Record<
     lockKey: 'lockBudgetAmount' | 'lockProposalAmount' | 'lockPurchaseAmount' | 'lockSelectedAmount';
     amountKey: 'budgetAmount' | 'proposalAmount' | 'purchaseAmount' | 'selectedAmount';
     priceKey: 'budgetUnitPrice' | 'proposalUnitPrice' | 'purchaseUnitPrice' | 'selectedUnitPrice';
+    exactPriceKey:
+      | 'exactBudgetUnitPrice'
+      | 'exactProposalUnitPrice'
+      | 'exactPurchaseUnitPrice'
+      | 'exactSelectedUnitPrice';
     kgKey: 'kgPerUnit' | 'proposalKgPerUnit' | 'purchaseKgPerUnit' | 'selectedKgPerUnit';
   }
 > = {
@@ -195,24 +208,28 @@ export const STAGE_AMOUNT_CONFIG: Record<
     lockKey: 'lockBudgetAmount',
     amountKey: 'budgetAmount',
     priceKey: 'budgetUnitPrice',
+    exactPriceKey: 'exactBudgetUnitPrice',
     kgKey: 'kgPerUnit',
   },
   proposal: {
     lockKey: 'lockProposalAmount',
     amountKey: 'proposalAmount',
     priceKey: 'proposalUnitPrice',
+    exactPriceKey: 'exactProposalUnitPrice',
     kgKey: 'proposalKgPerUnit',
   },
   purchase: {
     lockKey: 'lockPurchaseAmount',
     amountKey: 'purchaseAmount',
     priceKey: 'purchaseUnitPrice',
+    exactPriceKey: 'exactPurchaseUnitPrice',
     kgKey: 'purchaseKgPerUnit',
   },
   selected: {
     lockKey: 'lockSelectedAmount',
     amountKey: 'selectedAmount',
     priceKey: 'selectedUnitPrice',
+    exactPriceKey: 'exactSelectedUnitPrice',
     kgKey: 'selectedKgPerUnit',
   },
 };
@@ -237,12 +254,26 @@ export function getWebStageKgInput(line: DraftLine, stage: DraftAmountStage): st
 }
 
 /**
+ * Resolves the unit price for a given stage, preferring the full-precision Excel/API
+ * value when present so intermediate 2-decimal display rounding does not drift amounts.
+ */
+export function resolveDraftStageUnitPrice(line: DraftLine, stage: DraftAmountStage): number | null {
+  const cfg = STAGE_AMOUNT_CONFIG[stage];
+  const exactPrice = line[cfg.exactPriceKey];
+  return exactPrice !== undefined ? exactPrice : parseOptionalCurrency(line[cfg.priceKey]);
+}
+
+/**
  * Computes a stage amount using the Web formula (`SL × KG/ĐVT × ĐG` when stage KG/ĐVT > 0, else `SL × ĐG`).
  * Uses strict stage-isolated KG/ĐVT without inheriting budget `kgPerUnit`.
  */
 export function computeWebStageAmount(line: DraftLine, stage: DraftAmountStage): number | null {
-  const stageKg = getWebStageKgInput(line, stage);
-  const computed = lineAmount(line.quantity, line[STAGE_AMOUNT_CONFIG[stage].priceKey], stageKg);
+  const q = parseNum(line.quantity) ?? 0;
+  const p = resolveDraftStageUnitPrice(line, stage) ?? 0;
+  const kg = parseNum(getWebStageKgInput(line, stage) ?? '');
+  if (q <= 0 || p <= 0) return null;
+  const raw = kg != null && kg > 0 ? q * kg * p : q * p;
+  const computed = Math.round(raw * 100) / 100;
   return computed > 0 ? computed : null;
 }
 
@@ -401,6 +432,10 @@ function apiLineToDraft(
     lockProposalAmount: true,
     lockPurchaseAmount: true,
     lockSelectedAmount: true,
+    exactBudgetUnitPrice: l.budgetUnitPrice ?? null,
+    exactProposalUnitPrice: l.proposalUnitPrice ?? null,
+    exactPurchaseUnitPrice: l.purchaseUnitPrice ?? null,
+    exactSelectedUnitPrice: l.selectedUnitPrice ?? null,
     quotes: (l.quotes ?? []).map((q, qi) => ({
       key: `${quoteKeyPrefix}-${qi}`,
       sortOrder: q.sortOrder ?? qi + 1,

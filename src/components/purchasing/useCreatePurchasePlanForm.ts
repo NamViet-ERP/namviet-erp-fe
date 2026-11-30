@@ -22,6 +22,7 @@ import type {
 import { formatCurrencyVnd } from '../../utils/formatCurrency';
 import {
   MAX_BUDGET_UNIT_PRICE,
+  STAGE_AMOUNT_CONFIG,
   emptyLine,
   fromExistingPlanLines,
   fromPreviewLines,
@@ -43,6 +44,69 @@ interface UseCreatePurchasePlanFormParams {
   onCreated?: (planCode: string) => void;
   onSaved?: (planCode: string) => void;
   kind: 'plan' | 'adhoc';
+}
+
+export function applyDraftLinePatch(l: DraftLine, patch: Partial<DraftLine>): DraftLine {
+  const next: DraftLine = { ...l, ...patch };
+  for (const stage of ['budget', 'proposal', 'purchase', 'selected'] as const) {
+    const { priceKey, exactPriceKey } = STAGE_AMOUNT_CONFIG[stage];
+    if (patch[priceKey] !== undefined && patch[priceKey] !== l[priceKey]) {
+      next[exactPriceKey] = undefined;
+    }
+  }
+  const qtyChanged = patch.quantity !== undefined && patch.quantity !== l.quantity;
+  const kgChanged = patch.kgPerUnit !== undefined && patch.kgPerUnit !== l.kgPerUnit;
+  const budgetUnitPriceChanged =
+    patch.budgetUnitPrice !== undefined && patch.budgetUnitPrice !== l.budgetUnitPrice;
+  if (
+    (qtyChanged || kgChanged || budgetUnitPriceChanged)
+    && !('budgetAmount' in patch)
+    && !('lockBudgetAmount' in patch)
+  ) {
+    next.lockBudgetAmount = false;
+    next.budgetAmount = '';
+  }
+  const proposalKgChanged =
+    patch.proposalKgPerUnit !== undefined && patch.proposalKgPerUnit !== l.proposalKgPerUnit;
+  const proposalPriceChanged =
+    patch.proposalUnitPrice !== undefined && patch.proposalUnitPrice !== l.proposalUnitPrice;
+  if (
+    (proposalKgChanged || proposalPriceChanged || (qtyChanged && parseOptionalCurrency(next.proposalUnitPrice) != null))
+    && !('proposalAmount' in patch)
+    && !('lockProposalAmount' in patch)
+  ) {
+    next.lockProposalAmount = false;
+    next.proposalAmount = '';
+  }
+  const purchaseKgChanged =
+    patch.purchaseKgPerUnit !== undefined && patch.purchaseKgPerUnit !== l.purchaseKgPerUnit;
+  const purchasePriceChanged =
+    patch.purchaseUnitPrice !== undefined && patch.purchaseUnitPrice !== l.purchaseUnitPrice;
+  if (
+    (purchaseKgChanged || purchasePriceChanged || (qtyChanged && parseOptionalCurrency(next.purchaseUnitPrice) != null))
+    && !('purchaseAmount' in patch)
+    && !('lockPurchaseAmount' in patch)
+  ) {
+    next.lockPurchaseAmount = false;
+    next.purchaseAmount = '';
+  }
+  const selectedPriceChanged =
+    patch.selectedUnitPrice !== undefined && patch.selectedUnitPrice !== l.selectedUnitPrice;
+  const selectedKgChanged =
+    patch.selectedKgPerUnit !== undefined && patch.selectedKgPerUnit !== l.selectedKgPerUnit;
+  const selectedInputsChanged =
+    selectedPriceChanged
+    || selectedKgChanged
+    || (qtyChanged && parseOptionalCurrency(next.selectedUnitPrice) != null);
+  if (
+    selectedInputsChanged
+    && !('selectedAmount' in patch)
+    && !('lockSelectedAmount' in patch)
+  ) {
+    next.lockSelectedAmount = false;
+    next.selectedAmount = '';
+  }
+  return next;
 }
 
 export function useCreatePurchasePlanForm({
@@ -239,63 +303,7 @@ export function useCreatePurchasePlanForm({
   };
 
   const updateLine = (key: string, patch: Partial<DraftLine>) => {
-    setLines(prev => prev.map(l => {
-      if (l.key !== key) return l;
-      const next: DraftLine = { ...l, ...patch };
-      const qtyChanged = patch.quantity !== undefined && patch.quantity !== l.quantity;
-      const kgChanged = patch.kgPerUnit !== undefined && patch.kgPerUnit !== l.kgPerUnit;
-      const budgetUnitPriceChanged =
-        patch.budgetUnitPrice !== undefined && patch.budgetUnitPrice !== l.budgetUnitPrice;
-      if (
-        (qtyChanged || kgChanged || budgetUnitPriceChanged)
-        && !('budgetAmount' in patch)
-        && !('lockBudgetAmount' in patch)
-      ) {
-        next.lockBudgetAmount = false;
-        next.budgetAmount = '';
-      }
-      const proposalKgChanged =
-        patch.proposalKgPerUnit !== undefined && patch.proposalKgPerUnit !== l.proposalKgPerUnit;
-      const proposalPriceChanged =
-        patch.proposalUnitPrice !== undefined && patch.proposalUnitPrice !== l.proposalUnitPrice;
-      if (
-        (proposalKgChanged || proposalPriceChanged || (qtyChanged && parseOptionalCurrency(next.proposalUnitPrice) != null))
-        && !('proposalAmount' in patch)
-        && !('lockProposalAmount' in patch)
-      ) {
-        next.lockProposalAmount = false;
-        next.proposalAmount = '';
-      }
-      const purchaseKgChanged =
-        patch.purchaseKgPerUnit !== undefined && patch.purchaseKgPerUnit !== l.purchaseKgPerUnit;
-      const purchasePriceChanged =
-        patch.purchaseUnitPrice !== undefined && patch.purchaseUnitPrice !== l.purchaseUnitPrice;
-      if (
-        (purchaseKgChanged || purchasePriceChanged || (qtyChanged && parseOptionalCurrency(next.purchaseUnitPrice) != null))
-        && !('purchaseAmount' in patch)
-        && !('lockPurchaseAmount' in patch)
-      ) {
-        next.lockPurchaseAmount = false;
-        next.purchaseAmount = '';
-      }
-      const selectedPriceChanged =
-        patch.selectedUnitPrice !== undefined && patch.selectedUnitPrice !== l.selectedUnitPrice;
-      const selectedKgChanged =
-        patch.selectedKgPerUnit !== undefined && patch.selectedKgPerUnit !== l.selectedKgPerUnit;
-      const selectedInputsChanged =
-        selectedPriceChanged
-        || selectedKgChanged
-        || (qtyChanged && parseOptionalCurrency(next.selectedUnitPrice) != null);
-      if (
-        selectedInputsChanged
-        && !('selectedAmount' in patch)
-        && !('lockSelectedAmount' in patch)
-      ) {
-        next.lockSelectedAmount = false;
-        next.selectedAmount = '';
-      }
-      return next;
-    }));
+    setLines(prev => prev.map(l => (l.key === key ? applyDraftLinePatch(l, patch) : l)));
   };
 
   const removeLine = (key: string) => {

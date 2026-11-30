@@ -201,4 +201,39 @@ describe('purchasePlanReconciliation', () => {
     expect(report.stages.find(s => s.stage === 'purchase')?.mismatchCount).toBe(1);
     expect(report.stages.find(s => s.stage === 'selected')?.mismatchCount).toBe(0);
   });
+
+  it('reconciles V8 Row 7 full-precision unitPrice without 2-decimal rounding drift (diff === 0)', () => {
+    const drafts = fromPreviewLines([
+      {
+        rowNumber: 7,
+        lineNo: 1,
+        isValid: true,
+        lineType: 'material',
+        materialCode: 'VT-V8-ROW7',
+        productName: 'Thép tấm A515 dày 20mm',
+        unit: 'Tấm',
+        quantity: 1,
+        kgPerUnit: 2434,
+        proposalKgPerUnit: 2434,
+        proposalUnitPrice: 26818.181818181816,
+        proposalAmount: 65275454.54545454,
+        quotes: [],
+      },
+    ]);
+
+    expect(drafts[0].proposalUnitPrice).toBe('26818.18');
+
+    const report = buildPurchasePlanReconciliation(drafts);
+    expect(report.hasMismatch).toBe(false);
+    expect(report.mismatchedRowCount).toBe(0);
+    expect(report.mismatches).toEqual([]);
+    expect(report.stages.find(s => s.stage === 'proposal')).toMatchObject({
+      stage: 'proposal',
+      excelTotal: 65275454.55,
+      webTotal: 65275454.55,
+      diff: 0,
+      mismatchCount: 0,
+      matched: true,
+    });
+  });
 });

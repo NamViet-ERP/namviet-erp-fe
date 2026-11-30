@@ -7,8 +7,10 @@ import {
   fromPreviewLines,
   lineAmount,
   resolveDraftStageAmount,
+  resolveDraftStageUnitPrice,
   toApiLines,
 } from './createPurchasePlanDraft';
+import { applyDraftLinePatch } from './useCreatePurchasePlanForm';
 import type { PurchasePlanLineApiDto } from '../../types/api/purchasingApi';
 
 describe('createPurchasePlanDraft', () => {
@@ -741,6 +743,37 @@ describe('createPurchasePlanDraft', () => {
 
       const apiLines = toApiLines(drafts);
       expect(apiLines[0].sourcePlanLineId).toBe(101);
+    });
+
+    it('uses full-precision Excel/API unitPrice in computeWebStageAmount without 2-decimal drift and clears it on manual edit', () => {
+      const [draft] = fromPreviewLines([
+        {
+          rowNumber: 7,
+          lineNo: 1,
+          isValid: true,
+          lineType: 'material',
+          materialCode: 'VT-V8-ROW7',
+          productName: 'Thép tấm A515 dày 20mm',
+          unit: 'Tấm',
+          quantity: 1,
+          kgPerUnit: 2434,
+          proposalKgPerUnit: 2434,
+          proposalUnitPrice: 26818.181818181816,
+          proposalAmount: 65275454.54545454,
+          quotes: [],
+        },
+      ]);
+
+      expect(draft.proposalUnitPrice).toBe('26818.18');
+      expect(draft.exactProposalUnitPrice).toBe(26818.181818181816);
+      expect(resolveDraftStageUnitPrice(draft, 'proposal')).toBe(26818.181818181816);
+      expect(computeWebStageAmount(draft, 'proposal')).toBe(65275454.55);
+
+      const edited = applyDraftLinePatch(draft, { proposalUnitPrice: '27000' });
+      expect(edited.exactProposalUnitPrice).toBeUndefined();
+      expect(edited.lockProposalAmount).toBe(false);
+      expect(resolveDraftStageUnitPrice(edited, 'proposal')).toBe(27000);
+      expect(computeWebStageAmount(edited, 'proposal')).toBe(65718000);
     });
   });
 });

@@ -5,6 +5,7 @@ import {
   getWebStageKgInput,
   parseNum,
   parseOptionalCurrency,
+  resolveDraftStageUnitPrice,
   type DraftAmountStage,
   type DraftLine,
 } from './createPurchasePlanDraft';
@@ -158,7 +159,7 @@ export function buildPurchasePlanReconciliation(lines: DraftLine[]): PurchasePla
 
       const stageKgInput = getWebStageKgInput(line, stage);
       const stageKg = stageKgInput != null ? parseNum(stageKgInput) : null;
-      const unitPrice = parseOptionalCurrency(line[cfg.priceKey]);
+      const unitPrice = resolveDraftStageUnitPrice(line, stage);
 
       stageTotals[stage].mismatchCount += 1;
       mismatchedLineKeys.add(line.key);
