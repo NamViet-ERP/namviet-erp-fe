@@ -1,5 +1,6 @@
 import { AlertTriangle, Globe } from 'lucide-react';
 import PermissionGate from '../../../components/auth/PermissionGate';
+import TableShell from '../../../components/ui/TableShell';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import {
   getActionBadgeInfo,
@@ -87,7 +88,7 @@ export default function PermissionMatrixTable({
         </PermissionGate>
       </header>
 
-      <div className="admin-role-permissions-pane__body table-scroll">
+      <TableShell className="admin-role-permissions-pane__body table-scroll" flushTop>
         <table className="w-full border-collapse hrm-table admin-role-permissions-table">
           <thead>
             <tr>
@@ -297,7 +298,7 @@ export default function PermissionMatrixTable({
             })}
           </tbody>
         </table>
-      </div>
+      </TableShell>
     </section>
   );
 }

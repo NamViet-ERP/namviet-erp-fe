@@ -130,7 +130,6 @@ describe('routePermissions', () => {
     ]);
     expect(getRequiredPermissionsForPath('/purchasing/price-history')).toEqual([
       'purchasing.pricebook.view',
-      'wms.suppliers.view:all',
     ]);
     expect(getRequiredPermissionsForPath('/purchasing/payments')).toEqual(['purchasing.payments.view']);
     expect(getRequiredPermissionsForPath('/purchasing/payments/new')).toEqual([

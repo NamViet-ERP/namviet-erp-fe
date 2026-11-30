@@ -81,6 +81,7 @@ export function useOperationsProjectFormModal() {
   const [editing, setEditing] = useState<WarehouseProjectApiDto | null>(null);
   const [form, setForm] = useState<ProjectFormState>(() => emptyProjectForm());
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [codeHint, setCodeHint] = useState('');
 
   const createMutation = useCreateProject();
   const updateMutation = useUpdateProject();
@@ -92,14 +93,16 @@ export function useOperationsProjectFormModal() {
     const fallbackCode = nextProjectCode(existingCodes, currentYear);
     setForm(emptyProjectForm(fallbackCode));
     setErrors({});
+    setCodeHint('');
     setShowForm(true);
 
     void projectsService.getNextCode(currentYear).then(res => {
       if (res?.projectCode) {
         setForm(f => ({ ...f, projectCode: res.projectCode }));
       }
-    }).catch(() => {
-      // Giữ mã fallback nếu mạng hoặc BE chưa phản hồi
+    }).catch(err => {
+      console.warn('[useOperationsProjectFormModal] getNextCode failed:', err);
+      setCodeHint('Không lấy được mã dự án tự động từ máy chủ, đang dùng mã dự phòng.');
     });
   };
 
@@ -107,6 +110,7 @@ export function useOperationsProjectFormModal() {
     setEditing(row);
     setForm(projectToFormState(row));
     setErrors({});
+    setCodeHint('');
     setShowForm(true);
   };
 
@@ -168,6 +172,7 @@ export function useOperationsProjectFormModal() {
     editing,
     form,
     errors,
+    codeHint,
     pending,
     setShowForm,
     setForm,

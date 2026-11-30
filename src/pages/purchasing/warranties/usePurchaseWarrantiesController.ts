@@ -42,7 +42,15 @@ export function usePurchaseWarrantiesController() {
   const [claimStatus, setClaimStatus] = useState('');
   const [claimPage, setClaimPage] = useState(1);
   const [claimPageSize, setClaimPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedId = searchParams.get('id') || null;
+  const setSelectedId = (id: string | null) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (id) next.set('id', id);
+      else next.delete('id');
+      return next;
+    });
+  };
   const [preselectedLotId, setPreselectedLotId] = useState('');
   const [createOpen, setCreateOpen] = useState(() => shouldOpenCreate(tabParam));
 
@@ -90,11 +98,27 @@ export function usePurchaseWarrantiesController() {
   useEffect(() => {
     if (!shouldOpenCreate(tabParam)) return;
     setCreateOpen(true);
-    setSearchParams(tabParam === 'create-complaint' ? { tab: 'complaints' } : {}, { replace: true });
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        if (tabParam === 'create-complaint') next.set('tab', 'complaints');
+        else next.delete('tab');
+        return next;
+      },
+      { replace: true },
+    );
   }, [tabParam, setSearchParams]);
 
-  const setTab = (next: WarrantyPageTab) => {
-    setSearchParams(next === 'registry' ? {} : { tab: next }, { replace: true });
+  const setTab = (nextTab: WarrantyPageTab) => {
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        if (nextTab === 'registry') next.delete('tab');
+        else next.set('tab', nextTab);
+        return next;
+      },
+      { replace: true },
+    );
   };
 
   const openCreate = (lotId = '') => {

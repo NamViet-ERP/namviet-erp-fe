@@ -1096,4 +1096,76 @@ describe('CreatePurchasePlanModal characterization', () => {
       }),
     );
   });
+
+  it('guards revision draft lines: disables delete when orderedQty > 0, blocks quantity < orderedQty, and preserves sourcePlanLineId', async () => {
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue({
+      ...existingPlanDetail,
+      code: 'KHMH-2026-015-R2',
+      revisionNumber: 2,
+      supersedesPlanCode: 'KHMH-2026-015',
+      lines: [
+        {
+          ...existingPlanDetail.lines![0],
+          id: 201,
+          sourcePlanLineId: 101,
+          quantity: 10,
+          orderedQty: 6,
+          remainingOrderableQty: 4,
+        },
+      ],
+    });
+    vi.mocked(purchasePlansService.update).mockResolvedValue({
+      ...existingPlanDetail,
+      code: 'KHMH-2026-015-R2',
+    });
+
+    await renderModal({ editCode: 'KHMH-2026-015-R2' });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    const deleteBtn = dialog.querySelector('button[aria-label="Xóa dòng 1"]') as HTMLButtonElement;
+    expect(deleteBtn).toBeTruthy();
+    expect(deleteBtn.disabled).toBe(true);
+    expect(dialog.textContent).toContain('Đã đặt: 6');
+
+    const qtyInput = dialog.querySelector('input[aria-label="Số lượng dòng 1"]') as HTMLInputElement;
+    expect(qtyInput).toBeTruthy();
+    await act(async () => {
+      setInputValue(qtyInput, '4');
+    });
+
+    const saveBtn = [...dialog.querySelectorAll('.md-dialog__footer button')].find(
+      b => b.textContent?.includes('Lưu thay đổi'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      saveBtn.click();
+    });
+    await flushQueries();
+
+    expect(showToast).toHaveBeenCalledWith(
+      'warning',
+      expect.stringContaining('không được nhỏ hơn số lượng đã đặt hàng (6)'),
+    );
+    expect(purchasePlansService.update).not.toHaveBeenCalled();
+
+    // Updating quantity >= orderedQty succeeds and preserves sourcePlanLineId
+    await act(async () => {
+      setInputValue(qtyInput, '8');
+    });
+    await act(async () => {
+      saveBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePlansService.update).toHaveBeenCalledWith(
+      'KHMH-2026-015-R2',
+      expect.objectContaining({
+        lines: [
+          expect.objectContaining({
+            sourcePlanLineId: 101,
+            quantity: 8,
+          }),
+        ],
+      }),
+    );
+  });
 });

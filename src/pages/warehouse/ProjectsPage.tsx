@@ -2,7 +2,7 @@ import type React from 'react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Archive, CheckCircle2, FolderKanban } from 'lucide-react';
-import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import ProjectDeleteDialog from '../../components/operations/ProjectDeleteDialog';
 import FilterToolbar from '../../components/ui/FilterToolbar';
 import KpiCard from '../../components/ui/KpiCard';
 import MetricsStrip from '../../components/ui/MetricsStrip';
@@ -10,9 +10,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
 import SelectField from '../../components/ui/SelectField';
-import { showToast } from '../../components/ui/Toast';
-import { getApiErrorMessage } from '../../lib/apiClient';
-import { useProjects, useDeleteProject } from '../../hooks/useProjects';
+import { useProjects } from '../../hooks/useProjects';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../constants/pagination';
 import type { WarehouseProjectApiDto } from '../../types/wms';
 import { getSessionUser, isSessionAdmin } from '../../constants/systemUsers';
@@ -53,7 +51,6 @@ export default function ProjectsPage() {
   const { data: statsAll } = useProjects({ page: 1, pageSize: 1 });
   const { data: statsActive } = useProjects({ page: 1, pageSize: 1, status: 'Active' });
   const { data: statsClosed } = useProjects({ page: 1, pageSize: 1, status: 'Closed' });
-  const deleteMutation = useDeleteProject();
   const [deletingProject, setDeletingProject] = useState<WarehouseProjectApiDto | null>(null);
   const { user: authUser } = useSession();
   const sessionUser = authUser ?? getSessionUser();
@@ -67,17 +64,6 @@ export default function ProjectsPage() {
   const handleDeleteClick = (e: React.MouseEvent, p: WarehouseProjectApiDto) => {
     e.stopPropagation();
     setDeletingProject(p);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deletingProject) return;
-    try {
-      await deleteMutation.mutateAsync(deletingProject.projectCode);
-      showToast('success', `Đã xóa kho dự án ${deletingProject.projectCode}.`);
-      setDeletingProject(null);
-    } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể xóa kho dự án'));
-    }
   };
 
   const resetFilters = () => {
@@ -167,27 +153,10 @@ export default function ProjectsPage() {
         />
       </SectionCard>
 
-      <ConfirmDialog
-        isOpen={Boolean(deletingProject)}
+      <ProjectDeleteDialog
+        project={deletingProject}
         onClose={() => setDeletingProject(null)}
-        onConfirm={handleConfirmDelete}
-        title="Xóa kho dự án"
-        message={
-          deletingProject ? (
-            <div className="space-y-2 text-left">
-              <p>
-                Bạn có chắc chắn muốn xóa kho dự án <strong>{deletingProject.projectName}</strong> ({deletingProject.projectCode})?
-              </p>
-              <p className="text-[var(--md-on-surface-variant)] text-sm">
-                Thao tác này chỉ dành cho trường hợp tạo nhầm khi kho chưa có mặt hàng, chứng từ kho hay KHMH/PO phát sinh. Dữ liệu kho dự án và hồ sơ dự án trống tương ứng sẽ bị xóa.
-              </p>
-            </div>
-          ) : ''
-        }
-        confirmLabel="Xóa kho"
-        cancelLabel="Hủy"
-        variant="danger"
-        isLoading={deleteMutation.isPending}
+        context="warehouse"
       />
     </PageShell>
   );

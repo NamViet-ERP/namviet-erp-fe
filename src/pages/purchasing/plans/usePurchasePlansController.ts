@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { showToast } from '../../../components/ui/Toast';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
 import { usePermission } from '../../../hooks/usePermission';
@@ -16,6 +16,12 @@ import {
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import type { PurchasePlanKind } from '../../../types/api/purchasingApi';
 
+const VALID_PLAN_TABS = new Set(['all', 'draft', 'pending_l1', 'pending_l2', 'approved', 'rejected', 'closed', 'superseded']);
+
+function parsePlanStatusTab(raw: string | null): string {
+  return raw && VALID_PLAN_TABS.has(raw) ? raw : 'all';
+}
+
 export function usePurchasePlansController(kind: PurchasePlanKind) {
   const isAdhoc = kind === 'adhoc';
   const title = isAdhoc ? 'Mua hàng phát sinh' : 'Kế hoạch mua hàng';
@@ -23,6 +29,21 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
   const detailBase = isAdhoc ? '/purchasing/adhoc' : '/purchasing/plans';
 
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = parsePlanStatusTab(searchParams.get('status') ?? searchParams.get('tab'));
+  const setActiveTab = useCallback((nextTab: string) => {
+    const valid = parsePlanStatusTab(nextTab);
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        next.delete('tab');
+        if (valid === 'all') next.delete('status');
+        else next.set('status', valid);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [setSearchParams]);
   const { has } = usePermission();
   const canSubmit = has('purchasing.plans.submit');
   const canApproveL1 = has('purchasing.plans.approve_l1');
@@ -30,7 +51,6 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
   const canReject = has('purchasing.plans.reject');
   const canRemake = has('purchasing.plans.remake');
 
-  const [activeTab, setActiveTab] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [search, setSearch] = useState('');

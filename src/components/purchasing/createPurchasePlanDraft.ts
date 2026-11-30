@@ -29,6 +29,8 @@ export interface DraftQuote {
 export interface DraftLine {
   key: string;
   excelRowNumber?: number;
+  sourcePlanLineId?: number | null;
+  orderedQty?: number;
   lineType: PurchasePlanLineType;
   materialCode: string;
   productName: string;
@@ -75,6 +77,8 @@ export function emptyLine(lineType: PurchasePlanLineType = 'material'): DraftLin
   return {
     key: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     excelRowNumber: undefined,
+    sourcePlanLineId: null,
+    orderedQty: 0,
     lineType,
     materialCode: '',
     productName: '',
@@ -270,6 +274,7 @@ export function toApiLines(
       const quantity = parseNum(d.quantity) ?? 0;
       const isMaterial = (d.lineType ?? 'material') === 'material';
       return {
+        ...(d.sourcePlanLineId != null ? { sourcePlanLineId: d.sourcePlanLineId } : {}),
         lineType: d.lineType || 'material',
         materialCode: d.materialCode.trim() || null,
         productName: d.productName.trim(),
@@ -351,6 +356,8 @@ function apiLineToDraft(
   return {
     key,
     excelRowNumber,
+    sourcePlanLineId: 'sourcePlanLineId' in l ? (l.sourcePlanLineId ?? null) : null,
+    orderedQty: 'orderedQty' in l ? (l.orderedQty ?? 0) : 0,
     lineType,
     materialCode: l.materialCode ?? '',
     productName: l.productName ?? '',

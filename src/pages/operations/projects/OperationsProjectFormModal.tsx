@@ -14,6 +14,7 @@ interface OperationsProjectFormModalProps {
   editing: WarehouseProjectApiDto | null;
   form: ProjectFormState;
   errors: Record<string, string>;
+  codeHint?: string;
   pending: boolean;
   onChange: Dispatch<SetStateAction<ProjectFormState>>;
   onClose: () => void;
@@ -25,6 +26,7 @@ export default function OperationsProjectFormModal({
   editing,
   form,
   errors,
+  codeHint,
   pending,
   onChange,
   onClose,
@@ -58,6 +60,9 @@ export default function OperationsProjectFormModal({
             onChange={e => onChange(f => ({ ...f, projectCode: e.target.value.toUpperCase() }))}
             placeholder="VD: DA-2026-001"
           />
+          {!editing && codeHint ? (
+            <p className="text-xs text-[var(--md-warning)] mt-1">{codeHint}</p>
+          ) : null}
         </FormField>
         <FormField label="Khách hàng (viết tắt)" htmlFor="modal-client-name" error={errors.clientName}>
           <input

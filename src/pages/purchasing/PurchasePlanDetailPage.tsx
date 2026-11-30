@@ -3,6 +3,7 @@ import CreatePurchasePlanModal from '../../components/purchasing/CreatePurchaseP
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import EmptyState from '../../components/ui/EmptyState';
+import EntityCodeLink from '../../components/ui/EntityCodeLink';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import TableShell from '../../components/ui/TableShell';
@@ -77,18 +78,23 @@ export default function PurchasePlanDetailPage() {
         actions={(
           <PurchasePlanDetailActions
             status={plan.status}
+            revisionNumber={plan.revisionNumber}
+            supersededByPlanCode={plan.supersededByPlanCode}
+            isLatestRevision={plan.isLatestRevision}
             actionBusy={vm.actionBusy}
             canSubmit={vm.canSubmit}
             canApproveL1={vm.canApproveL1}
             canApproveL2={vm.canApproveL2}
             canReject={vm.canReject}
             canRemake={vm.canRemake}
+            canRevise={vm.canUpdate}
             onEdit={() => vm.setEditOpen(true)}
             onSubmit={vm.submitPlan}
             onApproveL1={vm.approveL1}
             onApproveL2={vm.approveL2}
             onOpenReject={() => { vm.setRejectReason(''); vm.setRejectOpen(true); }}
             onRemake={vm.handleRemake}
+            onRevise={vm.handleRevise}
             onReopen={() => { void vm.setPlanStatus('approved'); }}
             onOpenClose={() => vm.setConfirmClose(true)}
           />
@@ -103,6 +109,28 @@ export default function PurchasePlanDetailPage() {
               <div className="pur-detail__field-value">{m.value}</div>
             </div>
           ))}
+          {plan.supersedesPlanCode ? (
+            <div className="pur-detail__field">
+              <div className="pur-detail__field-label">Điều chỉnh từ</div>
+              <div className="pur-detail__field-value">
+                <EntityCodeLink
+                  code={plan.supersedesPlanCode}
+                  to={`${vm.listPath}/${encodeURIComponent(plan.supersedesPlanCode)}`}
+                />
+              </div>
+            </div>
+          ) : null}
+          {plan.supersededByPlanCode ? (
+            <div className="pur-detail__field">
+              <div className="pur-detail__field-label">Được thay thế bởi</div>
+              <div className="pur-detail__field-value">
+                <EntityCodeLink
+                  code={plan.supersededByPlanCode}
+                  to={`${vm.listPath}/${encodeURIComponent(plan.supersededByPlanCode)}`}
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
         <div className="pur-detail__totals" aria-label="Tổng tiền">
           {vm.totals.map(t => (
@@ -140,7 +168,51 @@ export default function PurchasePlanDetailPage() {
 
       <PurchasePlanDetailLinesTable lines={vm.lines} />
 
-      <p className="pur-detail__muted">Chưa có lịch sử thay đổi.</p>
+      {plan.supersedesPlanCode || plan.supersededByPlanCode || (plan.revisionNumber ?? 1) > 1 ? (
+        <section className="pur-detail__card" aria-label="Lịch sử phiên bản">
+          <div className="pur-detail__meta">
+            <div className="pur-detail__field">
+              <div className="pur-detail__field-label">Phiên bản</div>
+              <div className="pur-detail__field-value">{`v${plan.revisionNumber ?? 1}`}</div>
+            </div>
+            {plan.rootPlanCode ? (
+              <div className="pur-detail__field">
+                <div className="pur-detail__field-label">Kế hoạch gốc</div>
+                <div className="pur-detail__field-value">
+                  <EntityCodeLink
+                    code={plan.rootPlanCode}
+                    to={`${vm.listPath}/${encodeURIComponent(plan.rootPlanCode)}`}
+                  />
+                </div>
+              </div>
+            ) : null}
+            {plan.supersedesPlanCode ? (
+              <div className="pur-detail__field">
+                <div className="pur-detail__field-label">Phiên bản trước</div>
+                <div className="pur-detail__field-value">
+                  <EntityCodeLink
+                    code={plan.supersedesPlanCode}
+                    to={`${vm.listPath}/${encodeURIComponent(plan.supersedesPlanCode)}`}
+                  />
+                </div>
+              </div>
+            ) : null}
+            {plan.supersededByPlanCode ? (
+              <div className="pur-detail__field">
+                <div className="pur-detail__field-label">Phiên bản thay thế</div>
+                <div className="pur-detail__field-value">
+                  <EntityCodeLink
+                    code={plan.supersededByPlanCode}
+                    to={`${vm.listPath}/${encodeURIComponent(plan.supersededByPlanCode)}`}
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ) : (
+        <p className="pur-detail__muted">Chưa có lịch sử thay đổi.</p>
+      )}
 
       <ConfirmDialog
         isOpen={vm.confirmClose}

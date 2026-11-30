@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Info } from 'lucide-react';
+import ProjectDeleteDialog from '../../../components/operations/ProjectDeleteDialog';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
 import FormField from '../../../components/ui/FormField';
@@ -10,7 +11,6 @@ import WarehouseKeeperMultiSelect from '../../../components/warehouse/WarehouseK
 import { MAX_MATERIAL_BUDGET, MAX_MATERIAL_BUDGET_LABEL } from '../../../constants/wmsLimits';
 import {
   useCloseProject,
-  useDeleteProject,
   useUpdateProjectWarehouseConfig,
 } from '../../../hooks/useProjects';
 import { getApiErrorMessage, getApiFieldErrors } from '../../../lib/apiClient';
@@ -203,7 +203,6 @@ export default function ProjectDialogs({
   totalActualQty,
 }: ProjectDialogsProps) {
   const closeMutation = useCloseProject();
-  const deleteMutation = useDeleteProject();
   const hasPendingItems = pendingLedgerEntries.length > 0 || pendingStockLines.length > 0;
 
   const handleConfirmClose = async () => {
@@ -213,16 +212,6 @@ export default function ProjectDialogs({
       showToast('success', `Đã đóng kho dự án. Tồn còn lại đã chuyển về ${GENERAL_WAREHOUSE_LABEL_LOWER}.`);
     } catch (err) {
       showToast('error', getApiErrorMessage(err, 'Không thể đóng kho dự án'));
-    }
-  };
-
-  const handleConfirmDelete = async () => {
-    try {
-      await deleteMutation.mutateAsync(code);
-      showToast('success', `Đã xóa kho dự án ${project.projectCode}.`);
-      onDeleted();
-    } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể xóa kho dự án'));
     }
   };
 
@@ -307,25 +296,11 @@ export default function ProjectDialogs({
         }
       />
 
-      <ConfirmDialog
-        isOpen={showDeleteConfirm}
+      <ProjectDeleteDialog
+        project={showDeleteConfirm ? project : null}
         onClose={onDeleteConfirmCancel}
-        onConfirm={() => void handleConfirmDelete()}
-        title="Xóa kho dự án"
-        confirmLabel="Xóa kho"
-        cancelLabel="Hủy"
-        variant="danger"
-        isLoading={deleteMutation.isPending}
-        message={
-          <div className="space-y-2 text-left">
-            <p>
-              Bạn có chắc chắn muốn xóa kho dự án <strong>{project.projectName}</strong> ({project.projectCode})?
-            </p>
-            <p className="text-[var(--md-on-surface-variant)] text-sm">
-              Thao tác này chỉ dành cho trường hợp tạo nhầm khi kho chưa có mặt hàng, chứng từ kho hay KHMH/PO phát sinh. Dữ liệu kho dự án và hồ sơ dự án trống tương ứng sẽ bị xóa.
-            </p>
-          </div>
-        }
+        onDeleted={onDeleted}
+        context="warehouse"
       />
 
       {showEdit && (

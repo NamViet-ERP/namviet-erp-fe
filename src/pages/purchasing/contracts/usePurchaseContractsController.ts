@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { showToast } from '../../../components/ui/Toast';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
 import { usePermission } from '../../../hooks/usePermission';
@@ -115,12 +116,22 @@ export function usePurchaseContractsController() {
   const suppliers = suppliersPage?.items ?? [];
   const orders = useMemo(() => ordersPage?.items ?? [], [ordersPage?.items]);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedId = searchParams.get('id') || null;
+  const setSelectedId = useCallback((id: string | null) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (id) next.set('id', id);
+      else next.delete('id');
+      return next;
+    });
+  }, [setSearchParams]);
+
   const [search, setSearch] = useState('');
   const [projectCode, setProjectCode] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<ContractFormState>(emptyForm);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -172,6 +183,12 @@ export function usePurchaseContractsController() {
 
   const { data, isLoading, isError, error } = usePurchaseContracts(listParams);
   const detailQuery = usePurchaseContract(selectedId ?? undefined);
+
+  useEffect(() => {
+    if (!creating && selectedId && detailQuery.data && detailQuery.data.id === selectedId) {
+      setForm(fromRow(detailQuery.data));
+    }
+  }, [creating, selectedId, detailQuery.data]);
   const createMutation = useCreatePurchaseContract();
   const updateMutation = useUpdatePurchaseContract();
   const uploadMutation = useUploadPurchaseContractFile();

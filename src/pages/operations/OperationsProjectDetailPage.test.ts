@@ -4,8 +4,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { showToast } from '../../components/ui/Toast';
 import { cskhService } from '../../services/cskhService';
 import { projectsService } from '../../services/projectsService';
+import type { SystemUser } from '../../types/systemUser';
 import type {
   ProjectPurchasingProgressApiDto,
   WarehouseProjectApiDto,
@@ -13,6 +15,42 @@ import type {
   WarehouseProjectLedgerEntryApiDto,
 } from '../../types/wms';
 import OperationsProjectDetailPage from './OperationsProjectDetailPage';
+
+const adminSessionUser: SystemUser = {
+  id: 'usr-admin',
+  username: 'admin',
+  role: 'admin',
+  name: 'Quản trị hệ thống',
+  initials: 'QT',
+  roleLabel: 'Admin',
+  email: 'admin@namviet.vn',
+  createdAt: '2026-01-01T00:00:00Z',
+};
+
+const pmSessionUser: SystemUser = {
+  id: 'usr-pm',
+  username: 'hung.nv',
+  role: 'pm',
+  name: 'Nguyễn Văn Hùng',
+  initials: 'NH',
+  roleLabel: 'Chỉ huy trưởng',
+  email: 'hung.nv@namviet.vn',
+  createdAt: '2026-01-01T00:00:00Z',
+};
+
+const mockSession: {
+  user: SystemUser | undefined;
+  permissions: string[];
+  refresh: () => void;
+} = {
+  user: adminSessionUser,
+  permissions: ['*'],
+  refresh: vi.fn(),
+};
+
+vi.mock('../../auth/AuthProvider', () => ({
+  useSession: () => mockSession,
+}));
 
 vi.mock('../../services/projectsService', () => ({
   projectsService: {
@@ -24,6 +62,7 @@ vi.mock('../../services/projectsService', () => ({
     update: vi.fn(),
     create: vi.fn(),
     getNextCode: vi.fn(),
+    deleteProject: vi.fn(),
   },
 }));
 
@@ -230,6 +269,8 @@ describe('OperationsProjectDetailPage', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.resetAllMocks();
+    mockSession.user = adminSessionUser;
+    mockSession.permissions = ['*'];
 
     vi.mocked(projectsService.getByCode).mockResolvedValue(sampleProject);
     vi.mocked(projectsService.getInventory).mockResolvedValue(sampleInventory);
@@ -237,6 +278,7 @@ describe('OperationsProjectDetailPage', () => {
     vi.mocked(projectsService.listPurchasingProgress).mockResolvedValue(sampleProgress);
     vi.mocked(projectsService.listConstructionTasks).mockResolvedValue([]);
     vi.mocked(projectsService.update).mockResolvedValue(undefined);
+    vi.mocked(projectsService.deleteProject).mockResolvedValue(undefined);
 
     vi.mocked(cskhService.listBottlenecks).mockResolvedValue([
       {
@@ -379,5 +421,77 @@ describe('OperationsProjectDetailPage', () => {
     expect(container.textContent).toContain('Chưa phân công PM');
     expect(container.textContent).toContain('Trạm trộn bê tông Cầu Rạch Miễu 2');
     expect(container.textContent).toContain('Không thể tải danh sách điểm nghẽn mở cho dự án này.');
+  });
+
+  it('renders "Xóa dự án" for admin when project has 0 stock, confirms deletion, shows toast, and navigates back', async () => {
+    vi.mocked(projectsService.getByCode).mockResolvedValue({
+      ...sampleProject,
+      stockMaterialCount: 0,
+      stockActualQty: 0,
+    });
+
+    await renderPage();
+
+    const deleteBtn = [...container.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Xóa dự án',
+    ) as HTMLButtonElement | undefined;
+    expect(deleteBtn).toBeDefined();
+
+    await act(async () => {
+      deleteBtn?.click();
+    });
+    await flush();
+
+    const alertDialog = document.body.querySelector('[role="alertdialog"]') as HTMLElement | null;
+    expect(alertDialog).not.toBeNull();
+    expect(alertDialog?.textContent).toContain('Xóa dự án');
+    expect(alertDialog?.textContent).toContain('DA-RM2-01');
+
+    const confirmBtn = [...(alertDialog?.querySelectorAll('button') ?? [])].find(
+      b => b.textContent?.trim() === 'Xóa dự án',
+    ) as HTMLButtonElement | undefined;
+    expect(confirmBtn).toBeDefined();
+
+    expect(projectsService.getByCode).toHaveBeenCalledTimes(1);
+    expect(projectsService.getLedger).toHaveBeenCalledTimes(1);
+    expect(projectsService.listConstructionTasks).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      confirmBtn?.click();
+    });
+    await flush();
+
+    expect(projectsService.deleteProject).toHaveBeenCalledWith('DA-RM2-01');
+    expect(showToast).toHaveBeenCalledWith('success', 'Đã xóa dự án DA-RM2-01.');
+    await waitFor(() => Boolean(container.textContent?.includes('Operations Project List')));
+    expect(projectsService.getByCode).toHaveBeenCalledTimes(1);
+    expect(projectsService.getLedger).toHaveBeenCalledTimes(1);
+    expect(projectsService.listConstructionTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not render "Xóa dự án" button for admin when project has stock', async () => {
+    await renderPage();
+
+    const deleteBtn = [...container.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Xóa dự án',
+    );
+    expect(deleteBtn).toBeUndefined();
+  });
+
+  it('does not render "Xóa dự án" button for non-admin even when project has 0 stock', async () => {
+    mockSession.user = pmSessionUser;
+    mockSession.permissions = ['wms.projects.view:all'];
+    vi.mocked(projectsService.getByCode).mockResolvedValue({
+      ...sampleProject,
+      stockMaterialCount: 0,
+      stockActualQty: 0,
+    });
+
+    await renderPage();
+
+    const deleteBtn = [...container.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Xóa dự án',
+    );
+    expect(deleteBtn).toBeUndefined();
   });
 });

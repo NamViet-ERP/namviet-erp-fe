@@ -8,6 +8,7 @@ import {
   usePurchasePlan,
   useRejectPurchasePlan,
   useRemakePurchasePlan,
+  useRevisePurchasePlan,
   useSubmitPurchasePlan,
   useSupplierMaterialRisks,
   useUpdatePurchasePlan,
@@ -39,6 +40,7 @@ export function usePurchasePlanDetailController() {
   const approveL2Mutation = useApprovePurchasePlanL2();
   const rejectMutation = useRejectPurchasePlan();
   const remakeMutation = useRemakePurchasePlan();
+  const reviseMutation = useRevisePurchasePlan();
 
   const [confirmClose, setConfirmClose] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -57,6 +59,7 @@ export function usePurchasePlanDetailController() {
   const canApproveL2 = has('purchasing.plans.approve_l2');
   const canReject = has('purchasing.plans.reject');
   const canRemake = has('purchasing.plans.remake');
+  const canUpdate = has('purchasing.plans.update');
 
   const lines = useMemo(() => plan?.lines ?? [], [plan?.lines]);
 
@@ -66,7 +69,8 @@ export function usePurchasePlanDetailController() {
     || approveL1Mutation.isPending
     || approveL2Mutation.isPending
     || rejectMutation.isPending
-    || remakeMutation.isPending;
+    || remakeMutation.isPending
+    || reviseMutation.isPending;
 
   const runAction = async (okMsg: string, fn: () => Promise<unknown>) => {
     try {
@@ -144,6 +148,19 @@ export function usePurchasePlanDetailController() {
     })();
   };
 
+  const handleRevise = () => {
+    if (!plan) return;
+    void (async () => {
+      try {
+        const revised = await reviseMutation.mutateAsync(plan.code);
+        showToast('success', `Đã tạo phiên bản điều chỉnh ${revised.code}.`);
+        navigate(`${listPath}/${encodeURIComponent(revised.code)}`);
+      } catch (err) {
+        showToast('error', getApiErrorMessage(err, 'Không tạo được phiên bản điều chỉnh.'));
+      }
+    })();
+  };
+
   const headerMeta = useMemo(() => {
     if (!plan) return [];
     return [
@@ -180,6 +197,7 @@ export function usePurchasePlanDetailController() {
     canApproveL2,
     canReject,
     canRemake,
+    canUpdate,
     lines,
     warnRisks,
     headerMeta,
@@ -210,5 +228,6 @@ export function usePurchasePlanDetailController() {
     setPlanStatus,
     confirmReject,
     handleRemake,
+    handleRevise,
   };
 }

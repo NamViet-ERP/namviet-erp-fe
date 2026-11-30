@@ -12,7 +12,6 @@ describe('routePermissions', () => {
         'wms.projects.view:all',
         'wms.materials.view:all',
         'purchasing.plans.view',
-        'admin.roles.view:all',
       ];
       expect(getRouteAccess('/operations/services')).toEqual({
         kind: 'permissions',
@@ -25,6 +24,22 @@ describe('routePermissions', () => {
       expect(getRouteAccess('/operations/services?search=test')).toEqual({
         kind: 'permissions',
         permissions: expectedPermissions,
+      });
+    });
+
+    it('returns BE-aligned permissions for material origins and price history routes', () => {
+      const expectedOrigins = ['wms.material_origins.view:all', 'wms.materials.view:all'];
+      expect(getRouteAccess('/operations/settings/material-origins')).toEqual({
+        kind: 'permissions',
+        permissions: expectedOrigins,
+      });
+      expect(getRouteAccess('/warehouse/settings/material-origins')).toEqual({
+        kind: 'permissions',
+        permissions: expectedOrigins,
+      });
+      expect(getRouteAccess('/purchasing/price-history')).toEqual({
+        kind: 'permissions',
+        permissions: ['purchasing.pricebook.view'],
       });
     });
 
@@ -56,7 +71,16 @@ describe('routePermissions', () => {
         'wms.projects.view:all',
         'wms.materials.view:all',
         'purchasing.plans.view',
-        'admin.roles.view:all',
+      ]);
+    });
+
+    it('returns BE-aligned permission arrays for material origins and price history', () => {
+      expect(getRequiredPermissionsForPath('/operations/settings/material-origins')).toEqual([
+        'wms.material_origins.view:all',
+        'wms.materials.view:all',
+      ]);
+      expect(getRequiredPermissionsForPath('/purchasing/price-history')).toEqual([
+        'purchasing.pricebook.view',
       ]);
     });
 

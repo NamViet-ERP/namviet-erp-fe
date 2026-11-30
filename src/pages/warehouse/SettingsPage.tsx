@@ -1,6 +1,7 @@
 import { useLocation, NavLink } from 'react-router-dom';
 import { Globe, Package, Ruler } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
+import PageShell from '../../components/ui/PageShell';
 import MaterialCategoriesSettingsPanel from './MaterialCategoriesSettingsPanel';
 import MaterialUnitsSettingsPanel from './MaterialUnitsSettingsPanel';
 import MaterialOriginsSettingsPanel from './MaterialOriginsSettingsPanel';
@@ -18,7 +19,7 @@ export default function SettingsPage() {
       : 'Cấu trúc phân loại vật tư dùng chung trong kho.';
 
   return (
-    <div className="page-shell">
+    <PageShell variant="settings">
       <PageHeader eyebrow="SLC · Thiết lập" title={title} subtitle={subtitle} />
       <div className="flex gap-2 border-b border-[var(--md-outline-variant)] mb-4">
         <NavLink
@@ -68,6 +69,6 @@ export default function SettingsPage() {
       ) : (
         <MaterialCategoriesSettingsPanel />
       )}
-    </div>
+    </PageShell>
   );
 }

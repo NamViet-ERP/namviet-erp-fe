@@ -11,12 +11,11 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
 describe('Living Invariants: Services and Material Units Excel Import', () => {
   describe('Invariant 1: /operations/services Route & Permission Access', () => {
-    it('allows access to /operations/services and subpaths for EPC Project, Purchasing and Admin roles', () => {
+    it('allows access to /operations/services and subpaths for EPC Project and Purchasing roles', () => {
       expect(getRequiredPermissionsForPath('/operations/services')).toEqual([
         'wms.projects.view:all',
         'wms.materials.view:all',
         'purchasing.plans.view',
-        'admin.roles.view:all',
       ]);
 
       const paths = [
@@ -37,9 +36,6 @@ describe('Living Invariants: Services and Material Units Excel Import', () => {
 
           // Users with wms.materials.view:all can access
           expect(hasAnyPermission(['wms.materials.view:all'], access.permissions)).toBe(true);
-
-          // Users with admin.roles.view:all can access
-          expect(hasAnyPermission(['admin.roles.view:all'], access.permissions)).toBe(true);
         }
       }
     });

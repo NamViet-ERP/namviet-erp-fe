@@ -25,6 +25,7 @@ vi.mock('../../services/purchasePlansService', () => ({
     approveL2: vi.fn(),
     reject: vi.fn(),
     remake: vi.fn(),
+    revise: vi.fn(),
     lookupSupplierMaterialRisks: vi.fn(),
   },
 }));
@@ -455,5 +456,80 @@ describe('PurchasePlanDetailPage characterization', () => {
     expect(getPaginationCount()).toBe('1–22 / 22 mặt hàng');
     expect(container.textContent).toContain('Thép hình H201 tiêu chuẩn');
     expect(container.textContent).toContain('Thép hình H222 tiêu chuẩn');
+  });
+
+  it('shows Điều chỉnh KHMH for approved latest revision, calls revise(code), and navigates to the new draft revision', async () => {
+    const plan = makePlanDetail({
+      code: 'KHMH-2026-014',
+      status: 'approved',
+      revisionNumber: 1,
+      isLatestRevision: true,
+    });
+    const revisedPlan = makePlanDetail({
+      code: 'KHMH-2026-014-R2',
+      status: 'draft',
+      revisionNumber: 2,
+      supersedesPlanCode: 'KHMH-2026-014',
+      rootPlanCode: 'KHMH-2026-014',
+      isLatestRevision: true,
+    });
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
+    vi.mocked(purchasePlansService.revise).mockResolvedValue(revisedPlan);
+    await renderPlanDetail();
+
+    const reviseBtn = findButtonByText(container, 'Điều chỉnh KHMH');
+    await act(async () => {
+      reviseBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePlansService.revise).toHaveBeenCalledWith('KHMH-2026-014');
+    expect(mockNavigate).toHaveBeenCalledWith('/purchasing/plans/KHMH-2026-014-R2');
+  });
+
+  it('renders superseded status as Đã thay thế with link to supersededByPlanCode and no edit/approve/close actions', async () => {
+    const plan = makePlanDetail({
+      code: 'KHMH-2026-014',
+      status: 'superseded',
+      revisionNumber: 1,
+      supersededByPlanCode: 'KHMH-2026-014-R2',
+      isLatestRevision: false,
+    });
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
+    await renderPlanDetail();
+
+    expect(container.textContent).toContain('Đã thay thế');
+    expect(container.textContent).toContain('v1');
+    const links = [...container.querySelectorAll('a')];
+    const supersededLink = links.find(a => a.textContent?.trim() === 'KHMH-2026-014-R2');
+    expect(supersededLink).toBeTruthy();
+    expect(supersededLink?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014-R2');
+
+    const buttons = [...container.querySelectorAll('button')].map(b => b.textContent?.trim() ?? '');
+    expect(buttons).not.toContain('Chỉnh sửa');
+    expect(buttons).not.toContain('Duyệt cấp 1');
+    expect(buttons).not.toContain('Duyệt cấp 2');
+    expect(buttons).not.toContain('Đóng kế hoạch');
+    expect(buttons).not.toContain('Điều chỉnh KHMH');
+  });
+
+  it('renders revision badge v2 and supersedesPlanCode lineage links for a revision draft', async () => {
+    const plan = makePlanDetail({
+      code: 'KHMH-2026-014-R2',
+      status: 'draft',
+      revisionNumber: 2,
+      rootPlanCode: 'KHMH-2026-014',
+      supersedesPlanCode: 'KHMH-2026-014',
+      isLatestRevision: true,
+    });
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
+    await renderPlanDetail('/purchasing/plans/KHMH-2026-014-R2');
+
+    expect(container.textContent).toContain('v2');
+    expect(container.textContent).not.toContain('Chưa có lịch sử thay đổi.');
+    const links = [...container.querySelectorAll('a')];
+    const prevLink = links.find(a => a.textContent?.trim() === 'KHMH-2026-014');
+    expect(prevLink).toBeTruthy();
+    expect(prevLink?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014');
   });
 });

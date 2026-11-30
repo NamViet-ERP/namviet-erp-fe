@@ -187,8 +187,10 @@ export default function EmployeeOnboardForm({
         setValue('code', code);
         setCodeHint(employeeCodeNextHint(code));
       })
-      .catch(() => {
-        if (!cancelled) setCodeHint('');
+      .catch(err => {
+        if (cancelled) return;
+        console.warn('[EmployeeOnboardForm] getSuggestedEmployeeCode failed:', err);
+        setCodeHint('Không lấy được mã nhân viên gợi ý tự động; vui lòng nhập thủ công.');
       });
     return () => { cancelled = true; };
   }, [isHr, setValue]);

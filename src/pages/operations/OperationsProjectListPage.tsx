@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Archive,
@@ -7,13 +8,17 @@ import {
   Plus,
   RotateCcw,
 } from 'lucide-react';
+import { useSession } from '../../auth/AuthProvider';
 import PermissionGate from '../../components/auth/PermissionGate';
+import ProjectDeleteDialog from '../../components/operations/ProjectDeleteDialog';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SearchBar from '../../components/ui/SearchBar';
 import SectionCard from '../../components/ui/SectionCard';
+import { getSessionUser, isSessionAdmin } from '../../constants/systemUsers';
+import type { WarehouseProjectApiDto } from '../../types/wms';
 import OperationsProjectFormModal from './projects/OperationsProjectFormModal';
 import OperationsProjectsTable from './projects/OperationsProjectsTable';
 import {
@@ -24,6 +29,9 @@ import {
 export default function OperationsProjectListPage() {
   const navigate = useNavigate();
   const vm = useOperationsProjectListController();
+  const { user: authUser } = useSession();
+  const isAdmin = isSessionAdmin(authUser ?? getSessionUser());
+  const [deletingProject, setDeletingProject] = useState<WarehouseProjectApiDto | null>(null);
 
   return (
     <PageShell variant="list" className="operations-dashboard ops-projects">
@@ -129,6 +137,8 @@ export default function OperationsProjectListPage() {
           onPageSizeChange={vm.handlePageSizeChange}
           onEdit={vm.openEdit}
           onRowClick={projectCode => navigate(`/operations/project-list/${encodeURIComponent(projectCode)}`)}
+          isAdmin={isAdmin}
+          onDeleteClick={(_e, row) => setDeletingProject(row)}
         />
       </SectionCard>
 
@@ -137,10 +147,16 @@ export default function OperationsProjectListPage() {
         editing={vm.editing}
         form={vm.form}
         errors={vm.errors}
+        codeHint={vm.codeHint}
         pending={vm.pending}
         onChange={vm.setForm}
         onClose={() => vm.setShowForm(false)}
         onSave={() => { void vm.handleSave(); }}
+      />
+
+      <ProjectDeleteDialog
+        project={deletingProject}
+        onClose={() => setDeletingProject(null)}
       />
     </PageShell>
   );

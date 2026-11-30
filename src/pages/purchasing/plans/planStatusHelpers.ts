@@ -16,6 +16,8 @@ export function planStatusLabel(status: string | null | undefined): string {
       return 'Từ chối';
     case 'closed':
       return 'Đã đóng';
+    case 'superseded':
+      return 'Đã thay thế';
     default:
       return status || '-';
   }
@@ -29,6 +31,8 @@ export function planStatusBadgeClass(status: string | null | undefined): string 
     case 'rejected':
     case 'closed':
       return 'pur-erp__pill pur-erp__pill--danger';
+    case 'superseded':
+      return 'pur-erp__pill pur-erp__pill--neutral';
     case 'pending_l1':
     case 'pending_l2':
       return 'pur-erp__pill pur-erp__pill--warn';
@@ -62,4 +66,5 @@ export const STATUS_TABS: TabItem[] = [
   { id: 'approved', label: 'Đã duyệt' },
   { id: 'rejected', label: 'Từ chối' },
   { id: 'closed', label: 'Đã đóng' },
+  { id: 'superseded', label: 'Đã thay thế' },
 ];

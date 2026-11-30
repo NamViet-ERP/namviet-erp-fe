@@ -152,6 +152,7 @@ export default function CreatePurchasePlanModal({
           serviceItems={vm.serviceItems}
           suppliers={vm.suppliers}
           linesLocked={vm.busy}
+          isRevisionDraft={vm.isRevisionDraft}
           totals={vm.totals}
           amountSourceMode={vm.amountSourceMode}
           risksByLineKey={vm.risksByLineKey}

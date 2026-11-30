@@ -1,5 +1,6 @@
+import type { MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, ArrowRight, FolderKanban, Pencil } from 'lucide-react';
+import { Activity, ArrowRight, FolderKanban, Pencil, Trash2 } from 'lucide-react';
 import PermissionGate from '../../../components/auth/PermissionGate';
 import Badge from '../../../components/ui/Badge';
 import Button from '../../../components/ui/Button';
@@ -25,6 +26,8 @@ interface OperationsProjectsTableProps {
   onPageSizeChange: (size: ListPageSize) => void;
   onEdit: (row: WarehouseProjectApiDto) => void;
   onRowClick?: (projectCode: string) => void;
+  isAdmin?: boolean;
+  onDeleteClick?: (e: MouseEvent, row: WarehouseProjectApiDto) => void;
 }
 
 export default function OperationsProjectsTable({
@@ -39,6 +42,8 @@ export default function OperationsProjectsTable({
   onPageSizeChange,
   onEdit,
   onRowClick,
+  isAdmin,
+  onDeleteClick,
 }: OperationsProjectsTableProps) {
   return (
     <TableShell
@@ -120,7 +125,7 @@ export default function OperationsProjectsTable({
             <Badge status={projectStatusBadge(row.status)} label={projectStatusLabel(row.status)} />
           </td>
           <td className="table-cell text-center project-col-actions" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-center gap-1.5">
+            <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
               <Link
                 className="btn btn-tonal btn-sm flex items-center gap-1"
                 to={`/operations/executive-360?project=${encodeURIComponent(row.projectCode)}`}
@@ -154,6 +159,30 @@ export default function OperationsProjectsTable({
                 <span>Tiến độ cung ứng</span>
                 <ArrowRight size={14} aria-hidden />
               </Link>
+              {isAdmin && (
+                (row.stockMaterialCount ?? 0) === 0 && (row.stockActualQty ?? 0) === 0 ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm w-8 h-8 p-0 inline-flex items-center justify-center text-[var(--md-error)] hover:bg-[color-mix(in_srgb,var(--md-error)_12%,transparent)]"
+                    title={`Xóa dự án ${row.projectCode}`}
+                    aria-label={`Xóa dự án ${row.projectCode}`}
+                    onClick={e => {
+                      e.stopPropagation();
+                      onDeleteClick?.(e, row);
+                    }}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                ) : (
+                  <span
+                    className="w-8 h-8 p-0 inline-flex items-center justify-center text-[var(--md-outline)] opacity-30 cursor-not-allowed"
+                    title="Dự án đã có vật tư/tồn kho, không thể xóa"
+                    aria-hidden="true"
+                  >
+                    <Trash2 size={15} />
+                  </span>
+                )
+              )}
             </div>
           </td>
         </tr>

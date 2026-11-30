@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Upload } from 'lucide-react';
 import SearchBar from '../../components/ui/SearchBar';
-import Pagination from '../../components/ui/Pagination';
-import EmptyState from '../../components/ui/EmptyState';
-import TableSkeletonRows from '../../components/ui/TableSkeletonRows';
+import TableShell from '../../components/ui/TableShell';
 import StockMaterialProjectModal from '../../components/warehouse/StockMaterialProjectModal';
 import AdminOpeningStockModal from '../../components/warehouse/AdminOpeningStockModal';
 import { useStockMatrix } from '../../hooks/useStockMatrix';
@@ -39,11 +38,24 @@ export default function ApiStockMatrixView() {
   /** Thủ kho không bao giờ thấy giá bình quân (BE PriceVisibility cũng mask). */
   const canViewPrices = useCanViewWmsPrices();
   const colSpan = canViewPrices ? 12 : 11;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedMaterialCode = searchParams.get('material') || null;
+  const selectedRow = useMemo(
+    () => (selectedMaterialCode ? rows.find(r => r.materialCode === selectedMaterialCode) ?? null : null),
+    [rows, selectedMaterialCode],
+  );
+  const setSelectedRow = (row: StockMatrixRowApiDto | null) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (row) next.set('material', row.materialCode);
+      else next.delete('material');
+      return next;
+    });
+  };
   const [search, setSearch] = useState('');
   const [projectFilter, setProjectFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
-  const [selectedRow, setSelectedRow] = useState<StockMatrixRowApiDto | null>(null);
   const [isOpeningStockOpen, setIsOpeningStockOpen] = useState(false);
 
   const projects = useMemo(() => {
@@ -116,146 +128,135 @@ export default function ApiStockMatrixView() {
         </p>
       </div>
 
-      <div className="surface-panel surface-panel--rounded-xl surface-panel--table shadow-card stock-matrix-panel">
-        <div className="overflow-x-auto wms-inventory-table-wrap wms-inventory-table-wrap--flush-top">
-          <table className="wms-inventory-table stock-matrix-table">
-            <thead>
-              <tr>
-                <th className="table-header-cell text-left stock-col-code">Mã vật tư</th>
-                <th className="table-header-cell text-left stock-col-name">Tên vật tư</th>
-                <th className="table-header-cell text-center stock-col-unit">Đơn vị</th>
-                <th
-                  className="table-header-cell text-right stock-col-qty"
-                  title="Sổ kho công ty / kho tổng. Không tăng khi nhập mua vào dự án. Trừ khi xuất thẳng lấy từ kho này và đã xác nhận thực tế."
-                >
-                  {GENERAL_WAREHOUSE_LABEL}
-                </th>
-                <th
-                  className="table-header-cell text-right stock-col-qty"
-                  title="Tổng tồn các kho dự án. Cộng khi xác nhận nhập thực tế vào dự án. Không gồm kho trung tâm."
-                >
-                  {PROJECT_STOCK_LABEL}
-                </th>
-                <th
-                  className="table-header-cell text-right stock-col-qty"
-                  title="(Kho trung tâm − giữ) + Σ(tồn dự án − xuất/chuyển dự kiến − HL chờ duyệt)"
-                >
-                  {COMBINED_AVAILABLE_LABEL}
-                </th>
-                <th className="table-header-cell text-right stock-col-qty" title="Chỉ kho dự án">Nhập dự kiến</th>
-                <th className="table-header-cell text-right stock-col-qty" title="Chỉ kho dự án">Xuất dự kiến</th>
-                <th
-                  className="table-header-cell text-right stock-col-qty"
-                  title="Tổng SL phiếu hàng lỗi (HL) chưa từ chối theo mã vật tư"
-                >
-                  Hàng lỗi
-                </th>
-                <th className="table-header-cell text-right stock-col-qty" title="Tồn kho dự án + nhập/hoàn trả/chuyển kho dự kiến">Tồn DK dự án</th>
-                {canViewPrices ? (
-                  <th className="table-header-cell text-right stock-col-price" title="WAC từ phiếu nhập đã duyệt trong 12 tháng (ngày duyệt)">Giá bình quân</th>
-                ) : null}
-                <th className="table-header-cell text-center stock-col-projects">Dự án</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <TableSkeletonRows colSpan={colSpan} />
-              ) : isError ? (
-                <tr>
-                  <td colSpan={colSpan}>
-                    <EmptyState message={WMS_ERROR.loadStock} />
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={colSpan}>
-                    <EmptyState message={WMS_EMPTY.noStock} />
-                  </td>
-                </tr>
-              ) : (
-                paginated.map((row: StockMatrixRowApiDto) => {
-                  const projectActual = sumProjectActual(row);
-                  const plannedImport = sumProjectPlannedImport(row);
-                  const plannedExport = sumProjectPlannedExport(row);
-                  const activeCount = countActiveProjects(row);
-                  const usableQty = totalUsableQty(row);
+      <TableShell
+        className="surface-panel surface-panel--rounded-xl surface-panel--table shadow-card stock-matrix-panel"
+        flushTop
+        stickyPageHeader
+        tableClassName="wms-inventory-table stock-matrix-table"
+        colSpan={colSpan}
+        loading={isLoading}
+        error={isError ? WMS_ERROR.loadStock : null}
+        isEmpty={!isLoading && !isError && filtered.length === 0}
+        emptyMessage={WMS_EMPTY.noStock}
+        pagination={
+          !isLoading && filtered.length > 0
+            ? {
+                embedded: true,
+                currentPage: page,
+                totalPages,
+                onPageChange: setPage,
+                pageSize,
+                onPageSizeChange: s => { setPageSize(s); setPage(1); },
+                totalItems: filtered.length,
+              }
+            : undefined
+        }
+        header={
+          <tr>
+            <th className="table-header-cell text-left stock-col-code">Mã vật tư</th>
+            <th className="table-header-cell text-left stock-col-name">Tên vật tư</th>
+            <th className="table-header-cell text-center stock-col-unit">Đơn vị</th>
+            <th
+              className="table-header-cell text-right stock-col-qty"
+              title="Sổ kho công ty / kho tổng. Không tăng khi nhập mua vào dự án. Trừ khi xuất thẳng lấy từ kho này và đã xác nhận thực tế."
+            >
+              {GENERAL_WAREHOUSE_LABEL}
+            </th>
+            <th
+              className="table-header-cell text-right stock-col-qty"
+              title="Tổng tồn các kho dự án. Cộng khi xác nhận nhập thực tế vào dự án. Không gồm kho trung tâm."
+            >
+              {PROJECT_STOCK_LABEL}
+            </th>
+            <th
+              className="table-header-cell text-right stock-col-qty"
+              title="(Kho trung tâm − giữ) + Σ(tồn dự án − xuất/chuyển dự kiến − HL chờ duyệt)"
+            >
+              {COMBINED_AVAILABLE_LABEL}
+            </th>
+            <th className="table-header-cell text-right stock-col-qty" title="Chỉ kho dự án">Nhập dự kiến</th>
+            <th className="table-header-cell text-right stock-col-qty" title="Chỉ kho dự án">Xuất dự kiến</th>
+            <th
+              className="table-header-cell text-right stock-col-qty"
+              title="Tổng SL phiếu hàng lỗi (HL) chưa từ chối theo mã vật tư"
+            >
+              Hàng lỗi
+            </th>
+            <th className="table-header-cell text-right stock-col-qty" title="Tồn kho dự án + nhập/hoàn trả/chuyển kho dự kiến">Tồn DK dự án</th>
+            {canViewPrices ? (
+              <th className="table-header-cell text-right stock-col-price" title="WAC từ phiếu nhập đã duyệt trong 12 tháng (ngày duyệt)">Giá bình quân</th>
+            ) : null}
+            <th className="table-header-cell text-center stock-col-projects">Dự án</th>
+          </tr>
+        }
+      >
+        {paginated.map((row: StockMatrixRowApiDto) => {
+          const projectActual = sumProjectActual(row);
+          const plannedImport = sumProjectPlannedImport(row);
+          const plannedExport = sumProjectPlannedExport(row);
+          const activeCount = countActiveProjects(row);
+          const usableQty = totalUsableQty(row);
 
-                  return (
-                    <tr
-                      key={row.materialCode}
-                      onClick={() => setSelectedRow(row)}
-                      {...getInteractiveRowProps(() => setSelectedRow(row), `Xem phân bổ tồn kho ${row.materialCode}`)}
-                      className="wms-inventory-row--interactive table-row"
-                    >
-                      <td className="table-cell stock-col-code">
-                        <span className="entity-code stock-cell-truncate block" title={row.materialCode}>
-                          {row.materialCode}
-                        </span>
-                      </td>
-                      <td className="table-cell stock-col-name">
-                        <span className="font-semibold stock-cell-truncate block" title={row.materialName}>
-                          {row.materialName}
-                        </span>
-                        {row.isActive === false && (
-                          <span className="wms-badge-inactive">Ngừng SD</span>
-                        )}
-                      </td>
-                      <td className="table-cell text-center stock-col-unit">{row.unit}</td>
-                      <td className="table-cell text-right font-bold tabular-nums stock-col-qty stock-cell-general">
-                        {row.generalActualQty}
-                      </td>
-                      <td className="table-cell text-right font-bold tabular-nums stock-col-qty">
-                        {projectActual}
-                      </td>
-                      <td className="table-cell text-right font-bold tabular-nums stock-col-qty text-[var(--md-success)]">
-                        {usableQty}
-                      </td>
-                      <td className="table-cell text-right tabular-nums stock-col-qty stock-qty--pending">
-                        {fmtStockQtyOrDash(plannedImport)}
-                      </td>
-                      <td className="table-cell text-right tabular-nums stock-col-qty stock-qty--reserved">
-                        {fmtStockQtyOrDash(plannedExport)}
-                      </td>
-                      <td className="table-cell text-right tabular-nums stock-col-qty stock-qty--reserved">
-                        {fmtStockQtyOrDash(Number(row.defectedQty) || 0)}
-                      </td>
-                      <td className="table-cell text-right font-semibold tabular-nums stock-col-qty">
-                        {fmtPlannedStock(projectActual, plannedImport)}
-                      </td>
-                      {canViewPrices ? (
-                        <td className="table-cell text-right tabular-nums stock-col-price text-[var(--md-on-surface)]">
-                          {row.weightedAverageUnitCost > 0
-                            ? formatCurrencyFull(row.weightedAverageUnitCost)
-                            : '—'}
-                        </td>
-                      ) : null}
-                      <td className="table-cell text-center stock-col-projects">
-                        {activeCount > 0 ? (
-                          <span className="stock-project-badge tabular-nums">{activeCount}</span>
-                        ) : (
-                          <span className="text-[var(--md-on-surface-variant)]">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-        {!isLoading && filtered.length > 0 && (
-          <div className="surface-panel__footer px-4 pb-4">
-            <Pagination
-              currentPage={page}
-              totalPages={totalPages}
-              onPageChange={setPage}
-              pageSize={pageSize}
-              onPageSizeChange={s => { setPageSize(s); setPage(1); }}
-              totalItems={filtered.length}
-            />
-          </div>
-        )}
-      </div>
+          return (
+            <tr
+              key={row.materialCode}
+              onClick={() => setSelectedRow(row)}
+              {...getInteractiveRowProps(() => setSelectedRow(row), `Xem phân bổ tồn kho ${row.materialCode}`)}
+              className="wms-inventory-row--interactive table-row"
+            >
+              <td className="table-cell stock-col-code">
+                <span className="entity-code stock-cell-truncate block" title={row.materialCode}>
+                  {row.materialCode}
+                </span>
+              </td>
+              <td className="table-cell stock-col-name">
+                <span className="font-semibold stock-cell-truncate block" title={row.materialName}>
+                  {row.materialName}
+                </span>
+                {row.isActive === false && (
+                  <span className="wms-badge-inactive">Ngừng SD</span>
+                )}
+              </td>
+              <td className="table-cell text-center stock-col-unit">{row.unit}</td>
+              <td className="table-cell text-right font-bold tabular-nums stock-col-qty stock-cell-general">
+                {row.generalActualQty}
+              </td>
+              <td className="table-cell text-right font-bold tabular-nums stock-col-qty">
+                {projectActual}
+              </td>
+              <td className="table-cell text-right font-bold tabular-nums stock-col-qty text-[var(--md-success)]">
+                {usableQty}
+              </td>
+              <td className="table-cell text-right tabular-nums stock-col-qty stock-qty--pending">
+                {fmtStockQtyOrDash(plannedImport)}
+              </td>
+              <td className="table-cell text-right tabular-nums stock-col-qty stock-qty--reserved">
+                {fmtStockQtyOrDash(plannedExport)}
+              </td>
+              <td className="table-cell text-right tabular-nums stock-col-qty stock-qty--reserved">
+                {fmtStockQtyOrDash(Number(row.defectedQty) || 0)}
+              </td>
+              <td className="table-cell text-right font-semibold tabular-nums stock-col-qty">
+                {fmtPlannedStock(projectActual, plannedImport)}
+              </td>
+              {canViewPrices ? (
+                <td className="table-cell text-right tabular-nums stock-col-price text-[var(--md-on-surface)]">
+                  {row.weightedAverageUnitCost > 0
+                    ? formatCurrencyFull(row.weightedAverageUnitCost)
+                    : '—'}
+                </td>
+              ) : null}
+              <td className="table-cell text-center stock-col-projects">
+                {activeCount > 0 ? (
+                  <span className="stock-project-badge tabular-nums">{activeCount}</span>
+                ) : (
+                  <span className="text-[var(--md-on-surface-variant)]">—</span>
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </TableShell>
 
       <StockMaterialProjectModal row={selectedRow} onClose={() => setSelectedRow(null)} />
 

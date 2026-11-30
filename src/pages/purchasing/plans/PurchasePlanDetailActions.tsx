@@ -1,6 +1,7 @@
 import {
   CheckCircle2,
   CopyPlus,
+  FileDiff,
   FolderLock,
   FolderOpen,
   Pencil,
@@ -12,36 +13,46 @@ import { planStatusBadgeClass, planStatusLabel } from './planStatusHelpers';
 
 interface PurchasePlanDetailActionsProps {
   status: string;
+  revisionNumber?: number;
+  supersededByPlanCode?: string | null;
+  isLatestRevision?: boolean;
   actionBusy: boolean;
   canSubmit: boolean;
   canApproveL1: boolean;
   canApproveL2: boolean;
   canReject: boolean;
   canRemake: boolean;
+  canRevise: boolean;
   onEdit: () => void;
   onSubmit: () => void;
   onApproveL1: () => void;
   onApproveL2: () => void;
   onOpenReject: () => void;
   onRemake: () => void;
+  onRevise: () => void;
   onReopen: () => void;
   onOpenClose: () => void;
 }
 
 export default function PurchasePlanDetailActions({
   status,
+  revisionNumber,
+  supersededByPlanCode,
+  isLatestRevision,
   actionBusy,
   canSubmit,
   canApproveL1,
   canApproveL2,
   canReject,
   canRemake,
+  canRevise,
   onEdit,
   onSubmit,
   onApproveL1,
   onApproveL2,
   onOpenReject,
   onRemake,
+  onRevise,
   onReopen,
   onOpenClose,
 }: PurchasePlanDetailActionsProps) {
@@ -51,9 +62,16 @@ export default function PurchasePlanDetailActions({
   const isApproved = status === 'approved' || status === 'active';
   const isRejected = status === 'rejected';
   const isClosed = status === 'closed';
+  const showRevisionBadge = (revisionNumber ?? 1) > 1 || Boolean(supersededByPlanCode);
+  const canShowRevise = status === 'approved' && isLatestRevision !== false && canRevise;
 
   return (
     <div className="pur-detail__actions">
+      {showRevisionBadge ? (
+        <span className="pur-erp__pill pur-erp__pill--info" title="Phiên bản kế hoạch">
+          {`v${revisionNumber ?? 1}`}
+        </span>
+      ) : null}
       <span className={planStatusBadgeClass(status)}>
         {planStatusLabel(status)}
       </span>
@@ -141,6 +159,18 @@ export default function PurchasePlanDetailActions({
           onClick={onReopen}
         >
           Mở lại kế hoạch
+        </Button>
+      ) : null}
+      {canShowRevise ? (
+        <Button
+          type="button"
+          variant="outlined"
+          size="sm"
+          leftIcon={FileDiff}
+          disabled={actionBusy}
+          onClick={onRevise}
+        >
+          Điều chỉnh KHMH
         </Button>
       ) : null}
       {isApproved ? (

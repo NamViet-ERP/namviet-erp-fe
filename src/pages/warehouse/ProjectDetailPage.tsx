@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowRightLeft,
   CircleDollarSign,
@@ -49,10 +49,30 @@ const tabs = [
   { id: 'info', label: 'Thông tin' },
 ];
 
+function parseTabParam(raw: string | null): DetailTab {
+  if (raw === 'stock' || raw === 'budget' || raw === 'history' || raw === 'info') {
+    return raw;
+  }
+  return 'stock';
+}
+
 export default function ProjectDetailPage() {
   const { code } = useParams<{ code: string }>();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<DetailTab>('stock');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = parseTabParam(searchParams.get('tab'));
+  const handleTabChange = (nextTab: string) => {
+    const valid = parseTabParam(nextTab);
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        if (valid === 'stock') next.delete('tab');
+        else next.set('tab', valid);
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -238,7 +258,7 @@ export default function ProjectDetailPage() {
 
       <SectionCard noPadding>
         <div className="erp-filter-toolbar__tabs">
-          <TabFilter tabs={tabs} activeTab={activeTab} onChange={id => setActiveTab(id as DetailTab)} />
+          <TabFilter tabs={tabs} activeTab={activeTab} onChange={handleTabChange} />
         </div>
 
         {activeTab === 'stock' && code && (

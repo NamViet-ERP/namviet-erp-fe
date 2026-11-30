@@ -63,6 +63,7 @@ export function useCreatePurchasePlanForm({
   const { data: materialsPage } = useMaterials({ all: true }, { enabled: open });
   const { data: serviceItemsPage } = useServiceExpenseItems({ all: true }, { enabled: open });
   const { data: editPlan } = usePurchasePlan(open && editCode ? editCode : undefined);
+  const isRevisionDraft = Boolean(isEdit && editPlan?.supersedesPlanCode);
 
   const createMutation = useCreatePurchasePlan();
   const updateMutation = useUpdatePurchasePlan();
@@ -297,6 +298,13 @@ export function useCreatePurchasePlanForm({
   };
 
   const removeLine = (key: string) => {
+    if (isRevisionDraft) {
+      const target = lines.find(l => l.key === key);
+      if (target && (target.orderedQty ?? 0) > 0) {
+        showToast('warning', `Không thể xóa dòng đã có số lượng đặt hàng (${target.orderedQty}).`);
+        return;
+      }
+    }
     setLines(prev => (prev.length <= 1 ? [emptyLine()] : prev.filter(l => l.key !== key)));
     setExpanded(prev => {
       const next = { ...prev };
@@ -315,6 +323,19 @@ export function useCreatePurchasePlanForm({
       return;
     }
     for (let i = 0; i < lines.length; i += 1) {
+      if (isRevisionDraft) {
+        const orderedQty = lines[i].orderedQty ?? 0;
+        if (orderedQty > 0) {
+          const qty = parseNum(lines[i].quantity) ?? 0;
+          if (qty < orderedQty) {
+            showToast(
+              'warning',
+              `Dòng ${i + 1}: Số lượng điều chỉnh (${qty}) không được nhỏ hơn số lượng đã đặt hàng (${orderedQty}).`,
+            );
+            return;
+          }
+        }
+      }
       const price = parseOptionalCurrency(lines[i].budgetUnitPrice);
       if (price == null) continue;
       if (price < 0 || price > MAX_BUDGET_UNIT_PRICE) {
@@ -433,6 +454,7 @@ export function useCreatePurchasePlanForm({
 
   return {
     isEdit,
+    isRevisionDraft,
     isAdhoc,
     entityLabel,
     fileInputRef,

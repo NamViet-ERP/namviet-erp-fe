@@ -83,7 +83,7 @@ export interface ServiceExpenseImportParseResultDto {
   existingRows?: number;
   errorRows?: number;
   rows: ServiceExpenseImportRowDto[];
-  errors: ServiceExpenseImportErrorDto[];
+  errors?: ServiceExpenseImportErrorDto[];
 }
 
 export interface ServiceExpenseImportBatchRequest {
@@ -97,6 +97,6 @@ export interface ServiceExpenseImportResultDto {
   updatedCount: number;
   skippedCount: number;
   totalProcessed: number;
-  importedCodes: string[];
+  importedCodes?: string[];
   errors: string[];
 }

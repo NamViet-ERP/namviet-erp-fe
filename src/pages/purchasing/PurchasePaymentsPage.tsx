@@ -27,12 +27,30 @@ const STATUS_TABS: TabItem[] = [
   { id: 'cancelled', label: 'Đã hủy' },
 ];
 
+const VALID_PAYMENT_TABS = new Set(['all', 'draft', 'submitted', 'paid', 'cancelled']);
+
+function parsePaymentTab(raw: string | null): string {
+  return raw && VALID_PAYMENT_TABS.has(raw) ? raw : 'all';
+}
+
 /** Danh sách đề nghị thanh toán (DNTT). */
 export default function PurchasePaymentsPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const createPo = searchParams.get('createFromPo')?.trim() || '';
-  const [activeTab, setActiveTab] = useState('all');
+  const activeTab = parsePaymentTab(searchParams.get('tab'));
+  const setActiveTab = (nextTab: string) => {
+    const valid = parsePaymentTab(nextTab);
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        if (valid === 'all') next.delete('tab');
+        else next.set('tab', valid);
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);

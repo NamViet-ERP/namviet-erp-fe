@@ -3,9 +3,47 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { showToast } from '../../components/ui/Toast';
 import { projectsService } from '../../services/projectsService';
+import type { SystemUser } from '../../types/systemUser';
 import type { WarehouseProjectApiDto } from '../../types/wms';
 import OperationsProjectListPage from './OperationsProjectListPage';
+
+const adminSessionUser: SystemUser = {
+  id: 'usr-admin',
+  username: 'admin',
+  role: 'admin',
+  name: 'Quản trị hệ thống',
+  initials: 'QT',
+  roleLabel: 'Admin',
+  email: 'admin@namviet.vn',
+  createdAt: '2026-01-01T00:00:00Z',
+};
+
+const pmSessionUser: SystemUser = {
+  id: 'usr-pm',
+  username: 'hung.nv',
+  role: 'pm',
+  name: 'Nguyễn Văn Hùng',
+  initials: 'NH',
+  roleLabel: 'Chỉ huy trưởng',
+  email: 'hung.nv@namviet.vn',
+  createdAt: '2026-01-01T00:00:00Z',
+};
+
+const mockSession: {
+  user: SystemUser | undefined;
+  permissions: string[];
+  refresh: () => void;
+} = {
+  user: adminSessionUser,
+  permissions: ['*'],
+  refresh: vi.fn(),
+};
+
+vi.mock('../../auth/AuthProvider', () => ({
+  useSession: () => mockSession,
+}));
 
 vi.mock('../../services/projectsService', () => ({
   projectsService: {
@@ -13,6 +51,7 @@ vi.mock('../../services/projectsService', () => ({
     getNextCode: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    deleteProject: vi.fn(),
   },
 }));
 
@@ -161,6 +200,8 @@ async function renderPage(readyPredicate?: () => boolean) {
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.resetAllMocks();
+  mockSession.user = adminSessionUser;
+  mockSession.permissions = ['*'];
   client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
@@ -176,6 +217,7 @@ beforeEach(() => {
     totalPages: 1,
   });
   vi.mocked(projectsService.getNextCode).mockResolvedValue({ projectCode: 'DA-2026-004' });
+  vi.mocked(projectsService.deleteProject).mockResolvedValue(undefined);
 });
 
 afterEach(async () => {
@@ -390,5 +432,58 @@ describe('OperationsProjectListPage', () => {
     });
     await waitFor(() => Boolean(container.textContent?.includes('DA-LT-02')));
     expect(container.querySelector('button[title="Đặt lại bộ lọc"]')).toBeNull();
+  });
+
+  it('allows admin to delete a 0-stock project while disabling rows with stock and keeping navigation isolated', async () => {
+    await renderPage(() => Boolean(container.textContent?.includes('DA-DT-03')));
+
+    const deleteBtn = container.querySelector(
+      'button[aria-label="Xóa dự án DA-DT-03"]',
+    ) as HTMLButtonElement | null;
+    expect(deleteBtn).not.toBeNull();
+
+    const disabledSpans = container.querySelectorAll(
+      'span[title="Dự án đã có vật tư/tồn kho, không thể xóa"]',
+    );
+    expect(disabledSpans).toHaveLength(2);
+
+    await act(async () => {
+      deleteBtn?.click();
+    });
+    await flushQueries();
+
+    expect(container.querySelector('[data-testid="ops-project-detail-route"]')).toBeNull();
+
+    const alertDialog = document.body.querySelector('[role="alertdialog"]') as HTMLElement | null;
+    expect(alertDialog).not.toBeNull();
+    expect(alertDialog?.textContent).toContain('Xóa dự án');
+    expect(alertDialog?.textContent).toContain('DA-DT-03');
+
+    const confirmBtn = Array.from(alertDialog?.querySelectorAll('button') ?? []).find(
+      b => b.textContent?.trim() === 'Xóa dự án',
+    ) as HTMLButtonElement | undefined;
+    expect(confirmBtn).toBeDefined();
+
+    const listCallsBeforeDelete = vi.mocked(projectsService.list).mock.calls.length;
+
+    await act(async () => {
+      confirmBtn?.click();
+    });
+    await flushQueries();
+
+    expect(projectsService.deleteProject).toHaveBeenCalledWith('DA-DT-03');
+    expect(showToast).toHaveBeenCalledWith('success', 'Đã xóa dự án DA-DT-03.');
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
+    await waitFor(() => vi.mocked(projectsService.list).mock.calls.length > listCallsBeforeDelete);
+  });
+
+  it('hides delete button and disabled trash icon for non-admin users', async () => {
+    mockSession.user = pmSessionUser;
+    mockSession.permissions = ['wms.projects.view:all'];
+
+    await renderPage(() => Boolean(container.textContent?.includes('DA-DT-03')));
+
+    expect(container.querySelector('button[aria-label^="Xóa dự án"]')).toBeNull();
+    expect(container.querySelector('span[title="Dự án đã có vật tư/tồn kho, không thể xóa"]')).toBeNull();
   });
 });

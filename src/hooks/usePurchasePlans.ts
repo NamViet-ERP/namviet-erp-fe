@@ -135,6 +135,17 @@ export function useRemakePurchasePlan() {
   });
 }
 
+export function useRevisePurchasePlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => purchasePlansService.revise(code),
+    onSuccess: (created, sourceCode) => {
+      invalidatePlan(qc, sourceCode);
+      qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.detail(created.code) });
+    },
+  });
+}
+
 export function usePurchasePlanVariance(params: { planCode?: string; projectCode?: string } = {}) {
   return useQuery({
     queryKey: queryKeys.purchasePlans.variance(params.planCode, params.projectCode),

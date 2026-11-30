@@ -143,6 +143,7 @@ export function useOperationsProjectListController() {
     editing: formModal.editing,
     form: formModal.form,
     errors: formModal.errors,
+    codeHint: formModal.codeHint,
     items,
     totalCount,
     totalPages,

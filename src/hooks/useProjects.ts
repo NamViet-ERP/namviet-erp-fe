@@ -98,12 +98,39 @@ export function useCloseProject() {
   });
 }
 
+function matchesProjectCode(value: unknown, code: string): boolean {
+  return typeof value === 'string' && value.toLowerCase() === code.toLowerCase();
+}
+
+function isDeletedProjectQuery(queryKey: readonly unknown[], code: string): boolean {
+  if (queryKey[0] !== 'projects') return false;
+  if (queryKey[1] === 'construction-tasks' || queryKey[1] === 'purchasing-progress') {
+    return matchesProjectCode(queryKey[2], code);
+  }
+  if (queryKey[1] === 'personnel') return false;
+  return matchesProjectCode(queryKey[1], code);
+}
+
 export function useDeleteProject() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (code: string) => projectsService.deleteProject(code),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+    onSuccess: async (_data, code) => {
+      await qc.cancelQueries({
+        predicate: q => isDeletedProjectQuery(q.queryKey, code),
+      });
+      await qc.invalidateQueries({
+        predicate: q => isDeletedProjectQuery(q.queryKey, code),
+        refetchType: 'none',
+      });
+      qc.removeQueries({
+        predicate: q => isDeletedProjectQuery(q.queryKey, code),
+        type: 'inactive',
+      });
+      await qc.invalidateQueries({
+        queryKey: queryKeys.projects.all,
+        predicate: q => !isDeletedProjectQuery(q.queryKey, code),
+      });
       qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
     },
   });

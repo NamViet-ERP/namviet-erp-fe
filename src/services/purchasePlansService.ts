@@ -84,6 +84,10 @@ export const purchasePlansService = {
     return apiClient.post<PurchasePlanDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}/remake`);
   },
 
+  async revise(code: string): Promise<PurchasePlanDetailApiDto> {
+    return apiClient.post<PurchasePlanDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}/revise`);
+  },
+
   async downloadImportTemplate(): Promise<Blob> {
     return apiClient.getBlob(`${ENDPOINT}/import/template`);
   },

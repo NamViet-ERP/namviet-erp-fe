@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Activity,
@@ -7,12 +7,15 @@ import {
   FolderKanban,
   Package,
   Pencil,
+  Trash2,
   UserRound,
   Wallet,
   Warehouse,
 } from 'lucide-react';
+import { useSession } from '../../auth/AuthProvider';
 import PermissionGate from '../../components/auth/PermissionGate';
 import HrmNotFound from '../../components/hr/HrmNotFound';
+import ProjectDeleteDialog from '../../components/operations/ProjectDeleteDialog';
 import Button from '../../components/ui/Button';
 import KpiCard from '../../components/ui/KpiCard';
 import MetricsStrip from '../../components/ui/MetricsStrip';
@@ -22,6 +25,7 @@ import SectionCard from '../../components/ui/SectionCard';
 import TabFilter from '../../components/ui/TabFilter';
 import TableShell from '../../components/ui/TableShell';
 import ProjectBudgetTab from '../../components/warehouse/ProjectBudgetTab';
+import { getSessionUser, isSessionAdmin } from '../../constants/systemUsers';
 import { useProject, useProjectLedger } from '../../hooks/useProjects';
 import { formatDateCell } from '../../lib/hrm/formatters';
 import { formatPmDisplayName, hasValidPm } from '../../lib/projectPersonnel';
@@ -61,6 +65,9 @@ export default function OperationsProjectDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = parseTabParam(searchParams.get('tab'));
   const canViewPrices = useCanViewWmsPrices();
+  const { user: authUser } = useSession();
+  const isAdmin = isSessionAdmin(authUser ?? getSessionUser());
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { data: project, isLoading, isError } = useProject(code);
   const ledgerQuery = useProjectLedger(code);
@@ -141,6 +148,8 @@ export default function OperationsProjectDetailPage() {
   const pmAssigned = hasValidPm(project.pmName, project.pmId);
   const budgetRemainingTone = getBudgetRemainingTone(project.materialBudget, materialBudgetRemaining);
   const budgetRemainingHint = getBudgetRemainingHint(project.materialBudget, materialBudgetRemaining);
+  const canDeleteProject =
+    isAdmin && (project.stockMaterialCount ?? 0) === 0 && (project.stockActualQty ?? 0) === 0;
 
   return (
     <PageShell variant="detail" className="operations-dashboard ops-projects project-detail-page">
@@ -189,6 +198,17 @@ export default function OperationsProjectDetailPage() {
               <Warehouse size={14} aria-hidden />
               <span>Mở Kho dự án</span>
             </Link>
+            {canDeleteProject && (
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                leftIcon={Trash2}
+                onClick={() => setShowDeleteConfirm(true)}
+              >
+                Xóa dự án
+              </Button>
+            )}
           </div>
         )}
       />
@@ -262,10 +282,17 @@ export default function OperationsProjectDetailPage() {
         editing={formModal.editing}
         form={formModal.form}
         errors={formModal.errors}
+        codeHint={formModal.codeHint}
         pending={formModal.pending}
         onChange={formModal.setForm}
         onClose={() => formModal.setShowForm(false)}
         onSave={() => { void formModal.handleSave(); }}
+      />
+
+      <ProjectDeleteDialog
+        project={showDeleteConfirm ? project : null}
+        onClose={() => setShowDeleteConfirm(false)}
+        onDeleted={goBack}
       />
     </PageShell>
   );

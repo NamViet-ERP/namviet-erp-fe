@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Check, Plus, Trash2, XCircle } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -26,8 +27,27 @@ import DefectsTable from './defects/DefectsTable';
 import DefectCreateModal from './defects/DefectCreateModal';
 import DefectDetailModal from './defects/DefectDetailModal';
 
+const VALID_DEFECT_TABS = new Set<DefectTab>(['all', 'draft', 'pending', 'approved', 'processing', 'processed', 'rejected']);
+
+function parseDefectTab(raw: string | null): DefectTab {
+  return raw && VALID_DEFECT_TABS.has(raw as DefectTab) ? (raw as DefectTab) : 'all';
+}
+
 export default function DefectsPage() {
-  const [activeTab, setActiveTab] = useState<DefectTab>('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = parseDefectTab(searchParams.get('tab'));
+  const detailId = searchParams.get('id') || null;
+  const setActiveTab = (nextTab: DefectTab) => {
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        if (nextTab === 'all') next.delete('tab');
+        else next.set('tab', nextTab);
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_LIST_PAGE_SIZE);
@@ -80,14 +100,54 @@ export default function DefectsPage() {
     };
   }, [listQuery.data]);
 
+  useEffect(() => {
+    if (!detailId) {
+      setShowDetail(false);
+      setSelected(null);
+      return;
+    }
+    if (selected?.ticketCode === detailId && showDetail) return;
+    let cancelled = false;
+    void defectsService.getById(detailId).then(fresh => {
+      if (cancelled) return;
+      setSelected(fresh);
+      setShowDetail(true);
+    }).catch(err => {
+      if (cancelled) return;
+      showToast('error', getApiErrorMessage(err, 'Không tải được phiếu'));
+      setSearchParams(prev => {
+        const next = new URLSearchParams(prev);
+        next.delete('id');
+        return next;
+      }, { replace: true });
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailId]);
+
   const openDetail = async (row: PurchaseDefectApiDto) => {
     try {
       const fresh = await defectsService.getById(row.ticketCode);
       setSelected(fresh);
       setShowDetail(true);
+      setSearchParams(prev => {
+        const next = new URLSearchParams(prev);
+        next.set('id', row.ticketCode);
+        return next;
+      });
     } catch (err) {
       showToast('error', getApiErrorMessage(err, 'Không tải được phiếu'));
     }
+  };
+
+  const closeDetail = () => {
+    setShowDetail(false);
+    setSelected(null);
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.delete('id');
+      return next;
+    });
   };
 
   const handleApproveRow = async (row: PurchaseDefectApiDto) => {
@@ -109,8 +169,7 @@ export default function DefectsPage() {
       await deleteMutation.mutateAsync(deleteTarget.ticketCode);
       showToast('success', `Đã xóa ${deleteTarget.ticketCode}.`);
       if (selected?.ticketCode === deleteTarget.ticketCode) {
-        setShowDetail(false);
-        setSelected(null);
+        closeDetail();
       }
       setDeleteTarget(null);
     } catch (err) {
@@ -221,7 +280,7 @@ export default function DefectsPage() {
       <DefectDetailModal
         isOpen={showDetail}
         selected={selected}
-        onClose={() => { setShowDetail(false); setSelected(null); }}
+        onClose={closeDetail}
         onHide={() => setShowDetail(false)}
         onSelectedChange={setSelected}
         onRequestCancel={row => setCancelTarget(row)}

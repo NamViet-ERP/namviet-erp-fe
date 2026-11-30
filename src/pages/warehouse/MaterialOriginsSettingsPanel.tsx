@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Globe, Package, Tag, Layers } from 'lucide-react';
 import SectionCard from '../../components/ui/SectionCard';
 import { useMaterialOrigins } from '../../hooks/useMaterialOrigins';
@@ -9,8 +8,27 @@ import BrandsTabPanel from './origins/BrandsTabPanel';
 import CountriesTabPanel from './origins/CountriesTabPanel';
 import RegionsTabPanel from './origins/RegionsTabPanel';
 
+type OriginsSubtab = 'brands' | 'countries' | 'regions';
+
+function parseOriginsSubtab(raw: string | null): OriginsSubtab {
+  if (raw === 'brands' || raw === 'countries' || raw === 'regions') return raw;
+  return 'brands';
+}
+
 export default function MaterialOriginsSettingsPanel() {
-  const [activeTab, setActiveTab] = useState<'brands' | 'countries' | 'regions'>('brands');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = parseOriginsSubtab(searchParams.get('subtab'));
+  const setActiveTab = (nextTab: OriginsSubtab) => {
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        if (nextTab === 'brands') next.delete('subtab');
+        else next.set('subtab', nextTab);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const { data: brands = [] } = useMaterialBrands(false);
   const { data: origins = [] } = useMaterialOrigins(false);

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../../../auth/AuthProvider';
 import { rootCategoryIdOf } from '../../../components/purchasing/MaterialByGroupFields';
 import { showToast } from '../../../components/ui/Toast';
@@ -51,6 +52,13 @@ export const PRICE_BOOK_YEAR_OPTIONS = PRICE_BOOK_YEARS.map(String);
 export const PRICE_BOOK_QUARTER_OPTIONS = ['Quý 1', 'Quý 2', 'Quý 3', 'Quý 4'];
 export const PRICE_BOOK_MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => `Tháng ${i + 1}`);
 
+function parsePriceBookTab(raw: string | null): PriceBookTab {
+  if (raw === 'items' || raw === 'matrix' || raw === 'rfq' || raw === 'groups' || raw === 'estimates' || raw === 'margins') {
+    return raw;
+  }
+  return 'items';
+}
+
 export function usePriceBookController() {
   const { has } = usePermission();
   const { user, permissions } = useSession();
@@ -79,7 +87,28 @@ export function usePriceBookController() {
   const canUpdateRfq = has('purchasing.rfq.update');
   const canUpdateBook = has('purchasing.pricebook.update');
 
-  const [tab, setTab] = useState<PriceBookTab>('items');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = parsePriceBookTab(searchParams.get('tab'));
+  const detailCode = searchParams.get('code') || null;
+  const setTab = useCallback((nextTab: PriceBookTab) => {
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        if (nextTab === 'items') next.delete('tab');
+        else next.set('tab', nextTab);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [setSearchParams]);
+  const setDetailCode = useCallback((code: string | null) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (code) next.set('code', code);
+      else next.delete('code');
+      return next;
+    });
+  }, [setSearchParams]);
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState<number | ''>('');
   const [periodType, setPeriodType] = useState<PriceBookPeriodType>('all');
@@ -87,7 +116,6 @@ export function usePriceBookController() {
   const [periodQuarter, setPeriodQuarter] = useState(Math.ceil((new Date().getMonth() + 1) / 3));
   const [periodMonth, setPeriodMonth] = useState(new Date().getMonth() + 1);
   const [matrixCategoryId, setMatrixCategoryId] = useState<number | ''>('');
-  const [detailCode, setDetailCode] = useState<string | null>(null);
   const [rfqPresetCode, setRfqPresetCode] = useState('');
   const [sellOpen, setSellOpen] = useState(false);
   const [sellForm, setSellForm] = useState<SellFormState>({
@@ -374,8 +402,15 @@ export function usePriceBookController() {
       onClose: () => setDetailCode(null),
       onAddRfq: (code: string) => {
         setRfqPresetCode(code);
-        setDetailCode(null);
-        setTab('rfq');
+        setSearchParams(
+          prev => {
+            const next = new URLSearchParams(prev);
+            next.delete('code');
+            next.set('tab', 'rfq');
+            return next;
+          },
+          { replace: true },
+        );
       },
     },
     adminMarkupModalProps: {

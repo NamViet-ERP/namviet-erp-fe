@@ -169,6 +169,7 @@ const GOLDEN_SURFACE_FILES = [
   'src/pages/operations/OperationsProjectsPage.tsx',
   'src/components/operations/ProjectPurchasingGantt.tsx',
   'src/components/operations/gantt/PurchasingGanttInspectBar.tsx',
+  'src/components/operations/ProjectDeleteDialog.tsx',
   'src/components/operations/ProjectMemberMultiSelect.tsx',
   'src/components/operations/ProjectPersonnelSelect.tsx',
   'src/pages/admin/AdminUsersPage.tsx',

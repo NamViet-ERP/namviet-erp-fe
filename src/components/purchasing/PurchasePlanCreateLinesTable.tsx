@@ -33,6 +33,7 @@ interface PurchasePlanCreateLinesTableProps {
   serviceItems?: ServiceExpenseItemApiDto[];
   suppliers: SupplierApiDto[];
   linesLocked: boolean;
+  isRevisionDraft?: boolean;
   totals: Totals;
   amountSourceMode?: PlanAmountSourceMode;
   risksByLineKey: Map<string, SupplierMaterialRiskApiDto[]>;
@@ -57,6 +58,7 @@ export default function PurchasePlanCreateLinesTable({
   serviceItems = [],
   suppliers,
   linesLocked,
+  isRevisionDraft = false,
   totals,
   amountSourceMode = 'excel',
   risksByLineKey,
@@ -112,6 +114,8 @@ export default function PurchasePlanCreateLinesTable({
                 const hasUnknownItem = isUnknownPlanItem(line, knownMaterialCodes, knownServiceCodes);
                 const amount = resolveDraftStageAmount(line, 'budget', amountSourceMode);
                 const unitLocked = Boolean(line.materialCode.trim());
+                const orderedQty = line.orderedQty ?? 0;
+                const hasOrderedQty = Boolean(isRevisionDraft && orderedQty > 0);
 
                 return (
                   <Fragment key={line.key}>
@@ -171,11 +175,24 @@ export default function PurchasePlanCreateLinesTable({
                         </div>
                       </td>
                       <td className="table-cell text-center"><input className="form-input form-input-sm text-center" value={line.unit} disabled={linesLocked || unitLocked} readOnly={unitLocked} onChange={e => onUpdateLine(line.key, { unit: e.target.value })} placeholder={isMaterial ? 'Kg' : 'Gói'} aria-label={`ĐVT dòng ${lineIndex}`} /></td>
-                      <td className="table-cell text-center"><QtyStepper value={line.quantity} min={0} className={linesLocked ? 'opacity-60 pointer-events-none' : ''} onChange={qty => onUpdateLine(line.key, { quantity: qty })} ariaLabel={`Số lượng dòng ${lineIndex}`} /></td>
+                      <td className="table-cell text-center">
+                        <QtyStepper
+                          value={line.quantity}
+                          min={0}
+                          className={linesLocked ? 'opacity-60 pointer-events-none' : ''}
+                          onChange={qty => onUpdateLine(line.key, { quantity: qty })}
+                          ariaLabel={`Số lượng dòng ${lineIndex}`}
+                        />
+                        {hasOrderedQty ? (
+                          <div className="text-xs text-[var(--md-on-surface-variant)] mt-0.5 tabular-nums">
+                            {`Đã đặt: ${orderedQty}`}
+                          </div>
+                        ) : null}
+                      </td>
                       <td className="table-cell text-right"><CurrencyInput compact value={line.budgetUnitPrice} min={0} max={MAX_BUDGET_UNIT_PRICE} onChange={(_raw, numeric) => { if (!linesLocked) onUpdateLine(line.key, { budgetUnitPrice: numeric > 0 ? String(numeric) : '' }); }} placeholder="0" /></td>
                       <td className="table-cell text-right tabular-nums font-semibold"><div className="import-cell-placeholder import-cell-placeholder--end pr-2">{amount != null ? formatCurrencyFull(amount) : '—'}</div></td>
                       <td className="table-cell text-center"><button type="button" className={`pur-create-plan__expand${openDetail ? ' is-open' : ''}`} disabled={linesLocked} aria-expanded={openDetail} aria-label={openDetail ? 'Thu gọn chi tiết' : 'Mở chi tiết'} onClick={() => onToggleExpand(line.key)}><ChevronDown size={16} /></button></td>
-                      <td className="table-cell text-center"><button type="button" className="icon-btn icon-btn--danger" disabled={linesLocked} aria-label={`Xóa dòng ${lineIndex}`} title="Xóa dòng" onClick={() => onRemoveLine(line.key)}><Trash2 size={15} /></button></td>
+                      <td className="table-cell text-center"><button type="button" className="icon-btn icon-btn--danger" disabled={linesLocked || hasOrderedQty} aria-label={`Xóa dòng ${lineIndex}`} title={hasOrderedQty ? `Không thể xóa dòng đã có SL đặt hàng (${orderedQty})` : 'Xóa dòng'} onClick={() => onRemoveLine(line.key)}><Trash2 size={15} /></button></td>
                     </tr>
                     {openDetail ? (
                       <PurchasePlanLineDetailRow

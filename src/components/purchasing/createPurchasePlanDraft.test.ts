@@ -708,5 +708,31 @@ describe('createPurchasePlanDraft', () => {
       expect(webPayload[0].purchaseAmount).toBe(219_600_000);
       expect(webPayload[0].selectedAmount).toBe(222_656_000);
     });
+
+    it('preserves sourcePlanLineId and orderedQty from existing plan lines through toApiLines', () => {
+      const existing: PurchasePlanLineApiDto[] = [
+        {
+          id: 501,
+          lineNo: 1,
+          materialCode: 'VT-001',
+          productName: 'Thép tấm A515',
+          unit: 'Tấm',
+          quantity: 10,
+          orderedQty: 4,
+          receivedQty: 2,
+          defectQty: 0,
+          remainingOrderableQty: 6,
+          sourcePlanLineId: 101,
+          quotes: [],
+        },
+      ];
+
+      const drafts = fromExistingPlanLines(existing);
+      expect(drafts[0].sourcePlanLineId).toBe(101);
+      expect(drafts[0].orderedQty).toBe(4);
+
+      const apiLines = toApiLines(drafts);
+      expect(apiLines[0].sourcePlanLineId).toBe(101);
+    });
   });
 });

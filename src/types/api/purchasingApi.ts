@@ -26,18 +26,39 @@ export interface PurchasePlanRelatedPoApiDto {
 }
 
 export type PurchasePlanKind = 'plan' | 'adhoc';
+export type PurchasePlanStatus =
+  | 'draft'
+  | 'pending_l1'
+  | 'pending_l2'
+  | 'approved'
+  | 'active'
+  | 'rejected'
+  | 'closed'
+  | 'superseded';
 export type PurchasePlanLineType = 'material' | 'service' | 'expense';
-export type PurchasePlanApiDto = Schemas['PurchasePlanDto'];
+export type PurchasePlanApiDto = Schemas['PurchasePlanDto'] & {
+  revisionNumber?: number;
+  rootPlanCode?: string | null;
+  supersedesPlanCode?: string | null;
+  supersededByPlanCode?: string | null;
+  isLatestRevision?: boolean;
+};
 export type PurchasePlanLineQuoteApiDto = Schemas['PurchasePlanLineQuoteDto'];
 export type PurchasePlanLineApiDto = Omit<Schemas['PurchasePlanLineDto'], 'materialCode' | 'lineType'> & {
   pos?: PurchasePlanLinePoApiDto[] | null;
   materialCode?: string | null;
   lineType?: PurchasePlanLineType;
   description?: string | null;
+  sourcePlanLineId?: number | null;
 };
 export type PurchasePlanDetailApiDto = Omit<Schemas['PurchasePlanDetailDto'], 'lines'> & {
   lines: PurchasePlanLineApiDto[];
   relatedOrders?: PurchasePlanRelatedPoApiDto[] | null;
+  revisionNumber?: number;
+  rootPlanCode?: string | null;
+  supersedesPlanCode?: string | null;
+  supersededByPlanCode?: string | null;
+  isLatestRevision?: boolean;
 };
 export type PurchasePlanPagedApiDto = Schemas['PurchasePlanPagedResponse'];
 export type PurchasePlanImportColumnMapApiDto = Schemas['PurchasePlanImportColumnMapDto'];
@@ -58,6 +79,7 @@ export type CreatePurchasePlanLineRequest = Omit<Schemas['CreatePurchasePlanLine
   materialCode?: string | null;
   lineType?: PurchasePlanLineType;
   description?: string | null;
+  sourcePlanLineId?: number | null;
 };
 export type CreatePurchasePlanRequest = Omit<Schemas['CreatePurchasePlanRequest'], 'lines'> & {
   lines?: CreatePurchasePlanLineRequest[] | null;

@@ -149,7 +149,7 @@ describe('ProjectDetailPage characterization', () => {
     vi.unstubAllGlobals();
   });
 
-  async function renderPage() {
+  async function renderPage(initialEntry = '/warehouse/projects/DA-2026-001') {
     await act(async () => {
       root.render(
         createElement(
@@ -157,7 +157,7 @@ describe('ProjectDetailPage characterization', () => {
           { client },
           createElement(
             MemoryRouter,
-            { initialEntries: ['/warehouse/projects/DA-2026-001'] },
+            { initialEntries: [initialEntry] },
             createElement(
               Routes,
               null,
@@ -315,11 +315,36 @@ describe('ProjectDetailPage characterization', () => {
     expect(alertDialog.textContent).toContain('Xóa kho dự án');
     expect(alertDialog.textContent).toContain('hồ sơ dự án trống');
 
+    expect(projectsService.getByCode).toHaveBeenCalledTimes(1);
+    expect(projectsService.getInventory).toHaveBeenCalledTimes(1);
+    expect(projectsService.getLedger).toHaveBeenCalledTimes(1);
+
     await act(async () => {
       const confirmDeleteBtn = [...alertDialog.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Xóa kho');
       confirmDeleteBtn!.click();
     });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
 
     expect(projectsService.deleteProject).toHaveBeenCalledWith('DA-2026-001');
+    expect(projectsService.getByCode).toHaveBeenCalledTimes(1);
+    expect(projectsService.getInventory).toHaveBeenCalledTimes(1);
+    expect(projectsService.getLedger).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens directly on ?tab=budget', async () => {
+    await renderPage('/warehouse/projects/DA-2026-001?tab=budget');
+    expect(container.textContent).toContain('Ngân sách');
+  });
+
+  it('opens directly on ?tab=history', async () => {
+    await renderPage('/warehouse/projects/DA-2026-001?tab=history');
+    expect(container.textContent).toContain('NK-2026-001');
+  });
+
+  it('falls back to stock tab for invalid ?tab param', async () => {
+    await renderPage('/warehouse/projects/DA-2026-001?tab=invalid');
+    expect(container.textContent).toContain('VT-001');
   });
 });
