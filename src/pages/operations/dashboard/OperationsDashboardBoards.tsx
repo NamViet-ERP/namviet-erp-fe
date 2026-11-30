@@ -65,7 +65,7 @@ function OpenPoRows({ rows }: { rows: PurchaseOrderApiDto[] }) {
   return rows.map(row => (
     <tr key={row.code} className="table-row">
       <td className="table-cell"><EntityCodeLink code={row.code} to={`/purchasing/orders/${encodeURIComponent(row.code)}`} /></td>
-      <td className="table-cell">{row.projectCode ? <EntityCodeLink code={row.projectCode} to={`/warehouse/projects/${encodeURIComponent(row.projectCode)}`} /> : '-'}</td>
+      <td className="table-cell">{row.projectCode ? <EntityCodeLink code={row.projectCode} to={`/operations/project-list/${encodeURIComponent(row.projectCode)}`} /> : '-'}</td>
       <td className="table-cell">{row.supplierName || '-'}</td>
       <td className="table-cell"><PoStatusPill {...poPlacementStatus(row.orderPlacementStatus)} /></td>
       <td className="table-cell"><PoStatusPill {...poDeliveryStatus(row.deliveryStatus)} /></td>
@@ -234,7 +234,7 @@ export default function OperationsDashboardBoards({
         >
           {projectRows.map(row => (
             <tr key={row.projectCode} className="table-row">
-              <td className="table-cell whitespace-nowrap project-col-code"><EntityCodeLink code={row.projectCode} to={`/warehouse/projects/${encodeURIComponent(row.projectCode)}`} /></td>
+              <td className="table-cell whitespace-nowrap project-col-code"><EntityCodeLink code={row.projectCode} to={`/operations/project-list/${encodeURIComponent(row.projectCode)}`} /></td>
               <td className="table-cell project-col-name">{row.projectName}</td>
               <td className="table-cell project-col-client">{row.clientName?.trim() || '-'}</td>
               <td className="table-cell project-col-pm">{formatPmDisplayName(row.pmName)}</td>

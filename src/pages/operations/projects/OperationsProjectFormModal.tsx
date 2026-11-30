@@ -7,7 +7,7 @@ import CurrencyInput from '../../../components/ui/CurrencyInput';
 import FormField from '../../../components/ui/FormField';
 import Modal from '../../../components/ui/Modal';
 import type { WarehouseProjectApiDto } from '../../../types/wms';
-import type { ProjectFormState } from './useOperationsProjectListController';
+import type { ProjectFormState } from './projectFormShared';
 
 interface OperationsProjectFormModalProps {
   isOpen: boolean;

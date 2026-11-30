@@ -89,6 +89,7 @@ export default function App() {
             <Route path="/operations/dashboard" element={<Pages.OperationsDashboardPage />} />
             <Route path="/operations/executive-360" element={<Pages.Executive360DashboardPage />} />
             <Route path="/operations/project-list" element={<Pages.OperationsProjectListPage />} />
+            <Route path="/operations/project-list/:code" element={<Pages.OperationsProjectDetailPage />} />
             <Route path="/operations/projects" element={<Pages.OperationsProjectsPage />} />
             <Route path="/operations/materials" element={<Pages.MaterialsPage />} />
             <Route path="/operations/services" element={<Pages.ServicesExpensesPage />} />

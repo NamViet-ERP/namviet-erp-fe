@@ -640,7 +640,7 @@ describe('CreatePurchasePlanModal characterization', () => {
     );
   });
 
-  it('unlocks only budgetAmount when quantity changes on an imported line while keeping proposal/purchase/selected locked', async () => {
+  it('unlocks and recalculates all populated stages when quantity changes while keeping lump-sum stages without unitPrice intact', async () => {
     vi.mocked(materialsService.list).mockResolvedValue({
       items: [
         {
@@ -649,8 +649,14 @@ describe('CreatePurchasePlanModal characterization', () => {
           materialName: 'Tấm Inox 304 dày 10mm',
           unit: 'Tấm',
         },
+        {
+          ...sampleMaterials[0],
+          materialCode: 'VT-LUMP-SUM',
+          materialName: 'Phụ kiện lắp đặt trọn gói',
+          unit: 'Bộ',
+        },
       ] as never,
-      totalCount: 1,
+      totalCount: 2,
       page: 1,
       pageSize: 500,
       totalPages: 1,
@@ -659,8 +665,8 @@ describe('CreatePurchasePlanModal characterization', () => {
     vi.mocked(purchasePlansService.importPreview).mockResolvedValue({
       projectCode: 'DA-CRM2',
       sheetName: 'KHMH_INOX',
-      totalRows: 1,
-      validRowCount: 1,
+      totalRows: 2,
+      validRowCount: 2,
       errorRowCount: 0,
       mappedColumns: [],
       errors: [],
@@ -683,6 +689,21 @@ describe('CreatePurchasePlanModal characterization', () => {
           purchaseAmount: 219_600_000,
           selectedUnitPrice: 13_916_000,
           selectedAmount: 222_656_000,
+          quotes: [],
+        },
+        {
+          rowNumber: 3,
+          lineNo: 2,
+          isValid: true,
+          lineType: 'material',
+          materialCode: 'VT-LUMP-SUM',
+          productName: 'Phụ kiện lắp đặt trọn gói',
+          unit: 'Bộ',
+          quantity: 10,
+          budgetUnitPrice: 500_000,
+          budgetAmount: 5_000_000,
+          proposalUnitPrice: null,
+          proposalAmount: 15_000_000,
           quotes: [],
         },
       ],
@@ -713,11 +734,14 @@ describe('CreatePurchasePlanModal characterization', () => {
     });
     await flushQueries();
 
-    // Change quantity from 16 -> 20
-    const qtyInput = dialog.querySelector('input[aria-label="Số lượng dòng 1"]') as HTMLInputElement;
-    expect(qtyInput).not.toBeNull();
+    // Change quantity from 16 -> 20 on row 1 (all 4 stages have unitPrice) and 10 -> 12 on row 2 (proposal has empty unitPrice)
+    const qtyInput1 = dialog.querySelector('input[aria-label="Số lượng dòng 1"]') as HTMLInputElement;
+    const qtyInput2 = dialog.querySelector('input[aria-label="Số lượng dòng 2"]') as HTMLInputElement;
+    expect(qtyInput1).not.toBeNull();
+    expect(qtyInput2).not.toBeNull();
     await act(async () => {
-      setInputValue(qtyInput, '20');
+      setInputValue(qtyInput1, '20');
+      setInputValue(qtyInput2, '12');
     });
 
     const submitBtn = [...dialog.querySelectorAll('.md-dialog__footer button')].find(
@@ -734,12 +758,19 @@ describe('CreatePurchasePlanModal characterization', () => {
           expect.objectContaining({
             materialCode: 'VT-INOX-304',
             quantity: 20,
-            // Budget recalculated for new qty: 20 * 194 * 58_000 = 225_040_000
+            // Budget recalculated: 20 * 194 * 58_000 = 225_040_000
             budgetAmount: 225_040_000,
-            // Proposal, purchase, selected remain locked to Excel verbatim amounts
-            proposalAmount: 222_656_000,
-            purchaseAmount: 219_600_000,
-            selectedAmount: 222_656_000,
+            // Proposal, purchase, selected also unlock & recalculate because unitPrice is populated
+            proposalAmount: 278_320_000,
+            purchaseAmount: 274_500_000,
+            selectedAmount: 278_320_000,
+          }),
+          expect.objectContaining({
+            materialCode: 'VT-LUMP-SUM',
+            quantity: 12,
+            budgetAmount: 6_000_000,
+            // Lump-sum stage without unitPrice is preserved verbatim instead of wiping to null
+            proposalAmount: 15_000_000,
           }),
         ],
       }),
@@ -895,6 +926,171 @@ describe('CreatePurchasePlanModal characterization', () => {
           expect.objectContaining({
             materialCode: 'VT-VAN-BI',
             budgetAmount: 5_000_000,
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('shows edit-mode reconciliation panel, allows stage-level Tính lại SL×ĐG and Dùng giá Web tính switcher, while defaulting to Giữ giá đã lưu', async () => {
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue({
+      ...existingPlanDetail,
+      lines: [
+        {
+          id: 501,
+          lineNo: 1,
+          lineType: 'material',
+          materialCode: 'VT-THEP-H300',
+          productName: 'Thép hình H300x300',
+          unit: 'Cây',
+          quantity: 10,
+          kgPerUnit: 50,
+          budgetUnitPrice: 100_000,
+          budgetAmount: 45_000_000, // saved 45M vs Web 50M
+          proposalUnitPrice: 120_000,
+          proposalAmount: 1_000_000, // saved 1M vs Web 1.2M
+          orderedQty: 0,
+          receivedQty: 0,
+          defectQty: 0,
+          remainingOrderableQty: 10,
+          quotes: [],
+        },
+      ],
+    });
+
+    await renderModal({ editCode: 'KHMH-2026-015' });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    const reconcilePanel = dialog.querySelector('.pur-create-plan__reconcile') as HTMLElement;
+    expect(reconcilePanel).not.toBeNull();
+    expect(reconcilePanel.textContent).toContain('Lệch 1 dòng (2 mục)');
+    expect(reconcilePanel.textContent).toContain('Giá đã lưu');
+
+    const keepSavedBtn = [...reconcilePanel.querySelectorAll('button[role="radio"]')].find(
+      b => b.textContent?.trim() === 'Giữ giá đã lưu',
+    ) as HTMLButtonElement;
+    const webModeBtn = [...reconcilePanel.querySelectorAll('button[role="radio"]')].find(
+      b => b.textContent?.trim() === 'Dùng giá Web tính',
+    ) as HTMLButtonElement;
+    expect(keepSavedBtn.getAttribute('aria-checked')).toBe('true');
+    expect(webModeBtn.getAttribute('aria-checked')).toBe('false');
+
+    // Expand detail row to verify stage Thành tiền + Tính lại SL×ĐG button
+    const expandBtn = dialog.querySelector('button[aria-label="Mở chi tiết"]') as HTMLButtonElement;
+    await act(async () => {
+      expandBtn.click();
+    });
+    const detailRow = dialog.querySelector('.pur-create-plan__detail-row') as HTMLElement;
+    expect(detailRow.textContent).toContain(formatCurrencyFull(1_000_000));
+    const recalcBtns = [...detailRow.querySelectorAll('button')].filter(
+      b => b.textContent?.trim() === 'Tính lại SL×ĐG',
+    ) as HTMLButtonElement[];
+    expect(recalcBtns).toHaveLength(1);
+
+    // Click Tính lại SL×ĐG on Đề xuất mua -> proposal recalculates to 1.2M while Dự toán stays 45M
+    await act(async () => {
+      recalcBtns[0].click();
+    });
+    expect(detailRow.textContent).toContain(formatCurrencyFull(1_200_000));
+    const tfoot = dialog.querySelector('table.pur-create-plan__table tfoot') as HTMLElement;
+    expect(tfoot.textContent).toContain(formatCurrencyFull(45_000_000));
+
+    // Toggle Dùng giá Web tính -> Dự toán also uses Web formula (50M) and saves cleanly
+    await act(async () => {
+      webModeBtn.click();
+    });
+    expect(webModeBtn.getAttribute('aria-checked')).toBe('true');
+    expect(tfoot.textContent).toContain(formatCurrencyFull(50_000_000));
+
+    const saveBtn = [...dialog.querySelectorAll('.md-dialog__footer button')].find(
+      b => b.textContent?.includes('Lưu thay đổi'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      saveBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePlansService.update).toHaveBeenCalledWith(
+      'KHMH-2026-015',
+      expect.objectContaining({
+        lines: [
+          expect.objectContaining({
+            materialCode: 'VT-THEP-H300',
+            budgetAmount: 50_000_000,
+            proposalAmount: 1_200_000,
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('replaces budgetUnitPrice and unlocks budgetAmount when picking a different material in edit mode', async () => {
+    vi.mocked(materialsService.list).mockResolvedValue({
+      items: [
+        sampleMaterials[0],
+        {
+          ...sampleMaterials[0],
+          materialCode: 'VT-ONG-DN100',
+          materialName: 'Ống thép đúc DN100',
+          unit: 'Ống',
+          ceilingPrice: 2_000_000,
+        },
+      ] as never,
+      totalCount: 2,
+      page: 1,
+      pageSize: 500,
+      totalPages: 1,
+    });
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue({
+      ...existingPlanDetail,
+      lines: [
+        {
+          ...existingPlanDetail.lines![0],
+          quantity: 20,
+          budgetUnitPrice: 4_500_000,
+          budgetAmount: 90_000_000,
+        },
+      ],
+    });
+
+    await renderModal({ editCode: 'KHMH-2026-015' });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    const itemInput = dialog.querySelector('table.pur-create-plan__table input[role="combobox"]') as HTMLInputElement;
+    await act(async () => {
+      itemInput.focus();
+      setInputValue(itemInput, 'VT-ONG-DN100');
+    });
+
+    const optionEl = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('VT-ONG-DN100'),
+    ) as HTMLElement;
+    expect(optionEl).toBeTruthy();
+    await act(async () => {
+      optionEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+
+    const tfoot = dialog.querySelector('table.pur-create-plan__table tfoot') as HTMLElement;
+    expect(tfoot.textContent).toContain(formatCurrencyFull(40_000_000));
+
+    const saveBtn = [...dialog.querySelectorAll('.md-dialog__footer button')].find(
+      b => b.textContent?.includes('Lưu thay đổi'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      saveBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePlansService.update).toHaveBeenCalledWith(
+      'KHMH-2026-015',
+      expect.objectContaining({
+        lines: [
+          expect.objectContaining({
+            materialCode: 'VT-ONG-DN100',
+            unit: 'Ống',
+            quantity: 20,
+            budgetUnitPrice: 2_000_000,
+            budgetAmount: 40_000_000,
           }),
         ],
       }),

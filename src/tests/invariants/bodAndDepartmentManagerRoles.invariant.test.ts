@@ -182,6 +182,7 @@ describe('Living Invariant: BOD & Department_Manager Role Verification', () => {
         '/operations/dashboard',
         '/operations/projects',
         '/operations/project-list',
+        '/operations/project-list/proj-001',
         '/operations/materials',
         '/operations/services',
         '/operations/executive-360',
@@ -306,6 +307,8 @@ describe('Living Invariant: BOD & Department_Manager Role Verification', () => {
     it('grants access to Operations & 360 overview routes', () => {
       expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/operations/dashboard')).toBe(true);
       expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/operations/projects')).toBe(true);
+      expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/operations/project-list')).toBe(true);
+      expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/operations/project-list/proj-001')).toBe(true);
       expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/operations/materials')).toBe(true);
       expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/operations/services')).toBe(true);
       expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/operations/executive-360')).toBe(true);

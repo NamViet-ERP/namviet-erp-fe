@@ -89,8 +89,9 @@ export default function ProjectsPage() {
   return (
     <PageShell>
       <PageHeader
+        eyebrow="Kho vận & Tồn kho"
         title="Kho dự án"
-        subtitle="Quản lý tồn kho vật tư riêng cho từng công trình. Kho dự án tự động kích hoạt theo Master Dự án EPC."
+        subtitle="Quản lý tồn kho, thẻ kho và phiếu nhập/xuất riêng cho từng công trình. Đồng bộ từ Dự án EPC."
       />
 
       <MetricsStrip columns={3} ariaLabel="Thống kê kho dự án">
@@ -178,7 +179,7 @@ export default function ProjectsPage() {
                 Bạn có chắc chắn muốn xóa kho dự án <strong>{deletingProject.projectName}</strong> ({deletingProject.projectCode})?
               </p>
               <p className="text-[var(--md-on-surface-variant)] text-sm">
-                Thao tác này chỉ dành cho trường hợp tạo nhầm khi kho chưa có mặt hàng hay phát sinh giao dịch. Dữ liệu kho dự án sẽ bị xóa.
+                Thao tác này chỉ dành cho trường hợp tạo nhầm khi kho chưa có mặt hàng, chứng từ kho hay KHMH/PO phát sinh. Dữ liệu kho dự án và hồ sơ dự án trống tương ứng sẽ bị xóa.
               </p>
             </div>
           ) : ''

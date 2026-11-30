@@ -7465,6 +7465,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/warehouse/projects/{code}/warehouse-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateProjectWarehouseConfigRequest"];
+                    "text/json": components["schemas"]["UpdateProjectWarehouseConfigRequest"];
+                    "application/*+json": components["schemas"]["UpdateProjectWarehouseConfigRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProjectDto"];
+                        "application/json": components["schemas"]["ProjectDto"];
+                        "text/json": components["schemas"]["ProjectDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/warehouse/projects/{code}/stage": {
         parameters: {
             query?: never;
@@ -19172,6 +19217,11 @@ export interface components {
         };
         UpdateProjectStageRequest: {
             stage?: string | null;
+        };
+        UpdateProjectWarehouseConfigRequest: {
+            warehouseKeepers?: components["schemas"]["ProjectWarehouseKeeperDto"][] | null;
+            /** Format: double */
+            materialBudget?: number | null;
         };
         UpdatePurchaseContractRequest: {
             contractNo?: string | null;

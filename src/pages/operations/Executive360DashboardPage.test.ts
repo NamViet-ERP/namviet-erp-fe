@@ -240,6 +240,13 @@ describe('Executive360DashboardPage', () => {
     );
     expect(mediumBadge?.className).toContain('bg-[var(--md-warning-container)]');
     expect(mediumBadge?.className).toContain('text-[var(--md-on-warning-container)]');
+
+    const heroProfileLink = container.querySelector('a[href="/operations/project-list/DA-RM2-01"]');
+    expect(heroProfileLink?.textContent).toContain('Hồ sơ dự án');
+    const pillar4WarehouseLink = container.querySelector('a[href="/warehouse/projects/DA-RM2-01"]');
+    expect(pillar4WarehouseLink?.textContent).toContain('Xem thẻ kho dự án');
+    const pillar5BudgetLink = container.querySelector('a[href="/operations/project-list/DA-RM2-01?tab=budget"]');
+    expect(pillar5BudgetLink?.textContent).toContain('Chi tiết dự toán WBS');
   });
 
   it('renders empty state when there are no active projects', async () => {

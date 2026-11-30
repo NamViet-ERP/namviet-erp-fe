@@ -56,5 +56,6 @@ export const SupplierPriceHistoryPage = lazy(() => import('../pages/suppliers/Su
 export const OperationsDashboardPage = lazy(() => import('../pages/operations/OperationsDashboardPage'));
 export const OperationsProjectsPage = lazy(() => import('../pages/operations/OperationsProjectsPage'));
 export const OperationsProjectListPage = lazy(() => import('../pages/operations/OperationsProjectListPage'));
+export const OperationsProjectDetailPage = lazy(() => import('../pages/operations/OperationsProjectDetailPage'));
 export const Executive360DashboardPage = lazy(() => import('../pages/operations/Executive360DashboardPage'));
 export const ServicesExpensesPage = lazy(() => import('../pages/operations/ServicesExpensesPage'));

@@ -8881,6 +8881,64 @@
         }
       }
     },
+    "/api/warehouse/projects/{code}/warehouse-config": {
+      "patch": {
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectWarehouseConfigRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectWarehouseConfigRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectWarehouseConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/warehouse/projects/{code}/stage": {
       "patch": {
         "tags": [
@@ -32227,6 +32285,24 @@
         "properties": {
           "stage": {
             "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateProjectWarehouseConfigRequest": {
+        "type": "object",
+        "properties": {
+          "warehouseKeepers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectWarehouseKeeperDto"
+            },
+            "nullable": true
+          },
+          "materialBudget": {
+            "type": "number",
+            "format": "double",
             "nullable": true
           }
         },

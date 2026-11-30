@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react';
-import { showToast } from '../../../components/ui/Toast';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
 import { useDebounce } from '../../../hooks/useDebounce';
+import { useProjects } from '../../../hooks/useProjects';
 import {
-  useCreateProject,
-  useProjects,
-  useUpdateProject,
-} from '../../../hooks/useProjects';
-import { getApiErrorMessage, getApiFieldErrors } from '../../../lib/apiClient';
-import { nextProjectCode } from '../../../lib/cskh/commandCenter';
-import { projectsService } from '../../../services/projectsService';
-import type { WarehouseProjectApiDto } from '../../../types/wms';
-import { parseCurrencyInput } from '../../../utils/currencyInput';
+  projectStatusLabel,
+  useOperationsProjectFormModal,
+  type ProjectFormState,
+} from './projectFormShared';
+
+export type { ProjectFormState };
+export { projectStatusLabel };
 
 export type ProjectStatusFilter = 'all' | 'Active' | 'Transferring' | 'Closed';
 
@@ -22,55 +20,13 @@ export const PROJECT_STATUS_FILTERS: { id: ProjectStatusFilter; label: string }[
   { id: 'Closed', label: 'Đã đóng' },
 ];
 
-export type ProjectFormState = {
-  projectCode: string;
-  projectName: string;
-  clientName: string;
-  pmName: string;
-  scMembers: string[];
-  startDate: string;
-  endDate: string;
-  materialBudget: string;
-};
-
-const EMPTY_PM_ID = '00000000-0000-0000-0000-000000000000';
-
-function todayIso() {
-  const d = new Date();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${mm}-${dd}`;
-}
-
-const emptyForm = (projectCode = ''): ProjectFormState => ({
-  projectCode,
-  projectName: '',
-  clientName: '',
-  pmName: '',
-  scMembers: [],
-  startDate: todayIso(),
-  endDate: '',
-  materialBudget: '1',
-});
-
-export function projectStatusLabel(status: string) {
-  if (status === 'Active') return 'Đang triển khai';
-  if (status === 'Closed') return 'Đã đóng';
-  if (status === 'Transferring') return 'Đang chuyển giao';
-  if (status === 'Transferred') return 'Đã chuyển giao';
-  return status;
-}
-
 export function useOperationsProjectListController() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ProjectStatusFilter>('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
-  const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState<WarehouseProjectApiDto | null>(null);
-  const [form, setForm] = useState<ProjectFormState>(emptyForm);
-  const [errors, setErrors] = useState<Record<string, string>>({});
 
+  const formModal = useOperationsProjectFormModal();
   const debouncedSearch = useDebounce(search, 350);
 
   const summaryQuery = useProjects({ page: 1, pageSize: 200 }, { staleTime: 60_000 });
@@ -103,9 +59,6 @@ export function useOperationsProjectListController() {
     { enabled: needsFallbackCounts, staleTime: 60_000 },
   );
 
-  const createMutation = useCreateProject();
-  const updateMutation = useUpdateProject();
-
   const items = useMemo(() => {
     if (canShareSummaryForList) {
       return (summaryData?.items ?? []).slice(0, pageSize);
@@ -123,7 +76,6 @@ export function useOperationsProjectListController() {
 
   const isLoading = canShareSummaryForList ? summaryQuery.isLoading : listQuery.isLoading;
   const hasFilters = Boolean(search.trim() || statusFilter !== 'all');
-  const pending = createMutation.isPending || updateMutation.isPending;
 
   const stats = useMemo(() => {
     if (!summaryData) {
@@ -157,43 +109,6 @@ export function useOperationsProjectListController() {
     fallbackClosed.data?.totalCount,
   ]);
 
-  const openCreate = () => {
-    setEditing(null);
-    const currentYear = new Date().getFullYear();
-    const fallbackCode = nextProjectCode(items.map(p => p.projectCode), currentYear);
-    setForm(emptyForm(fallbackCode));
-    setErrors({});
-    setShowForm(true);
-
-    void projectsService.getNextCode(currentYear).then(res => {
-      if (res?.projectCode) {
-        setForm(f => ({ ...f, projectCode: res.projectCode }));
-      }
-    }).catch(() => {
-      // Giữ mã fallback nếu mạng hoặc BE chưa phản hồi
-    });
-  };
-
-  const openEdit = (row: WarehouseProjectApiDto) => {
-    setEditing(row);
-    const pm = row.pmName?.trim() ?? '';
-    setForm({
-      projectCode: row.projectCode,
-      projectName: row.projectName,
-      clientName: row.clientName ?? '',
-      pmName: pm,
-      scMembers: (row.scMembers ?? '')
-        .split(',')
-        .map(s => s.trim())
-        .filter(s => Boolean(s) && s.toLowerCase() !== pm.toLowerCase()),
-      startDate: row.startDate?.slice(0, 10) ?? todayIso(),
-      endDate: row.endDate?.slice(0, 10) ?? '',
-      materialBudget: String(row.materialBudget || 1),
-    });
-    setErrors({});
-    setShowForm(true);
-  };
-
   const handleSearchChange = (value: string) => {
     setSearch(value);
     setPage(1);
@@ -215,66 +130,8 @@ export function useOperationsProjectListController() {
     setPage(1);
   };
 
-  const validate = () => {
-    const e: Record<string, string> = {};
-    if (!form.projectCode.trim()) e.projectCode = 'Nhập mã dự án';
-    if (!form.projectName.trim()) e.projectName = 'Nhập tên dự án';
-    if (!form.pmName.trim()) e.pmName = 'Nhập PIC / quản lý';
-    if (!form.startDate) e.startDate = 'Chọn ngày bắt đầu';
-    return e;
-  };
-
-  const handleSave = async () => {
-    const clientErrors = validate();
-    if (Object.keys(clientErrors).length > 0) {
-      setErrors(clientErrors);
-      return;
-    }
-    setErrors({});
-    const budget = parseCurrencyInput(form.materialBudget) || 1;
-    const scMembersString = form.scMembers.map(s => s.trim()).filter(Boolean).join(', ') || null;
-    try {
-      if (editing) {
-        await updateMutation.mutateAsync({
-          code: editing.projectCode,
-          body: {
-            projectName: form.projectName.trim(),
-            pmId: editing.pmId || EMPTY_PM_ID,
-            pmName: form.pmName.trim(),
-            endDate: form.endDate || null,
-            materialBudget: budget,
-            status: editing.status as 'Active' | 'Transferring' | 'Transferred' | 'Closed',
-            warehouseKeepers: editing.warehouseKeepers ?? [],
-            clientName: form.clientName.trim() || null,
-            scMembers: scMembersString,
-          },
-        });
-        showToast('success', `Đã cập nhật dự án ${editing.projectCode}.`);
-      } else {
-        const created = await createMutation.mutateAsync({
-          projectCode: form.projectCode.trim(),
-          projectName: form.projectName.trim(),
-          projectType: 'Project',
-          pmId: EMPTY_PM_ID,
-          pmName: form.pmName.trim(),
-          startDate: form.startDate,
-          endDate: form.endDate || null,
-          materialBudget: budget,
-          warehouseKeepers: [],
-          clientName: form.clientName.trim() || null,
-          scMembers: scMembersString,
-        });
-        showToast(
-          'success',
-          `Đã tạo dự án ${created.projectCode} - kho dự án đã sẵn sàng trong Kho hàng.`,
-        );
-      }
-      setShowForm(false);
-    } catch (err) {
-      const fieldErrors = getApiFieldErrors(err);
-      if (Object.keys(fieldErrors).length > 0) setErrors(fieldErrors);
-      else showToast('error', getApiErrorMessage(err, 'Không lưu được dự án'));
-    }
+  const openCreate = () => {
+    formModal.openCreate(items.map(p => p.projectCode));
   };
 
   return {
@@ -282,26 +139,26 @@ export function useOperationsProjectListController() {
     statusFilter,
     page,
     pageSize,
-    showForm,
-    editing,
-    form,
-    errors,
+    showForm: formModal.showForm,
+    editing: formModal.editing,
+    form: formModal.form,
+    errors: formModal.errors,
     items,
     totalCount,
     totalPages,
     isLoading,
     hasFilters,
-    pending,
+    pending: formModal.pending,
     stats,
     setPage,
-    setShowForm,
-    setForm,
+    setShowForm: formModal.setShowForm,
+    setForm: formModal.setForm,
     handleSearchChange,
     handleStatusFilterChange,
     handlePageSizeChange,
     resetFilters,
     openCreate,
-    openEdit,
-    handleSave,
+    openEdit: formModal.openEdit,
+    handleSave: formModal.handleSave,
   };
 }

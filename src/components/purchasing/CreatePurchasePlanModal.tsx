@@ -5,6 +5,7 @@ import Modal from '../ui/Modal';
 import SelectField from '../ui/SelectField';
 import PurchasePlanCreateImportBar from './PurchasePlanCreateImportBar';
 import PurchasePlanCreateLinesTable from './PurchasePlanCreateLinesTable';
+import PurchasePlanReconcilePanel from './PurchasePlanReconcilePanel';
 import { useCreatePurchasePlanForm } from './useCreatePurchasePlanForm';
 
 interface CreatePurchasePlanModalProps {
@@ -90,7 +91,7 @@ export default function CreatePurchasePlanModal({
           </FormField>
         </div>
 
-        {!vm.isEdit && (
+        {!vm.isEdit ? (
           <PurchasePlanCreateImportBar
             busy={vm.busy}
             file={vm.file}
@@ -106,7 +107,22 @@ export default function CreatePurchasePlanModal({
             onImport={() => { void vm.runPreview(); }}
             onClear={vm.clearFile}
           />
-        )}
+        ) : vm.reconciliation ? (
+          <PurchasePlanReconcilePanel
+            reconciliation={vm.reconciliation}
+            amountSourceMode={vm.amountSourceMode}
+            onAmountSourceModeChange={vm.setAmountSourceMode}
+            busy={vm.busy}
+            context="edit"
+            sourceSubtitle={
+              editCode ? (
+                <>
+                  Kế hoạch: <strong>{editCode}</strong>
+                </>
+              ) : undefined
+            }
+          />
+        ) : null}
 
         {vm.missingMaterialLines.length > 0 && (
           <div className="pur-create-plan__missing-banner text-xs" role="alert">
@@ -137,7 +153,7 @@ export default function CreatePurchasePlanModal({
           suppliers={vm.suppliers}
           linesLocked={vm.busy}
           totals={vm.totals}
-          amountSourceMode={vm.isEdit ? 'excel' : vm.amountSourceMode}
+          amountSourceMode={vm.amountSourceMode}
           risksByLineKey={vm.risksByLineKey}
           knownMaterialCodes={vm.knownMaterialCodes}
           knownServiceCodes={vm.knownServiceCodes}

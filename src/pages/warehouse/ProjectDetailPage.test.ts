@@ -19,6 +19,7 @@ vi.mock('../../services/projectsService', () => ({
     getLedger: vi.fn(),
     closeProject: vi.fn(),
     update: vi.fn(),
+    updateWarehouseConfig: vi.fn(),
     updateInventoryMinStock: vi.fn(),
     deleteProject: vi.fn(),
   },
@@ -123,6 +124,10 @@ describe('ProjectDetailPage characterization', () => {
     vi.mocked(projectsService.getInventory).mockResolvedValue(mockInventory);
     vi.mocked(projectsService.getLedger).mockResolvedValue(mockLedger);
     vi.mocked(projectsService.update).mockResolvedValue(undefined);
+    vi.mocked(projectsService.updateWarehouseConfig).mockResolvedValue({
+      ...mockProject,
+      materialBudget: 750_000_000,
+    });
     vi.mocked(projectsService.closeProject).mockResolvedValue({
       projectCode: 'DA-2026-001',
       status: 'Closed',
@@ -187,8 +192,11 @@ describe('ProjectDetailPage characterization', () => {
 
     // Detail header & stats
     expect(container.textContent).toContain('Nhà máy Nhiệt điện Sông Hậu');
-    expect(container.textContent).toContain('Mã kho: DA-2026-001');
+    expect(container.textContent).toContain('Kho công trình · Mã kho: DA-2026-001');
     expect(container.textContent).toContain('Trần Thủ Kho');
+    const epcLink = container.querySelector('a[href="/operations/project-list/DA-2026-001"]');
+    expect(epcLink).not.toBeNull();
+    expect(epcLink?.textContent).toContain('Hồ sơ Dự án EPC');
 
     // Default tab: stock
     expect(container.textContent).toContain('VT-001');
@@ -231,23 +239,38 @@ describe('ProjectDetailPage characterization', () => {
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog).not.toBeNull();
     expect(dialog.textContent).toContain('Chỉnh sửa kho dự án');
+    expect(dialog.textContent).toContain('Hồ sơ Dự án EPC');
 
+    const codeInput = dialog.querySelector('input[value="DA-2026-001"]') as HTMLInputElement;
     const nameInput = dialog.querySelector('input[value="Nhà máy Nhiệt điện Sông Hậu"]') as HTMLInputElement;
+    expect(codeInput.disabled).toBe(true);
+    expect(codeInput.readOnly).toBe(true);
+    expect(nameInput.disabled).toBe(true);
+    expect(nameInput.readOnly).toBe(true);
+
+    const budgetInput = dialog.querySelector('input.currency-input-group__input') as HTMLInputElement;
     await act(async () => {
-      setInputValue(nameInput, 'Nhà máy Nhiệt điện Sông Hậu II');
+      budgetInput.focus();
+    });
+    await act(async () => {
+      setInputValue(budgetInput, '750000000');
+    });
+    await act(async () => {
+      budgetInput.blur();
     });
     await act(async () => {
       const saveBtn = [...dialog.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Lưu thay đổi');
       saveBtn!.click();
     });
 
-    expect(projectsService.update).toHaveBeenCalledWith(
+    expect(projectsService.updateWarehouseConfig).toHaveBeenCalledWith(
       'DA-2026-001',
-      expect.objectContaining({
-        projectName: 'Nhà máy Nhiệt điện Sông Hậu II',
-        materialBudget: 500_000_000,
-      }),
+      {
+        warehouseKeepers: [{ userId: 'k1', displayName: 'Trần Thủ Kho' }],
+        materialBudget: 750_000_000,
+      },
     );
+    expect(projectsService.update).not.toHaveBeenCalled();
 
     // Open close project confirm dialog
     const closeBtn = [...container.querySelectorAll('button')].find(
@@ -290,6 +313,7 @@ describe('ProjectDetailPage characterization', () => {
     const alertDialog = document.body.querySelector('[role="alertdialog"]') as HTMLElement;
     expect(alertDialog).not.toBeNull();
     expect(alertDialog.textContent).toContain('Xóa kho dự án');
+    expect(alertDialog.textContent).toContain('hồ sơ dự án trống');
 
     await act(async () => {
       const confirmDeleteBtn = [...alertDialog.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Xóa kho');

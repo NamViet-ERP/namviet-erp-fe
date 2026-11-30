@@ -204,7 +204,7 @@ describe('OperationsProjectsPage', () => {
     // TableShell + EntityCodeLink preserving exact routes
     const tableShell = container.querySelector('.erp-table-shell table.wms-inventory-table.project-warehouse-table--wide');
     expect(tableShell).not.toBeNull();
-    const projectCodeLink = tableShell?.querySelector('a.entity-code-link[href="/warehouse/projects/DA-RM2-01"]');
+    const projectCodeLink = tableShell?.querySelector('a.entity-code-link[href="/operations/project-list/DA-RM2-01"]');
     const poCodeLink = tableShell?.querySelector('a.entity-code-link[href="/purchasing/orders/PO-2026-015"]');
     expect(projectCodeLink?.textContent).toBe('DA-RM2-01');
     expect(poCodeLink?.textContent).toBe('PO-2026-015');

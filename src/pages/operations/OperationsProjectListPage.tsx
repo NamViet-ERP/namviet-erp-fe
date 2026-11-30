@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import {
   Archive,
   ArrowLeftRight,
@@ -21,6 +22,7 @@ import {
 } from './projects/useOperationsProjectListController';
 
 export default function OperationsProjectListPage() {
+  const navigate = useNavigate();
   const vm = useOperationsProjectListController();
 
   return (
@@ -126,6 +128,7 @@ export default function OperationsProjectListPage() {
           onPageChange={vm.setPage}
           onPageSizeChange={vm.handlePageSizeChange}
           onEdit={vm.openEdit}
+          onRowClick={projectCode => navigate(`/operations/project-list/${encodeURIComponent(projectCode)}`)}
         />
       </SectionCard>
 

@@ -159,7 +159,7 @@ export default function WarrantyRegistryPanel({
               {row.projectCode ? (
                 <EntityCodeLink
                   code={row.projectCode}
-                  to={`/warehouse/projects/${encodeURIComponent(row.projectCode)}`}
+                  to={`/operations/project-list/${encodeURIComponent(row.projectCode)}`}
                 />
               ) : '-'}
             </td>

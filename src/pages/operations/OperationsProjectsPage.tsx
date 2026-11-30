@@ -206,7 +206,7 @@ export default function OperationsProjectsPage() {
                 <td className="table-cell whitespace-nowrap project-col-code">
                   <EntityCodeLink
                     code={row.projectCode}
-                    to={`/warehouse/projects/${encodeURIComponent(row.projectCode)}`}
+                    to={`/operations/project-list/${encodeURIComponent(row.projectCode)}`}
                   />
                 </td>
                 <td className="table-cell font-semibold project-col-name">

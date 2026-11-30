@@ -114,12 +114,11 @@ export function useCreatePurchasePlanForm({
   }, [lines, materialsPage, materials, serviceItemsPage, serviceItems, knownMaterialCodes, knownServiceCodes]);
 
   const reconciliation = useMemo(
-    () => (preview && !isEdit ? buildPurchasePlanReconciliation(lines) : null),
+    () => (preview || isEdit ? buildPurchasePlanReconciliation(lines) : null),
     [preview, isEdit, lines],
   );
 
   const totals = useMemo(() => {
-    const effectiveMode: PlanAmountSourceMode = isEdit ? 'excel' : amountSourceMode;
     let budget = 0;
     let proposal = 0;
     let purchase = 0;
@@ -130,12 +129,12 @@ export function useCreatePurchasePlanForm({
         ? Boolean(line.materialCode.trim() && line.unit.trim() && (parseNum(line.quantity) ?? 0) > 0)
         : Boolean(line.productName.trim() && line.unit.trim() && (parseNum(line.quantity) ?? 0) > 0);
       if (isFilled) filled += 1;
-      budget += resolveDraftStageAmount(line, 'budget', effectiveMode) ?? 0;
-      proposal += resolveDraftStageAmount(line, 'proposal', effectiveMode) ?? 0;
-      purchase += (resolveDraftStageAmount(line, 'selected', effectiveMode) ?? resolveDraftStageAmount(line, 'purchase', effectiveMode)) ?? 0;
+      budget += resolveDraftStageAmount(line, 'budget', amountSourceMode) ?? 0;
+      proposal += resolveDraftStageAmount(line, 'proposal', amountSourceMode) ?? 0;
+      purchase += (resolveDraftStageAmount(line, 'selected', amountSourceMode) ?? resolveDraftStageAmount(line, 'purchase', amountSourceMode)) ?? 0;
     }
     return { budget, proposal, purchase, filled };
-  }, [lines, isEdit, amountSourceMode]);
+  }, [lines, amountSourceMode]);
 
   const riskPairs = useMemo((): SupplierMaterialRiskPairRequest[] => {
     const seen = new Set<string>();
@@ -242,39 +241,49 @@ export function useCreatePurchasePlanForm({
     setLines(prev => prev.map(l => {
       if (l.key !== key) return l;
       const next: DraftLine = { ...l, ...patch };
-      const budgetInputsChanged =
-        (patch.quantity !== undefined && patch.quantity !== l.quantity)
-        || (patch.kgPerUnit !== undefined && patch.kgPerUnit !== l.kgPerUnit)
-        || (patch.budgetUnitPrice !== undefined && patch.budgetUnitPrice !== l.budgetUnitPrice);
-      if (budgetInputsChanged && !('budgetAmount' in patch) && !('lockBudgetAmount' in patch)) {
+      const qtyChanged = patch.quantity !== undefined && patch.quantity !== l.quantity;
+      const kgChanged = patch.kgPerUnit !== undefined && patch.kgPerUnit !== l.kgPerUnit;
+      const budgetUnitPriceChanged =
+        patch.budgetUnitPrice !== undefined && patch.budgetUnitPrice !== l.budgetUnitPrice;
+      if (
+        (qtyChanged || kgChanged || budgetUnitPriceChanged)
+        && !('budgetAmount' in patch)
+        && !('lockBudgetAmount' in patch)
+      ) {
         next.lockBudgetAmount = false;
         next.budgetAmount = '';
       }
-      const proposalKgChanged = patch.proposalKgPerUnit !== undefined && patch.proposalKgPerUnit !== l.proposalKgPerUnit;
-      const proposalPriceChanged = patch.proposalUnitPrice !== undefined && patch.proposalUnitPrice !== l.proposalUnitPrice;
+      const proposalKgChanged =
+        patch.proposalKgPerUnit !== undefined && patch.proposalKgPerUnit !== l.proposalKgPerUnit;
+      const proposalPriceChanged =
+        patch.proposalUnitPrice !== undefined && patch.proposalUnitPrice !== l.proposalUnitPrice;
       if (
-        (proposalKgChanged || proposalPriceChanged)
+        (proposalKgChanged || proposalPriceChanged || (qtyChanged && parseOptionalCurrency(next.proposalUnitPrice) != null))
         && !('proposalAmount' in patch)
         && !('lockProposalAmount' in patch)
       ) {
         next.lockProposalAmount = false;
         next.proposalAmount = '';
       }
-      const purchaseKgChanged = patch.purchaseKgPerUnit !== undefined && patch.purchaseKgPerUnit !== l.purchaseKgPerUnit;
-      const purchasePriceChanged = patch.purchaseUnitPrice !== undefined && patch.purchaseUnitPrice !== l.purchaseUnitPrice;
+      const purchaseKgChanged =
+        patch.purchaseKgPerUnit !== undefined && patch.purchaseKgPerUnit !== l.purchaseKgPerUnit;
+      const purchasePriceChanged =
+        patch.purchaseUnitPrice !== undefined && patch.purchaseUnitPrice !== l.purchaseUnitPrice;
       if (
-        (purchaseKgChanged || purchasePriceChanged)
+        (purchaseKgChanged || purchasePriceChanged || (qtyChanged && parseOptionalCurrency(next.purchaseUnitPrice) != null))
         && !('purchaseAmount' in patch)
         && !('lockPurchaseAmount' in patch)
       ) {
         next.lockPurchaseAmount = false;
         next.purchaseAmount = '';
       }
-      const selectedPriceChanged = patch.selectedUnitPrice !== undefined && patch.selectedUnitPrice !== l.selectedUnitPrice;
+      const selectedPriceChanged =
+        patch.selectedUnitPrice !== undefined && patch.selectedUnitPrice !== l.selectedUnitPrice;
       const selectedInputsChanged =
         selectedPriceChanged
         || purchaseKgChanged
-        || (proposalKgChanged && !next.purchaseKgPerUnit.trim());
+        || (proposalKgChanged && !next.purchaseKgPerUnit.trim())
+        || (qtyChanged && parseOptionalCurrency(next.selectedUnitPrice) != null);
       if (
         selectedInputsChanged
         && !('selectedAmount' in patch)
@@ -330,7 +339,7 @@ export function useCreatePurchasePlanForm({
       );
       return;
     }
-    const apiLines = toApiLines(lines, isEdit ? 'excel' : amountSourceMode);
+    const apiLines = toApiLines(lines, amountSourceMode);
     const hasPartial = lines.some(l => l.materialCode.trim() || l.productName.trim() || l.unit.trim());
     if (hasPartial && apiLines.length === 0) {
       showToast('warning', 'Dòng hàng chưa đủ: cần chọn Tên vật tư / Dịch vụ, ĐVT và SL > 0.');

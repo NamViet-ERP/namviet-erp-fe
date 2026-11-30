@@ -38,7 +38,14 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     match: p => p === '/operations/services' || p.startsWith('/operations/services/') || p.startsWith('/operations/services?'),
     permissions: ['wms.projects.view:all', 'wms.materials.view:all', 'purchasing.plans.view', 'admin.roles.view:all'],
   },
-  { match: p => p === '/operations/projects' || p === '/operations/project-list' || p === '/operations/executive-360', permissions: WMS_PROJECTS },
+  {
+    match: p =>
+      p === '/operations/projects'
+      || p === '/operations/project-list'
+      || p.startsWith('/operations/project-list/')
+      || p === '/operations/executive-360',
+    permissions: WMS_PROJECTS,
+  },
   {
     match: p =>
       p === '/operations/settings'

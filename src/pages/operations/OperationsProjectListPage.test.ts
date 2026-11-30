@@ -1,6 +1,6 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { projectsService } from '../../services/projectsService';
@@ -128,7 +128,26 @@ async function renderPage(readyPredicate?: () => boolean) {
       createElement(
         QueryClientProvider,
         { client },
-        createElement(MemoryRouter, null, createElement(OperationsProjectListPage)),
+        createElement(
+          MemoryRouter,
+          { initialEntries: ['/operations/project-list'] },
+          createElement(
+            Routes,
+            null,
+            createElement(Route, {
+              path: '/operations/project-list',
+              element: createElement(OperationsProjectListPage),
+            }),
+            createElement(Route, {
+              path: '/operations/project-list/:code',
+              element: createElement('div', { 'data-testid': 'ops-project-detail-route' }, 'Detail Page'),
+            }),
+            createElement(Route, {
+              path: '*',
+              element: createElement('div', { 'data-testid': 'other-route' }, 'Other Route'),
+            }),
+          ),
+        ),
       ),
     );
   });
@@ -204,6 +223,40 @@ describe('OperationsProjectListPage', () => {
     expect(table?.querySelector('.btn-secondary')).toBeNull();
     expect(table?.querySelectorAll('a.btn.btn-tonal')).toHaveLength(3);
     expect(table?.querySelectorAll('a.btn.btn-text')).toHaveLength(3);
+
+    // Mã DA links point to /operations/project-list/:code (not /warehouse/projects/)
+    const projectCodeLinks = table?.querySelectorAll('a.entity-code-link');
+    expect(projectCodeLinks?.[0]?.getAttribute('href')).toBe('/operations/project-list/DA-RM2-01');
+    expect(table?.querySelector('a[href^="/warehouse/projects/"]')).toBeNull();
+  });
+
+  it('navigates to /operations/project-list/:code on row click while keeping action buttons isolated', async () => {
+    await renderPage(() => Boolean(container.textContent?.includes('DA-RM2-01')));
+
+    // Clicking Sửa should open edit modal without triggering row navigation
+    const editBtn = container.querySelector('button[title="Sửa thông tin dự án"]') as HTMLButtonElement;
+    await act(async () => {
+      editBtn.click();
+    });
+    await flushQueries();
+    expect(document.body.textContent).toContain('Sửa dự án');
+    expect(container.querySelector('[data-testid="ops-project-detail-route"]')).toBeNull();
+
+    const cancelBtn = Array.from(document.body.querySelectorAll('button')).find(
+      b => b.textContent?.trim() === 'Hủy',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      cancelBtn.click();
+    });
+    await flushQueries();
+
+    // Clicking table row navigates to /operations/project-list/DA-RM2-01
+    const firstRow = container.querySelector('tbody tr') as HTMLTableRowElement;
+    await act(async () => {
+      firstRow.click();
+    });
+    await flushQueries();
+    expect(container.querySelector('[data-testid="ops-project-detail-route"]')).not.toBeNull();
   });
 
   it('uses HrmDatePicker in Create and Edit modals with zero native date inputs', async () => {

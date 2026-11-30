@@ -143,13 +143,24 @@ export default function PurchasePlanCreateLinesTable({
                                 : undefined
                             }
                             placeholder="Gõ mã hoặc tên mặt hàng, dịch vụ, chi phí…"
-                            onSelect={item => onUpdateLine(line.key, {
-                              materialCode: item.code,
-                              productName: item.name,
-                              unit: item.unit || line.unit,
-                              lineType: item.lineType,
-                              budgetUnitPrice: line.budgetUnitPrice || (item.referencePrice ? String(item.referencePrice) : ''),
-                            })}
+                            onSelect={item => {
+                              const isDifferentMaterial = item.code !== line.materialCode;
+                              onUpdateLine(line.key, {
+                                materialCode: item.code,
+                                productName: item.name,
+                                unit: item.unit || line.unit,
+                                lineType: item.lineType,
+                                ...(isDifferentMaterial
+                                  ? {
+                                      budgetUnitPrice: item.referencePrice ? String(item.referencePrice) : '',
+                                      lockBudgetAmount: false,
+                                      budgetAmount: '',
+                                    }
+                                  : {
+                                      budgetUnitPrice: line.budgetUnitPrice || (item.referencePrice ? String(item.referencePrice) : ''),
+                                    }),
+                              });
+                            }}
                             onClear={() => onUpdateLine(line.key, {
                               materialCode: '',
                               productName: '',
@@ -171,6 +182,7 @@ export default function PurchasePlanCreateLinesTable({
                         line={line}
                         suppliers={suppliers}
                         linesLocked={linesLocked}
+                        amountSourceMode={amountSourceMode}
                         risks={risksByLineKey.get(line.key) ?? []}
                         onUpdateLine={onUpdateLine}
                       />

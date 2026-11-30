@@ -20,6 +20,7 @@ import type {
   ProjectConstructionTaskApiDto,
   ProjectPurchasingProgressApiDto,
   UpdateProjectConstructionTaskRequest,
+  UpdateProjectWarehouseConfigRequest,
   UpdateWarehouseProjectRequest,
   WarehouseProjectApiDto,
   WarehouseProjectInventoryApiDto,
@@ -67,6 +68,16 @@ export const projectsService = {
 
   async update(code: string, body: UpdateWarehouseProjectRequest): Promise<void> {
     await apiClient.put<void>(`${ENDPOINT}/${encodeURIComponent(code)}`, body);
+  },
+
+  async updateWarehouseConfig(
+    code: string,
+    body: UpdateProjectWarehouseConfigRequest,
+  ): Promise<WarehouseProjectApiDto> {
+    return apiClient.patch<WarehouseProjectApiDto>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/warehouse-config`,
+      body,
+    );
   },
 
   async updateStage(code: string, stage: string): Promise<void> {

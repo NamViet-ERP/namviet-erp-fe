@@ -6,6 +6,7 @@ import Button from '../../../components/ui/Button';
 import EntityCodeLink from '../../../components/ui/EntityCodeLink';
 import TableShell from '../../../components/ui/TableShell';
 import type { ListPageSize } from '../../../constants/pagination';
+import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { formatPmDisplayName } from '../../../lib/projectPersonnel';
 import { projectStatusBadge } from '../../../lib/wms/projectStatusBadge';
@@ -23,6 +24,7 @@ interface OperationsProjectsTableProps {
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: ListPageSize) => void;
   onEdit: (row: WarehouseProjectApiDto) => void;
+  onRowClick?: (projectCode: string) => void;
 }
 
 export default function OperationsProjectsTable({
@@ -36,6 +38,7 @@ export default function OperationsProjectsTable({
   onPageChange,
   onPageSizeChange,
   onEdit,
+  onRowClick,
 }: OperationsProjectsTableProps) {
   return (
     <TableShell
@@ -79,11 +82,18 @@ export default function OperationsProjectsTable({
       )}
     >
       {items.map(row => (
-        <tr key={row.projectCode} className="table-row">
+        <tr
+          key={row.projectCode}
+          className={`table-row${onRowClick ? ' wms-inventory-row--interactive' : ''}`}
+          onClick={onRowClick ? () => onRowClick(row.projectCode) : undefined}
+          {...(onRowClick
+            ? getInteractiveRowProps(() => onRowClick(row.projectCode), `Xem hồ sơ dự án ${row.projectCode}`)
+            : {})}
+        >
           <td className="table-cell whitespace-nowrap project-col-code">
             <EntityCodeLink
               code={row.projectCode}
-              to={`/warehouse/projects/${encodeURIComponent(row.projectCode)}`}
+              to={`/operations/project-list/${encodeURIComponent(row.projectCode)}`}
             />
           </td>
           <td className="table-cell font-semibold project-col-name">
@@ -109,12 +119,13 @@ export default function OperationsProjectsTable({
           <td className="table-cell text-center project-col-status">
             <Badge status={projectStatusBadge(row.status)} label={projectStatusLabel(row.status)} />
           </td>
-          <td className="table-cell text-center project-col-actions">
+          <td className="table-cell text-center project-col-actions" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-center gap-1.5">
               <Link
                 className="btn btn-tonal btn-sm flex items-center gap-1"
                 to={`/operations/executive-360?project=${encodeURIComponent(row.projectCode)}`}
                 title="Xem Bảng điều hành 360°"
+                onClick={e => e.stopPropagation()}
               >
                 <Activity size={14} aria-hidden />
                 <span>360°</span>
@@ -125,7 +136,10 @@ export default function OperationsProjectsTable({
                   variant="outlined"
                   size="sm"
                   leftIcon={Pencil}
-                  onClick={() => onEdit(row)}
+                  onClick={e => {
+                    e.stopPropagation();
+                    onEdit(row);
+                  }}
                   title="Sửa thông tin dự án"
                 >
                   Sửa
@@ -135,6 +149,7 @@ export default function OperationsProjectsTable({
                 to={`/operations/projects?project=${encodeURIComponent(row.projectCode)}`}
                 className="btn btn-text btn-sm flex items-center gap-1"
                 title="Xem tiến độ cung ứng"
+                onClick={e => e.stopPropagation()}
               >
                 <span>Tiến độ cung ứng</span>
                 <ArrowRight size={14} aria-hidden />

@@ -78,6 +78,10 @@ export type UpdateWarehouseProjectRequest = Schemas['UpdateProjectRequest'] & {
   startDate?: string | null;
   stage?: string | null;
 };
+export type UpdateProjectWarehouseConfigRequest = {
+  warehouseKeepers?: ProjectWarehouseKeeperDto[] | null;
+  materialBudget?: number | null;
+};
 /** Wire + SL cấp công trường (BE `ProjectInventoryDto`; live swagger may omit until API restart). */
 export type WarehouseProjectInventoryApiDto = Schemas['ProjectInventoryDto'] & {
   issuedFromPoQty?: number;

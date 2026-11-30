@@ -117,7 +117,7 @@ export default function SupplierPayablesLinesTable({
               </td>
               <td className="table-cell">
                 {line.projectCode ? (
-                  <EntityCodeLink code={line.projectCode} to={`/warehouse/projects/${encodeURIComponent(line.projectCode)}`} />
+                  <EntityCodeLink code={line.projectCode} to={`/operations/project-list/${encodeURIComponent(line.projectCode)}`} />
                 ) : <span className="entity-code">-</span>}
                 {line.projectName ? <div className="sup-ap-meta">{line.projectName}</div> : null}
               </td>

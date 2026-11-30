@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRightLeft,
   CircleDollarSign,
+  FolderKanban,
   Package,
   PackageMinus,
   PackagePlus,
@@ -167,6 +168,7 @@ export default function ProjectDetailPage() {
     <PageShell variant="detail" className="project-detail-page">
       <PageHeader
         variant="detail"
+        eyebrow="Kho vận & Tồn kho"
         onBack={goBack}
         breadcrumbs={[
           { label: 'Kho vận & Tồn kho', to: '/warehouse/dashboard-warehouse' },
@@ -174,9 +176,16 @@ export default function ProjectDetailPage() {
           { label: project.projectCode },
         ]}
         title={project.projectName}
-        subtitle={`Mã kho: ${project.projectCode}`}
+        subtitle={`Kho công trình · Mã kho: ${project.projectCode}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/operations/project-list/${encodeURIComponent(project.projectCode)}`}
+              className="btn btn-tonal btn-sm inline-flex items-center gap-1.5"
+            >
+              <FolderKanban size={14} aria-hidden />
+              <span>Hồ sơ Dự án EPC</span>
+            </Link>
             {!isClosed ? (
               <>
                 <Button type="button" variant="outlined" size="sm" leftIcon={Pencil} onClick={() => setShowEdit(true)}>

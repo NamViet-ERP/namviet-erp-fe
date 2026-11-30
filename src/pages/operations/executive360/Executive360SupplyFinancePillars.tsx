@@ -59,6 +59,7 @@ export default function Executive360SupplyFinancePillars({
   );
 
   const projectWarehousePath = `/warehouse/projects/${encodeURIComponent(project.projectCode)}`;
+  const projectBudgetPath = `/operations/project-list/${encodeURIComponent(project.projectCode)}?tab=budget`;
 
   return (
     <>
@@ -157,7 +158,7 @@ export default function Executive360SupplyFinancePillars({
         title="5. Tài chính & Ngân Sách Dự Toán (WBS Financials)"
         headerRight={budgetStatusBadge}
         footerLeft="Kiểm soát cầu dao chi phí mua hàng"
-        footerLinkTo={projectWarehousePath}
+        footerLinkTo={projectBudgetPath}
         footerLinkLabel="Chi tiết dự toán WBS"
         className="md:col-span-2 lg:col-span-2"
       >

@@ -7,18 +7,27 @@ import type { SupplierApiDto } from '../../services/suppliersService';
 import type { SupplierMaterialRiskApiDto } from '../../types/api/purchasingApi';
 import { parseCurrencyInput } from '../../utils/currencyInput';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
-import type { DraftLine } from './createPurchasePlanDraft';
+import {
+  STAGE_AMOUNT_CONFIG,
+  computeWebStageAmount,
+  resolveDraftStageAmount,
+  type DraftLine,
+  type PlanAmountSourceMode,
+} from './createPurchasePlanDraft';
+import { RECONCILIATION_TOLERANCE_VND } from './purchasePlanReconciliation';
 
 interface PurchasePlanLineDetailRowProps {
   line: DraftLine;
   suppliers: SupplierApiDto[];
   linesLocked: boolean;
+  amountSourceMode?: PlanAmountSourceMode;
   risks: SupplierMaterialRiskApiDto[];
   onUpdateLine: (key: string, patch: Partial<DraftLine>) => void;
 }
 
 const PRICE_STAGES: ReadonlyArray<{
   step: number;
+  stageKey: 'proposal' | 'purchase' | 'selected';
   mod: string;
   title: string;
   hint: string;
@@ -32,6 +41,7 @@ const PRICE_STAGES: ReadonlyArray<{
 }> = [
   {
     step: 1,
+    stageKey: 'proposal',
     mod: 'proposal',
     title: 'Đề xuất mua',
     hint: 'Giá / NCC đề xuất từ Excel',
@@ -44,6 +54,7 @@ const PRICE_STAGES: ReadonlyArray<{
   },
   {
     step: 2,
+    stageKey: 'purchase',
     mod: 'purchase',
     title: 'Giá mua thực tế',
     hint: 'Sau khi đặt / nhận báo giá',
@@ -56,6 +67,7 @@ const PRICE_STAGES: ReadonlyArray<{
   },
   {
     step: 3,
+    stageKey: 'selected',
     mod: 'select',
     title: 'NCC được chọn',
     hint: 'Kết quả chốt cho dòng này',
@@ -71,6 +83,7 @@ export default function PurchasePlanLineDetailRow({
   line,
   suppliers,
   linesLocked,
+  amountSourceMode = 'excel',
   risks,
   onUpdateLine,
 }: PurchasePlanLineDetailRowProps) {
@@ -128,67 +141,96 @@ export default function PurchasePlanLineDetailRow({
           </div>
 
           <div className="pur-create-plan__price-row pur-create-plan__price-row--3" role="group" aria-label="So sánh giá và chọn nhà cung cấp">
-            {PRICE_STAGES.map(stage => (
-              <div key={stage.mod} className={`pur-create-plan__price-box pur-create-plan__price-box--${stage.mod}`}>
-                <header className="pur-create-plan__price-head">
-                  <span className="pur-create-plan__price-step" aria-hidden>{stage.step}</span>
-                  <div className="pur-create-plan__price-head-text">
-                    <p className="pur-create-plan__price-title">{stage.title}</p>
-                    <p className="pur-create-plan__price-hint">{stage.hint}</p>
-                  </div>
-                </header>
-                <div className="pur-create-plan__price-fields">
-                  <FormField label={stage.priceLabel} className="pur-create-plan__ff">
-                    <CurrencyInput
-                      compact
-                      ariaLabel={stage.priceLabel}
-                      value={line[stage.priceKey]}
-                      onChange={(_raw, numeric) => {
-                        if (!linesLocked) {
-                          onUpdateLine(line.key, { [stage.priceKey]: numeric > 0 ? String(numeric) : '' });
-                        }
-                      }}
-                    />
-                  </FormField>
-                  <FormField label={stage.supplierLabel} className="pur-create-plan__ff">
-                    <SupplierAutocomplete
-                      compact
-                      disabled={linesLocked}
-                      value={line[stage.supplierKey]}
-                      suppliers={suppliers}
-                      onChange={v => onUpdateLine(line.key, { [stage.supplierKey]: v })}
-                      placeholder="Chọn NCC…"
-                      ariaLabel={stage.supplierLabel}
-                    />
-                  </FormField>
-                  {stage.kgKey && stage.kgLabel ? (
-                    <FormField label={stage.kgLabel} className="pur-create-plan__ff pur-create-plan__ff--span">
-                      <input
-                        aria-label={stage.kgLabel}
-                        className="form-input form-input-sm pur-create-plan__input--num"
-                        inputMode="decimal"
-                        value={!isMaterial ? '-' : line[stage.kgKey]}
-                        disabled={linesLocked || !isMaterial}
-                        onChange={e => onUpdateLine(line.key, { [stage.kgKey!]: e.target.value })}
-                        placeholder={!isMaterial ? 'Không áp dụng' : 'Trống → SL × ĐG'}
+            {PRICE_STAGES.map(stage => {
+              const cfg = STAGE_AMOUNT_CONFIG[stage.stageKey];
+              const resolvedAmount = resolveDraftStageAmount(line, stage.stageKey, amountSourceMode);
+              const webAmount = computeWebStageAmount(line, stage.stageKey);
+              const canRecalculate =
+                Boolean(line[cfg.lockKey])
+                && amountSourceMode === 'excel'
+                && webAmount != null
+                && (resolvedAmount == null || Math.abs(webAmount - resolvedAmount) > RECONCILIATION_TOLERANCE_VND);
+
+              return (
+                <div key={stage.mod} className={`pur-create-plan__price-box pur-create-plan__price-box--${stage.mod}`}>
+                  <header className="pur-create-plan__price-head">
+                    <span className="pur-create-plan__price-step" aria-hidden>{stage.step}</span>
+                    <div className="pur-create-plan__price-head-text">
+                      <p className="pur-create-plan__price-title">{stage.title}</p>
+                      <p className="pur-create-plan__price-hint">{stage.hint}</p>
+                    </div>
+                  </header>
+                  <div className="pur-create-plan__price-fields">
+                    <FormField label={stage.priceLabel} className="pur-create-plan__ff">
+                      <CurrencyInput
+                        compact
+                        ariaLabel={stage.priceLabel}
+                        value={line[stage.priceKey]}
+                        onChange={(_raw, numeric) => {
+                          if (!linesLocked) {
+                            onUpdateLine(line.key, { [stage.priceKey]: numeric > 0 ? String(numeric) : '' });
+                          }
+                        }}
                       />
                     </FormField>
-                  ) : null}
-                  {stage.withReason ? (
-                    <FormField label="Lý do chọn" className="pur-create-plan__ff pur-create-plan__ff--span">
-                      <input
-                        aria-label="Lý do chọn"
-                        className="form-input form-input-sm"
-                        value={line.selectionReason}
+                    <FormField label={stage.supplierLabel} className="pur-create-plan__ff">
+                      <SupplierAutocomplete
+                        compact
                         disabled={linesLocked}
-                        onChange={e => onUpdateLine(line.key, { selectionReason: e.target.value })}
-                        placeholder="Ví dụ: giá thấp nhất, tồn kho…"
+                        value={line[stage.supplierKey]}
+                        suppliers={suppliers}
+                        onChange={v => onUpdateLine(line.key, { [stage.supplierKey]: v })}
+                        placeholder="Chọn NCC…"
+                        ariaLabel={stage.supplierLabel}
                       />
                     </FormField>
-                  ) : null}
+                    {stage.kgKey && stage.kgLabel ? (
+                      <FormField label={stage.kgLabel} className="pur-create-plan__ff pur-create-plan__ff--span">
+                        <input
+                          aria-label={stage.kgLabel}
+                          className="form-input form-input-sm pur-create-plan__input--num"
+                          inputMode="decimal"
+                          value={!isMaterial ? '-' : line[stage.kgKey]}
+                          disabled={linesLocked || !isMaterial}
+                          onChange={e => onUpdateLine(line.key, { [stage.kgKey!]: e.target.value })}
+                          placeholder={!isMaterial ? 'Không áp dụng' : 'Trống → SL × ĐG'}
+                        />
+                      </FormField>
+                    ) : null}
+                    {stage.withReason ? (
+                      <FormField label="Lý do chọn" className="pur-create-plan__ff pur-create-plan__ff--span">
+                        <input
+                          aria-label="Lý do chọn"
+                          className="form-input form-input-sm"
+                          value={line.selectionReason}
+                          disabled={linesLocked}
+                          onChange={e => onUpdateLine(line.key, { selectionReason: e.target.value })}
+                          placeholder="Ví dụ: giá thấp nhất, tồn kho…"
+                        />
+                      </FormField>
+                    ) : null}
+                    <div className="pur-create-plan__ff pur-create-plan__ff--span flex flex-wrap items-center justify-between gap-2 pt-1.5 mt-0.5 border-t border-[var(--md-outline-variant02)]">
+                      <div className="text-xs text-[var(--md-on-surface-variant)]">
+                        Thành tiền:{' '}
+                        <strong className="font-mono tabular-nums text-[var(--md-on-surface)]">
+                          {resolvedAmount != null ? formatCurrencyFull(resolvedAmount) : '—'}
+                        </strong>
+                      </div>
+                      {canRecalculate ? (
+                        <button
+                          type="button"
+                          className="btn btn-text btn-xs shrink-0"
+                          disabled={linesLocked}
+                          onClick={() => onUpdateLine(line.key, { [cfg.lockKey]: false, [cfg.amountKey]: '' })}
+                        >
+                          Tính lại SL×ĐG
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {line.quotes.length > 0 ? (

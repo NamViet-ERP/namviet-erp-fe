@@ -1,4 +1,5 @@
-import { Building2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Building2 } from 'lucide-react';
 import Badge from '../../../components/ui/Badge';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { formatPmDisplayName } from '../../../lib/projectPersonnel';
@@ -21,6 +22,13 @@ export default function Executive360HeroCard({ project }: Executive360HeroCardPr
               {project.projectCode}
             </span>
             <Badge status={projectStatusBadge(project.status)} />
+            <Link
+              to={`/operations/project-list/${encodeURIComponent(project.projectCode)}`}
+              className="btn btn-tonal btn-sm inline-flex items-center gap-1"
+            >
+              <span>Hồ sơ dự án</span>
+              <ArrowRight size={13} aria-hidden />
+            </Link>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-[var(--md-on-surface)] m-0">
             {project.projectName}

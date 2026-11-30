@@ -3,6 +3,7 @@ import type {
   CreateProjectConstructionTaskRequest,
   CreateWarehouseProjectRequest,
   UpdateProjectConstructionTaskRequest,
+  UpdateProjectWarehouseConfigRequest,
   UpdateWarehouseProjectRequest,
 } from '../types/wms';
 import { projectsService, type ProjectListParams } from '../services/projectsService';
@@ -60,6 +61,23 @@ export function useUpdateProject() {
   return useMutation({
     mutationFn: ({ code, body }: { code: string; body: UpdateWarehouseProjectRequest }) =>
       projectsService.update(code, body),
+    onSuccess: (_data, { code }) => {
+      qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+      qc.invalidateQueries({ queryKey: queryKeys.projects.detail(code) });
+    },
+  });
+}
+
+export function useUpdateProjectWarehouseConfig() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      code,
+      body,
+    }: {
+      code: string;
+      body: UpdateProjectWarehouseConfigRequest;
+    }) => projectsService.updateWarehouseConfig(code, body),
     onSuccess: (_data, { code }) => {
       qc.invalidateQueries({ queryKey: queryKeys.projects.all });
       qc.invalidateQueries({ queryKey: queryKeys.projects.detail(code) });

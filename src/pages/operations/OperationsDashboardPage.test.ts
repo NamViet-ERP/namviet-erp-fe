@@ -184,6 +184,14 @@ describe('OperationsDashboardPage', () => {
     expect(container.textContent).toContain('Nguyễn Văn Hùng');
     expect(container.textContent).toContain('Chưa phân công PM');
 
+    // Route separation: stock alert board -> /warehouse/projects/:code; PO & Project boards -> /operations/project-list/:code
+    const boardsList = container.querySelectorAll('.ops-projects-board');
+    expect(boardsList[0]?.querySelector('a[href="/warehouse/projects/DA-RM2-01"]')).not.toBeNull();
+    expect(boardsList[1]?.querySelector('a[href="/operations/project-list/DA-RM2-01"]')).not.toBeNull();
+    expect(boardsList[1]?.querySelector('a[href="/warehouse/projects/DA-RM2-01"]')).toBeNull();
+    expect(boardsList[3]?.querySelector('a[href="/operations/project-list/DA-RM2-01"]')).not.toBeNull();
+    expect(boardsList[3]?.querySelector('a[href="/warehouse/projects/DA-RM2-01"]')).toBeNull();
+
     // Filter stock board to 'Hết tồn'
     const zeroTab = Array.from(
       container.querySelectorAll('[role="tablist"][aria-label="Lọc tồn thấp"] button'),
