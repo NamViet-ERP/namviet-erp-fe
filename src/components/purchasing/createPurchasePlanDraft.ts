@@ -58,6 +58,7 @@ export interface DraftLine {
   purchaseSupplierName: string;
   purchaseNote: string;
   selectedUnitPrice: string;
+  selectedKgPerUnit: string;
   selectedAmount: string;
   selectedSupplierName: string;
   selectionReason: string;
@@ -106,6 +107,7 @@ export function emptyLine(lineType: PurchasePlanLineType = 'material'): DraftLin
     purchaseSupplierName: '',
     purchaseNote: '',
     selectedUnitPrice: '',
+    selectedKgPerUnit: '',
     selectedAmount: '',
     selectedSupplierName: '',
     selectionReason: '',
@@ -186,7 +188,7 @@ export const STAGE_AMOUNT_CONFIG: Record<
     lockKey: 'lockBudgetAmount' | 'lockProposalAmount' | 'lockPurchaseAmount' | 'lockSelectedAmount';
     amountKey: 'budgetAmount' | 'proposalAmount' | 'purchaseAmount' | 'selectedAmount';
     priceKey: 'budgetUnitPrice' | 'proposalUnitPrice' | 'purchaseUnitPrice' | 'selectedUnitPrice';
-    kgKey: 'kgPerUnit' | 'proposalKgPerUnit' | 'purchaseKgPerUnit';
+    kgKey: 'kgPerUnit' | 'proposalKgPerUnit' | 'purchaseKgPerUnit' | 'selectedKgPerUnit';
   }
 > = {
   budget: {
@@ -211,7 +213,7 @@ export const STAGE_AMOUNT_CONFIG: Record<
     lockKey: 'lockSelectedAmount',
     amountKey: 'selectedAmount',
     priceKey: 'selectedUnitPrice',
-    kgKey: 'purchaseKgPerUnit',
+    kgKey: 'selectedKgPerUnit',
   },
 };
 
@@ -230,7 +232,7 @@ export function getWebStageKgInput(line: DraftLine, stage: DraftAmountStage): st
     case 'purchase':
       return line.purchaseKgPerUnit;
     case 'selected':
-      return line.purchaseKgPerUnit.trim() || line.proposalKgPerUnit;
+      return line.selectedKgPerUnit;
   }
 }
 
@@ -302,6 +304,7 @@ export function toApiLines(
         purchaseSupplierName: d.purchaseSupplierName.trim() || null,
         purchaseNote: d.purchaseNote.trim() || null,
         selectedUnitPrice: parseOptionalCurrency(d.selectedUnitPrice),
+        selectedKgPerUnit: isMaterial ? parseNum(d.selectedKgPerUnit) : null,
         selectedAmount: resolveDraftStageAmount(d, 'selected', mode),
         selectedSupplierName: d.selectedSupplierName.trim() || null,
         selectionReason: d.selectionReason.trim() || null,
@@ -385,6 +388,7 @@ function apiLineToDraft(
     purchaseSupplierName: l.purchaseSupplierName ?? '',
     purchaseNote: l.purchaseNote ?? '',
     selectedUnitPrice: currencyToDraft(l.selectedUnitPrice),
+    selectedKgPerUnit: isMaterial ? numToDraft(l.selectedKgPerUnit) : '',
     selectedAmount: currencyToDraft(l.selectedAmount),
     selectedSupplierName: l.selectedSupplierName ?? '',
     selectionReason: l.selectionReason ?? '',

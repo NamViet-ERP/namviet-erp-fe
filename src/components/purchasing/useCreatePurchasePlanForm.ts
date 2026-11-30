@@ -280,10 +280,11 @@ export function useCreatePurchasePlanForm({
       }
       const selectedPriceChanged =
         patch.selectedUnitPrice !== undefined && patch.selectedUnitPrice !== l.selectedUnitPrice;
+      const selectedKgChanged =
+        patch.selectedKgPerUnit !== undefined && patch.selectedKgPerUnit !== l.selectedKgPerUnit;
       const selectedInputsChanged =
         selectedPriceChanged
-        || purchaseKgChanged
-        || (proposalKgChanged && !next.purchaseKgPerUnit.trim())
+        || selectedKgChanged
         || (qtyChanged && parseOptionalCurrency(next.selectedUnitPrice) != null);
       if (
         selectedInputsChanged

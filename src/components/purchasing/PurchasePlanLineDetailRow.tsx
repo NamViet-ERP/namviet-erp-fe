@@ -32,7 +32,7 @@ const PRICE_STAGES: ReadonlyArray<{
   title: string;
   hint: string;
   kgLabel?: string;
-  kgKey?: 'proposalKgPerUnit' | 'purchaseKgPerUnit';
+  kgKey?: 'proposalKgPerUnit' | 'purchaseKgPerUnit' | 'selectedKgPerUnit';
   priceLabel: string;
   priceKey: 'proposalUnitPrice' | 'purchaseUnitPrice' | 'selectedUnitPrice';
   supplierLabel: string;
@@ -71,6 +71,8 @@ const PRICE_STAGES: ReadonlyArray<{
     mod: 'select',
     title: 'NCC được chọn',
     hint: 'Kết quả chốt cho dòng này',
+    kgLabel: 'KG/ĐVT NCC chọn',
+    kgKey: 'selectedKgPerUnit',
     priceLabel: 'Giá chọn',
     priceKey: 'selectedUnitPrice',
     supplierLabel: 'NCC chọn',

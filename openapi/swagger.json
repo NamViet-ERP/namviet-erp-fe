@@ -1803,13 +1803,13 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { }
+              "schema": {}
             },
             "text/json": {
-              "schema": { }
+              "schema": {}
             },
             "application/*+json": {
-              "schema": { }
+              "schema": {}
             }
           }
         },
@@ -1838,13 +1838,13 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { }
+              "schema": {}
             },
             "text/json": {
-              "schema": { }
+              "schema": {}
             },
             "application/*+json": {
-              "schema": { }
+              "schema": {}
             }
           }
         },
@@ -20711,6 +20711,11 @@
           "description": {
             "type": "string",
             "nullable": true
+          },
+          "selectedKgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -27262,6 +27267,11 @@
           "description": {
             "type": "string",
             "nullable": true
+          },
+          "selectedKgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -27561,6 +27571,11 @@
           },
           "description": {
             "type": "string",
+            "nullable": true
+          },
+          "selectedKgPerUnit": {
+            "type": "number",
+            "format": "double",
             "nullable": true
           }
         },
@@ -33626,7 +33641,7 @@
   },
   "security": [
     {
-      "Bearer": [ ]
+      "Bearer": []
     }
   ]
 }

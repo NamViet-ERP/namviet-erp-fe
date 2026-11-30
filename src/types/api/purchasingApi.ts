@@ -50,6 +50,7 @@ export type PurchasePlanLineApiDto = Omit<Schemas['PurchasePlanLineDto'], 'mater
   lineType?: PurchasePlanLineType;
   description?: string | null;
   sourcePlanLineId?: number | null;
+  selectedKgPerUnit?: number | null;
 };
 export type PurchasePlanDetailApiDto = Omit<Schemas['PurchasePlanDetailDto'], 'lines'> & {
   lines: PurchasePlanLineApiDto[];
@@ -67,6 +68,7 @@ export type PurchasePlanImportLinePreviewApiDto = Omit<Schemas['PurchasePlanImpo
   materialCode?: string | null;
   lineType?: PurchasePlanLineType;
   description?: string | null;
+  selectedKgPerUnit?: number | null;
 };
 export type PurchasePlanImportErrorApiDto = Schemas['PurchasePlanImportErrorDto'];
 export type PurchasePlanImportPreviewApiDto = Omit<Schemas['PurchasePlanImportPreviewDto'], 'lines'> & {
@@ -80,6 +82,7 @@ export type CreatePurchasePlanLineRequest = Omit<Schemas['CreatePurchasePlanLine
   lineType?: PurchasePlanLineType;
   description?: string | null;
   sourcePlanLineId?: number | null;
+  selectedKgPerUnit?: number | null;
 };
 export type CreatePurchasePlanRequest = Omit<Schemas['CreatePurchasePlanRequest'], 'lines'> & {
   lines?: CreatePurchasePlanLineRequest[] | null;

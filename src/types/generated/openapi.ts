@@ -15811,6 +15811,8 @@ export interface components {
             selectionReason?: string | null;
             quotes?: components["schemas"]["CreatePurchasePlanLineQuoteRequest"][] | null;
             description?: string | null;
+            /** Format: double */
+            selectedKgPerUnit?: number | null;
         };
         CreatePurchasePlanRequest: {
             projectCode: string;
@@ -17712,6 +17714,8 @@ export interface components {
             isValid: boolean;
             lineType: string;
             description?: string | null;
+            /** Format: double */
+            selectedKgPerUnit?: number | null;
         };
         PurchasePlanImportPreviewDto: {
             projectCode: string;
@@ -17805,6 +17809,8 @@ export interface components {
             pos?: components["schemas"]["PurchasePlanLinePoDto"][] | null;
             lineType: string;
             description?: string | null;
+            /** Format: double */
+            selectedKgPerUnit?: number | null;
         };
         PurchasePlanLinePoDto: {
             poCode: string;
