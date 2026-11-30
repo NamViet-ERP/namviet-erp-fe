@@ -129,6 +129,8 @@ const existingPlanDetail: PurchasePlanDetailApiDto = {
   projectName: 'Cầu Rạch Miễu 2',
   kind: 'plan',
   status: 'draft',
+  revisionNumber: 1,
+  isLatestRevision: true,
   note: 'Đợt 1 sắt thép kết cấu',
   budgetTotal: 90_000_000,
   proposalTotal: 88_000_000,

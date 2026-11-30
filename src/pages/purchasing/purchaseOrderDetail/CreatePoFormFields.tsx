@@ -210,7 +210,7 @@ export function CreatePoFormFields({
               <strong>
                 {payableSnapshot?.creditLimit
                   ? formatCurrencyFull(payableSnapshot.creditLimit)
-                  : 'Không giới hạn'}
+                  : '—'}
               </strong>
             </div>
           </div>

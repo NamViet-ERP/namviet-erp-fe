@@ -59,6 +59,8 @@ function makePlanDetail(overrides: Partial<PurchasePlanDetailApiDto> = {}): Purc
     purchaseTotal: 168_000_000,
     paidTotal: 84_000_000,
     status: 'draft',
+    revisionNumber: 1,
+    isLatestRevision: true,
     kind: 'plan',
     note: 'Cấp thép kết cấu đợt 1',
     createdByName: 'Nguyễn Thị Lan Anh',

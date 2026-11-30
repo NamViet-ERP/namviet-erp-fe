@@ -1803,13 +1803,13 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {}
+              "schema": { }
             },
             "text/json": {
-              "schema": {}
+              "schema": { }
             },
             "application/*+json": {
-              "schema": {}
+              "schema": { }
             }
           }
         },
@@ -1838,13 +1838,13 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {}
+              "schema": { }
             },
             "text/json": {
-              "schema": {}
+              "schema": { }
             },
             "application/*+json": {
-              "schema": {}
+              "schema": { }
             }
           }
         },
@@ -12122,6 +12122,45 @@
         }
       }
     },
+    "/api/purchasing/plans/{code}/revise": {
+      "post": {
+        "tags": [
+          "PurchasePlans"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanDetailDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanDetailDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanDetailDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/purchasing/plans/import/template": {
       "get": {
         "tags": [
@@ -17659,6 +17698,65 @@
         }
       }
     },
+    "/api/warehouse/suppliers/{id}/attachments/link": {
+      "post": {
+        "tags": [
+          "Suppliers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSupplierAttachmentLinkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSupplierAttachmentLinkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSupplierAttachmentLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierAttachmentDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierAttachmentDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierAttachmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/warehouse/suppliers/{id}/attachments/{attachmentId}/download": {
       "get": {
         "tags": [
@@ -18789,6 +18887,26 @@
   },
   "components": {
     "schemas": {
+      "AddSupplierAttachmentLinkRequest": {
+        "required": [
+          "docType",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "docType": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "AdminRoleDto": {
         "required": [
           "code",
@@ -20710,6 +20828,11 @@
           },
           "description": {
             "type": "string",
+            "nullable": true
+          },
+          "sourcePlanLineId": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           },
           "selectedKgPerUnit": {
@@ -26834,12 +26957,14 @@
           "budgetTotal",
           "code",
           "createdAt",
+          "isLatestRevision",
           "kind",
           "lines",
           "paidTotal",
           "projectCode",
           "proposalTotal",
           "purchaseTotal",
+          "revisionNumber",
           "status",
           "updatedAt"
         ],
@@ -26949,6 +27074,25 @@
               "$ref": "#/components/schemas/PurchasePlanRelatedPoDto"
             },
             "nullable": true
+          },
+          "revisionNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rootPlanCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "supersedesPlanCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "supersededByPlanCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "isLatestRevision": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -26958,11 +27102,13 @@
           "budgetTotal",
           "code",
           "createdAt",
+          "isLatestRevision",
           "kind",
           "paidTotal",
           "projectCode",
           "proposalTotal",
           "purchaseTotal",
+          "revisionNumber",
           "status"
         ],
         "type": "object",
@@ -27040,6 +27186,25 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "revisionNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rootPlanCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "supersedesPlanCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "supersededByPlanCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "isLatestRevision": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -27571,6 +27736,11 @@
           },
           "description": {
             "type": "string",
+            "nullable": true
+          },
+          "sourcePlanLineId": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           },
           "selectedKgPerUnit": {
@@ -30368,6 +30538,22 @@
           "contactCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "classification": {
+            "type": "string",
+            "nullable": true
+          },
+          "headquartersAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "factoryAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "attachmentNote": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -30762,6 +30948,34 @@
             "type": "boolean"
           },
           "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "classification": {
+            "type": "string",
+            "nullable": true
+          },
+          "rating": {
+            "type": "string",
+            "nullable": true
+          },
+          "headquartersAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "factoryAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactName": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactPosition": {
+            "type": "string",
+            "nullable": true
+          },
+          "attachmentNote": {
             "type": "string",
             "nullable": true
           }
@@ -33284,6 +33498,22 @@
             "type": "string",
             "nullable": true
           },
+          "classification": {
+            "type": "string",
+            "nullable": true
+          },
+          "headquartersAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "factoryAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "attachmentNote": {
+            "type": "string",
+            "nullable": true
+          },
           "resolvedContactName": {
             "type": "string",
             "nullable": true,
@@ -33641,7 +33871,7 @@
   },
   "security": [
     {
-      "Bearer": []
+      "Bearer": [ ]
     }
   ]
 }

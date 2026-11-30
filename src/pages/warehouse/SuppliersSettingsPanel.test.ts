@@ -43,6 +43,7 @@ vi.mock('../../services/suppliersService', () => ({
     nextCode: vi.fn(),
     getSourcingKpi: vi.fn(),
     uploadAttachment: vi.fn(),
+    addAttachmentLink: vi.fn(),
     listAttachments: vi.fn(),
     downloadAttachment: vi.fn(),
     deleteAttachment: vi.fn(),
@@ -1011,5 +1012,247 @@ describe('SuppliersSettingsPanel characterization', () => {
       rectSpy.mockRestore();
       chromeHeader.remove();
     }
+  });
+
+  it('omits "Không giới hạn", renders "{maxDebtDays} ngày", and submits/displays classification, addresses, and attachmentNote', async () => {
+    const enrichedSuppliers: SupplierApiDto[] = [
+      {
+        ...mockSuppliers[0]!,
+        classification: 'NCC chính',
+        headquartersAddress: 'Số 10 Nguyễn Huệ, Q.1, TP.HCM',
+        factoryAddress: 'KCN Phú Mỹ 1, Bà Rịa - Vũng Tàu',
+        attachmentNote: 'Đã có GPKD và Catalogue 2026',
+      },
+      mockSuppliers[1]!,
+    ];
+    vi.mocked(useSuppliers).mockReturnValue({
+      data: { items: enrichedSuppliers, totalCount: 2, totalPages: 1 },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never);
+    createMutateAsync.mockResolvedValue({ id: 201, supplierCode: 'NCC-003' });
+
+    await renderPanel();
+
+    expect(container.textContent).not.toContain('Không giới hạn');
+    expect(container.textContent).toContain('15 ngày');
+    expect(container.textContent).toContain('NCC chính');
+
+    // Open detail modal for NCC-001 and verify new fields & absence of "Không giới hạn"
+    const viewBtn = Array.from(container.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Công ty TNHH Thép Hòa Phát Miền Nam'),
+    )!;
+    await act(async () => {
+      viewBtn.click();
+    });
+
+    expect(document.body.textContent).toContain('Số 10 Nguyễn Huệ, Q.1, TP.HCM');
+    expect(document.body.textContent).toContain('KCN Phú Mỹ 1, Bà Rịa - Vũng Tàu');
+    expect(document.body.textContent).toContain('Đã có GPKD và Catalogue 2026');
+    expect(document.body.textContent).not.toContain('Không giới hạn');
+
+    const closeDetailBtn = Array.from(document.body.querySelectorAll('button')).find(b =>
+      b.textContent?.trim() === 'Đóng',
+    )!;
+    await act(async () => {
+      closeDetailBtn.click();
+    });
+
+    // Open create modal and verify label/placeholder & submission of 4 new fields
+    const addBtn = Array.from(container.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Thêm NCC'),
+    )!;
+    await act(async () => {
+      addBtn.click();
+    });
+
+    expect(document.body.textContent).toContain('Hạn mức công nợ (VNĐ, tùy chọn)');
+    expect(document.body.textContent).not.toContain('Không giới hạn');
+
+    const form = document.body.querySelector('#supplier-settings-form') as HTMLFormElement;
+    const setInputValue = (el: HTMLInputElement | HTMLSelectElement, val: string) => {
+      const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+      setter?.call(el, val);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    const inputs = Array.from(form.querySelectorAll('input'));
+    const nameInput = inputs[1]!;
+    const hqInput = form.querySelector('input[placeholder*="Nguyễn Thị Minh Khai"]') as HTMLInputElement;
+    const factoryInput = form.querySelector('input[placeholder*="VSIP"]') as HTMLInputElement;
+    const attachmentNoteInput = form.querySelector('input[placeholder*="HSNL, GPKD"]') as HTMLInputElement;
+    const selects = Array.from(form.querySelectorAll('select'));
+    const classificationSelect = selects[2]!;
+
+    await act(async () => {
+      setInputValue(nameInput, 'Công ty TNHH Thiết bị Tân Tiến');
+      setInputValue(classificationSelect, 'NCC phụ');
+      setInputValue(hqInput, '88 Hai Bà Trưng, Q.1, TP.HCM');
+      setInputValue(factoryInput, 'KCN Long Hậu, Long An');
+      setInputValue(attachmentNoteInput, 'Link drive hồ sơ năng lực 2026');
+    });
+
+    await act(async () => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+
+    expect(createMutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        supplierName: 'Công ty TNHH Thiết bị Tân Tiến',
+        classification: 'NCC phụ',
+        headquartersAddress: '88 Hai Bà Trưng, Q.1, TP.HCM',
+        factoryAddress: 'KCN Long Hậu, Long An',
+        attachmentNote: 'Link drive hồ sơ năng lực 2026',
+      }),
+    );
+  });
+
+  it('stages external URL links in create mode, validates invalid URLs, and submits via addAttachmentLink', async () => {
+    vi.mocked(suppliersService.addAttachmentLink).mockResolvedValue({
+      id: 'att-link-1',
+      supplierId: 103,
+      docType: 'business_license',
+      docTypeLabel: 'Giấy phép kinh doanh (ĐKKD)',
+      fileName: 'GPKD Drive',
+      fileSizeBytes: 0,
+      contentType: 'text/uri-list',
+      uploadedAt: '2026-11-30T10:00:00Z',
+      downloadUrl: 'https://drive.google.com/file/d/gpkd-123/view',
+    });
+
+    await renderPanel();
+
+    const addBtn = Array.from(container.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Thêm NCC'),
+    )!;
+    await act(async () => {
+      addBtn.click();
+    });
+
+    const form = document.body.querySelector('#supplier-settings-form') as HTMLFormElement;
+    const nameInput = Array.from(form.querySelectorAll('input'))[1]!;
+    await act(async () => {
+      setInputValue(nameInput, 'Công ty TNHH Liên Kết Mới');
+    });
+
+    // Open "+ Thêm URL" on the first slot (business_license)
+    const addUrlBtns = Array.from(form.querySelectorAll('button')).filter(b =>
+      b.textContent?.includes('Thêm URL'),
+    );
+    expect(addUrlBtns.length).toBeGreaterThan(0);
+
+    await act(async () => {
+      addUrlBtns[0]!.click();
+    });
+
+    const urlInput = form.querySelector('input[placeholder="https://..."]') as HTMLInputElement;
+    const titleInput = form.querySelector('input[placeholder="VD: Hồ sơ năng lực PDF"]') as HTMLInputElement;
+    expect(urlInput).toBeTruthy();
+    expect(titleInput).toBeTruthy();
+
+    // Test invalid URL shows error toast and does not stage
+    await act(async () => {
+      setInputValue(urlInput, 'not-a-url');
+    });
+    const saveLinkBtn = Array.from(form.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Lưu')!;
+    await act(async () => {
+      saveLinkBtn.click();
+    });
+    expect(showToast).toHaveBeenCalledWith(
+      'error',
+      'Vui lòng nhập đường dẫn hợp lệ bắt đầu bằng http:// hoặc https://',
+    );
+    expect(document.body.textContent).not.toContain('Sẵn sàng gắn link');
+
+    // Now enter valid URL + title and stage it
+    await act(async () => {
+      setInputValue(urlInput, 'https://drive.google.com/file/d/gpkd-123/view');
+      setInputValue(titleInput, 'GPKD Drive');
+    });
+    await act(async () => {
+      saveLinkBtn.click();
+    });
+
+    expect(document.body.textContent).toContain('GPKD Drive');
+    expect(document.body.textContent).toContain('Sẵn sàng gắn link');
+    expect(document.body.textContent).toContain('Đạt chuẩn Hạng D — Đã có GPKD (1/3 hồ sơ)');
+
+    // Submit supplier create form -> calls addAttachmentLink
+    await act(async () => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    await flush();
+
+    expect(createMutateAsync).toHaveBeenCalled();
+    expect(suppliersService.addAttachmentLink).toHaveBeenCalledWith(103, {
+      url: 'https://drive.google.com/file/d/gpkd-123/view',
+      docType: 'business_license',
+      title: 'GPKD Drive',
+    });
+  });
+
+  it('adds external URL immediately in edit mode and renders external link anchor instead of download', async () => {
+    vi.mocked(suppliersService.addAttachmentLink).mockResolvedValue({
+      id: 'att-link-edit-1',
+      supplierId: 101,
+      docType: 'company_profile',
+      docTypeLabel: 'Hồ sơ năng lực (HSNL)',
+      fileName: 'HSNL 2026 PDF',
+      fileSizeBytes: 0,
+      contentType: 'text/uri-list',
+      uploadedAt: '2026-11-30T10:00:00Z',
+      downloadUrl: 'https://example.com/hsnl-2026.pdf',
+    });
+
+    await renderPanel();
+
+    // Open Edit for supplier 101
+    const actionBtn = container.querySelector('button[aria-label*="Thao tác"]') as HTMLButtonElement
+      ?? Array.from(container.querySelectorAll('button')).find(b => b.getAttribute('aria-haspopup') === 'menu')!;
+    await act(async () => {
+      actionBtn.click();
+    });
+    const editBtn = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Sửa')!;
+    await act(async () => {
+      editBtn.click();
+    });
+    await flush();
+
+    const form = document.body.querySelector('#supplier-settings-form') as HTMLFormElement;
+    const addUrlBtns = Array.from(form.querySelectorAll('button')).filter(b =>
+      b.textContent?.includes('Thêm URL'),
+    );
+    // Slot 1 is company_profile
+    await act(async () => {
+      addUrlBtns[1]!.click();
+    });
+
+    const urlInput = form.querySelector('input[placeholder="https://..."]') as HTMLInputElement;
+    const titleInput = form.querySelector('input[placeholder="VD: Hồ sơ năng lực PDF"]') as HTMLInputElement;
+    await act(async () => {
+      setInputValue(urlInput, 'https://example.com/hsnl-2026.pdf');
+      setInputValue(titleInput, 'HSNL 2026 PDF');
+    });
+
+    const saveLinkBtn = Array.from(form.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Lưu')!;
+    await act(async () => {
+      saveLinkBtn.click();
+    });
+    await flush();
+
+    expect(suppliersService.addAttachmentLink).toHaveBeenCalledWith(101, {
+      url: 'https://example.com/hsnl-2026.pdf',
+      docType: 'company_profile',
+      title: 'HSNL 2026 PDF',
+    });
+
+    const externalAnchor = form.querySelector('a[href="https://example.com/hsnl-2026.pdf"][target="_blank"]') as HTMLAnchorElement;
+    expect(externalAnchor).toBeTruthy();
+    expect(externalAnchor.getAttribute('aria-label')).toBe('Mở liên kết HSNL 2026 PDF');
+    expect(form.textContent).toContain('Liên kết ngoài');
+    expect(form.querySelector('button[aria-label="Tải về HSNL 2026 PDF"]')).toBeNull();
   });
 });

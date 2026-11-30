@@ -137,4 +137,83 @@ describe('SupplierImportExcelModal characterization', () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('renders and filters 16-column preview fields (classification, rating, addresses, contact, attachmentNote)', async () => {
+    const preview: SupplierImportPreviewResponseDto = {
+      totalRows: 2,
+      validRows: 2,
+      errorRows: 0,
+      availableSheets: ['DanhSachNCC'],
+      selectedSheet: 'DanhSachNCC',
+      rows: [
+        {
+          supplierCode: 'NCC-10',
+          supplierName: 'Công ty Cổ phần Thiết bị Nam Việt',
+          taxCode: '0301112223',
+          contactPhone: '0909111222',
+          supplierType: 'Nhà sản xuất',
+          scope: 'Trong nước',
+          maxDebtDays: 45,
+          industryGroups: 'Thiết bị điện',
+          classification: 'NCC chính',
+          rating: 'A',
+          headquartersAddress: '123 Lê Lợi, Q.1, TP.HCM',
+          factoryAddress: 'KCN Sóng Thần 2, Bình Dương',
+          contactName: 'Trần Văn Bình',
+          contactPosition: 'Giám đốc Kinh doanh',
+          attachmentNote: 'Đã nộp HSNL & GPKD bản scan',
+          isValid: true,
+        },
+        {
+          supplierCode: 'NCC-11',
+          supplierName: 'Công ty TNHH Vật tư Minh Phát',
+          taxCode: '0304445556',
+          contactPhone: '0918333444',
+          supplierType: 'Nhà phân phối',
+          scope: 'Trong nước',
+          maxDebtDays: 30,
+          classification: 'NCC dự phòng',
+          rating: 'D',
+          isValid: true,
+        },
+      ],
+    };
+
+    vi.mocked(suppliersService.previewImportExcel).mockResolvedValueOnce(preview);
+
+    await act(async () => {
+      root.render(createElement(SupplierImportExcelModal, { isOpen: true, onClose: vi.fn(), onSuccess: vi.fn() }));
+    });
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const fakeFile = new File(['xlsx'], 'ncc-16col.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    Object.defineProperty(fileInput, 'files', { value: [fakeFile], writable: true });
+    await act(async () => {
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush();
+
+    const bodyText = document.body.textContent ?? '';
+    expect(bodyText).toContain('NCC chính');
+    expect(bodyText).toContain('Hạng A');
+    expect(bodyText).toContain('123 Lê Lợi, Q.1, TP.HCM');
+    expect(bodyText).toContain('KCN Sóng Thần 2, Bình Dương');
+    expect(bodyText).toContain('Trần Văn Bình · Giám đốc Kinh doanh');
+    expect(bodyText).toContain('Đã nộp HSNL & GPKD bản scan');
+
+    const searchInput = document.querySelector('input[placeholder*="vai trò"]') as HTMLInputElement;
+    expect(searchInput).not.toBeNull();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(searchInput, 'Sóng Thần');
+      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      searchInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush();
+
+    expect(document.body.textContent).toContain('Công ty Cổ phần Thiết bị Nam Việt');
+    expect(document.body.textContent).not.toContain('Công ty TNHH Vật tư Minh Phát');
+  });
 });

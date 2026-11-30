@@ -21,7 +21,10 @@ import { supplierGroupsService } from '../../../services/supplierDirectoryServic
 import { queryKeys } from '../../../services/queryKeys';
 import { suppliersService } from '../../../services/suppliersService';
 import type { UpsertSupplierRequest } from '../../../types/wms';
-import type { StagedAttachment } from '../../../components/suppliers/SupplierAttachmentUploader';
+import type {
+  StagedAttachment,
+  StagedAttachmentLink,
+} from '../../../components/suppliers/SupplierAttachmentUploader';
 import {
   emptyForm,
   mapSupplierSaveErrors,
@@ -68,6 +71,7 @@ export function useSuppliersSettingsController() {
   const [historySupplier, setHistorySupplier] = useState<SupplierRow | null>(null);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [stagedFiles, setStagedFiles] = useState<StagedAttachment[]>([]);
+  const [stagedLinks, setStagedLinks] = useState<StagedAttachmentLink[]>([]);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
 
   const groupIdFromUrl = useMemo(() => {
@@ -140,6 +144,7 @@ export function useSuppliersSettingsController() {
     setEditing(null);
     setForm(emptyForm);
     setStagedFiles([]);
+    setStagedLinks([]);
     setFormErrors({});
     setShowForm(true);
     try {
@@ -177,6 +182,10 @@ export function useSuppliersSettingsController() {
         contactEmail: s.primaryContact?.email ?? '',
         supplierType: s.supplierType ?? 'Nhà phân phối',
         scope: s.scope ?? 'Trong nước',
+        classification: s.classification ?? '',
+        headquartersAddress: s.headquartersAddress ?? '',
+        factoryAddress: s.factoryAddress ?? '',
+        attachmentNote: s.attachmentNote ?? '',
         website: s.website ?? '',
         maxDebtDays: String(s.maxDebtDays),
         creditLimit: s.creditLimit ? formatCurrencyInput(s.creditLimit) : '',
@@ -184,6 +193,7 @@ export function useSuppliersSettingsController() {
         groupIds: assigned.map(g => g.id),
       });
       setStagedFiles([]);
+      setStagedLinks([]);
       setFormErrors({});
       setShowForm(true);
     } catch (err: unknown) {
@@ -198,6 +208,7 @@ export function useSuppliersSettingsController() {
     setEditing(null);
     setForm(emptyForm);
     setStagedFiles([]);
+    setStagedLinks([]);
     setFormErrors({});
   };
 
@@ -226,6 +237,19 @@ export function useSuppliersSettingsController() {
               await suppliersService.uploadAttachment(created.id, staged.file, staged.docType);
             } catch (uploadErr) {
               console.error('Failed to upload staged attachment:', uploadErr);
+            }
+          }
+        }
+        if (stagedLinks.length > 0) {
+          for (const link of stagedLinks) {
+            try {
+              await suppliersService.addAttachmentLink(created.id, {
+                url: link.url,
+                docType: link.docType,
+                title: link.title,
+              });
+            } catch (linkErr) {
+              console.error('Failed to attach staged link:', linkErr);
             }
           }
         }
@@ -319,6 +343,22 @@ export function useSuppliersSettingsController() {
     setStagedFiles(prev => prev.filter(f => f.localId !== localId));
   };
 
+  const addStagedLink = (docType: string, url: string, title?: string) => {
+    setStagedLinks(prev => [
+      ...prev,
+      {
+        localId: `${docType}_link_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        docType,
+        url,
+        title,
+      },
+    ]);
+  };
+
+  const removeStagedLink = (localId: string) => {
+    setStagedLinks(prev => prev.filter(l => l.localId !== localId));
+  };
+
   return {
     canApproveSupplier,
     search,
@@ -359,6 +399,9 @@ export function useSuppliersSettingsController() {
     stagedFiles,
     addStagedFile,
     removeStagedFile,
+    stagedLinks,
+    addStagedLink,
+    removeStagedLink,
     isContactModalOpen,
     setIsContactModalOpen,
     groupIdFromUrl,

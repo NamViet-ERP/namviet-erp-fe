@@ -17,6 +17,8 @@ import type { UpsertSupplierRequest } from '../../../types/wms';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const RATING_OPTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+// eslint-disable-next-line react-refresh/only-export-components
+export const SUPPLIER_CLASSIFICATION_OPTIONS = ['NCC chính', 'NCC phụ', 'NCC dự phòng'] as const;
 export const GROUPS_VISIBLE_IN_TABLE = 3;
 export const COL_COUNT = 9;
 
@@ -28,7 +30,10 @@ export type FormErrors = Partial<
     | 'contactPhone'
     | 'maxDebtDays'
     | 'creditLimit'
-    | 'paymentTerms',
+    | 'paymentTerms'
+    | 'headquartersAddress'
+    | 'factoryAddress'
+    | 'attachmentNote',
     string
   >
 >;
@@ -45,6 +50,10 @@ export const emptyForm = {
   contactPosition: '',
   supplierType: 'Nhà phân phối',
   scope: 'Trong nước',
+  classification: '',
+  headquartersAddress: '',
+  factoryAddress: '',
+  attachmentNote: '',
   website: '',
   maxDebtDays: '30',
   creditLimit: '',
@@ -135,6 +144,20 @@ export function validateSupplierForm(
     errors.paymentTerms = `Điều khoản thanh toán tối đa ${SUPPLIER_LIMITS.paymentTermsMax} ký tự.`;
   }
 
+  const headquartersAddress = form.headquartersAddress.trim();
+  const factoryAddress = form.factoryAddress.trim();
+  const attachmentNote = form.attachmentNote.trim();
+
+  if (headquartersAddress.length > 500) {
+    errors.headquartersAddress = 'Địa chỉ trụ sở tối đa 500 ký tự.';
+  }
+  if (factoryAddress.length > 500) {
+    errors.factoryAddress = 'Địa chỉ nhà máy tối đa 500 ký tự.';
+  }
+  if (attachmentNote.length > 1000) {
+    errors.attachmentNote = 'Ghi chú hồ sơ đính kèm tối đa 1000 ký tự.';
+  }
+
   if (Object.keys(errors).length > 0 || !debt.ok || !limit.ok) {
     return { ok: false, errors };
   }
@@ -152,12 +175,28 @@ export function validateSupplierForm(
       contactEmail: form.contactEmail.trim() || null,
       supplierType: form.supplierType || null,
       scope: form.scope || null,
+      classification: form.classification.trim() || null,
+      headquartersAddress: headquartersAddress || null,
+      factoryAddress: factoryAddress || null,
+      attachmentNote: attachmentNote || null,
       website: form.website.trim() || null,
       maxDebtDays: debt.value,
       creditLimit: limit.value,
       paymentTerms: paymentTerms || null,
     },
   };
+}
+
+export function ClassificationBadge({ classification }: { classification?: string | null }) {
+  const value = classification?.trim();
+  if (!value) return null;
+  const variant =
+    value === 'NCC chính'
+      ? 'hrm-badge--primary'
+      : value === 'NCC dự phòng'
+        ? 'hrm-badge--warning'
+        : 'hrm-badge--neutral';
+  return <span className={`hrm-badge ${variant}`}>{value}</span>;
 }
 
 export function RatingBadge({ rating }: { rating?: string | null }) {

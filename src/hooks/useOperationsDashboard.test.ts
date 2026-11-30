@@ -135,6 +135,8 @@ function makePlan(code: string): PurchasePlanApiDto {
     projectName: 'Trạm trộn bê tông Cầu Rạch Miễu 2',
     kind: 'plan',
     status: 'approved_l2',
+    revisionNumber: 1,
+    isLatestRevision: true,
     createdAt: '2026-11-01T08:00:00Z',
     budgetTotal: 500_000_000,
     proposalTotal: 480_000_000,

@@ -216,6 +216,13 @@ export interface SupplierImportRowPreviewDto {
   creditLimit?: number | null;
   paymentTerms?: string | null;
   industryGroups?: string | null;
+  classification?: string | null;
+  rating?: string | null;
+  headquartersAddress?: string | null;
+  factoryAddress?: string | null;
+  contactName?: string | null;
+  contactPosition?: string | null;
+  attachmentNote?: string | null;
   isValid: boolean;
   error?: string | null;
 }

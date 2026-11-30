@@ -105,12 +105,27 @@ export default function SupplierImportExcelModal({
           const matchName = row.supplierName?.toLowerCase().includes(q);
           const matchTax = row.taxCode?.toLowerCase().includes(q);
           const matchPhone = row.contactPhone?.toLowerCase().includes(q);
-          const matchType = `${row.supplierType ?? ''} ${row.scope ?? ''}`.toLowerCase().includes(q);
+          const matchContact = `${row.contactName ?? ''} ${row.contactPosition ?? ''}`.toLowerCase().includes(q);
+          const matchType = `${row.supplierType ?? ''} ${row.scope ?? ''} ${row.classification ?? ''} ${row.rating ?? ''}`.toLowerCase().includes(q);
+          const matchAddress = `${row.headquartersAddress ?? ''} ${row.factoryAddress ?? ''}`.toLowerCase().includes(q);
           const matchGroups = row.industryGroups?.toLowerCase().includes(q);
+          const matchAttachmentNote = row.attachmentNote?.toLowerCase().includes(q);
           const matchError = row.error?.toLowerCase().includes(q);
           const matchIndex =
             String(row.originalIndex) === q || `dòng ${row.originalIndex}`.toLowerCase().includes(q);
-          if (!matchCode && !matchName && !matchTax && !matchPhone && !matchType && !matchGroups && !matchError && !matchIndex) {
+          if (
+            !matchCode &&
+            !matchName &&
+            !matchTax &&
+            !matchPhone &&
+            !matchContact &&
+            !matchType &&
+            !matchAddress &&
+            !matchGroups &&
+            !matchAttachmentNote &&
+            !matchError &&
+            !matchIndex
+          ) {
             return false;
           }
         }
@@ -146,7 +161,7 @@ export default function SupplierImportExcelModal({
       isOpen={isOpen}
       onClose={handleClose}
       title="Nhập danh sách nhà cung cấp từ file Excel"
-      subtitle="Hỗ trợ kiểm tra trùng lặp MST, cấp mã NCC tự động và thiết lập phân hạng D ban đầu."
+      subtitle="Hỗ trợ mẫu 16 cột: Hạng / Vai trò NCC, Địa chỉ trụ sở & nhà máy, Người phụ trách, Chức vụ, Hồ sơ đính kèm và kiểm tra trùng MST."
       selectedFile={selectedFile}
       onFileSelect={file => void processFile(file)}
       acceptedExtensions={['xlsx', 'xls']}
@@ -154,9 +169,9 @@ export default function SupplierImportExcelModal({
       maxFileSizeMb={10}
       isDownloadingTemplate={isDownloading}
       onDownloadTemplate={() => void handleDownloadTemplate()}
-      templateHint="(Bao gồm sheet hướng dẫn, MST, thông tin liên hệ & phân hạng D)"
+      templateHint="(Mẫu 16 cột: gồm sheet hướng dẫn, Hạng/Vai trò NCC, Địa chỉ, Người phụ trách, Hồ sơ đính kèm)"
       dropzoneTitle="Kéo thả file Excel (.xlsx, .xls) danh sách NCC vào đây"
-      dropzoneSubtitle="Hệ thống tự động nhận diện cột: Tên NCC, MST, SĐT, Website, Loại hình, Phạm vi, Hạn nợ, Nhóm ngành hàng..."
+      dropzoneSubtitle="Nhận diện 16 cột: Tên NCC, MST, Hạng, Vai trò NCC, Địa chỉ trụ sở/nhà máy, Người phụ trách, Chức vụ, SĐT, Hồ sơ đính kèm, Nhóm ngành hàng..."
       dropzoneHint="Hoặc bấm vào đây để duyệt file từ máy tính (tối đa 10MB)"
       isParsing={isPreviewing}
       parsingTitle="Đang kiểm tra tính hợp lệ và quét trùng tên / MST từ hệ thống…"
@@ -180,7 +195,7 @@ export default function SupplierImportExcelModal({
       onFilterTabChange={tabId => setFilterTab(tabId as FilterTab)}
       searchValue={search}
       onSearchChange={setSearch}
-      searchPlaceholder="Lọc theo STT, tên NCC, MST, SĐT, loại hình, nhóm..."
+      searchPlaceholder="Lọc theo STT, tên NCC, MST, vai trò, địa chỉ, người phụ trách, SĐT, nhóm..."
       footerSummary={selectedFile && previewData && previewData.validRows > 0 ? (
         <span>
           Sheet: <strong>{selectedSheet || previewData.selectedSheet}</strong> — Sẽ xử lý{' '}
@@ -257,9 +272,32 @@ export default function SupplierImportExcelModal({
                       {r.supplierCode || <span className="italic text-[length:var(--fs-micro)]">Tự cấp</span>}
                     </td>
                     <td className="py-2 px-2.5">
-                      <span className="font-medium text-[var(--md-on-surface)]" title={r.supplierName}>
-                        {r.supplierName}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-medium text-[var(--md-on-surface)]" title={r.supplierName}>
+                          {r.supplierName}
+                        </span>
+                        {r.classification ? (
+                          <span className="hrm-badge hrm-badge--primary">{r.classification}</span>
+                        ) : null}
+                        {r.rating ? (
+                          <span className="hrm-badge hrm-badge--neutral">Hạng {r.rating}</span>
+                        ) : null}
+                      </div>
+                      {(r.headquartersAddress || r.factoryAddress) && (
+                        <div
+                          className="text-[length:var(--fs-micro)] text-[var(--md-on-surface-variant)] mt-0.5 line-clamp-1"
+                          title={[r.headquartersAddress ? `Trụ sở: ${r.headquartersAddress}` : null, r.factoryAddress ? `Nhà máy: ${r.factoryAddress}` : null].filter(Boolean).join(' · ')}
+                        >
+                          {r.headquartersAddress ? `TS: ${r.headquartersAddress}` : ''}
+                          {r.headquartersAddress && r.factoryAddress ? ' · ' : ''}
+                          {r.factoryAddress ? `NM: ${r.factoryAddress}` : ''}
+                        </div>
+                      )}
+                      {r.attachmentNote ? (
+                        <div className="text-[length:var(--fs-micro)] text-[var(--md-on-surface-variant)] mt-0.5 line-clamp-1" title={r.attachmentNote}>
+                          HS: {r.attachmentNote}
+                        </div>
+                      ) : null}
                       {!r.isValid && r.error && (
                         <p className={`text-[length:var(--fs-micro)] mt-0.5 font-normal ${isDuplicate ? 'text-[var(--md-warning)]' : 'text-[var(--md-error)]'}`}>
                           ⚠ {r.error}
@@ -269,8 +307,13 @@ export default function SupplierImportExcelModal({
                     <td className="py-2 px-2.5 font-mono text-[var(--md-on-surface)]">
                       {r.taxCode || '—'}
                     </td>
-                    <td className="py-2 px-2.5 font-mono text-[var(--md-on-surface)]">
-                      {r.contactPhone || '—'}
+                    <td className="py-2 px-2.5 text-[var(--md-on-surface)]">
+                      <div className="font-mono">{r.contactPhone || '—'}</div>
+                      {(r.contactName || r.contactPosition) && (
+                        <div className="text-[length:var(--fs-micro)] text-[var(--md-on-surface-variant)] mt-0.5">
+                          {[r.contactName, r.contactPosition].filter(Boolean).join(' · ')}
+                        </div>
+                      )}
                     </td>
                     <td className="py-2 px-2.5 text-[var(--md-on-surface)]">
                       <div>{r.supplierType || 'Nhà phân phối'}</div>

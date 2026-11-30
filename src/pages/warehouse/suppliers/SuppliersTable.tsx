@@ -13,6 +13,7 @@ import type { SupplierGroupApiDto } from '../../../types/api/supplierDirectoryAp
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import {
   ApprovalStatusBadge,
+  ClassificationBadge,
   COL_COUNT,
   IndustryGroupsCell,
   RATING_OPTIONS,
@@ -184,8 +185,11 @@ export default function SuppliersTable({
               >
                 {s.supplierName}
               </button>
-              {nameMeta ? (
-                <div className="ncc-master-subline">{nameMeta}</div>
+              {nameMeta || s.classification ? (
+                <div className="ncc-master-subline flex flex-wrap items-center gap-1.5">
+                  <ClassificationBadge classification={s.classification} />
+                  {nameMeta ? <span>{nameMeta}</span> : null}
+                </div>
               ) : null}
             </td>
             <td className="table-cell ncc-master-col-contact">
@@ -227,7 +231,9 @@ export default function SuppliersTable({
             </td>
             <td className="table-cell ncc-master-col-terms">
               <div className="ncc-master-debt-primary tabular-nums">
-                {s.maxDebtDays} ngày · {s.creditLimit ? formatCurrencyFull(s.creditLimit) : 'Không giới hạn'}
+                {s.creditLimit && s.creditLimit > 0
+                  ? `${s.maxDebtDays} ngày · ${formatCurrencyFull(s.creditLimit)}`
+                  : `${s.maxDebtDays} ngày`}
               </div>
               {s.paymentTerms ? (
                 <div className="ncc-master-subline line-clamp-1" title={s.paymentTerms}>

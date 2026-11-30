@@ -165,6 +165,9 @@ export default function SuppliersSettingsPanel({
         stagedFiles={c.stagedFiles}
         onAddStagedFile={c.addStagedFile}
         onRemoveStagedFile={c.removeStagedFile}
+        stagedLinks={c.stagedLinks}
+        onAddStagedLink={c.addStagedLink}
+        onRemoveStagedLink={c.removeStagedLink}
         onAttachmentChanged={c.invalidateSuppliers}
         isSaving={c.isSaving}
         onClose={c.closeForm}

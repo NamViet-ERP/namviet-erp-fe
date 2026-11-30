@@ -282,7 +282,8 @@ describe('SupplierPayablesPage characterization', () => {
     expect(container.textContent).toContain('Công ty Cổ phần Thép Hòa Phát');
     expect(container.textContent).toContain('Vượt hạn mức');
     expect(container.textContent).toContain('1 DNTT quá hạn');
-    expect(container.textContent).toContain('Không giới hạn');
+    expect(container.textContent).not.toContain('Không giới hạn');
+    expect(container.textContent).toContain('—');
     expect(container.textContent).toContain('Không nợ');
 
     // Upcoming 30-day schedule

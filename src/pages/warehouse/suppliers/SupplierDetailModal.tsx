@@ -16,6 +16,7 @@ import { normalizeSupplierApproval, SUPPLIER_APPROVAL } from '../../../lib/suppl
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import {
   ApprovalStatusBadge,
+  ClassificationBadge,
   DetailField,
   RatingBadge,
   type SupplierRow,
@@ -232,7 +233,12 @@ export default function SupplierDetailModal({
             <DetailField label="Tên nhà cung cấp" span>{viewing.supplierName}</DetailField>
             <DetailField label="Loại hình đối tác">{viewing.supplierType || '—'}</DetailField>
             <DetailField label="Phạm vi">{viewing.scope || '—'}</DetailField>
+            <DetailField label="Vai trò NCC">
+              {viewing.classification ? <ClassificationBadge classification={viewing.classification} /> : '—'}
+            </DetailField>
             <DetailField label="Mã số thuế (MST)">{viewing.taxCode || '—'}</DetailField>
+            <DetailField label="Địa chỉ trụ sở" span>{viewing.headquartersAddress || '—'}</DetailField>
+            <DetailField label="Địa chỉ nhà máy" span>{viewing.factoryAddress || '—'}</DetailField>
             <DetailField label="Người liên hệ chính">
               {viewing.primaryContact ? (
                 <div>
@@ -277,7 +283,11 @@ export default function SupplierDetailModal({
             </DetailField>
             <DetailField label="Hạn mức công nợ">
               <div className="flex items-center justify-between gap-2">
-                <span>{viewing.creditLimit ? formatCurrencyFull(viewing.creditLimit) : 'Không giới hạn'}</span>
+                <span>
+                  {viewing.creditLimit && viewing.creditLimit > 0
+                    ? formatCurrencyFull(viewing.creditLimit)
+                    : '—'}
+                </span>
                 <Link
                   to={`/suppliers/debt?supplierId=${viewing.id}`}
                   className="text-[length:var(--fs-xs)] text-[var(--md-primary)] hover:underline inline-flex items-center gap-0.5 whitespace-nowrap"
@@ -331,7 +341,22 @@ export default function SupplierDetailModal({
             </DetailField>
 
             {/* Attachments Section */}
-            <div className="ncc-master-detail-span pt-3 mt-2 border-t border-[var(--md-outline-variant)]">
+            <div className="ncc-master-detail-span pt-3 mt-2 border-t border-[var(--md-outline-variant)] space-y-2.5">
+              {viewing.attachmentNote ? (
+                <div className="rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] px-3 py-2 text-[length:var(--fs-xs)]">
+                  <div className="font-semibold text-[var(--md-on-surface)]">
+                    Ghi chú / Link hồ sơ đính kèm
+                  </div>
+                  <div className="text-[var(--md-on-surface-variant)] mt-0.5 break-words">
+                    {viewing.attachmentNote}
+                  </div>
+                  {(viewing.attachments?.length ?? 0) === 0 ? (
+                    <div className="text-[length:var(--fs-micro)] text-[var(--md-on-surface-variant)] mt-1 italic">
+                      Chưa có tệp scan đính kèm — hãy tải lên bản scan GPKD / HSNL / Catalogue bên dưới để lưu trữ đầy đủ.
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
               <SupplierAttachmentUploader
                 supplierId={viewing.id}
                 initialAttachments={viewing.attachments ?? []}

@@ -5,7 +5,10 @@ import CurrencyInput from '../../../components/ui/CurrencyInput';
 import FormField from '../../../components/ui/FormField';
 import Modal from '../../../components/ui/Modal';
 import SelectField from '../../../components/ui/SelectField';
-import SupplierAttachmentUploader, { type StagedAttachment } from '../../../components/suppliers/SupplierAttachmentUploader';
+import SupplierAttachmentUploader, {
+  type StagedAttachment,
+  type StagedAttachmentLink,
+} from '../../../components/suppliers/SupplierAttachmentUploader';
 import SupplierGroupTreePicker from '../../../components/suppliers/SupplierGroupTreePicker';
 import {
   parseCreditLimit,
@@ -19,6 +22,7 @@ import type { SupplierGroupApiDto } from '../../../types/api/supplierDirectoryAp
 import {
   ApprovalStatusBadge,
   RatingBadge,
+  SUPPLIER_CLASSIFICATION_OPTIONS,
   type FormErrors,
   type SupplierFormState,
   type SupplierRow,
@@ -48,6 +52,9 @@ interface SupplierFormModalProps {
   stagedFiles: StagedAttachment[];
   onAddStagedFile: (docType: string, file: File) => void;
   onRemoveStagedFile: (localId: string) => void;
+  stagedLinks: StagedAttachmentLink[];
+  onAddStagedLink: (docType: string, url: string, title?: string) => void;
+  onRemoveStagedLink: (localId: string) => void;
   onAttachmentChanged: () => void;
   isSaving: boolean;
   onClose: () => void;
@@ -66,6 +73,9 @@ export default function SupplierFormModal({
   stagedFiles,
   onAddStagedFile,
   onRemoveStagedFile,
+  stagedLinks,
+  onAddStagedLink,
+  onRemoveStagedLink,
   onAttachmentChanged,
   isSaving,
   onClose,
@@ -143,7 +153,7 @@ export default function SupplierFormModal({
             }}
           />
         </FormField>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <SelectField
             label="Loại hình đối tác"
             value={form.supplierType}
@@ -155,6 +165,13 @@ export default function SupplierFormModal({
             value={form.scope}
             onChange={scope => setForm(f => ({ ...f, scope }))}
             options={SUPPLIER_SCOPE_OPTIONS}
+          />
+          <SelectField
+            label="Vai trò NCC"
+            value={form.classification}
+            placeholder="— Chưa phân loại —"
+            onChange={classification => setForm(f => ({ ...f, classification }))}
+            options={SUPPLIER_CLASSIFICATION_OPTIONS}
           />
         </div>
 
@@ -170,6 +187,32 @@ export default function SupplierFormModal({
             placeholder="VD: 0315986604 hoặc 0100123456-001"
           />
         </FormField>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <FormField label="Địa chỉ trụ sở" error={formErrors.headquartersAddress}>
+            <input
+              className="form-input"
+              value={form.headquartersAddress}
+              maxLength={500}
+              onChange={e => {
+                setForm(f => ({ ...f, headquartersAddress: e.target.value }));
+                setFormErrors(prev => ({ ...prev, headquartersAddress: undefined }));
+              }}
+              placeholder="VD: Số 12 Nguyễn Thị Minh Khai, Q.1, TP.HCM"
+            />
+          </FormField>
+          <FormField label="Địa chỉ nhà máy" error={formErrors.factoryAddress}>
+            <input
+              className="form-input"
+              value={form.factoryAddress}
+              maxLength={500}
+              onChange={e => {
+                setForm(f => ({ ...f, factoryAddress: e.target.value }));
+                setFormErrors(prev => ({ ...prev, factoryAddress: undefined }));
+              }}
+              placeholder="VD: KCN VSIP II, Bình Dương"
+            />
+          </FormField>
+        </div>
         {/* Thông tin Người liên hệ chính */}
         <div className="rounded-xl border border-[var(--md-outline-variant)] p-3.5 bg-[var(--md-surface-container-low)] space-y-3">
           <div className="flex items-center justify-between">
@@ -255,8 +298,23 @@ export default function SupplierFormModal({
           stagedFiles={stagedFiles}
           onAddStagedFile={onAddStagedFile}
           onRemoveStagedFile={onRemoveStagedFile}
+          stagedLinks={stagedLinks}
+          onAddStagedLink={onAddStagedLink}
+          onRemoveStagedLink={onRemoveStagedLink}
           onAttachmentChanged={onAttachmentChanged}
         />
+        <FormField label="Ghi chú / Link hồ sơ đính kèm" error={formErrors.attachmentNote}>
+          <input
+            className="form-input"
+            value={form.attachmentNote}
+            maxLength={1000}
+            onChange={e => {
+              setForm(f => ({ ...f, attachmentNote: e.target.value }));
+              setFormErrors(prev => ({ ...prev, attachmentNote: undefined }));
+            }}
+            placeholder="VD: Đã có HSNL, GPKD, Catalogue (hoặc link tài liệu)"
+          />
+        </FormField>
         <FormField label="Hạn công nợ (ngày)" required error={formErrors.maxDebtDays}>
           <input
             type="text"
@@ -276,7 +334,7 @@ export default function SupplierFormModal({
           />
         </FormField>
         <FormField
-          label="Hạn mức công nợ (tiền, trống = không giới hạn)"
+          label="Hạn mức công nợ (VNĐ, tùy chọn)"
           error={formErrors.creditLimit}
         >
           <CurrencyInput
@@ -289,7 +347,7 @@ export default function SupplierFormModal({
                 creditLimit: parsed.ok ? undefined : parsed.error,
               }));
             }}
-            placeholder="Không giới hạn"
+            placeholder="Để trống nếu chưa đặt hạn mức"
           />
         </FormField>
         <FormField label="Trạng thái">

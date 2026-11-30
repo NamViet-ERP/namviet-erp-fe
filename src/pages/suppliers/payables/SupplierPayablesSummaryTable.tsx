@@ -72,7 +72,7 @@ export default function SupplierPayablesSummaryTable({
                     ) : null}
                   </>
                 ) : (
-                  <span className="sup-ap-meta">Không giới hạn</span>
+                  <span className="sup-ap-meta">—</span>
                 )}
               </td>
               <td className="table-cell">

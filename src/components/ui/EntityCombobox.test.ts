@@ -152,6 +152,8 @@ const SAMPLE_PLANS: PurchasePlanApiDto[] = [
     proposalTotal: 310000000,
     purchaseTotal: 295000000,
     paidTotal: 0,
+    revisionNumber: 1,
+    isLatestRevision: true,
     status: 'Approved',
     kind: 'plan',
     note: 'Đợt 2 thép hình và xi măng',

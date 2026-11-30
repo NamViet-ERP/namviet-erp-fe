@@ -141,6 +141,16 @@ export const suppliersService = {
     );
   },
 
+  async addAttachmentLink(
+    supplierId: number,
+    payload: { url: string; docType?: string; title?: string },
+  ): Promise<SupplierAttachmentDto> {
+    return apiClient.post<SupplierAttachmentDto>(
+      `${ENDPOINT}/${supplierId}/attachments/link`,
+      payload,
+    );
+  },
+
   async deleteAttachment(supplierId: number, attachmentId: string) {
     await apiClient.delete(`${ENDPOINT}/${supplierId}/attachments/${attachmentId}`);
   },
