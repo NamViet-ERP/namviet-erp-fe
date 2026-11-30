@@ -261,12 +261,14 @@
     gap: 0.45rem;
     max-height: 20rem;
     overflow-y: auto;
+    overscroll-behavior: contain;
     min-width: 0;
     padding-right: 0.15rem;
   }
   .supplier-group-picker__node {
     display: flex;
     flex-direction: column;
+    flex-shrink: 0;
     border: 1px solid var(--md-outline-variant);
     border-radius: var(--radius-sm);
     background: var(--md-surface-container);
@@ -275,6 +277,7 @@
   .supplier-group-picker__parent-row {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
     gap: 0.5rem;
     padding: 0.5rem 0.65rem;
     min-width: 0;
@@ -356,6 +359,7 @@
   .supplier-group-picker__standalone-row {
     display: flex;
     align-items: flex-start;
+    flex-shrink: 0;
     gap: 0.55rem;
     padding: 0.4rem 0.5rem;
     border-radius: var(--radius-xs);

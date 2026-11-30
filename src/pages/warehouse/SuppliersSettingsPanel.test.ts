@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
@@ -849,6 +851,25 @@ describe('SuppliersSettingsPanel characterization', () => {
     await flush();
 
     expect(supplierGroupsService.setGroupsOfSupplier).toHaveBeenCalledWith(103, { groupIds: [11] });
+  });
+
+  it('prevents vertical flex crushing in SupplierGroupTreePicker CSS rules', () => {
+    const css = readFileSync(resolve('src/styles/modules/suppliers.css'), 'utf8');
+
+    const listRule = css.match(/\.supplier-group-picker__list\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(listRule).toContain('max-height: 20rem;');
+    expect(listRule).toContain('overflow-y: auto;');
+    expect(listRule).toContain('overscroll-behavior: contain;');
+
+    const nodeRule = css.match(/\.supplier-group-picker__node\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(nodeRule).toContain('flex-shrink: 0;');
+
+    const parentRowRule = css.match(/\.supplier-group-picker__parent-row\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(parentRowRule).toContain('flex-shrink: 0;');
+
+    const rowRule =
+      css.match(/\.supplier-group-picker__child-row,\s*\.supplier-group-picker__standalone-row\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(rowRule).toContain('flex-shrink: 0;');
   });
 
   it('orders Nhóm ngành hàng filter dropdown in 2-level tree order and syncs ?groupId= URL param', async () => {
