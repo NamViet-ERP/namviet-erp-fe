@@ -252,6 +252,7 @@ describe('createPurchasePlanDraft', () => {
           purchaseKgPerUnit: '1000',
           purchaseUnitPrice: '25500',
           selectedUnitPrice: '25500',
+          selectedKgPerUnit: '1000',
         },
         {
           ...emptyLine(),
@@ -278,6 +279,7 @@ describe('createPurchasePlanDraft', () => {
       expect(apiLines[0].proposalAmount).toBe(52000000);
       expect(apiLines[0].purchaseAmount).toBe(51000000);
       expect(apiLines[0].selectedAmount).toBe(51000000);
+      expect(apiLines[0].selectedKgPerUnit).toBe(1000);
 
       // Bu lông: 100 * 5000 = 500.000
       expect(apiLines[1].materialCode).toBe('VT-BULONG');
@@ -637,7 +639,7 @@ describe('createPurchasePlanDraft', () => {
       expect(computeWebStageAmount(inoxLine, 'selected')).toBe(222_656_000);
     });
 
-    it('uses steel plate stage KG/ĐVT cleanly and resolves selected KG from purchaseKgPerUnit || proposalKgPerUnit only', () => {
+    it('uses only NCC-selected KG/ĐVT for the selected stage', () => {
       const steelPlate = {
         ...emptyLine(),
         materialCode: 'VT-THEP-TAM',
@@ -656,15 +658,21 @@ describe('createPurchasePlanDraft', () => {
       expect(computeWebStageAmount(steelPlate, 'budget')).toBe(63_284_000);
       expect(computeWebStageAmount(steelPlate, 'proposal')).toBe(64_942_917.04);
       expect(computeWebStageAmount(steelPlate, 'purchase')).toBe(64_046_455);
-      // selected falls back to proposalKgPerUnit (2434), never to budget kgPerUnit
-      expect(computeWebStageAmount(steelPlate, 'selected')).toBe(64_942_917.04);
+      // The selected group's KG/ĐVT is blank, so selected uses quantity × price.
+      expect(computeWebStageAmount(steelPlate, 'selected')).toBe(26_681.56);
 
-      const purchaseOverridesProposalKg = {
+      const selectedHasOwnKg = {
+        ...steelPlate,
+        selectedKgPerUnit: '2434',
+      };
+      expect(computeWebStageAmount(selectedHasOwnKg, 'selected')).toBe(64_942_917.04);
+
+      const selectedDoesNotInheritPurchaseKg = {
         ...steelPlate,
         purchaseKgPerUnit: '2500',
         selectedUnitPrice: '26000',
       };
-      expect(computeWebStageAmount(purchaseOverridesProposalKg, 'selected')).toBe(65_000_000);
+      expect(computeWebStageAmount(selectedDoesNotInheritPurchaseKg, 'selected')).toBe(26_000);
     });
 
     it('switches between excel verbatim and web computed amounts cleanly in resolveDraftStageAmount and toApiLines', () => {

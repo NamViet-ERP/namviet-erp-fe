@@ -100,8 +100,9 @@ describe('purchasePlanReconciliation', () => {
       purchaseKgPerUnit: '194',
       purchaseUnitPrice: '58000',
       purchaseAmount: '180032000', // matches
+      selectedKgPerUnit: '194',
       selectedUnitPrice: '58000',
-      selectedAmount: '180032000', // matches because selected uses purchaseKgPerUnit=194
+      selectedAmount: '180032000', // matches using the selected group's own KG/ĐVT
     };
 
     const lineLumpSumAndOther = {
