@@ -2,7 +2,7 @@ import type React from 'react';
 import { useState, useRef, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronsLeft, ChevronLeft, X, Warehouse as WarehouseIcon, ClipboardCheck, Users, UserCheck, ShieldCheck, Settings, Wrench, Headphones, ShoppingCart, Building2, Activity, LayoutDashboard } from 'lucide-react';
+import { ChevronDown, ChevronsLeft, ChevronLeft, X, Warehouse as WarehouseIcon, ClipboardCheck, Users, UserCheck, ShieldCheck, Settings, Wrench, Headphones, ShoppingCart, Building2, Activity, LayoutDashboard, Home } from 'lucide-react';
 import type { SidebarMenuItem } from '../../types';
 import type { LucideIcon } from 'lucide-react';
 import type { PermissionKey } from '../../lib/permissions';
@@ -28,17 +28,17 @@ const moduleIcons: Record<Module, LucideIcon> = {
   executive: Activity,
 };
 const moduleLabels: Record<Module, string> = {
-  warehouse: 'KHO VẬN',
+  warehouse: 'KHO HÀNG',
   stocktake: 'KIỂM KÊ',
   members: 'NHÂN VIÊN',
   recruitment: 'TUYỂN DỤNG',
-  admin: 'QUẢN TRỊ HỆ THỐNG',
+  admin: 'HỆ THỐNG',
   technical: 'KỸ THUẬT',
-  cskh: 'DỊCH VỤ KHÁCH HÀNG',
-  purchasing: 'MUA SẮM & ĐƠN HÀNG',
+  cskh: 'CSKH - SAU BÁN',
+  purchasing: 'MUA HÀNG',
   suppliers: 'NHÀ CUNG CẤP',
-  operations: 'DỰ ÁN EPC',
-  executive: 'TRUNG TÂM ĐIỀU HÀNH',
+  operations: 'DỰ ÁN',
+  executive: 'ĐIỀU HÀNH',
 };
 
 interface SidebarProps {
@@ -331,6 +331,23 @@ export default function Sidebar({
       </div>
 
       <nav key={onBack ? 'drill-in' : isUnifiedNav ? 'unified' : currentModule} className="sidebar-nav sidebar-nav-enter">
+        {!onBack && (
+          <div className="sidebar-item-container sidebar-home-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                navigate('/home');
+                onCloseMobile?.();
+              }}
+              title={isEffectiveCollapsed ? 'Trang chủ' : undefined}
+              aria-label="Trang chủ"
+              className="sidebar-item sidebar-home-btn"
+            >
+              <Home size={15} className="sidebar-item__icon shrink-0" aria-hidden="true" />
+              {!isEffectiveCollapsed && <span className="sidebar-item__label">Trang chủ</span>}
+            </button>
+          </div>
+        )}
         {menuItems.map((item) => {
           const Icon = item.icon;
           const hasChildren = (item.children?.length ?? 0) > 0;

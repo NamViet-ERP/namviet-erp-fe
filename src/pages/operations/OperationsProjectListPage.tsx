@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   Archive,
   ArrowLeftRight,
   CheckCircle2,
+  FileSpreadsheet,
   FolderKanban,
   Plus,
   RotateCcw,
@@ -18,9 +20,11 @@ import PageShell from '../../components/ui/PageShell';
 import SearchBar from '../../components/ui/SearchBar';
 import SectionCard from '../../components/ui/SectionCard';
 import { getSessionUser, isSessionAdmin } from '../../constants/systemUsers';
+import { queryKeys } from '../../services/queryKeys';
 import type { WarehouseProjectApiDto } from '../../types/wms';
 import OperationsProjectFormModal from './projects/OperationsProjectFormModal';
 import OperationsProjectsTable from './projects/OperationsProjectsTable';
+import ProjectImportExcelModal from './projects/ProjectImportExcelModal';
 import {
   PROJECT_STATUS_FILTERS,
   useOperationsProjectListController,
@@ -28,10 +32,12 @@ import {
 
 export default function OperationsProjectListPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const vm = useOperationsProjectListController();
   const { user: authUser } = useSession();
   const isAdmin = isSessionAdmin(authUser ?? getSessionUser());
   const [deletingProject, setDeletingProject] = useState<WarehouseProjectApiDto | null>(null);
+  const [showImportModal, setShowImportModal] = useState(false);
 
   return (
     <PageShell variant="list" className="operations-dashboard ops-projects">
@@ -41,9 +47,19 @@ export default function OperationsProjectListPage() {
         subtitle="Quản lý hợp đồng, chỉ huy trưởng, ngày bàn giao và thông tin các công trình EPC."
         actions={(
           <PermissionGate permission="wms.projects.create">
-            <Button type="button" variant="filled" leftIcon={Plus} onClick={vm.openCreate}>
-              Thêm dự án
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outlined"
+                leftIcon={FileSpreadsheet}
+                onClick={() => setShowImportModal(true)}
+              >
+                Import Excel
+              </Button>
+              <Button type="button" variant="filled" leftIcon={Plus} onClick={vm.openCreate}>
+                Thêm dự án
+              </Button>
+            </div>
           </PermissionGate>
         )}
       />
@@ -157,6 +173,14 @@ export default function OperationsProjectListPage() {
       <ProjectDeleteDialog
         project={deletingProject}
         onClose={() => setDeletingProject(null)}
+      />
+
+      <ProjectImportExcelModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onSuccess={() => {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.projects.all });
+        }}
       />
     </PageShell>
   );

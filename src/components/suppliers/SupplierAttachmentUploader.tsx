@@ -311,7 +311,7 @@ export default function SupplierAttachmentUploader({
                     </span>
                   </div>
                   {slot.required && (
-                    <span className="text-[length:var(--fs-micro)] font-semibold text-[var(--md-on-warning-container)] bg-[var(--md-warning-container)] px-1.5 py-0.5 rounded-[var(--radius-xs)]">
+                    <span className="text-[length:var(--fs-micro)] font-semibold text-[var(--md-on-warning-container)] bg-[var(--md-warning-container)] px-1.5 py-0.5 rounded-[var(--radius-xs)] whitespace-nowrap shrink-0">
                       Bắt buộc
                     </span>
                   )}
@@ -484,23 +484,23 @@ export default function SupplierAttachmentUploader({
                       if (file) void handlePickFile(slot.key, file);
                     }}
                   />
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Button
                       type="button"
                       variant="outlined"
                       size="sm"
-                      className="flex-1"
+                      className="flex-1 min-w-0 justify-center whitespace-nowrap"
                       leftIcon={Upload}
                       disabled={busy}
                       onClick={() => fileInputRefs.current[slot.key]?.click()}
                     >
-                      {totalSlotItems > 0 ? 'Thêm / Đổi tệp' : 'Chọn hoặc thả tệp'}
+                      {totalSlotItems > 0 ? 'Thêm tệp' : 'Chọn tệp'}
                     </Button>
                     <Button
                       type="button"
                       variant="outlined"
                       size="sm"
-                      className="shrink-0"
+                      className="shrink-0 whitespace-nowrap"
                       leftIcon={Link2}
                       disabled={busy}
                       onClick={() => handleToggleLinkForm(slot.key)}

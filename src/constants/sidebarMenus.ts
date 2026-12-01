@@ -483,7 +483,7 @@ export const operationsMenu: SidebarMenuItem[] = [
 export const unifiedSidebarMenu: SidebarMenuItem[] = [
   {
     id: 'mod-executive',
-    label: 'Trung tâm Điều hành',
+    label: 'Điều hành',
     icon: Activity,
     path: '/operations/executive-360',
     permission: ['admin.users.view:all', 'purchasing.pricebook.view', 'wms.projects.view:all'],
@@ -491,14 +491,14 @@ export const unifiedSidebarMenu: SidebarMenuItem[] = [
   },
   {
     id: 'mod-operations',
-    label: 'Dự án EPC',
+    label: 'Dự án',
     icon: Activity,
     path: '/operations/dashboard',
     children: toSidebarChildren(operationsMenu),
   },
   {
     id: 'mod-purchasing',
-    label: 'Mua sắm & Đơn hàng',
+    label: 'Mua hàng',
     icon: ShoppingCart,
     path: '/purchasing/dashboard',
     children: toSidebarChildren(purchasingMenu),
@@ -512,7 +512,7 @@ export const unifiedSidebarMenu: SidebarMenuItem[] = [
   },
   {
     id: 'mod-warehouse',
-    label: 'Kho vận & Tồn kho',
+    label: 'Kho hàng',
     icon: Warehouse,
     path: '/warehouse/dashboard-warehouse',
     children: toSidebarChildren(warehouseMenu),
@@ -520,7 +520,7 @@ export const unifiedSidebarMenu: SidebarMenuItem[] = [
   ...(CSKH_MODULE_ENABLED
     ? [{
         id: 'mod-cskh',
-        label: 'Dịch vụ Khách hàng',
+        label: 'CSKH - Sau bán',
         icon: Headphones,
         path: '/cskh',
         badge: CSKH_MODULE_LOCKED ? 'Nâng cấp' : undefined,
@@ -530,7 +530,7 @@ export const unifiedSidebarMenu: SidebarMenuItem[] = [
   ...(HRM_MODULE_ENABLED
     ? [{
         id: 'mod-hrm',
-        label: 'Quản trị Nhân sự',
+        label: 'HRM',
         icon: Users,
         path: '/recruitment/dashboard',
         children: toSidebarChildren(hrmMenu),
@@ -538,7 +538,7 @@ export const unifiedSidebarMenu: SidebarMenuItem[] = [
     : []),
   {
     id: 'mod-admin',
-    label: 'Quản trị Hệ thống',
+    label: 'Hệ thống',
     icon: ShieldCheck,
     path: '/admin/users',
     children: toSidebarChildren(adminMenu),

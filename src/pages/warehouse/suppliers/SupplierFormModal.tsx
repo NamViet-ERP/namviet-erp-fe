@@ -1,5 +1,5 @@
 import type React from 'react';
-import { RefreshCw, Users } from 'lucide-react';
+import { RefreshCw, Users, X } from 'lucide-react';
 import Button from '../../../components/ui/Button';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
 import FormField from '../../../components/ui/FormField';
@@ -21,6 +21,7 @@ import {
 import type { SupplierGroupApiDto } from '../../../types/api/supplierDirectoryApi';
 import {
   ApprovalStatusBadge,
+  MAX_TOTAL_CONTACTS,
   RatingBadge,
   SUPPLIER_CLASSIFICATION_OPTIONS,
   type FormErrors,
@@ -236,7 +237,7 @@ export default function SupplierFormModal({
               />
             </FormField>
 
-            <FormField label="Chức vụ">
+            <FormField label="Chức vụ / Bộ phận">
               <input
                 className="form-input"
                 value={form.contactPosition}
@@ -279,6 +280,157 @@ export default function SupplierFormModal({
               />
             </FormField>
           </div>
+
+          {form.additionalContacts.length > 0 && (
+            <div className="space-y-3">
+              {form.additionalContacts.map((contact, idx) => {
+                const phoneErrorKey = `additionalContactPhone_${idx}` as const;
+                return (
+                  <div
+                    key={idx}
+                    className="pt-3 border-t border-[var(--md-outline-variant)] space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[length:var(--fs-xs)] font-bold uppercase tracking-wider text-[var(--md-on-surface)] flex items-center gap-1.5">
+                        <Users size={15} className="text-[var(--md-primary)]" />
+                        Liên hệ bổ sung #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForm(f => ({
+                            ...f,
+                            additionalContacts: f.additionalContacts.filter((_, i) => i !== idx),
+                          }));
+                          setFormErrors(prev => {
+                            const next: FormErrors = { ...prev };
+                            delete next.additionalContactPhone_0;
+                            delete next.additionalContactPhone_1;
+                            delete next.additionalContactPhone_2;
+                            return next;
+                          });
+                        }}
+                        className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[var(--md-on-surface-variant)] hover:text-[var(--md-error)] hover:bg-[var(--md-error-container)] transition-colors"
+                        aria-label={`Xóa liên hệ ${idx + 1}`}
+                        title="Xóa liên hệ"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <FormField label="Họ và tên người liên hệ">
+                        <input
+                          className="form-input"
+                          value={contact.fullName}
+                          maxLength={150}
+                          placeholder="VD: Trần Thị Bình"
+                          onChange={e => {
+                            const fullName = e.target.value;
+                            setForm(f => ({
+                              ...f,
+                              additionalContacts: f.additionalContacts.map((item, i) =>
+                                i === idx ? { ...item, fullName } : item,
+                              ),
+                            }));
+                          }}
+                        />
+                      </FormField>
+
+                      <FormField label="Chức vụ / Bộ phận">
+                        <input
+                          className="form-input"
+                          value={contact.position}
+                          maxLength={150}
+                          placeholder="VD: Sale, Giám đốc, Kỹ thuật"
+                          onChange={e => {
+                            const position = e.target.value;
+                            setForm(f => ({
+                              ...f,
+                              additionalContacts: f.additionalContacts.map((item, i) =>
+                                i === idx ? { ...item, position } : item,
+                              ),
+                            }));
+                          }}
+                        />
+                      </FormField>
+
+                      <FormField label="Điện thoại liên hệ" error={formErrors[phoneErrorKey]}>
+                        <input
+                          className="form-input"
+                          value={contact.phone}
+                          maxLength={10}
+                          inputMode="numeric"
+                          autoComplete="tel"
+                          placeholder="0912345678"
+                          onChange={e => {
+                            const phone = restrictVnPhoneInput(e.target.value);
+                            setForm(f => ({
+                              ...f,
+                              additionalContacts: f.additionalContacts.map((item, i) =>
+                                i === idx ? { ...item, phone } : item,
+                              ),
+                            }));
+                            setFormErrors(prev => ({ ...prev, [phoneErrorKey]: undefined }));
+                          }}
+                          onBlur={() => {
+                            setFormErrors(prev => ({
+                              ...prev,
+                              [phoneErrorKey]:
+                                validateOptionalVietnamPhone(contact.phone) ?? undefined,
+                            }));
+                          }}
+                        />
+                      </FormField>
+
+                      <FormField label="Email liên hệ">
+                        <input
+                          type="email"
+                          className="form-input"
+                          value={contact.email}
+                          maxLength={255}
+                          placeholder="sale@supplier.com"
+                          onChange={e => {
+                            const email = e.target.value;
+                            setForm(f => ({
+                              ...f,
+                              additionalContacts: f.additionalContacts.map((item, i) =>
+                                i === idx ? { ...item, email } : item,
+                              ),
+                            }));
+                          }}
+                        />
+                      </FormField>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {1 + form.additionalContacts.length < MAX_TOTAL_CONTACTS && (
+            <div className="pt-1">
+              <Button
+                type="button"
+                variant="outlined"
+                size="sm"
+                onClick={() => {
+                  setForm(f => {
+                    if (1 + f.additionalContacts.length >= MAX_TOTAL_CONTACTS) return f;
+                    return {
+                      ...f,
+                      additionalContacts: [
+                        ...f.additionalContacts,
+                        { fullName: '', position: '', phone: '', email: '' },
+                      ],
+                    };
+                  });
+                }}
+              >
+                {`+ Thêm liên hệ / SĐT (${1 + form.additionalContacts.length}/${MAX_TOTAL_CONTACTS})`}
+              </Button>
+            </div>
+          )}
         </div>
 
         <FormField label="Website">

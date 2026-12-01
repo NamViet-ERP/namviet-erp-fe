@@ -1,4 +1,4 @@
-import { apiClient } from '../lib/apiClient';
+import { apiClient, saveBlob } from '../lib/apiClient';
 import type { CskhUnifiedDoc } from '../lib/cskh/docsPipeline';
 import type {
   CreateProjectBottleneckRequest,
@@ -18,6 +18,8 @@ import type {
   CreateWarehouseProjectRequest,
   PagedApiResult,
   ProjectConstructionTaskApiDto,
+  ProjectImportPreviewResponseDto,
+  ProjectImportResultDto,
   ProjectPurchasingProgressApiDto,
   UpdateProjectConstructionTaskRequest,
   UpdateProjectWarehouseConfigRequest,
@@ -259,5 +261,45 @@ export const projectsService = {
   },
   async deleteGanttTask(code: string, id: string): Promise<void> {
     return apiClient.delete(`${ENDPOINT}/${encodeURIComponent(code)}/construction-tasks/${encodeURIComponent(id)}`);
+  },
+
+  async downloadImportTemplate(): Promise<void> {
+    const blob = await apiClient.getBlob(`${ENDPOINT}/template-excel`);
+    await saveBlob(blob, 'Mau_Nhap_DuAn.xlsx');
+  },
+
+  async previewImportExcel(
+    file: File,
+    sheetName?: string,
+  ): Promise<ProjectImportPreviewResponseDto> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (sheetName) {
+      formData.append('sheetName', sheetName);
+    }
+    const url = sheetName
+      ? `${ENDPOINT}/preview-excel?sheetName=${encodeURIComponent(sheetName)}`
+      : `${ENDPOINT}/preview-excel`;
+    return apiClient.postForm<ProjectImportPreviewResponseDto>(url, formData);
+  },
+
+  async importExcel(
+    file: File,
+    sheetName?: string,
+    overwriteExisting?: boolean,
+  ): Promise<ProjectImportResultDto> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (sheetName) {
+      formData.append('sheetName', sheetName);
+    }
+    const params = new URLSearchParams();
+    if (sheetName) params.set('sheetName', sheetName);
+    if (overwriteExisting !== undefined) {
+      params.set('overwriteExisting', String(overwriteExisting));
+    }
+    const query = params.toString();
+    const url = query ? `${ENDPOINT}/import-excel?${query}` : `${ENDPOINT}/import-excel`;
+    return apiClient.postForm<ProjectImportResultDto>(url, formData);
   },
 };

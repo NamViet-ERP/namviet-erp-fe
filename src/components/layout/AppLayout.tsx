@@ -140,7 +140,8 @@ export default function AppLayout() {
     location.pathname.startsWith('/suppliers') ? 'suppliers' :
     location.pathname.startsWith('/purchasing') ? 'purchasing' : 'warehouse';
 
-  const hideSidebar = location.pathname === '/profile';
+  const isHome = location.pathname === '/home';
+  const hideSidebar = location.pathname === '/profile' || isHome;
   const isCskhSettings = !CSKH_MODULE_LOCKED && location.pathname.startsWith('/cskh/settings');
   const isHrmSettings = location.pathname.startsWith('/members/settings');
   const cskhProjectCode = isCskhSettings || CSKH_MODULE_LOCKED ? null : cskhProjectCodeFromPath(location.pathname);
@@ -174,7 +175,7 @@ export default function AppLayout() {
     : cskhProjectCode ?? undefined;
 
   return (
-    <div className={`app-shell ${shellModuleClass}${hideSidebar ? ' app-shell--no-sidebar' : sidebarCollapsed ? ' app-shell--sidebar-collapsed' : ''}${mobileSidebarOpen ? ' app-shell--mobile-open' : ''}`}>
+    <div className={`app-shell ${shellModuleClass}${isHome ? ' app-shell--home' : ''}${hideSidebar ? ' app-shell--no-sidebar' : sidebarCollapsed ? ' app-shell--sidebar-collapsed' : ''}${mobileSidebarOpen ? ' app-shell--mobile-open' : ''}`}>
       <Header
         currentModule={currentModule}
         onToggleSidebar={() => setMobileSidebarOpen(p => !p)}

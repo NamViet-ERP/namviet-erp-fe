@@ -306,7 +306,7 @@ export default function Header({
         <button
           type="button"
           className="nv-header__brand"
-          onClick={() => navigate('/operations/dashboard')}
+          onClick={() => navigate('/home')}
           aria-label="Về trang chủ"
         >
           <img

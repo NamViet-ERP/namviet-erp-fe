@@ -24,7 +24,7 @@ const STOCKTAKE: PermissionKey[] = ['wms.stocktakes.view:all'];
 const CANDIDATES: PermissionKey[] = ['hrm.candidates.view:all'];
 
 export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
-  { match: p => p === '/' },
+  { match: p => p === '/' || p === '/home' },
 
   { match: p => p === '/dashboard' || p === '/warehouse/dashboard' || p === '/operations' || p === '/operations/dashboard', permissions: WMS_PROJECTS },
   { match: p => p === '/profile', permissions: ['core.profile.view'] },

@@ -54,6 +54,7 @@ export default function App() {
           <Route path="/estimates/fill/:token" element={<Pages.PurchaseEstimateFillPage />} />
           <Route element={<AppLayout />}>
             <Route path="/" element={<Navigate to={getDefaultRoute(role)} replace />} />
+            <Route path="/home" element={<Pages.WorkspaceHomePage />} />
             {/* Portal card đã tắt — chuyển về Tổng quan Vận hành */}
             <Route path="/dashboard" element={<Navigate to="/operations/dashboard" replace />} />
             <Route path="/warehouse/dashboard" element={<Navigate to="/operations/dashboard" replace />} />

@@ -17,7 +17,10 @@ import {
   useUpdateSupplier,
 } from '../../../hooks/useSuppliers';
 import { useAddSupplierToBlacklist, useSupplierGroups } from '../../../hooks/useSupplierDirectory';
-import { supplierGroupsService } from '../../../services/supplierDirectoryService';
+import {
+  supplierContactsService,
+  supplierGroupsService,
+} from '../../../services/supplierDirectoryService';
 import { queryKeys } from '../../../services/queryKeys';
 import { suppliersService } from '../../../services/suppliersService';
 import type { UpsertSupplierRequest } from '../../../types/wms';
@@ -170,6 +173,32 @@ export function useSuppliersSettingsController() {
     setOpeningEdit(true);
     try {
       const assigned = await supplierGroupsService.groupsOfSupplier(s.id);
+      let secondaryContacts = (s.additionalContacts ?? []).slice(0, 2).map(c => ({
+        fullName: c.fullName ?? '',
+        position: c.position ?? '',
+        phone: c.phone ?? '',
+        email: c.email ?? '',
+      }));
+      if (!s.additionalContacts) {
+        try {
+          const contactsRes = await supplierContactsService.list({
+            supplierId: s.id,
+            page: 1,
+            pageSize: 20,
+          });
+          secondaryContacts = (contactsRes?.items ?? [])
+            .filter(c => c.role !== 'primary')
+            .slice(0, 2)
+            .map(c => ({
+              fullName: c.fullName ?? '',
+              position: c.position ?? '',
+              phone: c.phone ?? '',
+              email: c.email ?? '',
+            }));
+        } catch {
+          // Graceful fallback if secondary contacts cannot be fetched
+        }
+      }
       setViewing(null);
       setEditing(s);
       setForm({
@@ -180,6 +209,7 @@ export function useSuppliersSettingsController() {
         contactName: s.primaryContact?.fullName ?? '',
         contactPosition: s.primaryContact?.position ?? '',
         contactEmail: s.primaryContact?.email ?? '',
+        additionalContacts: secondaryContacts,
         supplierType: s.supplierType ?? 'Nhà phân phối',
         scope: s.scope ?? 'Trong nước',
         classification: s.classification ?? '',

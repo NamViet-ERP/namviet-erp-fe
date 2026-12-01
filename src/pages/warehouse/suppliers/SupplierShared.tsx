@@ -13,7 +13,10 @@ import {
   validateOptionalVietnamPhone,
 } from '../../../lib/suppliers/supplierStatus';
 import type { SupplierApiDto } from '../../../services/suppliersService';
-import type { UpsertSupplierRequest } from '../../../types/wms';
+import type {
+  SupplierAdditionalContactInput,
+  UpsertSupplierRequest,
+} from '../../../types/wms';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const RATING_OPTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
@@ -21,6 +24,14 @@ export const RATING_OPTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 export const SUPPLIER_CLASSIFICATION_OPTIONS = ['NCC chính', 'NCC phụ', 'NCC dự phòng'] as const;
 export const GROUPS_VISIBLE_IN_TABLE = 3;
 export const COL_COUNT = 9;
+export const MAX_TOTAL_CONTACTS = 3;
+
+export interface AdditionalContactFormRow {
+  fullName: string;
+  position: string;
+  phone: string;
+  email: string;
+}
 
 export type FormErrors = Partial<
   Record<
@@ -28,6 +39,8 @@ export type FormErrors = Partial<
     | 'supplierName'
     | 'taxCode'
     | 'contactPhone'
+    | 'additionalContacts'
+    | `additionalContactPhone_${number}`
     | 'maxDebtDays'
     | 'creditLimit'
     | 'paymentTerms'
@@ -48,6 +61,7 @@ export const emptyForm = {
   contactName: '',
   contactEmail: '',
   contactPosition: '',
+  additionalContacts: [] as AdditionalContactFormRow[],
   supplierType: 'Nhà phân phối',
   scope: 'Trong nước',
   classification: '',
@@ -134,6 +148,39 @@ export function validateSupplierForm(
   const phoneError = validateOptionalVietnamPhone(contactPhone);
   if (phoneError) errors.contactPhone = phoneError;
 
+  const seenPhones = new Set<string>();
+  if (contactPhone) {
+    seenPhones.add(contactPhone);
+  }
+
+  const normalizedAdditionalContacts: SupplierAdditionalContactInput[] = [];
+  for (let idx = 0; idx < form.additionalContacts.length; idx += 1) {
+    const row = form.additionalContacts[idx];
+    const rowPhone = restrictVnPhoneInput(row.phone);
+    const rowPhoneError = validateOptionalVietnamPhone(rowPhone);
+    if (rowPhoneError) {
+      errors[`additionalContactPhone_${idx}`] = rowPhoneError;
+    } else if (rowPhone) {
+      if (seenPhones.has(rowPhone)) {
+        errors[`additionalContactPhone_${idx}`] = 'Số điện thoại bị trùng với liên hệ khác.';
+      } else {
+        seenPhones.add(rowPhone);
+      }
+    }
+
+    const fullName = row.fullName.trim();
+    const position = row.position.trim();
+    const email = row.email.trim();
+    if (fullName || position || rowPhone || email) {
+      normalizedAdditionalContacts.push({
+        fullName: fullName || undefined,
+        position: position || undefined,
+        phone: rowPhone || undefined,
+        email: email || undefined,
+      });
+    }
+  }
+
   const debt = parseMaxDebtDays(form.maxDebtDays);
   if (!debt.ok) errors.maxDebtDays = debt.error;
 
@@ -173,6 +220,7 @@ export function validateSupplierForm(
       contactName: form.contactName.trim() || null,
       contactPosition: form.contactPosition.trim() || null,
       contactEmail: form.contactEmail.trim() || null,
+      additionalContacts: normalizedAdditionalContacts,
       supplierType: form.supplierType || null,
       scope: form.scope || null,
       classification: form.classification.trim() || null,

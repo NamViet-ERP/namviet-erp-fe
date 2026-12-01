@@ -105,6 +105,7 @@ export const suppliersService = {
       contactName: body.contactName ?? null,
       contactEmail: body.contactEmail ?? null,
       contactPosition: body.contactPosition ?? null,
+      additionalContacts: body.additionalContacts ?? [],
     });
   },
 
@@ -123,6 +124,7 @@ export const suppliersService = {
       contactName: body.contactName ?? null,
       contactEmail: body.contactEmail ?? null,
       contactPosition: body.contactPosition ?? null,
+      additionalContacts: body.additionalContacts ?? [],
     });
     return apiClient.get<SupplierApiDto>(`${ENDPOINT}/${id}`);
   },

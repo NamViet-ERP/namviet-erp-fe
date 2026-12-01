@@ -1,6 +1,6 @@
 /**
- * Trang mặc định sau đăng nhập — Tổng quan Vận hành (portal card đã tắt).
+ * Trang mặc định sau đăng nhập — Workspace Launcher (/home).
  */
 export function getDefaultRoute(_role?: string): string {
-  return '/operations/dashboard';
+  return '/home';
 }

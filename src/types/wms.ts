@@ -153,12 +153,20 @@ export interface SupplierAttachmentDto {
   downloadUrl?: string | null;
 }
 
+export interface SupplierAdditionalContactInput {
+  fullName?: string;
+  position?: string;
+  phone?: string;
+  email?: string;
+}
+
 export type SupplierApiDto = Omit<Schemas['SupplierDto'], 'primaryContact' | 'contactCount'> & {
   taxCode?: string | null;
   supplierType?: string | null;
   scope?: string | null;
   website?: string | null;
   primaryContact?: SupplierPrimaryContactDto | null;
+  additionalContacts?: SupplierAdditionalContactInput[] | null;
   attachments?: SupplierAttachmentDto[] | null;
   contactCount?: number;
 };
@@ -171,6 +179,7 @@ export type UpsertSupplierRequest = Schemas['UpsertSupplierRequest'] & {
   contactName?: string | null;
   contactEmail?: string | null;
   contactPosition?: string | null;
+  additionalContacts?: SupplierAdditionalContactInput[];
 };
 export type SupplierNextCodeApiDto = Schemas['SupplierNextCodeDto'];
 
@@ -282,6 +291,39 @@ export interface MaterialUnitImportResultDto {
   skippedCount: number;
   totalProcessed: number;
   importedNames: string[];
+  errors: string[];
+}
+
+export interface ProjectImportRowPreviewDto {
+  rowNumber: number;
+  projectCode: string;
+  projectName: string;
+  clientName?: string | null;
+  stage?: string | null;
+  pmName?: string | null;
+  startDate: string;
+  endDate?: string | null;
+  materialBudget: number;
+  note?: string | null;
+  isValid: boolean;
+  isExisting: boolean;
+  error?: string | null;
+}
+
+export interface ProjectImportPreviewResponseDto {
+  availableSheets: string[];
+  selectedSheet: string;
+  totalRows: number;
+  validRows: number;
+  existingRows: number;
+  errorRows: number;
+  rows: ProjectImportRowPreviewDto[];
+}
+
+export interface ProjectImportResultDto {
+  importedCount: number;
+  updatedCount: number;
+  skippedCount: number;
   errors: string[];
 }
 

@@ -59,3 +59,4 @@ export const OperationsProjectListPage = lazy(() => import('../pages/operations/
 export const OperationsProjectDetailPage = lazy(() => import('../pages/operations/OperationsProjectDetailPage'));
 export const Executive360DashboardPage = lazy(() => import('../pages/operations/Executive360DashboardPage'));
 export const ServicesExpensesPage = lazy(() => import('../pages/operations/ServicesExpensesPage'));
+export const WorkspaceHomePage = lazy(() => import('../pages/home/WorkspaceHomePage'));
