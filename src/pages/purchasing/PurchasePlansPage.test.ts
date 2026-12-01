@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { purchasePlansService } from '../../services/purchasePlansService';
+import { planApprovalMeta } from './plans/planStatusHelpers';
 import PurchasePlansPage from './PurchasePlansPage';
 
 const mockNavigate = vi.fn();
@@ -290,5 +291,70 @@ describe('PurchasePlansPage Version Grouping', () => {
       pendingLink!.click();
     });
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('planApprovalMeta & L1/L2 approver display', () => {
+  it('returns both L1 and L2 approvers and preserves backward-compatible approver field', () => {
+    expect(planApprovalMeta({ status: 'draft' })).toBeNull();
+
+    const pendingL2 = planApprovalMeta({
+      status: 'pending_l2',
+      l1ApprovedByName: 'Nguyễn Văn An',
+      l1ApprovedAt: '2026-11-15T08:30:00Z',
+    });
+    expect(pendingL2).not.toBeNull();
+    expect(pendingL2?.l1Approver).toBe('Nguyễn Văn An');
+    expect(pendingL2?.l1ApprovedTime).toBeTruthy();
+    expect(pendingL2?.l2Approver).toBe('');
+    expect(pendingL2?.approver).toBe('Nguyễn Văn An');
+
+    const approved = planApprovalMeta({
+      status: 'approved',
+      l1ApprovedByName: 'Nguyễn Văn An',
+      l1ApprovedAt: '2026-11-15T08:30:00Z',
+      l2ApprovedByName: 'Trần Thị Bình',
+      l2ApprovedAt: '2026-11-16T09:45:00Z',
+    });
+    expect(approved).not.toBeNull();
+    expect(approved?.l1Approver).toBe('Nguyễn Văn An');
+    expect(approved?.l2Approver).toBe('Trần Thị Bình');
+    expect(approved?.approver).toBe('Trần Thị Bình');
+  });
+
+  it('renders C1 approver on pending_l2 row and both C1 and C2 approvers on approved row', async () => {
+    vi.mocked(purchasePlansService.list).mockResolvedValue({
+      items: [
+        {
+          ...mockPlans[0],
+          code: 'KHMH-2026-010',
+          status: 'pending_l2',
+          l1ApprovedByName: 'Nguyễn Văn An',
+          l1ApprovedAt: '2026-11-15T08:30:00Z',
+        },
+        {
+          ...mockPlans[0],
+          code: 'KHMH-2026-011',
+          status: 'approved',
+          l1ApprovedByName: 'Nguyễn Văn An',
+          l1ApprovedAt: '2026-11-15T08:30:00Z',
+          l2ApprovedByName: 'Trần Thị Bình',
+          l2ApprovedAt: '2026-11-16T09:45:00Z',
+        },
+      ] as never,
+      totalCount: 2,
+      page: 1,
+      pageSize: 15,
+      totalPages: 1,
+    });
+
+    await renderPage();
+
+    const rows = container.querySelectorAll('tbody tr');
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain('C1: Nguyễn Văn An');
+    expect(rows[0].textContent).not.toContain('C2:');
+    expect(rows[1].textContent).toContain('C1: Nguyễn Văn An');
+    expect(rows[1].textContent).toContain('C2: Trần Thị Bình');
   });
 });

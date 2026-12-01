@@ -4,11 +4,13 @@ import type { PoVoucherModel } from '../../../components/purchasing/PoVoucherPre
 import { showToast } from '../../../components/ui/Toast';
 import {
   useApprovePurchaseOrder,
+  useCancelPurchaseOrder,
   usePlacePurchaseOrder,
   usePurchaseOrder,
   useUnapprovePurchaseOrder,
   useUpdatePurchaseOrder,
 } from '../../../hooks/usePurchaseOrders';
+import { useSuppliers } from '../../../hooks/useSuppliers';
 import { usePermission } from '../../../hooks/usePermission';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { formatDateCell } from '../../../lib/hrm/formatters';
@@ -37,6 +39,7 @@ export function usePurchaseOrderDetail(code: string) {
   const approveMutation = useApprovePurchaseOrder();
   const unapproveMutation = useUnapprovePurchaseOrder();
   const placeMutation = usePlacePurchaseOrder();
+  const cancelMutation = useCancelPurchaseOrder();
   const updateMutation = useUpdatePurchaseOrder();
   const { has } = usePermission();
   const canApprove = has('purchasing.orders.approve');
@@ -48,6 +51,7 @@ export function usePurchaseOrderDetail(code: string) {
     approveMutation.isPending
     || unapproveMutation.isPending
     || placeMutation.isPending
+    || cancelMutation.isPending
     || updateMutation.isPending;
   const isDraft = order?.approvalStatus === 'draft';
   const isApproved = order?.approvalStatus === 'approved';
@@ -56,9 +60,24 @@ export function usePurchaseOrderDetail(code: string) {
   const [editing, setEditing] = useState(false);
   const [attachDirty, setAttachDirty] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
   const [editNote, setEditNote] = useState('');
   const [editOrderDate, setEditOrderDate] = useState('');
+  const [editSupplierId, setEditSupplierId] = useState<number | null>(null);
   const [editLines, setEditLines] = useState<Record<number, PoEditLineDraft>>({});
+
+  const suppliersQuery = useSuppliers({ all: true }, { enabled: editing });
+  const supplierOptions = suppliersQuery.data?.items ?? [];
+
+  const canCancelOrder = Boolean(
+    order
+    && canUpdate
+    && !editing
+    && (order.deliveryStatus ?? '').toLowerCase() === 'none'
+    && (order.paymentStatus ?? '').toLowerCase() === 'unpaid'
+    && (order.approvalStatus ?? '').toLowerCase() !== 'cancelled',
+  );
 
   const approval = poApprovalStatus(order?.approvalStatus);
   const placement = poPlacementStatus(order?.orderPlacementStatus);
@@ -108,6 +127,7 @@ export function usePurchaseOrderDetail(code: string) {
     if (!order) return;
     setEditNote(order.note ?? '');
     setEditOrderDate(order.orderDate ? String(order.orderDate).slice(0, 10) : '');
+    setEditSupplierId(order.supplierId ?? null);
     const next: Record<number, PoEditLineDraft> = {};
     for (const line of order.lines) {
       next[line.id] = {
@@ -157,6 +177,7 @@ export function usePurchaseOrderDetail(code: string) {
         body: {
           note: editNote.trim() || null,
           orderDate: editOrderDate.trim() || null,
+          supplierId: editSupplierId ?? undefined,
           lines: bodyLines,
         },
       });
@@ -195,6 +216,21 @@ export function usePurchaseOrderDetail(code: string) {
     }
   };
 
+  const confirmCancelOrder = async () => {
+    if (!order) return;
+    try {
+      await cancelMutation.mutateAsync({
+        code: order.code,
+        reason: cancelReason.trim() || undefined,
+      });
+      showToast('success', 'Đã hủy PO và hoàn trả số lượng về KHMH.');
+      setCancelDialogOpen(false);
+      setCancelReason('');
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, 'Không hủy được PO.'));
+    }
+  };
+
   const goBackToOrders = () => navigate('/purchasing/orders');
 
   const requestBack = () => {
@@ -230,6 +266,9 @@ export function usePurchaseOrderDetail(code: string) {
     setEditNote,
     editOrderDate,
     setEditOrderDate,
+    editSupplierId,
+    setEditSupplierId,
+    supplierOptions,
     editLines,
     setEditLines,
     startEdit,
@@ -238,10 +277,17 @@ export function usePurchaseOrderDetail(code: string) {
     runAction,
     actionBusy,
     updatePending: updateMutation.isPending,
+    cancelPending: cancelMutation.isPending,
     canApprove,
     canUnapprove,
     canPlace,
     canUpdate,
+    canCancelOrder,
+    cancelDialogOpen,
+    setCancelDialogOpen,
+    cancelReason,
+    setCancelReason,
+    confirmCancelOrder,
     isDraft,
     isApproved,
     isPlaced,

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import HrmDatePicker from '../../../components/hr/HrmDatePicker';
 import PoAutocomplete from '../../../components/purchasing/PoAutocomplete';
+import CurrencyInput from '../../../components/ui/CurrencyInput';
 import FormField from '../../../components/ui/FormField';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { formatDateCell } from '../../../lib/hrm/formatters';
@@ -19,9 +20,11 @@ import type {
   PurchasePaymentNextStageApiDto,
 } from '../../../types/api/purchasingApi';
 import { amountToVietnameseWords } from '../../../utils/amountToVietnameseWords';
-import { formatCurrency, formatCurrencyFull } from '../../../utils/formatCurrency';
+import { formatCurrency, formatCurrencyFull, formatCurrencyInput } from '../../../utils/formatCurrency';
 import PurchasePaymentStageBanners from './PurchasePaymentStageBanners';
 import type { CannotCreateReason } from './usePurchasePaymentDetail';
+
+const VAT_PRESETS = [0, 5, 8, 10] as const;
 
 interface PurchasePaymentEditorCardProps {
   isCreate: boolean;
@@ -44,6 +47,14 @@ interface PurchasePaymentEditorCardProps {
   onDueDateChange: (v: string) => void;
   amount: string;
   amountNum: number;
+  preVatAmountNum: number;
+  vatPercent: number | null;
+  vatAmountInput: string;
+  vatAmountNum: number;
+  vatCustomMode: boolean;
+  onSelectVatPreset: (preset: number | 'custom') => void;
+  onVatPercentChange: (raw: string) => void;
+  onVatAmountChange: (raw: string) => void;
   note: string;
   onNoteChange: (v: string) => void;
   orderError: unknown;
@@ -72,6 +83,14 @@ export default function PurchasePaymentEditorCard({
   onDueDateChange,
   amount,
   amountNum,
+  preVatAmountNum,
+  vatPercent,
+  vatAmountInput,
+  vatAmountNum,
+  vatCustomMode,
+  onSelectVatPreset,
+  onVatPercentChange,
+  onVatAmountChange,
   note,
   onNoteChange,
   orderError,
@@ -185,12 +204,111 @@ export default function PurchasePaymentEditorCard({
             </FormField>
           </div>
 
-          <FormField label="Số tiền đề nghị" className="pur-dntt__ff">
+          <FormField label="Tiền hàng đợt (trước VAT)" className="pur-dntt__ff">
             <div className="pur-dntt__amount-wrap">
               <Banknote size={15} strokeWidth={1.75} className="pur-dntt__amount-icon" aria-hidden />
               <input
-                className="form-input form-input-md pur-dntt__amount"
-                value={amount}
+                className="form-input form-input-md pur-dntt__amount tabular-nums"
+                value={preVatAmountNum > 0 ? formatCurrencyInput(preVatAmountNum) : ''}
+                readOnly
+                placeholder="0"
+                aria-label="Tiền hàng đợt (trước VAT)"
+              />
+              <span className="pur-dntt__amount-suffix">VNĐ</span>
+            </div>
+          </FormField>
+
+          {isCreate ? (
+            <div className="pur-dntt__ff space-y-2.5 rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--md-on-surface)]">Thuế GTGT (VAT)</span>
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Chọn thuế suất VAT">
+                  {VAT_PRESETS.map(preset => {
+                    const active = !vatCustomMode && vatPercent === preset;
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => onSelectVatPreset(preset)}
+                        className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)]'
+                            : 'bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] border border-[var(--md-outline-variant)] hover:bg-[var(--md-surface-container-high)]'
+                        }`}
+                        aria-pressed={active}
+                      >
+                        {preset}%
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => onSelectVatPreset('custom')}
+                    className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
+                      vatCustomMode
+                        ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)]'
+                        : 'bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] border border-[var(--md-outline-variant)] hover:bg-[var(--md-surface-container-high)]'
+                    }`}
+                    aria-pressed={vatCustomMode}
+                  >
+                    Tự nhập
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField label="Thuế suất VAT (%)">
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.1"
+                    className="form-input form-input-md tabular-nums"
+                    value={vatPercent ?? ''}
+                    onChange={e => onVatPercentChange(e.target.value)}
+                    placeholder="VD: 8 hoặc 10"
+                    aria-label="Thuế suất VAT (%)"
+                  />
+                </FormField>
+                <FormField label="Tiền VAT (đ)">
+                  <CurrencyInput
+                    value={vatAmountInput}
+                    onChange={raw => onVatAmountChange(raw)}
+                    allowDecimals={false}
+                    placeholder="0"
+                    suffix="đ"
+                    ariaLabel="Tiền VAT"
+                  />
+                </FormField>
+              </div>
+            </div>
+          ) : (
+            <div className="pur-dntt__grid2">
+              <FormField label="Thuế suất VAT" className="pur-dntt__ff">
+                <input
+                  className="form-input form-input-md tabular-nums"
+                  readOnly
+                  value={payment?.vatPercent != null ? `${payment.vatPercent}%` : '—'}
+                  aria-label="Thuế suất VAT"
+                />
+              </FormField>
+              <FormField label="Tiền VAT" className="pur-dntt__ff">
+                <input
+                  className="form-input form-input-md tabular-nums"
+                  readOnly
+                  value={formatCurrencyFull(vatAmountNum)}
+                  aria-label="Tiền VAT"
+                />
+              </FormField>
+            </div>
+          )}
+
+          <FormField label="Tổng đề nghị thanh toán (sau VAT)" className="pur-dntt__ff">
+            <div className="pur-dntt__amount-wrap">
+              <Banknote size={15} strokeWidth={1.75} className="pur-dntt__amount-icon" aria-hidden />
+              <input
+                className="form-input form-input-md pur-dntt__amount font-semibold tabular-nums"
+                value={amountNum > 0 ? formatCurrencyInput(amountNum) : amount}
                 readOnly
                 placeholder={nextStage ? formatCurrency(nextStage.amount) : '0'}
                 inputMode="decimal"

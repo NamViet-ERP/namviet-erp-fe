@@ -1,5 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { Download } from 'lucide-react';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FilterToolbar from '../../components/ui/FilterToolbar';
@@ -7,6 +9,8 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
 import VoucherDateFilter from '../../components/warehouse/VoucherDateFilter';
+import { importsService } from '../../services/importsService';
+import { queryKeys } from '../../services/queryKeys';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
 import { isIssueFromGeneralWarehouse } from './import/importUtils';
 import ImportTable from './import/ImportTable';
@@ -24,6 +28,7 @@ interface ImportListPageApiProps {
 }
 
 function ImportListPageApi({ initialProjectCode }: ImportListPageApiProps) {
+  const queryClient = useQueryClient();
   const vm = useImportListController(initialProjectCode);
 
   return (
@@ -32,16 +37,26 @@ function ImportListPageApi({ initialProjectCode }: ImportListPageApiProps) {
         title="Nhập kho"
         subtitle="Phiếu nhập dự kiến chờ duyệt thực tế và phiếu đã nhập — tạo phiếu nháp/dự kiến trên đơn hàng PO."
         actions={
-          <Button
-            type="button"
-            variant="outlined"
-            size="sm"
-            leftIcon={Download}
-            onClick={() => void vm.handleExportExcel()}
-            disabled={vm.isExporting}
-          >
-            {vm.isExporting ? 'Đang xuất…' : 'Xuất Excel'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outlined"
+              size="sm"
+              leftIcon={Download}
+              onClick={() => void vm.handleExportExcel()}
+              disabled={vm.isExporting}
+            >
+              {vm.isExporting ? 'Đang xuất…' : 'Xuất Excel'}
+            </Button>
+            <AdminClearCatalogAction
+              title="Dọn sạch danh sách phiếu nhập kho"
+              entityName="phiếu nhập kho"
+              unusedPolicyText="Chỉ xóa các phiếu nhập nháp hoặc chờ duyệt chưa hoàn tất nhập kho."
+              linkedPolicyText="Các phiếu nhập đã duyệt hoàn tất sẽ được giữ nguyên để bảo toàn thẻ kho."
+              onClear={() => importsService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.imports.all })}
+            />
+          </div>
         }
       />
 

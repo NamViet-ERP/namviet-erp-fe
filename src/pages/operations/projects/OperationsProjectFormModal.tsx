@@ -56,7 +56,6 @@ export default function OperationsProjectFormModal({
             name="projectCode"
             className="form-input"
             value={form.projectCode}
-            disabled={Boolean(editing)}
             onChange={e => onChange(f => ({ ...f, projectCode: e.target.value.toUpperCase() }))}
             placeholder="VD: DA-2026-001"
           />

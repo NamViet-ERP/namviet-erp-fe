@@ -1,6 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Zap } from 'lucide-react';
 import HrmSelect from '../../components/hr/HrmSelect';
 import AdminMarkupSettingModal from '../../components/purchasing/AdminMarkupSettingModal';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
 import FilterToolbar from '../../components/ui/FilterToolbar';
@@ -10,6 +12,8 @@ import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
 import TabFilter from '../../components/ui/TabFilter';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { purchasePriceBookService } from '../../services/purchasePriceBookService';
+import { queryKeys } from '../../services/queryKeys';
 import RfqQuotesPanel from './RfqQuotesPanel';
 import { EstimateKpis, EstimatesTable, MarginKpis, MarginsTable } from './priceBook/PriceBookEstimatesAndMarginsPanels';
 import PriceBookHistoryModal from './priceBook/PriceBookHistoryModal';
@@ -32,6 +36,7 @@ import {
 } from './priceBook/usePriceBookController';
 
 export default function PurchasePriceBookPage() {
+  const queryClient = useQueryClient();
   const vm = usePriceBookController();
 
   return (
@@ -40,18 +45,28 @@ export default function PurchasePriceBookPage() {
         eyebrow="Dự án EPC / Chào thầu"
         title="Sổ giá chào thầu & Phân tích"
         subtitle="Sổ giá chào thầu theo mặt hàng · Giá chào thầu (RFQ) · Phân tích Mua vào - Bán ra"
-        actions={vm.isBoss ? (
-          <Button
-            type="button"
-            variant="tonal"
-            size="sm"
-            leftIcon={Zap}
-            onClick={() => vm.setMarkupModalOpen(true)}
-            title="Cài đặt hệ số đắp giá / chào thầu theo từng nhóm hàng (Dành riêng cho BLĐ & Admin)"
-          >
-            Cài Đặt Markup Quản Trị
-          </Button>
-        ) : null}
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            {vm.isBoss ? (
+              <Button
+                type="button"
+                variant="tonal"
+                size="sm"
+                leftIcon={Zap}
+                onClick={() => vm.setMarkupModalOpen(true)}
+                title="Cài đặt hệ số đắp giá / chào thầu theo từng nhóm hàng (Dành riêng cho BLĐ & Admin)"
+              >
+                Cài Đặt Markup Quản Trị
+              </Button>
+            ) : null}
+            <AdminClearCatalogAction
+              title="Dọn sạch toàn bộ Sổ giá chào thầu"
+              entityName="dữ liệu sổ giá chào thầu"
+              onClear={() => purchasePriceBookService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.purchasePriceBook.all })}
+            />
+          </div>
+        )}
       />
 
       <SectionCard noPadding>

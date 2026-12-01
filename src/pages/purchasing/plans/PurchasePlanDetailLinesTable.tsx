@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, X } from 'lucide-react';
 import Button from '../../../components/ui/Button';
+import SearchBar from '../../../components/ui/SearchBar';
 import TableShell from '../../../components/ui/TableShell';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
 import { formatDateCell } from '../../../lib/hrm/formatters';
+import { removeVietnameseTones } from '../../../lib/vietnamese';
 import type {
   PurchasePlanLineApiDto,
   PurchasePlanLinePoApiDto,
@@ -105,31 +107,92 @@ interface PurchasePlanDetailLinesTableProps {
 }
 
 export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDetailLinesTableProps) {
+  const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
-  const totalPages = Math.max(1, Math.ceil(lines.length / pageSize));
+
+  const normalizedQuery = removeVietnameseTones(searchQuery.trim().toLowerCase());
+  const isFiltering = normalizedQuery.length > 0;
+
+  const filteredLines = useMemo(() => {
+    if (!isFiltering) return lines;
+    return lines.filter(line => {
+      const fields = [
+        line.productName,
+        line.materialCode,
+        line.spec,
+        line.unit,
+        line.systemName,
+        line.category,
+        line.proposalSupplierName,
+        line.purchaseSupplierName,
+      ];
+      return fields.some(
+        field => field && removeVietnameseTones(field.toLowerCase()).includes(normalizedQuery),
+      );
+    });
+  }, [lines, isFiltering, normalizedQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredLines.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const pagedLines = useMemo(
-    () => lines.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [lines, currentPage, pageSize],
+    () => filteredLines.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [filteredLines, currentPage, pageSize],
   );
+
+  const handleSearchChange = (next: string) => {
+    setSearchQuery(next);
+    setPage(1);
+  };
 
   return (
     <section className="pur-detail__card" aria-label="Danh sách mặt hàng">
-      <h2 className="pur-detail__section-title">Danh sách mặt hàng</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="pur-detail__section-title !mb-0">Danh sách mặt hàng</h2>
+          {isFiltering ? (
+            <span className="text-xs font-medium text-[var(--md-on-surface-variant)] tabular-nums">
+              Hiển thị {filteredLines.length} / {lines.length} dòng
+            </span>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchBar
+            value={searchQuery}
+            onChange={handleSearchChange}
+            placeholder="Tìm tên VT, mã VT, quy cách, hệ, NCC…"
+            ariaLabel="Tìm kiếm dòng hàng trong KHMH"
+          />
+          {isFiltering ? (
+            <Button
+              type="button"
+              variant="outlined"
+              size="sm"
+              leftIcon={X}
+              onClick={() => handleSearchChange('')}
+            >
+              Xóa bộ lọc
+            </Button>
+          ) : null}
+        </div>
+      </div>
       <TableShell
         className="pur-detail__table-wrap"
         tableClassName="pur-erp__table pur-erp__table--plan pur-detail__lines-table"
         colSpan={31}
-        isEmpty={lines.length === 0}
-        emptyMessage="KHMH chưa có dòng hàng."
+        isEmpty={filteredLines.length === 0}
+        emptyMessage={
+          isFiltering
+            ? 'Không có dòng hàng nào khớp từ khóa tìm kiếm.'
+            : 'KHMH chưa có dòng hàng.'
+        }
         pagination={
-          lines.length > 0
+          filteredLines.length > 0
             ? {
                 currentPage,
                 totalPages,
                 pageSize,
-                totalItems: lines.length,
+                totalItems: filteredLines.length,
                 itemLabel: 'mặt hàng',
                 onPageChange: setPage,
                 onPageSizeChange: nextSize => {

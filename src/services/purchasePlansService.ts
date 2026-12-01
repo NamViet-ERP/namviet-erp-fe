@@ -1,4 +1,5 @@
 import { apiClient } from '../lib/apiClient';
+import type { ClearAllResultDto } from '../types/wms';
 import type {
   CreatePurchasePlanRequest,
   PurchasePlanDetailApiDto,
@@ -117,5 +118,9 @@ export const purchasePlansService = {
     body: SupplierMaterialRiskLookupRequest,
   ): Promise<SupplierMaterialRiskApiDto[]> {
     return apiClient.post<SupplierMaterialRiskApiDto[]>(`${ENDPOINT}/supplier-material-risks`, body);
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

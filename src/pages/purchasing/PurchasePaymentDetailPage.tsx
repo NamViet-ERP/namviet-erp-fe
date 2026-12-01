@@ -179,6 +179,14 @@ export default function PurchasePaymentDetailPage() {
           onDueDateChange={vm.setDueDate}
           amount={vm.amount}
           amountNum={vm.amountNum}
+          preVatAmountNum={vm.preVatAmountNum}
+          vatPercent={vm.vatPercent}
+          vatAmountInput={vm.vatAmountInput}
+          vatAmountNum={vm.vatAmountNum}
+          vatCustomMode={vm.vatCustomMode}
+          onSelectVatPreset={vm.selectVatPreset}
+          onVatPercentChange={vm.handleVatPercentChange}
+          onVatAmountChange={vm.handleVatAmountChange}
           note={vm.note}
           onNoteChange={vm.setNote}
           orderError={vm.orderQuery.error}

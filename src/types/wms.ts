@@ -18,6 +18,15 @@ export interface ClearAllMaterialsResultDto {
   softDeleted: number;
   message: string;
 }
+
+export interface ClearAllResultDto {
+  totalProcessed?: number;
+  hardDeleted?: number;
+  hardDeletedCount?: number;
+  softDeleted?: number;
+  softDeletedCount?: number;
+  message?: string;
+}
 export type MaterialUnitApiDto = Schemas['MaterialUnitDto'];
 export type MaterialOriginApiDto = {
   id: number;
@@ -77,6 +86,7 @@ export type CreateWarehouseProjectRequest = Schemas['CreateProjectRequest'] & { 
 export type UpdateWarehouseProjectRequest = Schemas['UpdateProjectRequest'] & {
   startDate?: string | null;
   stage?: string | null;
+  newProjectCode?: string | null;
 };
 export type UpdateProjectWarehouseConfigRequest = {
   warehouseKeepers?: ProjectWarehouseKeeperDto[] | null;

@@ -655,7 +655,7 @@ describe('SuppliersSettingsPanel characterization', () => {
     const editDialog = document.body.querySelector('[role="dialog"]')!;
     expect(editDialog.textContent).toContain('Sửa nhà cung cấp');
     const editCodeInput = editDialog.querySelector('input.form-input.font-mono.flex-1') as HTMLInputElement;
-    expect(editCodeInput.disabled).toBe(true);
+    expect(editCodeInput.disabled).toBe(false);
     expect(editCodeInput.value).toBe('NCC-001');
   });
 

@@ -1,4 +1,5 @@
 import type { Stocktake } from '../types';
+import type { ClearAllResultDto } from '../types/wms';
 import { apiClient } from '../lib/apiClient';
 
 export type CreateStocktakeDto = Omit<Stocktake, 'id' | 'voucherCode' | 'createdBy'> & {
@@ -32,5 +33,9 @@ export const stocktakesService = {
 
   async approve(id: string): Promise<Stocktake> {
     return apiClient.post<Stocktake>(`${ENDPOINT}/${id}/approve`);
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

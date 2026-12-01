@@ -41,7 +41,7 @@ export function planStatusBadgeClass(status: string | null | undefined): string 
   }
 }
 
-/** Meta duyệt cuối (C2 ưu tiên, fallback C1) — giống cột trạng thái phiếu nhập. */
+/** Meta duyệt cấp 1 & cấp 2 (hiển thị cả C1 và C2 nếu có; giữ approver/approvedTime cho tương thích ngược). */
 export function planApprovalMeta(row: {
   status?: string | null;
   l1ApprovedByName?: string | null;
@@ -49,13 +49,21 @@ export function planApprovalMeta(row: {
   l2ApprovedByName?: string | null;
   l2ApprovedAt?: string | null;
 }) {
-  const isApproved = row.status === 'approved' || row.status === 'active';
-  if (!isApproved) return null;
-  const approver = (row.l2ApprovedByName || row.l1ApprovedByName)?.trim() || '';
-  const approvedAt = row.l2ApprovedAt || row.l1ApprovedAt;
-  const approvedTime = formatDateTimeVi(approvedAt ?? undefined);
-  if (!approver && !approvedTime) return null;
-  return { approver, approvedTime };
+  const l1Approver = row.l1ApprovedByName?.trim() || '';
+  const l1ApprovedTime = formatDateTimeVi(row.l1ApprovedAt ?? undefined);
+  const l2Approver = row.l2ApprovedByName?.trim() || '';
+  const l2ApprovedTime = formatDateTimeVi(row.l2ApprovedAt ?? undefined);
+  const approver = l2Approver || l1Approver;
+  const approvedTime = l2ApprovedTime || l1ApprovedTime;
+  if (!l1Approver && !l1ApprovedTime && !l2Approver && !l2ApprovedTime) return null;
+  return {
+    approver,
+    approvedTime,
+    l1Approver,
+    l1ApprovedTime,
+    l2Approver,
+    l2ApprovedTime,
+  };
 }
 
 export const STATUS_TABS: TabItem[] = [

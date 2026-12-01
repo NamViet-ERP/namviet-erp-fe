@@ -1,5 +1,5 @@
 import { apiClient } from '../lib/apiClient';
-import type { MaterialCategoryApiDto } from '../types/wms';
+import type { ClearAllResultDto, MaterialCategoryApiDto } from '../types/wms';
 
 const ENDPOINT = '/api/categories';
 
@@ -32,5 +32,9 @@ export const categoriesService = {
 
   async remove(id: number): Promise<void> {
     await apiClient.delete(`${ENDPOINT}/${id}`);
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

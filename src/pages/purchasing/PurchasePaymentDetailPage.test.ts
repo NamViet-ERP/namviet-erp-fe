@@ -348,10 +348,85 @@ describe('PurchasePaymentDetailPage characterization', () => {
       poCode: 'PO-2026-041',
       invoiceNo: 'HD-2611-099',
       amount: 150_000_000,
+      vatPercent: 0,
+      vatAmount: 0,
       dueDate: '2026-12-10',
       note: 'Thanh toán đợt 1 theo biên bản giao hàng',
     });
     expect(mockNavigate).toHaveBeenCalledWith('/purchasing/payments/DNTT-2026-015', { replace: true });
+  });
+
+  it('create mode: calculates VAT from preset/percent, supports custom vatAmount override, and submits total', async () => {
+    const readyStage: PurchasePaymentNextStageApiDto = {
+      poCode: 'PO-2026-041',
+      stageNumber: 1,
+      totalStages: 2,
+      percent: 50,
+      stageAmount: 150_000_000,
+      amount: 150_000_000,
+      poTotalAmount: 300_000_000,
+      missingDocTypes: [],
+    };
+    vi.mocked(purchasePaymentPlansService.getNextStage).mockResolvedValue(readyStage);
+    vi.mocked(purchasePaymentsService.create).mockResolvedValue(
+      makePayment({
+        code: 'DNTT-2026-016',
+        preVatAmount: 150_000_000,
+        vatPercent: null,
+        vatAmount: 12_345_678,
+        amount: 162_345_678,
+      }),
+    );
+
+    await renderPaymentPage('/purchasing/payments/new?po=PO-2026-041');
+
+    const preVatInput = container.querySelector('input[aria-label="Tiền hàng đợt (trước VAT)"]') as HTMLInputElement;
+    expect(preVatInput.value).toBe('150.000.000');
+
+    // Click 8% VAT preset
+    const vat8Btn = findButtonByText(container, '8%');
+    await act(async () => {
+      vat8Btn.click();
+    });
+
+    const vatPercentInput = container.querySelector('input[aria-label="Thuế suất VAT (%)"]') as HTMLInputElement;
+    const vatAmountInput = container.querySelector('input[aria-label="Tiền VAT"]') as HTMLInputElement;
+    const totalInput = container.querySelector('input[aria-label="Số tiền đề nghị"]') as HTMLInputElement;
+
+    expect(vatPercentInput.value).toBe('8');
+    expect(vatAmountInput.value).toBe('12.000.000');
+    expect(totalInput.value).toBe('162.000.000');
+
+    // Override Tiền VAT directly to match red invoice
+    await act(async () => {
+      vatAmountInput.focus();
+      setInputValue(vatAmountInput, '12345678');
+      vatAmountInput.blur();
+    });
+
+    expect(totalInput.value).toBe('162.345.678');
+
+    const previewArticle = container.querySelector('article.dntt05');
+    expect(previewArticle?.textContent).toContain('Tiền trước VAT');
+    expect(previewArticle?.textContent).toContain('Thuế VAT');
+    expect(previewArticle?.textContent).toContain('12.345.678\u00a0VNĐ');
+    expect(previewArticle?.textContent).toContain('162.345.678\u00a0VNĐ');
+
+    const saveBtn = findButtonByText(container, 'Lưu DNTT');
+    await act(async () => {
+      saveBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePaymentsService.create).toHaveBeenCalledWith({
+      poCode: 'PO-2026-041',
+      invoiceNo: null,
+      amount: 162_345_678,
+      vatPercent: null,
+      vatAmount: 12_345_678,
+      dueDate: '2026-12-10',
+      note: null,
+    });
   });
 
   it('detail mode: hydrates draft payment, renders DnttVoucherPreview, and submits draft', async () => {

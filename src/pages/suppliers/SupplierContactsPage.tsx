@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { Pencil, Plus, Trash2, X } from 'lucide-react';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import PageShell from '../../components/ui/PageShell';
 import PageHeader from '../../components/ui/PageHeader';
@@ -14,6 +16,8 @@ import SupplierContactFormModal from '../../components/suppliers/SupplierContact
 import { showToast } from '../../components/ui/Toast';
 import { getApiErrorMessage, getApiFieldErrors } from '../../lib/apiClient';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../constants/pagination';
+import { queryKeys } from '../../services/queryKeys';
+import { supplierContactsService } from '../../services/supplierDirectoryService';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import {
   useCreateSupplierContact,
@@ -31,6 +35,7 @@ import {
 } from '../../lib/suppliers/supplierContactRole';
 
 export default function SupplierContactsPage() {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSupplierId = searchParams.get('supplierId') || '';
   const [search, setSearch] = useState('');
@@ -140,9 +145,18 @@ export default function SupplierContactsPage() {
         title="Liên hệ NCC"
         subtitle="Danh sách người liên hệ của từng nhà cung cấp."
         actions={(
-          <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={openCreate}>
-            Thêm liên hệ
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={openCreate}>
+              Thêm liên hệ
+            </Button>
+            <AdminClearCatalogAction
+              title="Dọn sạch toàn bộ danh sách liên hệ NCC"
+              entityName="liên hệ NCC"
+              totalCount={totalCount}
+              onClear={() => supplierContactsService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.supplierContacts.all })}
+            />
+          </div>
         )}
       />
       <SectionCard noPadding>

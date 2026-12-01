@@ -1,6 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { Download, Plus } from 'lucide-react';
 import PermissionGate from '../../components/auth/PermissionGate';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import FilterToolbar from '../../components/ui/FilterToolbar';
 import PageHeader from '../../components/ui/PageHeader';
@@ -9,6 +11,8 @@ import SectionCard from '../../components/ui/SectionCard';
 import TabFilter from '../../components/ui/TabFilter';
 import VoucherDateFilter from '../../components/warehouse/VoucherDateFilter';
 import { GENERAL_WAREHOUSE_LABEL_LOWER } from '../../lib/wms/stockTerminology';
+import { queryKeys } from '../../services/queryKeys';
+import { transfersService } from '../../services/transfersService';
 import TransferCreateModal from './transfer/TransferCreateModal';
 import TransferDetailModal from './transfer/TransferDetailModal';
 import TransferTable from './transfer/TransferTable';
@@ -25,6 +29,7 @@ interface TransferListPageApiProps {
 }
 
 function TransferListPageApi({ initialProjectCode }: TransferListPageApiProps) {
+  const queryClient = useQueryClient();
   const vm = useTransferListController(initialProjectCode);
 
   return (
@@ -33,7 +38,7 @@ function TransferListPageApi({ initialProjectCode }: TransferListPageApiProps) {
         title="Chuyển kho"
         subtitle={`Hàng vào ${GENERAL_WAREHOUSE_LABEL_LOWER} chỉ khi hoàn trả và thủ kho duyệt. Nhập/xuất thực tế không cộng kho tổng.`}
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outlined"
@@ -54,7 +59,15 @@ function TransferListPageApi({ initialProjectCode }: TransferListPageApiProps) {
                 Tạo phiếu chuyển
               </Button>
             </PermissionGate>
-          </>
+            <AdminClearCatalogAction
+              title="Dọn sạch danh sách phiếu chuyển kho"
+              entityName="phiếu chuyển kho"
+              unusedPolicyText="Chỉ xóa các phiếu chuyển nháp hoặc chờ duyệt chưa hoàn tất."
+              linkedPolicyText="Các phiếu chuyển đã duyệt hoàn tất sẽ được giữ nguyên để bảo toàn thẻ kho."
+              onClear={() => transfersService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.transfers.all })}
+            />
+          </div>
         }
       />
 

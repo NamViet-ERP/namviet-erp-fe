@@ -1,17 +1,22 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Briefcase, Coins, Plus, RotateCcw, Upload } from 'lucide-react';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SearchBar from '../../components/ui/SearchBar';
 import SectionCard from '../../components/ui/SectionCard';
+import { queryKeys } from '../../services/queryKeys';
+import { serviceExpenseItemsService } from '../../services/serviceExpenseItemsService';
 import ServiceExpenseImportModal from './ServiceExpenseImportModal';
 import ServiceExpenseFormModal from './services/ServiceExpenseFormModal';
 import ServicesExpensesTable from './services/ServicesExpensesTable';
 import { useServicesExpensesController } from './services/useServicesExpensesController';
 
 export default function ServicesExpensesPage() {
+  const queryClient = useQueryClient();
   const vm = useServicesExpensesController();
   const [importModalOpen, setImportModalOpen] = useState(false);
 
@@ -39,6 +44,12 @@ export default function ServicesExpensesPage() {
             >
               Thêm dịch vụ / chi phí
             </Button>
+            <AdminClearCatalogAction
+              title="Dọn sạch toàn bộ danh mục Dịch vụ & Chi phí"
+              entityName="dịch vụ / chi phí"
+              onClear={() => serviceExpenseItemsService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.serviceExpenseItems.all })}
+            />
           </div>
         )}
       />

@@ -1,5 +1,9 @@
 import { apiClient } from '../lib/apiClient';
-import type { MaterialOriginApiDto, UpsertMaterialOriginRequest } from '../types/wms';
+import type {
+  ClearAllResultDto,
+  MaterialOriginApiDto,
+  UpsertMaterialOriginRequest,
+} from '../types/wms';
 
 export type { UpsertMaterialOriginRequest };
 
@@ -21,5 +25,9 @@ export const materialOriginsService = {
 
   async remove(id: number): Promise<void> {
     await apiClient.delete(`${ENDPOINT}/${id}`);
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

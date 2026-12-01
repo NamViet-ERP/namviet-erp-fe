@@ -1,4 +1,5 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useContext, useMemo, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   ChevronDown,
@@ -11,6 +12,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import PageShell from '../../components/ui/PageShell';
 import PageHeader from '../../components/ui/PageHeader';
@@ -24,6 +26,8 @@ import SupplierGroupMembersModal from '../../components/suppliers/SupplierGroupM
 import { showToast } from '../../components/ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { buildSupplierGroupTree } from '../../lib/suppliers/supplierGroupTree';
+import { queryKeys } from '../../services/queryKeys';
+import { supplierGroupsService } from '../../services/supplierDirectoryService';
 import {
   useCreateSupplierGroup,
   useDeleteSupplierGroup,
@@ -37,6 +41,7 @@ import type {
 } from '../../types/api/supplierDirectoryApi';
 
 export default function SupplierGroupsPage() {
+  const queryClient = useContext(QueryClientContext);
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<SupplierGroupApiDto | null>(null);
@@ -162,9 +167,18 @@ export default function SupplierGroupsPage() {
         title="Nhóm nhà cung cấp"
         subtitle="Mỗi nhóm có thể chia thành nhiều mô tả / phân loại con bên trong. Một NCC có thể tick chọn nhiều mô tả."
         actions={(
-          <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={openCreateRoot}>
-            Tạo nhóm
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={openCreateRoot}>
+              Tạo nhóm
+            </Button>
+            <AdminClearCatalogAction
+              title="Dọn sạch toàn bộ nhóm nhà cung cấp"
+              entityName="nhóm nhà cung cấp"
+              totalCount={items.length}
+              onClear={() => supplierGroupsService.clearAll()}
+              onCleared={() => queryClient?.invalidateQueries({ queryKey: queryKeys.supplierGroups.all })}
+            />
+          </div>
         )}
       />
       <SectionCard noPadding>

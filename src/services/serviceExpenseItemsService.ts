@@ -1,4 +1,5 @@
 import { apiClient, saveBlob } from '../lib/apiClient';
+import type { ClearAllResultDto } from '../types/wms';
 import type {
   CreateServiceExpenseItemRequest,
   ServiceExpenseImportBatchRequest,
@@ -192,5 +193,9 @@ export const serviceExpenseItemsService = {
       importedCodes,
       errors,
     };
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

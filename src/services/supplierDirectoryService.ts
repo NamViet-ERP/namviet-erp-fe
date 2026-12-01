@@ -1,4 +1,5 @@
 import { apiClient } from '../lib/apiClient';
+import type { ClearAllResultDto } from '../types/wms';
 import type {
   BlacklistSupplierRequest,
   CompleteSupplierDeliveryEvaluationRequest,
@@ -80,6 +81,10 @@ export const supplierGroupsService = {
   setGroupsOfSupplier(supplierId: number, body: SetSupplierGroupsRequest) {
     return apiClient.put<SupplierGroupRefApiDto[]>(`${SUPPLIERS}/${supplierId}/groups`, body);
   },
+
+  clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${GROUPS}/clear-all`);
+  },
 };
 
 export const supplierContactsService = {
@@ -103,6 +108,10 @@ export const supplierContactsService = {
 
   remove(id: number) {
     return apiClient.delete(`${CONTACTS}/${id}`);
+  },
+
+  clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${CONTACTS}/clear-all`);
   },
 };
 

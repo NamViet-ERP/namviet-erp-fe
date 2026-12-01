@@ -209,12 +209,28 @@ export default function PurchasePlansTable({
                 </span>
                 {approvalMeta ? (
                   <div className="pur-plan-status-meta">
-                    {approvalMeta.approvedTime ? (
-                      <div className="tabular-nums">{approvalMeta.approvedTime}</div>
+                    {approvalMeta.l1Approver || approvalMeta.l1ApprovedTime ? (
+                      <div className="pur-plan-status-meta__item">
+                        {approvalMeta.l1Approver ? (
+                          <div className="pur-plan-status-meta__name" title={`C1: ${approvalMeta.l1Approver}`}>
+                            {`C1: ${approvalMeta.l1Approver}`}
+                          </div>
+                        ) : null}
+                        {approvalMeta.l1ApprovedTime ? (
+                          <div className="tabular-nums">{approvalMeta.l1ApprovedTime}</div>
+                        ) : null}
+                      </div>
                     ) : null}
-                    {approvalMeta.approver ? (
-                      <div className="pur-plan-status-meta__name" title={approvalMeta.approver}>
-                        {approvalMeta.approver}
+                    {approvalMeta.l2Approver || approvalMeta.l2ApprovedTime ? (
+                      <div className="pur-plan-status-meta__item">
+                        {approvalMeta.l2Approver ? (
+                          <div className="pur-plan-status-meta__name" title={`C2: ${approvalMeta.l2Approver}`}>
+                            {`C2: ${approvalMeta.l2Approver}`}
+                          </div>
+                        ) : null}
+                        {approvalMeta.l2ApprovedTime ? (
+                          <div className="tabular-nums">{approvalMeta.l2ApprovedTime}</div>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>

@@ -1,4 +1,5 @@
-import { Check, Pencil, Printer, X } from 'lucide-react';
+import { Ban, Check, Pencil, Printer, X } from 'lucide-react';
+import Button from '../../../components/ui/Button';
 import type { PurchaseOrderDetailApiDto } from '../../../types/api/purchasingApi';
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
   canApprove: boolean;
   canUnapprove: boolean;
   canPlace: boolean;
+  canCancelOrder: boolean;
   isDraft: boolean;
   isApproved: boolean;
   isPlaced: boolean;
@@ -18,6 +20,7 @@ type Props = {
   onCancelEdit: () => void;
   onSaveEdit: () => void;
   onAction: (kind: 'approve' | 'unapprove' | 'place') => void;
+  onOpenCancelOrder: () => void;
 };
 
 export function PoDetailHeaderActions({
@@ -29,6 +32,7 @@ export function PoDetailHeaderActions({
   canApprove,
   canUnapprove,
   canPlace,
+  canCancelOrder,
   isDraft,
   isApproved,
   isPlaced,
@@ -37,6 +41,7 @@ export function PoDetailHeaderActions({
   onCancelEdit,
   onSaveEdit,
   onAction,
+  onOpenCancelOrder,
 }: Props) {
   return (
     <div className="pur-detail__actions">
@@ -108,6 +113,18 @@ export function PoDetailHeaderActions({
         >
           Xác nhận đã đặt NCC
         </button>
+      ) : null}
+      {canCancelOrder ? (
+        <Button
+          type="button"
+          variant="danger"
+          size="sm"
+          leftIcon={Ban}
+          disabled={actionBusy}
+          onClick={onOpenCancelOrder}
+        >
+          Hủy PO
+        </Button>
       ) : null}
     </div>
   );

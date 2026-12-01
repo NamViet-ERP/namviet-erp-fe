@@ -5,6 +5,7 @@ import {
   type PoPillTone,
 } from '../../../lib/purchasing/purchaseOrderStatus';
 import type { PurchaseOrderDetailApiDto } from '../../../types/api/purchasingApi';
+import type { SupplierApiDto } from '../../../types/wms';
 import { PoDetailMeta } from './PoDetailMeta';
 
 type StatusView = { label: string; tone: PoPillTone };
@@ -14,8 +15,11 @@ type Props = {
   editing: boolean;
   editOrderDate: string;
   editNote: string;
+  editSupplierId: number | null;
+  supplierOptions: SupplierApiDto[];
   onEditOrderDateChange: (value: string) => void;
   onEditNoteChange: (value: string) => void;
+  onEditSupplierIdChange: (id: number | null) => void;
   approval: StatusView;
   placement: StatusView;
   delivery: StatusView;
@@ -28,8 +32,11 @@ export function PoDetailSummaryCard({
   editing,
   editOrderDate,
   editNote,
+  editSupplierId,
+  supplierOptions,
   onEditOrderDateChange,
   onEditNoteChange,
+  onEditSupplierIdChange,
   approval,
   placement,
   delivery,
@@ -49,7 +56,23 @@ export function PoDetailSummaryCard({
         <PoDetailMeta
           label="Nhà cung cấp"
           value={
-            order.supplierName ? (
+            editing ? (
+              <select
+                className="form-input form-input-sm"
+                aria-label="Nhà cung cấp"
+                value={editSupplierId ?? ''}
+                onChange={e => onEditSupplierIdChange(e.target.value ? Number(e.target.value) : null)}
+              >
+                {order.supplierId && !supplierOptions.some(s => s.id === order.supplierId) ? (
+                  <option value={order.supplierId}>{order.supplierName || `NCC #${order.supplierId}`}</option>
+                ) : null}
+                {supplierOptions.map(s => (
+                  <option key={s.id} value={s.id}>
+                    {s.supplierCode ? `${s.supplierCode} — ${s.supplierName}` : s.supplierName}
+                  </option>
+                ))}
+              </select>
+            ) : order.supplierName ? (
               <span>
                 {order.supplierName}
                 {order.supplierTaxCode && (

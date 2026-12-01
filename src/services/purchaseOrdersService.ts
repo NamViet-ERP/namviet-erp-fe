@@ -1,4 +1,5 @@
 import { apiClient } from '../lib/apiClient';
+import type { ClearAllResultDto } from '../types/wms';
 import type {
   CreatePurchaseOrderRequest,
   PurchaseOrderDetailApiDto,
@@ -63,6 +64,13 @@ export const purchaseOrdersService = {
 
   async place(code: string): Promise<PurchaseOrderDetailApiDto> {
     return apiClient.post<PurchaseOrderDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}/place`);
+  },
+
+  async cancel(code: string, reason?: string): Promise<PurchaseOrderDetailApiDto> {
+    return apiClient.post<PurchaseOrderDetailApiDto>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/cancel`,
+      reason?.trim() ? { reason: reason.trim() } : {},
+    );
   },
 
   async update(code: string, body: UpdatePurchaseOrderRequest): Promise<PurchaseOrderDetailApiDto> {
@@ -174,5 +182,9 @@ export const purchaseOrdersService = {
     return apiClient.post<PurchaseOrderInstallmentApiDto>(
       `${ENDPOINT}/${encodeURIComponent(code)}/installments/${stageNumber}/complete`,
     );
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

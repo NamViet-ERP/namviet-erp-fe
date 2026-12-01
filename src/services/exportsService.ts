@@ -1,4 +1,5 @@
 import type { Export } from '../types';
+import type { ClearAllResultDto } from '../types/wms';
 import { apiClient } from '../lib/apiClient';
 import { appendVoucherDateQuery, type VoucherListParams } from '../lib/wms/voucherDateUtils';
 
@@ -37,5 +38,9 @@ export const exportsService = {
 
   async remove(id: string): Promise<void> {
     await apiClient.delete<void>(`${ENDPOINT}/${id}`);
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

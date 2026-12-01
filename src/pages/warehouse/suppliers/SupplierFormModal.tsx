@@ -114,14 +114,11 @@ export default function SupplierFormModal({
               className="form-input font-mono flex-1"
               value={form.supplierCode}
               maxLength={SUPPLIER_LIMITS.codeMax}
-              disabled={Boolean(editing)}
-              readOnly={Boolean(editing)}
               onChange={e => {
                 setForm(f => ({ ...f, supplierCode: e.target.value }));
                 setFormErrors(prev => ({ ...prev, supplierCode: undefined }));
               }}
-              placeholder={editing ? undefined : 'Hệ thống tự cấp hoặc nhập mã quy ước'}
-              aria-readonly={Boolean(editing)}
+              placeholder="Hệ thống tự cấp hoặc nhập mã quy ước"
             />
             {!editing && (
               <Button

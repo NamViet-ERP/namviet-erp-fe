@@ -1,4 +1,5 @@
 import { apiClient } from '../lib/apiClient';
+import type { ClearAllResultDto } from '../types/wms';
 import type {
   PriceBookCategoryRowApiDto,
   PriceBookEstimateRowApiDto,
@@ -51,5 +52,9 @@ export const purchasePriceBookService = {
 
   upsertEstimatePrice(body: UpsertPurchaseItemEstimatePriceRequest) {
     return apiClient.post<PurchaseItemEstimatePriceApiDto>(`${ENDPOINT}/estimate-prices`, body);
+  },
+
+  clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

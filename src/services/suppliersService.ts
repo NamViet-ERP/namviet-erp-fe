@@ -1,5 +1,6 @@
 import { apiClient, saveBlob } from '../lib/apiClient';
 import type {
+  ClearAllResultDto,
   PagedApiResult,
   SupplierApiDto,
   SupplierAttachmentDto,
@@ -57,8 +58,11 @@ const ENDPOINT = '/api/warehouse/suppliers';
 export function findSupplierByName(suppliers: SupplierApiDto[], name: string) {
   const trimmed = name.trim();
   if (!trimmed) return undefined;
+  const lower = trimmed.toLowerCase();
   return suppliers.find(
-    (s) => s.supplierName.localeCompare(trimmed, 'vi', { sensitivity: 'accent' }) === 0,
+    (s) =>
+      s.supplierCode?.trim().toLowerCase() === lower
+      || s.supplierName.localeCompare(trimmed, 'vi', { sensitivity: 'accent' }) === 0,
   );
 }
 
@@ -223,5 +227,9 @@ export const suppliersService = {
 
   async getSourcingKpi() {
     return apiClient.get<SourcingKpiSummaryDto>(`${ENDPOINT}/sourcing-kpi`);
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

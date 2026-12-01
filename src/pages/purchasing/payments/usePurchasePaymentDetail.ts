@@ -139,6 +139,9 @@ export function usePurchasePaymentDetail() {
   const [poCode, setPoCode] = useState(searchParams.get('po')?.trim() || '');
   const [invoiceNo, setInvoiceNo] = useState('');
   const [amount, setAmount] = useState('');
+  const [vatPercent, setVatPercent] = useState<number | null>(0);
+  const [vatAmountInput, setVatAmountInput] = useState('0');
+  const [vatCustomMode, setVatCustomMode] = useState(false);
   const [dueDate, setDueDate] = useState('');
   const [note, setNote] = useState('');
 
@@ -199,29 +202,86 @@ export function usePurchasePaymentDetail() {
     setPoCode(payment.poCode);
     setInvoiceNo(payment.invoiceNo ?? '');
     setAmount(formatCurrencyInput(payment.amount));
+    setVatPercent(payment.vatPercent ?? null);
+    setVatAmountInput(formatCurrencyInput(payment.vatAmount ?? 0));
+    setVatCustomMode(false);
     setDueDate(payment.dueDate ? String(payment.dueDate).slice(0, 10) : '');
     setNote(payment.note ?? '');
   }, [isCreate, payment]);
 
+  const preVatAmountNum = useMemo(() => {
+    if (isCreate) {
+      return nextStage?.preVatAmount ?? nextStage?.stageAmount ?? nextStage?.amount ?? 0;
+    }
+    if (payment?.preVatAmount != null) return payment.preVatAmount;
+    if (payment?.vatAmount != null) return Math.max(0, (payment.amount ?? 0) - payment.vatAmount);
+    return payment?.amount ?? 0;
+  }, [isCreate, nextStage?.preVatAmount, nextStage?.stageAmount, nextStage?.amount, payment?.preVatAmount, payment?.vatAmount, payment?.amount]);
+
   const createSeedKey = isCreate && order
-    ? `${poCode}|${nextStage?.amount ?? 'none'}|${order.paymentDueDate ?? ''}`
+    ? `${poCode}|${preVatAmountNum}|${order.paymentDueDate ?? ''}`
     : null;
   const hydratedCreateSeedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!createSeedKey || createSeedKey === hydratedCreateSeedRef.current) return;
     hydratedCreateSeedRef.current = createSeedKey;
-    setAmount(nextStage ? formatCurrencyInput(nextStage.amount) : '');
+    const seedVatPct = nextStage?.vatPercent ?? 0;
+    const seedVatAmt = nextStage?.vatAmount ?? Math.round((preVatAmountNum * seedVatPct) / 100);
+    setVatCustomMode(false);
+    setVatPercent(seedVatPct);
+    setVatAmountInput(formatCurrencyInput(seedVatAmt));
+    setAmount(nextStage ? formatCurrencyInput(preVatAmountNum + seedVatAmt) : '');
     setDueDate(order?.paymentDueDate ? String(order.paymentDueDate).slice(0, 10) : todayIso());
-  }, [createSeedKey, nextStage, order?.paymentDueDate]);
+  }, [createSeedKey, nextStage, preVatAmountNum, order?.paymentDueDate]);
+
+  const vatAmountNum = useMemo(() => {
+    if (isCreate) {
+      return Math.max(0, Math.round(parseCurrencyInput(vatAmountInput)));
+    }
+    return payment?.vatAmount ?? 0;
+  }, [isCreate, vatAmountInput, payment?.vatAmount]);
+
+  const vatPercentValue = isCreate ? vatPercent : (payment?.vatPercent ?? null);
 
   const amountNum = useMemo(() => {
     if (isCreate) {
-      return nextStage?.amount ?? 0;
+      return preVatAmountNum > 0 ? preVatAmountNum + vatAmountNum : 0;
     }
     const n = parseCurrencyInput(amount);
     if (n > 0) return n;
     return payment?.amount ?? 0;
-  }, [isCreate, amount, nextStage?.amount, payment?.amount]);
+  }, [isCreate, preVatAmountNum, vatAmountNum, amount, payment?.amount]);
+
+  const selectVatPreset = (preset: number | 'custom') => {
+    if (preset === 'custom') {
+      setVatCustomMode(true);
+      return;
+    }
+    setVatCustomMode(false);
+    setVatPercent(preset);
+    const nextVat = Math.round((preVatAmountNum * preset) / 100);
+    setVatAmountInput(formatCurrencyInput(nextVat));
+  };
+
+  const handleVatPercentChange = (raw: string) => {
+    if (raw.trim() === '') {
+      setVatPercent(null);
+      setVatAmountInput('0');
+      return;
+    }
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed < 0) return;
+    const clamped = Math.min(100, parsed);
+    setVatPercent(clamped);
+    const nextVat = Math.round((preVatAmountNum * clamped) / 100);
+    setVatAmountInput(formatCurrencyInput(nextVat));
+  };
+
+  const handleVatAmountChange = (raw: string) => {
+    setVatCustomMode(true);
+    setVatPercent(null);
+    setVatAmountInput(raw);
+  };
 
   const previewModel: DnttPreviewModel = useMemo(() => {
     const lines = (order?.lines ?? []).map(l => ({
@@ -243,13 +303,16 @@ export function usePurchasePaymentDetail() {
       supplierName: order?.supplierName || payment?.supplierName || '',
       invoiceNo: invoiceNo || undefined,
       dueDate: dueDate || undefined,
+      preVatAmount: preVatAmountNum,
+      vatPercent: vatPercentValue,
+      vatAmount: vatAmountNum,
       amount: amountNum,
       note: note || undefined,
       projectLabel: projectLabel || undefined,
       requesterName: payment?.createdByName || sessionUser?.name || undefined,
       lines,
     };
-  }, [payment, order, poCode, invoiceNo, dueDate, amountNum, note, sessionUser?.name]);
+  }, [payment, order, poCode, invoiceNo, dueDate, preVatAmountNum, vatPercentValue, vatAmountNum, amountNum, note, sessionUser?.name]);
 
   const canSave = isCreate && canCreate && Boolean(poCode.trim()) && Boolean(nextStage) && !docsGateBlocked && amountNum > 0;
 
@@ -285,7 +348,9 @@ export function usePurchasePaymentDetail() {
       const created = await createMutation.mutateAsync({
         poCode: poCode.trim(),
         invoiceNo: invoiceNo.trim() || null,
-        amount: nextStage.amount,
+        amount: amountNum,
+        vatPercent: vatPercentValue,
+        vatAmount: vatAmountNum,
         dueDate,
         note: note.trim() || null,
       });
@@ -329,6 +394,9 @@ export function usePurchasePaymentDetail() {
   const handlePoChange = (next: string) => {
     setPoCode(next);
     setAmount('');
+    setVatPercent(0);
+    setVatAmountInput('0');
+    setVatCustomMode(false);
     setDueDate('');
   };
 
@@ -348,6 +416,14 @@ export function usePurchasePaymentDetail() {
     invoiceNo,
     setInvoiceNo,
     amount,
+    preVatAmountNum,
+    vatPercent,
+    vatAmountInput,
+    vatAmountNum,
+    vatCustomMode,
+    selectVatPreset,
+    handleVatPercentChange,
+    handleVatAmountChange,
     dueDate,
     setDueDate,
     note,

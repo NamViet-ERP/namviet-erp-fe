@@ -1,6 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { Download, Plus } from 'lucide-react';
 import PermissionGate from '../../components/auth/PermissionGate';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import FilterToolbar from '../../components/ui/FilterToolbar';
 import PageHeader from '../../components/ui/PageHeader';
@@ -8,6 +10,8 @@ import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
 import TabFilter from '../../components/ui/TabFilter';
 import VoucherDateFilter from '../../components/warehouse/VoucherDateFilter';
+import { exportsService } from '../../services/exportsService';
+import { queryKeys } from '../../services/queryKeys';
 import ExportCreateModal from './export/ExportCreateModal';
 import ExportDetailModal from './export/ExportDetailModal';
 import ExportTable from './export/ExportTable';
@@ -33,6 +37,7 @@ interface ExportListPageApiProps {
 }
 
 function ExportListPageApi({ initialProjectCode, openVoucherCode }: ExportListPageApiProps) {
+  const queryClient = useQueryClient();
   const vm = useExportListController(initialProjectCode, openVoucherCode);
 
   return (
@@ -41,7 +46,7 @@ function ExportListPageApi({ initialProjectCode, openVoucherCode }: ExportListPa
         title="Xuất kho"
         subtitle="Xuất từ kho trừ tồn sau khi duyệt. Xuất thẳng công trường do cung ứng lập từ PO - thủ kho duyệt thực tế, tồn không tăng."
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outlined"
@@ -62,7 +67,15 @@ function ExportListPageApi({ initialProjectCode, openVoucherCode }: ExportListPa
                 Tạo phiếu xuất
               </Button>
             </PermissionGate>
-          </>
+            <AdminClearCatalogAction
+              title="Dọn sạch danh sách phiếu xuất kho"
+              entityName="phiếu xuất kho"
+              unusedPolicyText="Chỉ xóa các phiếu xuất nháp hoặc chờ duyệt chưa hoàn tất trừ tồn."
+              linkedPolicyText="Các phiếu xuất đã duyệt hoàn tất sẽ được giữ nguyên để bảo toàn thẻ kho."
+              onClear={() => exportsService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.exports.all })}
+            />
+          </div>
         }
       />
 

@@ -125,6 +125,8 @@ export function useOperationsProjectFormModal() {
     const scMembersString = form.scMembers.map(s => s.trim()).filter(Boolean).join(', ') || null;
     try {
       if (editing) {
+        const nextCode = form.projectCode.trim();
+        const newProjectCode = nextCode && nextCode !== editing.projectCode ? nextCode : undefined;
         await updateMutation.mutateAsync({
           code: editing.projectCode,
           body: {
@@ -137,9 +139,10 @@ export function useOperationsProjectFormModal() {
             warehouseKeepers: editing.warehouseKeepers ?? [],
             clientName: form.clientName.trim() || null,
             scMembers: scMembersString,
+            ...(newProjectCode ? { newProjectCode } : {}),
           },
         });
-        showToast('success', `Đã cập nhật dự án ${editing.projectCode}.`);
+        showToast('success', `Đã cập nhật dự án ${newProjectCode ?? editing.projectCode}.`);
       } else {
         const created = await createMutation.mutateAsync({
           projectCode: form.projectCode.trim(),

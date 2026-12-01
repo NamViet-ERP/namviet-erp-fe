@@ -580,4 +580,76 @@ describe('PurchasePlanDetailPage characterization', () => {
     expect(v1Link?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014');
     expect(v2Link?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014-R2');
   });
+
+  it('filters lines table in real time via SearchBar (diacritic-insensitive) and clears filter', async () => {
+    const plan = makePlanDetail({
+      lines: [
+        {
+          id: 101,
+          lineNo: 1,
+          materialCode: 'VT-THEP-I300',
+          productName: 'Thép hình I300x150x6.5x9',
+          spec: 'SS400 · dài 12m',
+          unit: 'Cây',
+          quantity: 120,
+          systemName: 'Kết cấu thép',
+          category: 'Vật tư chính',
+          proposalSupplierName: 'Công ty Thép Hòa Phát',
+          purchaseSupplierName: 'Công ty Thép Hòa Phát',
+          orderedQty: 60,
+          receivedQty: 20,
+          defectQty: 0,
+          remainingOrderableQty: 60,
+          quotes: [],
+          pos: [],
+        },
+        {
+          id: 102,
+          lineNo: 2,
+          materialCode: 'VT-ONG-D110',
+          productName: 'Ống nhựa uPVC D110',
+          spec: 'PN10 · dài 4m',
+          unit: 'Cây',
+          quantity: 50,
+          systemName: 'Cấp thoát nước',
+          category: 'Vật tư phụ',
+          proposalSupplierName: 'Nhựa Bình Minh',
+          purchaseSupplierName: 'Nhựa Bình Minh',
+          orderedQty: 0,
+          receivedQty: 0,
+          defectQty: 0,
+          remainingOrderableQty: 50,
+          quotes: [],
+          pos: [],
+        },
+      ],
+    });
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
+    await renderPlanDetail();
+
+    const searchInput = container.querySelector('input[aria-label="Tìm kiếm dòng hàng trong KHMH"]') as HTMLInputElement;
+    expect(searchInput).toBeTruthy();
+
+    // Diacritic-insensitive search matching "Ống nhựa uPVC D110"
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(searchInput, 'ong nhua');
+      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      searchInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    const linesCard = container.querySelector('section[aria-label="Danh sách mặt hàng"]')!;
+    expect(linesCard.textContent).toContain('Hiển thị 1 / 2 dòng');
+    expect(linesCard.textContent).toContain('VT-ONG-D110');
+    expect(linesCard.textContent).not.toContain('VT-THEP-I300');
+
+    const clearBtn = findButtonByText(linesCard as HTMLElement, 'Xóa bộ lọc');
+    await act(async () => {
+      clearBtn.click();
+    });
+
+    expect(linesCard.textContent).toContain('VT-THEP-I300');
+    expect(linesCard.textContent).toContain('VT-ONG-D110');
+    expect(linesCard.textContent).not.toContain('Hiển thị 1 / 2 dòng');
+  });
 });

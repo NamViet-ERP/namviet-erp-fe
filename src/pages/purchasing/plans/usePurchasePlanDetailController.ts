@@ -17,6 +17,7 @@ import { getApiErrorMessage } from '../../../lib/apiClient';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import type { SupplierMaterialRiskPairRequest } from '../../../types/api/purchasingApi';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
+import { planApprovalMeta } from './planStatusHelpers';
 
 function formatPlanMoney(v: number | null | undefined): string {
   if (v == null) return '—';
@@ -163,11 +164,28 @@ export function usePurchasePlanDetailController() {
 
   const headerMeta = useMemo(() => {
     if (!plan) return [];
+    const approvalMeta = planApprovalMeta(plan);
     return [
       { label: 'Mã KHMH', value: plan.code },
       { label: 'Dự án', value: plan.projectName || plan.projectCode || '—' },
       { label: 'Ngày tạo', value: formatDateTimeVi(plan.createdAt) ?? '—' },
       { label: 'Người tạo', value: plan.createdByName || '—' },
+      ...(approvalMeta?.l1Approver
+        ? [{
+            label: 'Duyệt cấp 1',
+            value: approvalMeta.l1ApprovedTime
+              ? `${approvalMeta.l1Approver} (${approvalMeta.l1ApprovedTime})`
+              : approvalMeta.l1Approver,
+          }]
+        : []),
+      ...(approvalMeta?.l2Approver
+        ? [{
+            label: 'Duyệt cấp 2',
+            value: approvalMeta.l2ApprovedTime
+              ? `${approvalMeta.l2Approver} (${approvalMeta.l2ApprovedTime})`
+              : approvalMeta.l2Approver,
+          }]
+        : []),
       { label: 'Ghi chú', value: plan.note || '—' },
     ];
   }, [plan]);

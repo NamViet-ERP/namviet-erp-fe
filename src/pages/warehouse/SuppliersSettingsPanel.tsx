@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   Award, Ban, Banknote, Check, ClipboardList, Eye,
   History, Pencil, Plus, Trash2, Upload, Users, X,
 } from 'lucide-react';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import SupplierSourcingKpiCards from '../../components/suppliers/SupplierSourcingKpiCards';
 import Button from '../../components/ui/Button';
 import FilterToolbar from '../../components/ui/FilterToolbar';
@@ -10,6 +12,8 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
 import { SUPPLIER_APPROVAL, normalizeSupplierApproval } from '../../lib/suppliers/supplierStatus';
+import { queryKeys } from '../../services/queryKeys';
+import { suppliersService } from '../../services/suppliersService';
 import type { DropdownItem } from '../../types';
 import SupplierConfirmDialogs from './suppliers/SupplierConfirmDialogs';
 import SupplierDetailModal from './suppliers/SupplierDetailModal';
@@ -27,6 +31,7 @@ export default function SuppliersSettingsPanel({
   subtitle = 'NCC mới là Hạng D, trạng thái Mới. Sếp duyệt xong mới đặt PO được.',
 }: PanelProps) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const c = useSuppliersSettingsController();
 
   const rowActions = (s: SupplierRow): DropdownItem[] => [
@@ -61,7 +66,7 @@ export default function SuppliersSettingsPanel({
           title="Nhà cung cấp"
           subtitle={subtitle}
           actions={(
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="outlined"
@@ -81,6 +86,13 @@ export default function SuppliersSettingsPanel({
               >
                 Thêm NCC
               </Button>
+              <AdminClearCatalogAction
+                title="Dọn sạch toàn bộ danh sách nhà cung cấp"
+                entityName="nhà cung cấp"
+                totalCount={c.totalCount}
+                onClear={() => suppliersService.clearAll()}
+                onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.suppliers.all })}
+              />
             </div>
           )}
         />

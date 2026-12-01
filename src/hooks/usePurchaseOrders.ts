@@ -80,6 +80,15 @@ export function usePlacePurchaseOrder() {
   });
 }
 
+export function useCancelPurchaseOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, reason }: { code: string; reason?: string }) =>
+      purchaseOrdersService.cancel(code, reason),
+    onSuccess: order => invalidatePurchaseOrders(qc, order.code),
+  });
+}
+
 export function usePurchaseOrderAttachments(code: string | undefined) {
   return useQuery({
     queryKey: queryKeys.purchaseOrders.attachments(code ?? ''),

@@ -14,6 +14,7 @@ import type {
   UpdateProjectRequestCenterRequest,
 } from './cskhService';
 import type {
+  ClearAllResultDto,
   CreateProjectConstructionTaskRequest,
   CreateWarehouseProjectRequest,
   PagedApiResult,
@@ -301,5 +302,9 @@ export const projectsService = {
     const query = params.toString();
     const url = query ? `${ENDPOINT}/import-excel?${query}` : `${ENDPOINT}/import-excel`;
     return apiClient.postForm<ProjectImportResultDto>(url, formData);
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

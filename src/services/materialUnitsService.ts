@@ -1,5 +1,6 @@
 import { apiClient, saveBlob } from '../lib/apiClient';
 import type {
+  ClearAllResultDto,
   MaterialUnitApiDto,
   MaterialUnitImportBatchRequest,
   MaterialUnitImportParseResultDto,
@@ -45,5 +46,9 @@ export const materialUnitsService = {
 
   async importBatch(request: MaterialUnitImportBatchRequest): Promise<MaterialUnitImportResultDto> {
     return apiClient.post<MaterialUnitImportResultDto>(`${ENDPOINT}/import-batch`, request);
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { projectsService } from '../../services/projectsService';
 import { purchaseOrdersService } from '../../services/purchaseOrdersService';
+import { findSupplierByName, type SupplierApiDto } from '../../services/suppliersService';
 import type { PurchaseOrderApiDto } from '../../types/api/purchasingApi';
 import PurchaseOrdersPage from './PurchaseOrdersPage';
 
@@ -278,5 +279,26 @@ describe('PurchaseOrdersPage characterization', () => {
       firstRow.click();
     });
     expect(mockNavigate).toHaveBeenCalledWith('/purchasing/orders/PO-2026-041');
+  });
+});
+
+describe('findSupplierByName', () => {
+  const masterSuppliers = [
+    {
+      id: 17,
+      supplierCode: 'NCC-BAO-BAOSON',
+      supplierName: 'CÔNG TY TNHH CÔNG NGHIỆP BẢO SƠN',
+      maxDebtDays: 30,
+      isBlacklisted: false,
+      approvalStatus: 'approved',
+    } as SupplierApiDto,
+  ];
+
+  it('matches supplier by supplierCode (case-insensitive, trimmed) as well as supplierName', () => {
+    expect(findSupplierByName(masterSuppliers, 'NCC-BAO-BAOSON')?.id).toBe(17);
+    expect(findSupplierByName(masterSuppliers, ' ncc-bao-baoson ')?.id).toBe(17);
+    expect(findSupplierByName(masterSuppliers, 'CÔNG TY TNHH CÔNG NGHIỆP BẢO SƠN')?.id).toBe(17);
+    expect(findSupplierByName(masterSuppliers, '')).toBeUndefined();
+    expect(findSupplierByName(masterSuppliers, 'NCC-UNKNOWN')).toBeUndefined();
   });
 });

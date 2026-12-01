@@ -115,19 +115,33 @@ export type PurchaseOrderDetailApiDto = Schemas['PurchaseOrderDetailDto'] & { su
 export type PurchaseOrderPagedApiDto = Schemas['PurchaseOrderPagedResponse'];
 export type CreatePurchaseOrderLineRequest = Schemas['CreatePurchaseOrderLineRequest'];
 export type CreatePurchaseOrderRequest = Schemas['CreatePurchaseOrderRequest'];
-export type UpdatePurchaseOrderRequest = Schemas['UpdatePurchaseOrderRequest'];
+export type UpdatePurchaseOrderRequest = Schemas['UpdatePurchaseOrderRequest'] & {
+  supplierId?: number | null;
+};
 export type PurchaseOrderInstallmentApiDto = Schemas['PurchaseOrderInstallmentDto'];
 export type PurchaseOrderInstallmentDocumentApiDto = Schemas['PurchaseOrderInstallmentDocumentDto'];
 export type PurchaseOrderInstallmentRequest = Schemas['PurchaseOrderInstallmentRequest'];
 
 /** OpenAPI aliases — Purchase Payments (also re-exported from poPaymentApi) */
-export type PurchasePaymentApiDto = Schemas['PurchasePaymentDto'];
+export type PurchasePaymentApiDto = Schemas['PurchasePaymentDto'] & {
+  preVatAmount?: number;
+  vatPercent?: number | null;
+  vatAmount?: number;
+};
 export type PurchasePaymentPagedApiDto = Schemas['PurchasePaymentPagedResponse'];
-export type CreatePurchasePaymentRequest = Schemas['CreatePurchasePaymentRequest'];
+export type CreatePurchasePaymentRequest = Schemas['CreatePurchasePaymentRequest'] & {
+  vatPercent?: number | null;
+  vatAmount?: number;
+};
 export type PurchasePaymentPlanStageApiDto = Schemas['PurchasePaymentPlanStageDto'];
 export type PurchasePaymentPlanRowApiDto = Schemas['PurchasePaymentPlanRowDto'];
 export type PurchasePaymentPlanPagedApiDto = Schemas['PurchasePaymentPlanPagedResponse'];
-export type PurchasePaymentNextStageApiDto = Schemas['PurchasePaymentNextStageDto'];
+export type PurchasePaymentNextStageApiDto = Schemas['PurchasePaymentNextStageDto'] & {
+  stageAmount?: number;
+  preVatAmount?: number;
+  vatPercent?: number | null;
+  vatAmount?: number;
+};
 
 /** OpenAPI aliases — PO attachments + plan variance */
 export type PurchaseOrderAttachmentApiDto = Schemas['PurchaseOrderAttachmentDto'];

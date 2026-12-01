@@ -215,4 +215,80 @@ describe('SupplierFormModal dynamic additionalContacts', () => {
     expect(onValidatedSubmit).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain('Số điện thoại bị trùng với liên hệ khác.');
   });
+
+  it('allows editing Mã NCC (supplierCode) when editing an existing supplier', async () => {
+    const onValidatedSubmit = vi.fn();
+    const editingSupplier = {
+      id: 42,
+      supplierCode: 'NCC-OLD-01',
+      supplierName: 'Công ty Cổ phần Thép Hòa Phát',
+      maxDebtDays: 30,
+      approvalStatus: 'Approved',
+      isBlacklisted: false,
+      rating: 'A',
+      createdAt: '2026-01-01T00:00:00Z',
+    } as never;
+
+    function EditHarness() {
+      const [form, setForm] = useState<SupplierFormState>({
+        ...emptyForm,
+        supplierCode: 'NCC-OLD-01',
+        supplierName: 'Công ty Cổ phần Thép Hòa Phát',
+        contactPhone: '0901234567',
+      });
+      const [formErrors, setFormErrors] = useState<FormErrors>({});
+
+      return createElement(SupplierFormModal, {
+        isOpen: true,
+        editing: editingSupplier,
+        form,
+        setForm,
+        formErrors,
+        setFormErrors,
+        groupOptions: [],
+        stagedFiles: [],
+        onAddStagedFile: vi.fn(),
+        onRemoveStagedFile: vi.fn(),
+        stagedLinks: [],
+        onAddStagedLink: vi.fn(),
+        onRemoveStagedLink: vi.fn(),
+        onAttachmentChanged: vi.fn(),
+        isSaving: false,
+        onClose: vi.fn(),
+        onFetchNextCode: vi.fn(),
+        onSubmit: e => {
+          e.preventDefault();
+          const res = validateSupplierForm(form, [], 42);
+          if (!res.ok) {
+            setFormErrors(res.errors);
+            return;
+          }
+          onValidatedSubmit(res.body);
+        },
+      });
+    }
+
+    await act(async () => {
+      root.render(createElement(EditHarness));
+    });
+
+    const codeInput = document.body.querySelector('input[value="NCC-OLD-01"]') as HTMLInputElement;
+    expect(codeInput).toBeTruthy();
+    expect(codeInput.disabled).toBe(false);
+    expect(codeInput.readOnly).toBe(false);
+
+    await act(async () => {
+      setNativeValue(codeInput, 'NCC-NEW-99');
+    });
+
+    const formEl = document.getElementById('supplier-settings-form') as HTMLFormElement;
+    await act(async () => {
+      formEl.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+
+    expect(onValidatedSubmit).toHaveBeenCalledTimes(1);
+    expect(onValidatedSubmit.mock.calls[0]![0]).toMatchObject({
+      supplierCode: 'NCC-NEW-99',
+    });
+  });
 });

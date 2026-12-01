@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Check, Download, Eye, FileText, Lock, Plus, Unlock, XCircle } from 'lucide-react';
 import PermissionGate from '../../components/auth/PermissionGate';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -25,6 +27,8 @@ import { getApiErrorMessage } from '../../lib/apiClient';
 import { UI_ERROR } from '../../lib/uiMessages';
 import { printVoucherWithFeedback } from '../../lib/wms/printVoucher';
 import { buildStocktakePrintPayload } from '../../lib/wms/voucherPrintBuilders';
+import { queryKeys } from '../../services/queryKeys';
+import { stocktakesService } from '../../services/stocktakesService';
 import type { DropdownItem, Stocktake } from '../../types';
 import StocktakeCreateModal from './StocktakeCreateModal';
 import StocktakeDetailModal from './StocktakeDetailModal';
@@ -36,6 +40,7 @@ import {
 } from './stocktakeHelpers';
 
 export default function StocktakeListPage() {
+  const queryClient = useQueryClient();
   const { data: list = [], isLoading, isError, error } = useStocktakes();
   const { data: projectsPage } = useProjects({ pageSize: 200, status: 'Active' });
   const { data: materialsPage } = useMaterials({ pageSize: 500 });
@@ -153,6 +158,15 @@ export default function StocktakeListPage() {
                 Tạo phiếu kiểm kê
               </Button>
             </PermissionGate>
+            <AdminClearCatalogAction
+              title="Dọn sạch danh sách phiếu kiểm kê"
+              entityName="phiếu kiểm kê"
+              totalCount={list.length}
+              unusedPolicyText="Chỉ xóa các phiếu kiểm kê nháp hoặc đã hủy chưa điều chỉnh tồn kho."
+              linkedPolicyText="Các phiếu kiểm kê đã duyệt điều chỉnh tồn kho sẽ được giữ nguyên để bảo toàn lịch sử."
+              onClear={() => stocktakesService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.stocktakes.all })}
+            />
           </div>
         }
       />

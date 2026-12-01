@@ -42,6 +42,7 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
               canApprove={d.canApprove}
               canUnapprove={d.canUnapprove}
               canPlace={d.canPlace}
+              canCancelOrder={d.canCancelOrder}
               isDraft={d.isDraft}
               isApproved={d.isApproved}
               isPlaced={d.isPlaced}
@@ -50,6 +51,10 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
               onCancelEdit={d.cancelEdit}
               onSaveEdit={() => { void d.saveEdit(); }}
               onAction={kind => { void d.runAction(kind); }}
+              onOpenCancelOrder={() => {
+                d.setCancelReason('');
+                d.setCancelDialogOpen(true);
+              }}
             />
           )}
         />
@@ -74,8 +79,11 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
               editing={d.editing}
               editOrderDate={d.editOrderDate}
               editNote={d.editNote}
+              editSupplierId={d.editSupplierId}
+              supplierOptions={d.supplierOptions}
               onEditOrderDateChange={d.setEditOrderDate}
               onEditNoteChange={d.setEditNote}
+              onEditSupplierIdChange={d.setEditSupplierId}
               approval={d.approval}
               placement={d.placement}
               delivery={d.delivery}
@@ -133,6 +141,34 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
         confirmLabel="Thoát không lưu"
         cancelLabel="Ở lại"
         variant="danger"
+      />
+
+      <ConfirmDialog
+        isOpen={d.cancelDialogOpen}
+        onClose={() => {
+          d.setCancelDialogOpen(false);
+          d.setCancelReason('');
+        }}
+        onConfirm={() => { void d.confirmCancelOrder(); }}
+        title="Hủy đơn mua hàng (PO)?"
+        message={(
+          <div className="space-y-2">
+            <p>
+              Xác nhận hủy đơn hàng <strong>{d.order?.code ?? code}</strong>? Số lượng đã đặt sẽ được hoàn trả về KHMH.
+            </p>
+            <textarea
+              className="form-input w-full"
+              rows={3}
+              placeholder="Lý do hủy PO (tuỳ chọn)"
+              value={d.cancelReason}
+              onChange={e => d.setCancelReason(e.target.value)}
+            />
+          </div>
+        )}
+        confirmLabel="Xác nhận hủy PO"
+        cancelLabel="Đóng"
+        variant="danger"
+        isLoading={d.cancelPending}
       />
 
       {d.printModel ? (

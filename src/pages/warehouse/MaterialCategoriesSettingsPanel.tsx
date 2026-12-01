@@ -1,6 +1,8 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Package, Plus, Trash2, RotateCcw } from 'lucide-react';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import SectionCard from '../../components/ui/SectionCard';
 import IOSSwitch from '../../components/ui/IOSSwitch';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -19,7 +21,8 @@ import {
   useDeleteCategory,
 } from '../../hooks/useCategories';
 import { MATERIAL_CATEGORY_LEVELS } from '../../constants/materialCategoryLevels';
-import { generateCategoryCode } from '../../services/categoriesService';
+import { categoriesService, generateCategoryCode } from '../../services/categoriesService';
+import { queryKeys } from '../../services/queryKeys';
 import type { MaterialCategoryApiDto } from '../../types/wms';
 
 function parentName(categories: MaterialCategoryApiDto[], parentId: number | null): string {
@@ -28,6 +31,7 @@ function parentName(categories: MaterialCategoryApiDto[], parentId: number | nul
 }
 
 export default function MaterialCategoriesSettingsPanel() {
+  const queryClient = useQueryClient();
   const { data: categories = [], isLoading, isError } = useCategoryTree();
   const createMutation = useCreateCategory();
   const updateMutation = useUpdateCategory();
@@ -179,14 +183,23 @@ export default function MaterialCategoriesSettingsPanel() {
 
   return (
     <SectionCard noPadding className="mat-cat-settings-board">
-      <div className="mat-cat-settings-board__head">
-        <Package size={18} aria-hidden />
-        <div>
-          <h2 className="mat-cat-settings-board__title">Cây vật tư</h2>
-          <p className="mat-cat-settings-board__desc">
-            Quản lý 5 cấp: Danh mục - Nhóm - Loại - Phân loại - Kiểu
-          </p>
+      <div className="mat-cat-settings-board__head flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <Package size={18} aria-hidden />
+          <div>
+            <h2 className="mat-cat-settings-board__title">Cây vật tư</h2>
+            <p className="mat-cat-settings-board__desc">
+              Quản lý 5 cấp: Danh mục - Nhóm - Loại - Phân loại - Kiểu
+            </p>
+          </div>
         </div>
+        <AdminClearCatalogAction
+          title="Dọn sạch toàn bộ cây danh mục vật tư"
+          entityName="danh mục vật tư"
+          totalCount={categories.length}
+          onClear={() => categoriesService.clearAll()}
+          onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.categories.tree })}
+        />
       </div>
 
       <div className="mat-cat-levels" role="tablist" aria-label="Cấp cây vật tư">

@@ -1,4 +1,5 @@
 import type { Import } from '../types';
+import type { ClearAllResultDto } from '../types/wms';
 import type { ApproveImportRequestApiDto } from '../types/api/importBudgetApi';
 import type { ImportParseResultApiDto } from '../types/api/importParseApi';
 import type {
@@ -112,5 +113,9 @@ export const importsService = {
 
   async downloadAttachment(id: string, attachmentId: string): Promise<Blob> {
     return apiClient.getBlob(`${ENDPOINT}/${id}/attachments/${attachmentId}/download`);
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

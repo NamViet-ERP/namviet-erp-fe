@@ -1,6 +1,10 @@
 import { Link, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Globe, Package, Tag, Layers } from 'lucide-react';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import SectionCard from '../../components/ui/SectionCard';
+import { materialOriginsService } from '../../services/materialOriginsService';
+import { queryKeys } from '../../services/queryKeys';
 import { useMaterialOrigins } from '../../hooks/useMaterialOrigins';
 import { useMaterialRegions } from '../../hooks/useMaterialRegions';
 import { useMaterialBrands } from '../../hooks/useMaterialBrands';
@@ -16,6 +20,7 @@ function parseOriginsSubtab(raw: string | null): OriginsSubtab {
 }
 
 export default function MaterialOriginsSettingsPanel() {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = parseOriginsSubtab(searchParams.get('subtab'));
   const setActiveTab = (nextTab: OriginsSubtab) => {
@@ -37,16 +42,25 @@ export default function MaterialOriginsSettingsPanel() {
   return (
     <div className="hrm-settings-grid hrm-settings-grid--recruitment">
       <SectionCard className="hrm-settings-card hrm-settings-card--featured">
-        <div className="hrm-settings-card__head">
-          <div className="hrm-settings-card__icon hrm-settings-card__icon--primary">
-            <Globe size={20} />
+        <div className="hrm-settings-card__head flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <div className="hrm-settings-card__icon hrm-settings-card__icon--primary">
+              <Globe size={20} />
+            </div>
+            <div>
+              <h2 className="hrm-settings-card__title">Xuất xứ & Nhãn hiệu vật tư</h2>
+              <p className="hrm-settings-card__desc">
+                Quản lý 3 phân mục: Hãng sản xuất, Nước xuất xứ (kèm nhóm nước mặc định) và Khối nhóm nước.
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="hrm-settings-card__title">Xuất xứ & Nhãn hiệu vật tư</h2>
-            <p className="hrm-settings-card__desc">
-              Quản lý 3 phân mục: Hãng sản xuất, Nước xuất xứ (kèm nhóm nước mặc định) và Khối nhóm nước.
-            </p>
-          </div>
+          <AdminClearCatalogAction
+            title="Dọn sạch toàn bộ danh mục xuất xứ"
+            entityName="xuất xứ"
+            totalCount={origins.length}
+            onClear={() => materialOriginsService.clearAll()}
+            onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.materialOrigins.all })}
+          />
         </div>
 
         {/* Sub-tab Pill Switcher */}
