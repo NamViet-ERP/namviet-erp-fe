@@ -1600,6 +1600,28 @@
     border-color: var(--md-primary);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 14%, transparent);
   }
+  .pagination-bar__size-field {
+    margin: 0;
+  }
+  .pagination-bar__size-field .form-field__error--reserved {
+    display: none;
+  }
+  .pagination-bar__meta .erp-select-shell:has(> select.pagination-bar__size-select) {
+    height: 36px;
+    min-width: 72px;
+    border-radius: 8px;
+    border-color: var(--md-outline-variant02);
+    background: var(--md-surface-container);
+  }
+  .pagination-bar__meta .erp-select-shell:has(> select.pagination-bar__size-select) .erp-select-shell__face {
+    padding: 0 8px 0 10px;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+  .pagination-bar__meta .erp-select-shell:has(> select.pagination-bar__size-select) .erp-select-shell__value {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
   .pagination-bar__count {
     font-size: var(--fs-sm);
     color: var(--md-on-surface-variant);

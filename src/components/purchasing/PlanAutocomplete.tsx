@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import type { PurchasePlanApiDto } from '../../types/api/purchasingApi';
 import EntityCombobox from '../ui/EntityCombobox';
+import { formatProjectNameWithCode } from './ProjectAutocomplete';
 
 interface PlanAutocompleteProps {
   value: string;
@@ -14,10 +15,8 @@ interface PlanAutocompleteProps {
 }
 
 function planLabel(p: PurchasePlanApiDto) {
-  const project = p.projectName?.trim()
-    ? `${p.projectCode} - ${p.projectName}`
-    : p.projectCode;
-  return `${p.code} - ${project}`;
+  const project = formatProjectNameWithCode(p.projectCode, p.projectName);
+  return project !== '—' ? `${p.code} - ${project}` : p.code;
 }
 
 /** Combobox chọn KHMH / MHPS — tìm theo mã hoặc dự án. */

@@ -298,17 +298,18 @@
   .export-return-list-table :is(th, td):nth-child(1) { width: 9rem; }
   .export-return-list-table :is(th, td):nth-child(2) { width: 9rem; }
   .export-return-list-table :is(th, td):nth-child(3) {
-    width: 11rem;
-    max-width: 11rem;
+    min-width: 12rem;
+    max-width: 22rem;
   }
   .export-return-list-table :is(th, td):nth-child(4) { width: 6.5rem; }
   .export-return-list-table :is(th, td):nth-child(5) { width: 10.5rem; }
   .export-return-list-table :is(th, td):nth-child(6) { width: 4.5rem; }
   .export-return-list-table .export-return-project-cell {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 11rem;
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.4;
+    min-width: 12rem;
+    max-width: 22rem;
   }
 
   .table-min-w--720 { min-width: 720px; }

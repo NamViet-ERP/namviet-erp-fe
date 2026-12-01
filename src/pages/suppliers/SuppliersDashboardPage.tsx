@@ -86,7 +86,7 @@ export default function SuppliersDashboardPage() {
               <SelectField
                 id={supplierSelectId}
                 aria-label="Nhà cung cấp"
-                selectClassName="form-input form-input-md"
+                selectClassName="form-select"
                 value={supplierFilter}
                 onChange={setSupplierFilter}
                 placeholder="Tất cả"

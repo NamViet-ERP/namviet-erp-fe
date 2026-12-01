@@ -58,6 +58,7 @@ export default function ExportReturnTable({
 
   return (
     <TableShell
+      stickyPageHeader
       flushTop
       tableClassName="wms-inventory-table export-return-list-table"
       colSpan={colSpan}
@@ -73,7 +74,7 @@ export default function ExportReturnTable({
           <th className="table-header-cell">Kho dự án</th>
           <th className="table-header-cell">Ngày</th>
           <th className="table-header-cell text-center">Trạng thái</th>
-          {showActionsCol ? <th className="table-header-cell text-center w-16">Tác vụ</th> : null}
+          {showActionsCol ? <th className="table-header-cell text-center w-16 table-sticky-col-end">Tác vụ</th> : null}
         </tr>
       }
     >
@@ -110,7 +111,7 @@ export default function ExportReturnTable({
               />
             </td>
             {showActionsCol ? (
-              <td className="table-cell text-center" onClick={e => e.stopPropagation()}>
+              <td className="table-cell text-center table-sticky-col-end" onClick={e => e.stopPropagation()}>
                 {actions.length > 0 ? <Dropdown items={actions} /> : null}
               </td>
             ) : null}

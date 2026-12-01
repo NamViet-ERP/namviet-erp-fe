@@ -1,6 +1,7 @@
 import { RotateCcw } from 'lucide-react';
 import Button from '../../../components/ui/Button';
 import SearchBar from '../../../components/ui/SearchBar';
+import SelectField from '../../../components/ui/SelectField';
 import { MATERIAL_CATEGORY_LEVELS } from '../../../constants/materialCategoryLevels';
 import type { MaterialStatusFilter } from '../../../services/materialsService';
 import type { MaterialCategoryApiDto } from '../../../types/wms';
@@ -41,23 +42,17 @@ export default function MaterialsFilterToolbar({
           {MATERIAL_CATEGORY_LEVELS.map((lvl, idx) => (
             <label key={lvl.key} className="mat-catalog__filter-field">
               <span>{lvl.label}</span>
-              <select
+              <SelectField
                 aria-label={lvl.label}
-                className="form-select"
+                selectClassName="form-select"
                 disabled={categoriesLoading || (idx > 0 && filterSelection[idx - 1] === '')}
-                value={filterSelection[idx]}
-                onChange={e => {
-                  const v = e.target.value;
-                  onFilterLevelChange(idx, v === '' ? '' : Number(v));
-                }}
-              >
-                <option value="">- Tất cả -</option>
-                {filterOptions[idx]
-                  ?.filter(c => idx > 0 || c.code !== 'UNCATEGORIZED')
-                  .map(c => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-              </select>
+                value={filterSelection[idx] === '' ? '' : String(filterSelection[idx])}
+                placeholder="- Tất cả -"
+                options={(filterOptions[idx] ?? [])
+                  .filter(c => idx > 0 || c.code !== 'UNCATEGORIZED')
+                  .map(c => ({ value: String(c.id), label: c.name }))}
+                onChange={v => onFilterLevelChange(idx, v === '' ? '' : Number(v))}
+              />
             </label>
           ))}
         </div>

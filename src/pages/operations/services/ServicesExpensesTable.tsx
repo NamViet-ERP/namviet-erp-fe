@@ -52,6 +52,7 @@ export default function ServicesExpensesTable({
 
   return (
     <TableShell
+      stickyPageHeader
       tableClassName="wms-inventory-table mat-catalog-table"
       colSpan={9}
       loading={isLoading}
@@ -94,7 +95,7 @@ export default function ServicesExpensesTable({
           <th className="table-header-cell text-right w-44">Đơn giá tham chiếu</th>
           <th className="table-header-cell text-left">Ghi chú</th>
           <th className="table-header-cell text-center w-28">Trạng thái</th>
-          <th className="table-header-cell text-center w-24">Thao tác</th>
+          <th className="table-header-cell text-center w-24 table-sticky-col-end">Thao tác</th>
         </tr>
       }
     >
@@ -152,7 +153,7 @@ export default function ServicesExpensesTable({
                 />
               </div>
             </td>
-            <td className="table-cell text-center">
+            <td className="table-cell text-center table-sticky-col-end">
               <div className="flex items-center justify-center gap-1">
                 <Button
                   type="button"

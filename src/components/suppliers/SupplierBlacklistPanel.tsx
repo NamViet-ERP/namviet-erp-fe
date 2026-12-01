@@ -63,6 +63,7 @@ export default function SupplierBlacklistPanel({ embedded = false }: Props) {
       />
 
       <TableShell
+        stickyPageHeader
         tableClassName="w-full border-collapse hrm-table table-min-w--750"
         colSpan={8}
         loading={isLoading}
@@ -82,7 +83,7 @@ export default function SupplierBlacklistPanel({ embedded = false }: Props) {
             <th className="table-header-cell">Lý do</th>
             <th className="table-header-cell">Người blacklist</th>
             <th className="table-header-cell">Thời điểm</th>
-            <th className="table-header-cell text-center">Thao tác</th>
+            <th className="table-header-cell text-center table-sticky-col-end">Thao tác</th>
           </tr>
         )}
       >
@@ -101,7 +102,7 @@ export default function SupplierBlacklistPanel({ embedded = false }: Props) {
             <td className="table-cell whitespace-nowrap tabular-nums text-sm">
               {formatDateTimeVi(row.blacklistedAt)}
             </td>
-            <td className="table-cell text-center">
+            <td className="table-cell text-center table-sticky-col-end">
               <Button
                 type="button"
                 variant="outlined"

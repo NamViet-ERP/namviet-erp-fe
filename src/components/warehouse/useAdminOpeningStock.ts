@@ -4,6 +4,7 @@ import { useProjects } from '../../hooks/useProjects';
 import { stockService } from '../../services/stockService';
 import type { OpeningStockPreviewResponseDto } from '../../types/wms';
 import { showToast } from '../ui/Toast';
+import { formatProjectNameWithCode } from '../purchasing/ProjectAutocomplete';
 import type { OpeningStockIndexedItem } from './AdminOpeningStockErrorModal';
 
 export type OpeningStockFilterTab = 'all' | 'valid' | 'error';
@@ -27,7 +28,7 @@ export function useAdminOpeningStock(onClose: () => void, onSuccess: () => void)
     targetType === 'project' ? `Kho Dự án ${selectedProjectCode}` : 'Kho trung tâm';
 
   const projectOptions = useMemo(
-    () => (projectPage?.items ?? []).map(p => ({ value: p.projectCode, label: `${p.projectCode} — ${p.projectName}` })),
+    () => (projectPage?.items ?? []).map(p => ({ value: p.projectCode, label: formatProjectNameWithCode(p.projectCode, p.projectName) })),
     [projectPage?.items],
   );
 

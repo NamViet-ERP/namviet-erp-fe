@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { ChevronDown } from 'lucide-react';
 import FormField from './FormField';
 
 export type SelectFieldOption =
@@ -60,10 +61,22 @@ export default function SelectField({
   const normalized = options.map(normalizeOption);
   const currentValue = value ?? '';
   const safeTrimmed = currentValue.trim();
+  const matchedOption = normalized.find(
+    opt => opt.value === currentValue || (preserveUnknownValue && safeTrimmed !== '' && opt.value === safeTrimmed),
+  );
   const showLegacy =
     preserveUnknownValue &&
     safeTrimmed !== '' &&
-    !normalized.some(opt => opt.value === currentValue || opt.value === safeTrimmed);
+    !matchedOption;
+
+  const isPlaceholder = currentValue === '' && placeholder !== undefined;
+  const selectedLabel = isPlaceholder
+    ? placeholder
+    : matchedOption
+      ? matchedOption.label
+      : showLegacy
+        ? safeTrimmed
+        : placeholder ?? '';
 
   const defaultSelectClass =
     variant === 'hrm'
@@ -72,31 +85,49 @@ export default function SelectField({
 
   const resolvedSelectClass = selectClassName ?? defaultSelectClass;
   const describedBy = error ? errorId : hint ? hintId : undefined;
+  const isDisabled = disabled || loading;
+
+  const shellClasses = [
+    'erp-select-shell',
+    variant === 'hrm' ? 'erp-select-shell--hrm' : '',
+    error ? 'erp-select-shell--error' : '',
+    isDisabled ? 'erp-select-shell--disabled' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const selectControl = (
-    <select
-      id={selectId}
-      name={name}
-      className={resolvedSelectClass}
-      value={currentValue}
-      disabled={disabled || loading}
-      required={required}
-      aria-label={ariaLabel}
-      aria-invalid={error ? 'true' : undefined}
-      aria-required={required || undefined}
-      aria-busy={loading || undefined}
-      aria-describedby={describedBy}
-      onChange={e => onChange(e.target.value)}
-      onBlur={onBlur}
-    >
-      {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
-      {normalized.map(opt => (
-        <option key={opt.value} value={opt.value} disabled={opt.disabled}>
-          {opt.label}
-        </option>
-      ))}
-      {showLegacy ? <option value={safeTrimmed}>{safeTrimmed}</option> : null}
-    </select>
+    <div className={shellClasses}>
+      <div className="erp-select-shell__face" aria-hidden="true">
+        <span className={isPlaceholder ? 'erp-select-shell__placeholder' : 'erp-select-shell__value'}>
+          {selectedLabel}
+        </span>
+        <ChevronDown size={15} className="erp-select-shell__chevron" />
+      </div>
+      <select
+        id={selectId}
+        name={name}
+        className={`${resolvedSelectClass} erp-select-shell__native`}
+        value={currentValue}
+        disabled={isDisabled}
+        required={required}
+        aria-label={ariaLabel}
+        aria-invalid={error ? 'true' : undefined}
+        aria-required={required || undefined}
+        aria-busy={loading || undefined}
+        aria-describedby={describedBy}
+        onChange={e => onChange(e.target.value)}
+        onBlur={onBlur}
+      >
+        {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
+        {normalized.map(opt => (
+          <option key={opt.value} value={opt.value} disabled={opt.disabled}>
+            {opt.label}
+          </option>
+        ))}
+        {showLegacy ? <option value={safeTrimmed}>{safeTrimmed}</option> : null}
+      </select>
+    </div>
   );
 
   if (variant === 'hrm') {

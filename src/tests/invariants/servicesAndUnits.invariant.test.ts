@@ -60,7 +60,7 @@ describe('Living Invariants: Services and Material Units Excel Import', () => {
 
       // Verify Nhập Excel button
       expect(content).toContain('Nhập Excel');
-      expect(content).toMatch(/<Upload\s+size=\{16\}/);
+      expect(content).toMatch(/leftIcon=\{Upload\}|<Upload\s+size=\{16\}/);
       expect(content).toContain('setImportModalOpen(true)');
 
       // Verify modal mounting

@@ -2,6 +2,7 @@ import FormField from '../../../components/ui/FormField';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Info } from 'lucide-react';
 import PlanAutocomplete from '../../../components/purchasing/PlanAutocomplete';
+import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
@@ -53,12 +54,15 @@ export function CreatePoFormFields({
   payableSnapshotLoading,
 }: Props) {
   const sourceLabel = sourceKind === 'adhoc' ? 'Mua hàng phát sinh' : 'KHMH';
+  const projectDisplayValue = plan
+    ? formatProjectNameWithCode(plan.projectCode, plan.projectName)
+    : '';
   return (
     <section className="pur-detail__card">
-      <div className="pur-detail__form-grid">
-        <FormField label="Nguồn" required>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <FormField label="Nguồn" required className="min-w-0">
           <select
-            className="form-input form-input-md"
+            className="form-input form-input-md w-full min-w-0"
             value={sourceKind}
             onChange={e => onSelectSourceKind(e.target.value as 'plan' | 'adhoc')}
             aria-label="Nguồn phiếu"
@@ -67,7 +71,7 @@ export function CreatePoFormFields({
             <option value="adhoc">Mua hàng phát sinh</option>
           </select>
         </FormField>
-        <FormField label={`Mã ${sourceLabel}`} required>
+        <FormField label={`Mã ${sourceLabel}`} required className="min-w-0">
           <PlanAutocomplete
             value={planCode}
             onChange={onSelectPlan}
@@ -78,9 +82,9 @@ export function CreatePoFormFields({
             emptyMessage={`Không có ${sourceLabel} khớp.`}
           />
         </FormField>
-        <FormField label={`Nhà cung cấp (theo ${sourceLabel})`} required>
+        <FormField label={`Nhà cung cấp (theo ${sourceLabel})`} required className="min-w-0">
           <select
-            className="form-input form-input-md"
+            className="form-input form-input-md w-full min-w-0"
             value={supplierName}
             disabled={!planCode || planLoading}
             onChange={e => onSelectSupplier(e.target.value)}
@@ -98,17 +102,18 @@ export function CreatePoFormFields({
             ))}
           </select>
         </FormField>
-        <FormField label="Dự án">
+        <FormField label="Dự án" className="lg:col-span-2 min-w-0">
           <input
-            className="form-input form-input-md"
+            className="form-input form-input-md w-full min-w-0"
             readOnly
-            value={plan ? (plan.projectName ? `${plan.projectCode} — ${plan.projectName}` : plan.projectCode) : ''}
+            value={projectDisplayValue}
+            title={projectDisplayValue || undefined}
             aria-label={`Dự án (tự lấy từ ${sourceLabel})`}
           />
         </FormField>
-        <FormField label="Ghi chú">
+        <FormField label="Ghi chú" className="min-w-0">
           <input
-            className="form-input form-input-md"
+            className="form-input form-input-md w-full min-w-0"
             value={note}
             onChange={e => onNoteChange(e.target.value)}
             aria-label="Ghi chú đơn hàng"

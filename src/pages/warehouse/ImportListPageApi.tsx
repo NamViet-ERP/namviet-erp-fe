@@ -38,6 +38,14 @@ function ImportListPageApi({ initialProjectCode }: ImportListPageApiProps) {
         subtitle="Phiếu nhập dự kiến chờ duyệt thực tế và phiếu đã nhập — tạo phiếu nháp/dự kiến trên đơn hàng PO."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <AdminClearCatalogAction
+              title="Dọn sạch danh sách phiếu nhập kho"
+              entityName="phiếu nhập kho"
+              unusedPolicyText="Chỉ xóa các phiếu nhập nháp hoặc chờ duyệt chưa hoàn tất nhập kho."
+              linkedPolicyText="Các phiếu nhập đã duyệt hoàn tất sẽ được giữ nguyên để bảo toàn thẻ kho."
+              onClear={() => importsService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.imports.all })}
+            />
             <Button
               type="button"
               variant="outlined"
@@ -48,14 +56,6 @@ function ImportListPageApi({ initialProjectCode }: ImportListPageApiProps) {
             >
               {vm.isExporting ? 'Đang xuất…' : 'Xuất Excel'}
             </Button>
-            <AdminClearCatalogAction
-              title="Dọn sạch danh sách phiếu nhập kho"
-              entityName="phiếu nhập kho"
-              unusedPolicyText="Chỉ xóa các phiếu nhập nháp hoặc chờ duyệt chưa hoàn tất nhập kho."
-              linkedPolicyText="Các phiếu nhập đã duyệt hoàn tất sẽ được giữ nguyên để bảo toàn thẻ kho."
-              onClear={() => importsService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.imports.all })}
-            />
           </div>
         }
       />

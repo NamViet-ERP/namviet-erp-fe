@@ -156,19 +156,22 @@ export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDeta
             </span>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <SearchBar
-            value={searchQuery}
-            onChange={handleSearchChange}
-            placeholder="Tìm tên VT, mã VT, quy cách, hệ, NCC…"
-            ariaLabel="Tìm kiếm dòng hàng trong KHMH"
-          />
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="w-full sm:w-[380px] md:w-[420px]">
+            <SearchBar
+              value={searchQuery}
+              onChange={handleSearchChange}
+              placeholder="Tìm tên, mã VT, quy cách, hệ, NCC…"
+              ariaLabel="Tìm kiếm dòng hàng trong KHMH"
+            />
+          </div>
           {isFiltering ? (
             <Button
               type="button"
               variant="outlined"
               size="sm"
               leftIcon={X}
+              className="shrink-0 whitespace-nowrap"
               onClick={() => handleSearchChange('')}
             >
               Xóa bộ lọc

@@ -83,7 +83,6 @@ export default function PurchaseContractsPage() {
                   }}
                   options={CONTRACT_STATUS_OPTIONS}
                   aria-label="Lọc trạng thái"
-                  selectClassName="form-input w-full"
                 />
               </div>
             )}

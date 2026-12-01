@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Ruler, Plus, Trash2, Package, Pencil, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
+import Button from '../../components/ui/Button';
 import SectionCard from '../../components/ui/SectionCard';
 import SearchBar from '../../components/ui/SearchBar';
 import Modal from '../../components/ui/Modal';
@@ -131,14 +132,6 @@ export default function MaterialUnitsSettingsPanel() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                className="btn btn-outline flex items-center gap-1.5"
-                onClick={() => setImportModalOpen(true)}
-              >
-                <Upload size={16} aria-hidden />
-                <span>Nhập Excel</span>
-              </button>
               <AdminClearCatalogAction
                 title="Dọn sạch toàn bộ danh mục đơn vị tính"
                 entityName="đơn vị tính"
@@ -146,6 +139,15 @@ export default function MaterialUnitsSettingsPanel() {
                 onClear={() => materialUnitsService.clearAll()}
                 onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.materialUnits.all })}
               />
+              <Button
+                type="button"
+                variant="outlined"
+                size="sm"
+                leftIcon={Upload}
+                onClick={() => setImportModalOpen(true)}
+              >
+                Nhập Excel
+              </Button>
             </div>
           </div>
 

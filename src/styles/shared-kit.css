@@ -163,8 +163,14 @@
     }
   }
   .hrm-list-toolbar__filter-row--dates {
-    flex-wrap: nowrap;
-    gap: 8px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+  }
+  .hrm-list-toolbar__filter-row--dates .btn-sm,
+  .hrm-list-toolbar__filter-row--dates > button {
+    height: 36px;
+    min-height: 36px;
   }
   .hrm-list-toolbar__filter-row--dates .hrm-filter-reset {
     margin-left: auto;
@@ -173,7 +179,8 @@
     width: 100%;
     min-width: 0;
   }
-  .hrm-list-toolbar__filter-row--selects .hrm-filter-select {
+  .hrm-list-toolbar__filter-row--selects .hrm-filter-select,
+  .hrm-list-toolbar__filter-row--selects .erp-select-shell:has(> select.hrm-filter-select) {
     width: 100%;
     min-width: 0;
   }
@@ -204,6 +211,7 @@
     color: var(--md-on-surface-variant);
   }
   .voucher-date-filter .hrm-date-picker__trigger {
+    height: 36px;
     min-height: 36px;
   }
   .hrm-list-toolbar .search-bar {
@@ -215,7 +223,7 @@
   .hrm-list-toolbar .search-bar__wrap {
     min-width: 0;
   }
-  .hrm-list-toolbar .search-bar__input {
+  :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-bar__input {
     height: 40px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--table-border) !important;
@@ -223,7 +231,7 @@
     background: var(--md-surface-container-low);
     transition: border-color 150ms var(--md-easing), box-shadow 150ms var(--md-easing);
   }
-  .hrm-list-toolbar .search-bar__input:focus {
+  :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-bar__input:focus {
     border-color: var(--md-primary) !important;
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 14%, transparent);
     color: var(--md-on-surface);
@@ -231,6 +239,9 @@
   .hrm-filter-select-wrap {
     position: relative;
     flex-shrink: 0;
+  }
+  .hrm-filter-select-wrap:has(.erp-select-shell)::after {
+    display: none;
   }
   .hrm-filter-select-wrap::after {
     content: '';
@@ -263,6 +274,54 @@
   .hrm-filter-select:focus {
     border-color: var(--md-primary);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 14%, transparent);
+  }
+  /* Unified filter toolbar controls so sibling inputs, selects, and autocompletes stay flush. */
+  :is(.hrm-list-toolbar, .erp-filter-toolbar) :is(.hrm-list-toolbar__filter-row, .erp-filter-toolbar__controls) :is(
+    input.form-input,
+    .erp-select-shell,
+    .hrm-filter-select,
+    .search-autocomplete__input,
+    .search-autocomplete__input--compact,
+    .supplier-autocomplete__input,
+    .hrm-select__trigger
+  ) {
+    height: 40px;
+    min-height: 40px;
+    font-size: var(--fs-md);
+    border: 1px solid var(--table-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--md-surface-container-low);
+    box-sizing: border-box;
+  }
+  :is(.hrm-list-toolbar, .erp-filter-toolbar) :is(.hrm-list-toolbar__filter-row, .erp-filter-toolbar__controls) :is(
+    .search-autocomplete__input,
+    .search-autocomplete__input--compact,
+    .supplier-autocomplete__input
+  ) {
+    padding: 0 32px 0 12px;
+  }
+  :is(.hrm-list-toolbar, .erp-filter-toolbar) :is(.hrm-list-toolbar__filter-row, .erp-filter-toolbar__controls) :is(
+    input.form-input,
+    .hrm-filter-select,
+    .search-autocomplete__input,
+    .search-autocomplete__input--compact,
+    .supplier-autocomplete__input,
+    .hrm-select__trigger
+  ):focus,
+  :is(.hrm-list-toolbar, .erp-filter-toolbar) :is(.hrm-list-toolbar__filter-row, .erp-filter-toolbar__controls) .erp-select-shell:focus-within:not(.erp-select-shell--disabled) {
+    border-color: var(--md-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 14%, transparent);
+  }
+  :is(.hrm-list-toolbar, .erp-filter-toolbar) .erp-select-shell__face {
+    font-size: var(--fs-md);
+  }
+  :is(.hrm-list-toolbar, .erp-filter-toolbar) :is(
+    .search-autocomplete__toggle,
+    .search-autocomplete__chevron,
+    .supplier-autocomplete__chevron
+  ) {
+    top: 50%;
+    transform: translateY(-50%);
   }
   .hrm-list-toolbar__filters > .hrm-filter-select-wrap {
     margin-left: auto;
@@ -825,6 +884,9 @@
     gap: 8px;
     flex: 1 1 18rem;
     min-width: 0;
+  }
+  .erp-filter-toolbar__controls:has(.voucher-date-filter) {
+    align-items: flex-end;
   }
   .erp-filter-toolbar__controls .search-bar {
     flex: 1 1 15rem;

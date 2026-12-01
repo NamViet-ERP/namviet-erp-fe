@@ -150,14 +150,6 @@ export default function StocktakeListPage() {
         title="Kiểm kê kho dự án"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outlined" leftIcon={Download} onClick={() => void exportStocktakesCsv(filtered)} disabled={isLoading}>
-              Xuất Excel
-            </Button>
-            <PermissionGate permission="wms.stocktakes.create">
-              <Button type="button" variant="filled" leftIcon={Plus} onClick={() => setShowCreate(true)}>
-                Tạo phiếu kiểm kê
-              </Button>
-            </PermissionGate>
             <AdminClearCatalogAction
               title="Dọn sạch danh sách phiếu kiểm kê"
               entityName="phiếu kiểm kê"
@@ -167,6 +159,14 @@ export default function StocktakeListPage() {
               onClear={() => stocktakesService.clearAll()}
               onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.stocktakes.all })}
             />
+            <Button type="button" variant="outlined" size="sm" leftIcon={Download} onClick={() => void exportStocktakesCsv(filtered)} disabled={isLoading}>
+              Xuất Excel
+            </Button>
+            <PermissionGate permission="wms.stocktakes.create">
+              <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={() => setShowCreate(true)}>
+                Tạo phiếu kiểm kê
+              </Button>
+            </PermissionGate>
           </div>
         }
       />
@@ -184,6 +184,7 @@ export default function StocktakeListPage() {
         />
 
         <TableShell
+          stickyPageHeader
           flushTop
           colSpan={9}
           loading={isLoading}
@@ -212,7 +213,7 @@ export default function StocktakeListPage() {
               <th className="table-header-cell">Tình trạng</th>
               <th className="table-header-cell text-center w-28 min-w-[7rem]">Đóng băng</th>
               <th className="table-header-cell">Ghi chú</th>
-              <th className="table-header-cell text-center">Tác vụ</th>
+              <th className="table-header-cell text-center table-sticky-col-end">Tác vụ</th>
             </tr>
           }
         >
@@ -252,7 +253,7 @@ export default function StocktakeListPage() {
                 )}
               </td>
               <td className="table-cell text-[var(--md-on-surface-variant)] max-w-[180px] truncate">{st.note || '—'}</td>
-              <td className="table-cell text-center" onClick={e => e.stopPropagation()}>
+              <td className="table-cell text-center table-sticky-col-end" onClick={e => e.stopPropagation()}>
                 <Dropdown items={getActions(st)} />
               </td>
             </tr>

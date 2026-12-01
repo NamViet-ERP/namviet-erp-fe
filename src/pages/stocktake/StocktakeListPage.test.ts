@@ -540,7 +540,7 @@ describe('StocktakeListPage characterization', () => {
     expect(document.body.querySelector('[role="dialog"]')).toBeNull();
 
     // Open via dropdown "Xem chi tiết" on second row
-    const dropdownTriggers = [...container.querySelectorAll('button[aria-haspopup="menu"]')] as HTMLButtonElement[];
+    const dropdownTriggers = [...container.querySelectorAll('tbody button[aria-haspopup="menu"]')] as HTMLButtonElement[];
     await act(async () => {
       dropdownTriggers[1].click();
     });
@@ -562,7 +562,7 @@ describe('StocktakeListPage characterization', () => {
     await renderPage();
 
     const openFirstRowMenu = async () => {
-      const trigger = container.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+      const trigger = container.querySelector('tbody button[aria-haspopup="menu"]') as HTMLButtonElement;
       await act(async () => {
         trigger.click();
       });

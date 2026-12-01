@@ -88,7 +88,6 @@ export default function WarrantyComplaintsPanel({
               onChange={onStatusChange}
               options={CLAIM_STATUS_OPTIONS}
               aria-label="Lọc trạng thái khiếu nại"
-              selectClassName="form-input"
             />
             {canCreate && onCreate ? (
               <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={onCreate}>

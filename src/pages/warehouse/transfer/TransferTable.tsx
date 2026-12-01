@@ -60,6 +60,7 @@ export default function TransferTable({
 
   return (
     <TableShell
+      stickyPageHeader
       flushTop
       colSpan={colSpan}
       loading={isLoading}
@@ -73,7 +74,7 @@ export default function TransferTable({
           <th className="table-header-cell">Từ kho dự án</th>
           <th className="table-header-cell">Đích</th>
           <th className="table-header-cell text-center">Trạng thái</th>
-          {showActionsCol ? <th className="table-header-cell text-center w-16">Tác vụ</th> : null}
+          {showActionsCol ? <th className="table-header-cell text-center w-16 table-sticky-col-end">Tác vụ</th> : null}
         </tr>
       }
     >
@@ -94,10 +95,8 @@ export default function TransferTable({
                 onCodeClick={() => onOpenDetail(tf)}
               />
             </td>
-            <td className="table-cell max-w-[220px]">
-              <span className="line-clamp-1" title={transferProjectLabel(tf)}>
-                {transferProjectLabel(tf)}
-              </span>
+            <td className="table-cell min-w-[12rem] max-w-[22rem] break-words leading-snug">
+              {transferProjectLabel(tf)}
             </td>
             <td className="table-cell">{destinationLabel(tf)}</td>
             <td className="table-cell text-center">
@@ -109,7 +108,7 @@ export default function TransferTable({
               />
             </td>
             {showActionsCol ? (
-              <td className="table-cell text-center" onClick={e => e.stopPropagation()}>
+              <td className="table-cell text-center table-sticky-col-end" onClick={e => e.stopPropagation()}>
                 {actions.length > 0 ? <Dropdown items={actions} /> : null}
               </td>
             ) : null}

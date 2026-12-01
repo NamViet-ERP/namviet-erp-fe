@@ -1137,15 +1137,18 @@
 .sup-price-history .sup-analytics__filter-field {
   font-weight: var(--fw-medium);
 }
-.sup-price-history .sup-analytics__filter-field select {
+.sup-price-history .sup-analytics__filter-field select,
+.sup-price-history .sup-analytics__filter-field .erp-select-shell {
   border-color: var(--table-border);
   border-radius: var(--radius-xs);
   min-height: 36px;
 }
-.sup-price-history .sup-analytics__filter-field select:hover:not(:disabled) {
+.sup-price-history .sup-analytics__filter-field select:hover:not(:disabled),
+.sup-price-history .sup-analytics__filter-field .erp-select-shell:hover:not(.erp-select-shell--disabled) {
   border-color: var(--nv-navy);
 }
-.sup-price-history .sup-analytics__filter-field select:focus {
+.sup-price-history .sup-analytics__filter-field select:focus,
+.sup-price-history .sup-analytics__filter-field .erp-select-shell:focus-within:not(.erp-select-shell--disabled) {
   border-color: var(--nv-navy);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-amber) 28%, transparent);
   outline: none;
@@ -1478,7 +1481,8 @@
   max-width: 100%;
 }
 .sup-ap .ops-projects__toolbar select,
-.sup-ap .ops-projects__toolbar .hrm-filter-select {
+.sup-ap .ops-projects__toolbar .hrm-filter-select,
+.sup-ap .ops-projects__toolbar .erp-select-shell:has(> select.hrm-filter-select) {
   width: 100%;
   min-width: 0;
   height: 40px;

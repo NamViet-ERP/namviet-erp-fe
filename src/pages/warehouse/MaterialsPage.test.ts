@@ -357,11 +357,16 @@ describe('MaterialsPage Table Rendering & Standards', () => {
     ]);
     expect(headers).toHaveLength(9);
 
-    // Nút "Dọn sạch danh mục" CÓ hiển thị
-    const clearButton = [...container.querySelectorAll('button')].find(btn =>
-      btn.textContent?.includes('Dọn sạch danh mục'),
+    // Nút menu "Quản trị" CÓ hiển thị và chứa mục "Dọn sạch danh mục"
+    const adminMenuButton = [...container.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('Quản trị'),
     );
-    expect(clearButton).toBeDefined();
+    expect(adminMenuButton).toBeDefined();
+    await act(async () => {
+      adminMenuButton!.click();
+    });
+    const clearMenuItem = container.querySelector('[role="menuitem"]');
+    expect(clearMenuItem?.textContent).toContain('Dọn sạch danh mục');
 
     // Nút thùng rác xóa từng dòng CÓ hiển thị
     const rows = container.querySelectorAll('tbody tr');

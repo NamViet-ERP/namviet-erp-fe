@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { purchasePlansService } from '../../services/purchasePlansService';
+import { formatProjectNameWithCode } from '../../components/purchasing/ProjectAutocomplete';
 import { planApprovalMeta } from './plans/planStatusHelpers';
 import PurchasePlansPage from './PurchasePlansPage';
 
@@ -356,5 +357,52 @@ describe('planApprovalMeta & L1/L2 approver display', () => {
     expect(rows[0].textContent).not.toContain('C2:');
     expect(rows[1].textContent).toContain('C1: Nguyễn Văn An');
     expect(rows[1].textContent).toContain('C2: Trần Thị Bình');
+  });
+});
+
+describe('PurchasePlansPage UX Polish (toolbar alignment, project deduplication, code cell layout)', () => {
+  it('deduplicates identical projectCode and projectName in formatProjectNameWithCode and table cell', async () => {
+    expect(formatProjectNameWithCode('26-CHAINYARN-TS-30T-24T', '26-CHAINYARN-TS-30T-24T')).toBe('26-CHAINYARN-TS-30T-24T');
+    expect(formatProjectNameWithCode('da-01', 'DA-01')).toBe('DA-01');
+    expect(formatProjectNameWithCode('DA-LH30T', 'Dự án Lò Hơi 30T')).toBe('Dự án Lò Hơi 30T (DA-LH30T)');
+    expect(formatProjectNameWithCode('DA-02', null)).toBe('DA-02');
+    expect(formatProjectNameWithCode(null, null)).toBe('—');
+
+    vi.mocked(purchasePlansService.list).mockResolvedValue({
+      items: [
+        {
+          ...mockPlans[0],
+          code: 'KHMH-0001',
+          projectCode: '26-CHAINYARN-TS-30T-24T',
+          projectName: '26-CHAINYARN-TS-30T-24T',
+          revisionNumber: 1,
+          revisionCount: 2,
+          pendingRevisionCode: 'KHMH-0002',
+        },
+      ] as never,
+      totalCount: 1,
+      page: 1,
+      pageSize: 15,
+      totalPages: 1,
+    });
+
+    await renderPage();
+
+    const projectCell = container.querySelector('tbody tr .pur-erp__td-project') as HTMLTableCellElement;
+    expect(projectCell.textContent?.trim()).toBe('26-CHAINYARN-TS-30T-24T');
+
+    const codeMain = container.querySelector('tbody tr .pur-plan-code-cell__main') as HTMLElement;
+    expect(codeMain).toBeTruthy();
+    expect(codeMain.querySelector('.pur-plan-code-cell__ver')?.textContent?.trim()).toBe('v1 (2 phiên bản)');
+
+    const pendingLink = container.querySelector('tbody tr .pur-plan-code-cell__pending') as HTMLAnchorElement;
+    expect(pendingLink?.textContent?.trim()).toBe('Có bản sửa: KHMH-0002');
+    expect(pendingLink.closest('.pur-plan-code-cell__main')).toBeNull();
+
+    const toggleBtn = [...container.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Hiện tất cả phiên bản',
+    );
+    expect(toggleBtn?.className).toContain('min-h-[36px]');
+    expect(toggleBtn?.querySelector('svg')).toBeTruthy();
   });
 });

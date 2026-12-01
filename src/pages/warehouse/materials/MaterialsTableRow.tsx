@@ -192,7 +192,7 @@ export default function MaterialsTableRow({
       {/* 9. Thao tác xóa lẻ (Chỉ Quản trị viên) */}
       {isAdmin && (
         <td
-          className="table-cell text-center whitespace-nowrap"
+          className="table-cell text-center whitespace-nowrap table-sticky-col-end"
           onClick={e => e.stopPropagation()}
         >
           <Button

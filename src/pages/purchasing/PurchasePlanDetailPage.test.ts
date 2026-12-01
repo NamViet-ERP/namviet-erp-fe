@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { purchasePlansService } from '../../services/purchasePlansService';
 import type { PurchasePlanDetailApiDto } from '../../types/api/purchasingApi';
+import { formatCurrencyFull } from '../../utils/formatCurrency';
 import PurchasePlanDetailPage from './PurchasePlanDetailPage';
 
 const mockNavigate = vi.fn();
@@ -535,7 +536,7 @@ describe('PurchasePlanDetailPage characterization', () => {
     expect(prevLink?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014');
   });
 
-  it('renders interactive version history table from plan.revisions with current and active-approved indicators', async () => {
+  it('renders top version switcher strip, places version history above lines table, and displays delta & open-version link', async () => {
     const plan = makePlanDetail({
       code: 'KHMH-2026-014-R2',
       status: 'draft',
@@ -568,17 +569,49 @@ describe('PurchasePlanDetailPage characterization', () => {
     vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
     await renderPlanDetail('/purchasing/plans/KHMH-2026-014-R2');
 
-    const historySection = container.querySelector('section[aria-label="Lịch sử phiên bản"]');
-    expect(historySection).toBeTruthy();
-    expect(historySection?.textContent).toContain('Các phiên bản KHMH (2)');
-    expect(historySection?.textContent).toContain('Đang áp dụng (tạo PO)');
-    expect(historySection?.textContent).toContain('Đang xem');
+    // Top Version Switcher Strip right below PageHeader
+    const strip = container.querySelector('nav[aria-label="Thanh chuyển phiên bản KHMH"]') as HTMLElement;
+    expect(strip).toBeTruthy();
+    expect(strip.textContent).toContain('Phiên bản KHMH');
+    expect(strip.textContent).toContain('v1');
+    expect(strip.textContent).toContain('v2');
+    expect(strip.textContent).toContain('Đang áp dụng');
+    expect(strip.textContent).toContain('Xem v1 đang áp dụng');
 
-    const revLinks = [...(historySection?.querySelectorAll('a') ?? [])];
+    const stripLinks = [...strip.querySelectorAll('a')];
+    const currentPill = stripLinks.find(a => a.getAttribute('aria-current') === 'page');
+    expect(currentPill?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014-R2');
+    const jumpLink = stripLinks.find(a => a.textContent?.includes('Xem v1 đang áp dụng'));
+    expect(jumpLink?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014');
+
+    // Version history card must be rendered BEFORE the material lines table
+    const historySection = container.querySelector('section[aria-label="Lịch sử phiên bản"]') as HTMLElement;
+    const linesSection = container.querySelector('section[aria-label="Danh sách mặt hàng"]') as HTMLElement;
+    expect(historySection).toBeTruthy();
+    expect(linesSection).toBeTruthy();
+    const pos = historySection.compareDocumentPosition(linesSection);
+    expect(pos & Node.DOCUMENT_POSITION_FOLLOWING).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    expect(historySection.textContent).toContain('Các phiên bản KHMH (2)');
+    expect(historySection.textContent).toContain('Đang áp dụng (tạo PO)');
+    expect(historySection.textContent).toContain('Đang xem');
+
+    // Chênh lệch column & Thao tác column
+    const rows = [...historySection.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('Bản gốc');
+    expect(rows[0].textContent).toContain('Mở phiên bản');
+    expect(rows[1].textContent).toContain(`+${formatCurrencyFull(7_000_000)}`);
+    expect(rows[1].textContent).toContain('Đang xem');
+    expect(rows[1].textContent).not.toContain('Mở phiên bản');
+
+    const revLinks = [...historySection.querySelectorAll('a')];
     const v1Link = revLinks.find(a => a.textContent?.trim() === 'KHMH-2026-014');
     const v2Link = revLinks.find(a => a.textContent?.trim() === 'KHMH-2026-014-R2');
+    const openV1Btn = revLinks.find(a => a.textContent?.trim() === 'Mở phiên bản');
     expect(v1Link?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014');
     expect(v2Link?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014-R2');
+    expect(openV1Btn?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014');
   });
 
   it('filters lines table in real time via SearchBar (diacritic-insensitive) and clears filter', async () => {

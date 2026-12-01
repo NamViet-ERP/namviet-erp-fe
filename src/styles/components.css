@@ -548,14 +548,14 @@
   .form-field--error .form-select,
   .form-field--error .currency-input-group {
     border-color: var(--md-error);
-    background: color-mix(in srgb, var(--md-error) 5%, var(--md-surface));
+    background-color: color-mix(in srgb, var(--md-error) 5%, var(--md-surface));
   }
   .form-field--error .form-input:hover,
   .form-field--error .form-input-md:hover,
   .form-field--error .form-select:hover,
   .form-field--error .currency-input-group:hover {
     border-color: var(--md-error);
-    background: color-mix(in srgb, var(--md-error) 9%, var(--md-surface));
+    background-color: color-mix(in srgb, var(--md-error) 9%, var(--md-surface));
   }
   .form-field--error .form-input:focus,
   .form-field--error .form-input-md:focus,
@@ -1417,10 +1417,16 @@
   .form-select {
     width: 100%;
     height: 36px;
-    padding: 0 12px;
+    padding: 0 32px 0 12px;
     font-size: var(--fs-md);
+    line-height: 1.4;
+    vertical-align: middle;
     color: var(--md-on-surface);
-    background: var(--md-surface-container-high);
+    background-color: var(--md-surface-container-high);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23374151' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5' /%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 14px;
     border: 1px solid var(--md-outline-variant02);
     border-radius: var(--radius-xs);
     outline: none;
@@ -1433,7 +1439,7 @@
   }
   .form-select:hover:not(:disabled) {
     border-color: color-mix(in srgb, var(--nv-action) 40%, var(--md-outline-variant02));
-    background: var(--md-surface-container-high);
+    background-color: var(--md-surface-container-high);
   }
   .form-select:focus {
     border-color: var(--md-primary);
@@ -1450,7 +1456,7 @@
   .modal-form-bordered .supplier-autocomplete__input {
     height: 40px;
     padding: 0 12px;
-    background: var(--md-surface);
+    background-color: var(--md-surface);
     border: 1px solid var(--md-outline);
     border-radius: var(--radius-xs);
     box-sizing: border-box;
@@ -1471,7 +1477,7 @@
   .modal-form-bordered .search-autocomplete__input:hover,
   .modal-form-bordered .supplier-autocomplete__input:hover {
     border-color: color-mix(in srgb, var(--nv-steel) 45%, var(--md-outline));
-    background: color-mix(in srgb, var(--nv-steel-light) 55%, var(--md-surface));
+    background-color: color-mix(in srgb, var(--nv-steel-light) 55%, var(--md-surface));
   }
 
   .modal-form-bordered .form-input:focus,
@@ -1492,14 +1498,14 @@
   .modal-form-bordered .form-field--error .form-select,
   .modal-form-bordered .form-field--error .currency-input-group {
     border-color: var(--md-error);
-    background: color-mix(in srgb, var(--md-error) 6%, var(--md-surface));
+    background-color: color-mix(in srgb, var(--md-error) 6%, var(--md-surface));
   }
   .modal-form-bordered .form-field--error .form-input:hover,
   .modal-form-bordered .form-field--error .form-input-md:hover,
   .modal-form-bordered .form-field--error .form-select:hover,
   .modal-form-bordered .form-field--error .currency-input-group:hover {
     border-color: var(--md-error);
-    background: color-mix(in srgb, var(--md-error) 11%, var(--md-surface));
+    background-color: color-mix(in srgb, var(--md-error) 11%, var(--md-surface));
   }
   .modal-form-bordered .form-field--error .form-input:focus,
   .modal-form-bordered .form-field--error .form-input-md:focus,
@@ -1521,22 +1527,22 @@
   .modal-form-bordered .field-has-error .form-input,
   .modal-form-bordered .field-has-error .form-select {
     border-color: var(--md-error);
-    background: color-mix(in srgb, var(--md-error) 6%, var(--md-surface));
+    background-color: color-mix(in srgb, var(--md-error) 6%, var(--md-surface));
   }
   .modal-form-bordered .field-has-error .form-input:hover,
   .modal-form-bordered .field-has-error .form-select:hover {
     border-color: var(--md-error);
-    background: color-mix(in srgb, var(--md-error) 11%, var(--md-surface));
+    background-color: color-mix(in srgb, var(--md-error) 11%, var(--md-surface));
   }
   .modal-form-bordered .form-input.form-input--error,
   .modal-form-bordered .form-select.form-input--error {
     border-color: var(--md-error);
-    background: color-mix(in srgb, var(--md-error) 6%, var(--md-surface));
+    background-color: color-mix(in srgb, var(--md-error) 6%, var(--md-surface));
   }
   .modal-form-bordered .form-input.form-input--error:hover,
   .modal-form-bordered .form-select.form-input--error:hover {
     border-color: var(--md-error);
-    background: color-mix(in srgb, var(--md-error) 11%, var(--md-surface));
+    background-color: color-mix(in srgb, var(--md-error) 11%, var(--md-surface));
   }
 
   .modal-form-bordered textarea.form-input:focus {
@@ -1545,11 +1551,164 @@
 
   .modal-form-bordered .form-select {
     appearance: none;
+    line-height: 1.4;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23374151' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5' /%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 10px center;
     background-size: 14px;
-    padding-right: 32px;
+    padding: 0 32px 0 12px;
+  }
+
+  /* Safe vertical centering for any remaining raw <select> elements outside SelectField */
+  select.form-select,
+  select.form-input,
+  select.hrm-filter-select {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    line-height: 1.35;
+  }
+
+  /* ── Canonical SelectField shell (fixes Windows Chromium native select chevron & top-clipping) ── */
+  .erp-select-shell {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    display: block;
+    height: 36px;
+    border: 1px solid var(--md-outline-variant02);
+    border-radius: var(--radius-xs);
+    background: var(--md-surface-container-high);
+    color: var(--md-on-surface);
+    box-sizing: border-box;
+    transition: border-color 160ms var(--md-easing),
+                box-shadow 160ms var(--md-easing),
+                background-color 160ms var(--md-easing);
+  }
+  .erp-select-shell--hrm,
+  .erp-select-shell:has(> select.hrm-filter-select) {
+    height: 40px;
+    border-radius: var(--radius-sm);
+    border-color: var(--table-border);
+    background: var(--md-surface-container-low);
+  }
+  .erp-select-shell:has(> select.hrm-filter-select) {
+    min-width: 172px;
+  }
+  .erp-select-shell:hover:not(.erp-select-shell--disabled) {
+    border-color: color-mix(in srgb, var(--nv-action) 40%, var(--md-outline-variant02));
+    background: var(--md-surface-container-high);
+  }
+  .erp-select-shell:focus-within:not(.erp-select-shell--disabled) {
+    border-color: var(--md-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-primary) 16%, transparent);
+  }
+  .erp-select-shell--error,
+  .form-field--error .erp-select-shell,
+  .field-has-error .erp-select-shell {
+    border-color: var(--md-error);
+    background: color-mix(in srgb, var(--md-error) 5%, var(--md-surface));
+  }
+  .erp-select-shell--error:hover:not(.erp-select-shell--disabled),
+  .form-field--error .erp-select-shell:hover:not(.erp-select-shell--disabled),
+  .field-has-error .erp-select-shell:hover:not(.erp-select-shell--disabled) {
+    border-color: var(--md-error);
+    background: color-mix(in srgb, var(--md-error) 9%, var(--md-surface));
+  }
+  .erp-select-shell--error:focus-within:not(.erp-select-shell--disabled),
+  .form-field--error .erp-select-shell:focus-within:not(.erp-select-shell--disabled),
+  .field-has-error .erp-select-shell:focus-within:not(.erp-select-shell--disabled) {
+    border-color: var(--md-error);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-error) 18%, transparent);
+  }
+  .erp-select-shell--disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+  .erp-select-shell__face {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    padding: 0 10px 0 12px;
+    font-size: var(--fs-md);
+    font-weight: var(--fw-regular);
+    color: var(--md-on-surface);
+    pointer-events: none;
+    box-sizing: border-box;
+  }
+  .erp-select-shell:has(> select.hrm-filter-select) .erp-select-shell__face {
+    font-weight: var(--fw-medium);
+  }
+  .erp-select-shell__value,
+  .erp-select-shell__placeholder {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    line-height: 1.35;
+  }
+  .erp-select-shell__placeholder {
+    color: var(--md-on-surface-variant);
+    opacity: 0.78;
+  }
+  .erp-select-shell__chevron {
+    flex-shrink: 0;
+    color: var(--md-on-surface-variant);
+  }
+  select.erp-select-shell__native {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+    cursor: pointer;
+    z-index: 1;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  select.erp-select-shell__native:disabled {
+    cursor: not-allowed;
+  }
+
+  .modal-form-bordered .erp-select-shell {
+    height: 40px;
+    border: 1px solid var(--md-outline);
+    border-radius: var(--radius-xs);
+    background: var(--md-surface);
+  }
+  .modal-form-bordered .erp-select-shell:hover:not(.erp-select-shell--disabled) {
+    border-color: color-mix(in srgb, var(--nv-steel) 45%, var(--md-outline));
+    background: color-mix(in srgb, var(--nv-steel-light) 55%, var(--md-surface));
+  }
+  .modal-form-bordered .erp-select-shell:focus-within:not(.erp-select-shell--disabled) {
+    border-color: var(--md-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-primary) 16%, transparent);
+  }
+  .modal-form-bordered .form-field--error .erp-select-shell,
+  .modal-form-bordered .field-has-error .erp-select-shell,
+  .modal-form-bordered .erp-select-shell--error {
+    border-color: var(--md-error);
+    background: color-mix(in srgb, var(--md-error) 6%, var(--md-surface));
+  }
+  .modal-form-bordered .form-field--error .erp-select-shell:hover:not(.erp-select-shell--disabled),
+  .modal-form-bordered .field-has-error .erp-select-shell:hover:not(.erp-select-shell--disabled),
+  .modal-form-bordered .erp-select-shell--error:hover:not(.erp-select-shell--disabled) {
+    border-color: var(--md-error);
+    background: color-mix(in srgb, var(--md-error) 11%, var(--md-surface));
+  }
+  .modal-form-bordered .form-field--error .erp-select-shell:focus-within:not(.erp-select-shell--disabled),
+  .modal-form-bordered .field-has-error .erp-select-shell:focus-within:not(.erp-select-shell--disabled),
+  .modal-form-bordered .erp-select-shell--error:focus-within:not(.erp-select-shell--disabled) {
+    border-color: var(--md-error);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-error) 22%, transparent);
   }
 
   /* ── Search autocomplete (combobox) — NCC, vật tư, … ── */
@@ -1816,15 +1975,28 @@
   thead .table-sticky-col-start {
     z-index: 4;
   }
-  .table-sticky-col-end {
-    position: sticky;
-    right: 0;
-    z-index: 2;
-    background: inherit;
-    box-shadow: -1px 0 0 var(--table-border, var(--md-outline-variant02));
-  }
-  thead .table-sticky-col-end {
-    z-index: 4;
+  @media (min-width: 640px) {
+    .table-sticky-col-end {
+      position: sticky;
+      right: 0;
+      z-index: 2;
+    }
+    thead .table-sticky-col-end,
+    .erp-table-shell__sticky-float .table-sticky-col-end {
+      z-index: 4;
+      background: var(--nv-table-header-bg);
+      box-shadow: -1px 0 0 var(--table-header-border, color-mix(in srgb, var(--nv-table-header-text) 16%, transparent));
+    }
+    tbody td.table-sticky-col-end {
+      background: var(--md-surface-container, var(--md-surface));
+      box-shadow: -1px 0 0 var(--table-border, var(--md-outline-variant02));
+    }
+    tbody tr:nth-child(even) > td.table-sticky-col-end {
+      background: color-mix(in srgb, var(--md-primary) 4%, var(--md-surface-container, var(--md-surface)));
+    }
+    tbody tr:hover > td.table-sticky-col-end {
+      background: color-mix(in srgb, var(--md-primary) 7%, var(--md-surface-container, var(--md-surface)));
+    }
   }
   .hrm-table-col-actions {
     width: 1%;
@@ -2394,20 +2566,42 @@
       var(--md-surface-container);
     border-bottom: 1px solid var(--md-outline-variant02);
   }
-  .app-shell--wms .hrm-list-toolbar .search-bar__input,
-  .app-shell--wms .hrm-list-toolbar .hrm-filter-select,
-  .app-shell--wms .hrm-list-toolbar .hrm-filter-input-inline,
-  .app-shell--wms .hrm-list-toolbar .hrm-filter-date-picker .hrm-date-picker__trigger {
-    height: 34px;
-    min-height: 34px;
-    border-radius: 8px;
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-bar__input,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .hrm-filter-select,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .erp-select-shell,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .form-input,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .hrm-filter-input-inline,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-autocomplete__input,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-autocomplete__input--compact,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .supplier-autocomplete__input,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .hrm-filter-date-picker .hrm-date-picker__trigger,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) :is(.hrm-list-toolbar__filter-row, .erp-filter-toolbar__controls) :is(
+    input.form-input,
+    .erp-select-shell,
+    .hrm-filter-select,
+    .search-autocomplete__input,
+    .search-autocomplete__input--compact,
+    .supplier-autocomplete__input,
+    .hrm-select__trigger
+  ) {
+    height: 36px;
+    min-height: 36px;
+    border-radius: var(--radius-sm);
     border: 1px solid color-mix(in srgb, var(--md-outline-variant02) 88%, transparent);
-    background: var(--wms-field-bg);
+    background-color: var(--wms-field-bg);
     font-size: var(--fs-sm);
   }
-  .app-shell--wms .hrm-list-toolbar .search-bar__input:focus,
-  .app-shell--wms .hrm-list-toolbar .hrm-filter-select:focus,
-  .app-shell--wms .hrm-list-toolbar .hrm-filter-date-picker .hrm-date-picker__trigger--open {
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .erp-select-shell .erp-select-shell__face {
+    font-size: var(--fs-sm);
+  }
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-bar__input:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .hrm-filter-select:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .form-input:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-autocomplete__input:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-autocomplete__input--compact:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .supplier-autocomplete__input:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .erp-select-shell:focus-within:not(.erp-select-shell--disabled),
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .hrm-filter-date-picker .hrm-date-picker__trigger--open {
     border-color: var(--wms-accent);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--wms-accent) 16%, transparent);
   }

@@ -42,6 +42,7 @@ function sameStickyMetrics(a: StickyHeaderMetrics | null, b: StickyHeaderMetrics
 
 export interface TableShellProps {
   header?: ReactNode;
+  colgroup?: ReactNode;
   colSpan?: number;
   loading?: boolean;
   skeletonRows?: number;
@@ -67,6 +68,7 @@ export interface TableShellProps {
  */
 export default function TableShell({
   header,
+  colgroup,
   colSpan = 1,
   loading = false,
   skeletonRows = 5,
@@ -369,6 +371,7 @@ export default function TableShell({
       <div ref={scrollRef} className={scrollCls}>
         {hasStructuredHeader ? (
           <table ref={tableRef} className={resolvedTableCls}>
+            {colgroup}
             <thead ref={theadRef}>{header}</thead>
             <tbody ref={tbodyRef}>{renderStructuredBody()}</tbody>
             {tfoot ? <tfoot>{tfoot}</tfoot> : null}

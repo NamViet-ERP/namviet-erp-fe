@@ -16,6 +16,7 @@ import Dropdown from '../../../components/ui/Dropdown';
 import EntityCodeLink from '../../../components/ui/EntityCodeLink';
 import Pagination from '../../../components/ui/Pagination';
 import TableShell from '../../../components/ui/TableShell';
+import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import type { DropdownItem } from '../../../types';
@@ -82,6 +83,7 @@ export default function PurchasePlansTable({
 }: PurchasePlansTableProps) {
   return (
     <TableShell
+      stickyPageHeader
       tableClassName="pur-erp__table pur-erp__table--plans-list"
       colSpan={10}
       loading={isLoading}
@@ -106,7 +108,7 @@ export default function PurchasePlansTable({
           <th className="pur-erp__th-num">Tổng chi</th>
           <th className="pur-erp__th-status">Trạng thái</th>
           <th>Ghi chú</th>
-          <th className="pur-erp__th-actions">Tác vụ</th>
+          <th className="pur-erp__th-actions table-sticky-col-end">Tác vụ</th>
         </tr>
       )}
     >
@@ -169,34 +171,32 @@ export default function PurchasePlansTable({
           >
             <td className="tabular-nums">{formatDateTimeVi(row.createdAt) ?? '-'}</td>
             <td className="pur-erp__td-code" onClick={e => e.stopPropagation()}>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <EntityCodeLink
-                  code={row.code}
-                  to={`${detailBase}/${encodeURIComponent(row.code)}`}
-                />
-                {(row.revisionCount ?? 1) > 1 || (row.revisionNumber ?? 1) > 1 ? (
-                  <span className="pur-erp__pill pur-erp__pill--neutral whitespace-nowrap">
-                    {`v${row.revisionNumber ?? 1}`}
-                    {(row.revisionCount ?? 1) > 1 ? ` (${row.revisionCount} phiên bản)` : ''}
-                  </span>
-                ) : null}
-              </div>
-              {row.pendingRevisionCode && row.pendingRevisionCode !== row.code ? (
-                <div className="mt-1">
+              <div className="pur-plan-code-cell">
+                <div className="pur-plan-code-cell__main">
+                  <EntityCodeLink
+                    code={row.code}
+                    to={`${detailBase}/${encodeURIComponent(row.code)}`}
+                  />
+                  {(row.revisionCount ?? 1) > 1 || (row.revisionNumber ?? 1) > 1 ? (
+                    <span className="pur-plan-code-cell__ver">
+                      {`v${row.revisionNumber ?? 1}`}
+                      {(row.revisionCount ?? 1) > 1 ? ` (${row.revisionCount} phiên bản)` : ''}
+                    </span>
+                  ) : null}
+                </div>
+                {row.pendingRevisionCode && row.pendingRevisionCode !== row.code ? (
                   <Link
                     to={`${detailBase}/${encodeURIComponent(row.pendingRevisionCode)}`}
                     onClick={e => e.stopPropagation()}
-                    className="inline-flex items-center text-xs font-medium text-[var(--md-warning)] hover:underline whitespace-nowrap"
+                    className="pur-plan-code-cell__pending"
                   >
                     {`Có bản sửa: ${row.pendingRevisionCode}`}
                   </Link>
-                </div>
-              ) : null}
+                ) : null}
+              </div>
             </td>
             <td className="pur-erp__td-project">
-              {row.projectName
-                ? `${row.projectName} (${row.projectCode})`
-                : (row.projectCode || '-')}
+              {formatProjectNameWithCode(row.projectCode, row.projectName)}
             </td>
             <td className="pur-erp__td-num">{formatCurrencyFull(row.budgetTotal)}</td>
             <td className="pur-erp__td-num">{formatCurrencyFull(row.proposalTotal)}</td>
@@ -241,7 +241,7 @@ export default function PurchasePlansTable({
               </div>
             </td>
             <td className="pur-erp__td-note">{row.note || '-'}</td>
-            <td className="pur-erp__td-actions" onClick={e => e.stopPropagation()}>
+            <td className="pur-erp__td-actions table-sticky-col-end" onClick={e => e.stopPropagation()}>
               <Dropdown items={actionItems} />
             </td>
           </tr>

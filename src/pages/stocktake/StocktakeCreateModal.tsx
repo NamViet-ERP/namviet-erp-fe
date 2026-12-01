@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
+import { formatProjectNameWithCode } from '../../components/purchasing/ProjectAutocomplete';
 import FormField from '../../components/ui/FormField';
 import MaterialAutocomplete from '../../components/ui/MaterialAutocomplete';
 import Modal from '../../components/ui/Modal';
@@ -167,7 +168,7 @@ export default function StocktakeCreateModal({
               setForm(prev => ({ ...createEmptyStocktakeForm(), projectCode, note: prev.note }));
               setErrors({});
             }}
-            options={projects.map(p => ({ value: p.projectCode, label: `${p.projectCode} — ${p.projectName}` }))}
+            options={projects.map(p => ({ value: p.projectCode, label: formatProjectNameWithCode(p.projectCode, p.projectName) }))}
           />
           <FormField label="Ghi chú">
             <input

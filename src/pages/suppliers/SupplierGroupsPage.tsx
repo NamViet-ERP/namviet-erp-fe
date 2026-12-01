@@ -168,9 +168,6 @@ export default function SupplierGroupsPage() {
         subtitle="Mỗi nhóm có thể chia thành nhiều mô tả / phân loại con bên trong. Một NCC có thể tick chọn nhiều mô tả."
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={openCreateRoot}>
-              Tạo nhóm
-            </Button>
             <AdminClearCatalogAction
               title="Dọn sạch toàn bộ nhóm nhà cung cấp"
               entityName="nhóm nhà cung cấp"
@@ -178,6 +175,9 @@ export default function SupplierGroupsPage() {
               onClear={() => supplierGroupsService.clearAll()}
               onCleared={() => queryClient?.invalidateQueries({ queryKey: queryKeys.supplierGroups.all })}
             />
+            <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={openCreateRoot}>
+              Tạo nhóm
+            </Button>
           </div>
         )}
       />
@@ -203,6 +203,7 @@ export default function SupplierGroupsPage() {
           onReset={() => setSearch('')}
         />
         <TableShell
+          stickyPageHeader
           className="supplier-groups-table"
           tableClassName="w-full border-collapse hrm-table table-min-w--720"
           colSpan={5}
@@ -223,7 +224,7 @@ export default function SupplierGroupsPage() {
               <th className="table-header-cell supplier-groups-col-name">Nhóm</th>
               <th className="table-header-cell supplier-groups-col-desc">Mô tả</th>
               <th className="table-header-cell text-center supplier-groups-col-count">Số NCC</th>
-              <th className="table-header-cell hrm-table-col-actions" aria-label="Thao tác" />
+              <th className="table-header-cell hrm-table-col-actions table-sticky-col-end" aria-label="Thao tác" />
             </tr>
           )}
         >
@@ -286,7 +287,7 @@ export default function SupplierGroupsPage() {
                       tone={parent.supplierCount > 0 ? 'warning' : 'neutral'}
                     />
                   </td>
-                  <td className="table-cell hrm-table-col-actions">
+                  <td className="table-cell hrm-table-col-actions table-sticky-col-end">
                     <div className="hrm-table-row-actions">
                       {!isPromotedChild ? (
                         <button
@@ -372,7 +373,7 @@ export default function SupplierGroupsPage() {
                             tone={child.supplierCount > 0 ? 'warning' : 'neutral'}
                           />
                         </td>
-                        <td className="table-cell hrm-table-col-actions">
+                        <td className="table-cell hrm-table-col-actions table-sticky-col-end">
                           <div className="hrm-table-row-actions">
                             <button
                               type="button"

@@ -4,6 +4,7 @@ import Dropdown from '../../../components/ui/Dropdown';
 import EntityCodeLink from '../../../components/ui/EntityCodeLink';
 import Pagination from '../../../components/ui/Pagination';
 import TableShell from '../../../components/ui/TableShell';
+import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import {
@@ -123,6 +124,7 @@ export default function PurchaseOrdersTable({
 
   return (
     <TableShell
+      stickyPageHeader
       tableClassName="pur-erp__table pur-erp__table--po"
       colSpan={colCount}
       loading={isLoading}
@@ -145,7 +147,7 @@ export default function PurchaseOrdersTable({
           <th className="pur-erp__th-status">Tình trạng thanh toán</th>
           <th className="pur-erp__th-status">Cảnh báo thanh toán</th>
           <th>Ghi chú</th>
-          {showActionsCol ? <th>Tác vụ</th> : null}
+          {showActionsCol ? <th className="table-sticky-col-end">Tác vụ</th> : null}
         </tr>
       )}
     >
@@ -185,9 +187,7 @@ export default function PurchaseOrdersTable({
               )}
             </td>
             <td className="pur-erp__td-project">
-              {row.projectName
-                ? `${row.projectName} (${row.projectCode})`
-                : (row.projectCode || '—')}
+              {formatProjectNameWithCode(row.projectCode, row.projectName)}
             </td>
             <td>{row.supplierName || '—'}</td>
             <td className="pur-erp__td-num tabular-nums font-mono">{formatCurrencyFull(row.totalAmount)}</td>
@@ -213,7 +213,7 @@ export default function PurchaseOrdersTable({
             </td>
             <td>{row.note || '—'}</td>
             {showActionsCol ? (
-              <td className="text-center" onClick={e => e.stopPropagation()}>
+              <td className="text-center table-sticky-col-end" onClick={e => e.stopPropagation()}>
                 {actions.length > 0 ? (
                   <Dropdown trigger="Tác vụ" items={actions} />
                 ) : null}

@@ -47,6 +47,12 @@ export default function PurchasePriceBookPage() {
         subtitle="Sổ giá chào thầu theo mặt hàng · Giá chào thầu (RFQ) · Phân tích Mua vào - Bán ra"
         actions={(
           <div className="flex flex-wrap items-center gap-2">
+            <AdminClearCatalogAction
+              title="Dọn sạch toàn bộ Sổ giá chào thầu"
+              entityName="dữ liệu sổ giá chào thầu"
+              onClear={() => purchasePriceBookService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.purchasePriceBook.all })}
+            />
             {vm.isBoss ? (
               <Button
                 type="button"
@@ -59,12 +65,6 @@ export default function PurchasePriceBookPage() {
                 Cài Đặt Markup Quản Trị
               </Button>
             ) : null}
-            <AdminClearCatalogAction
-              title="Dọn sạch toàn bộ Sổ giá chào thầu"
-              entityName="dữ liệu sổ giá chào thầu"
-              onClear={() => purchasePriceBookService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.purchasePriceBook.all })}
-            />
           </div>
         )}
       />

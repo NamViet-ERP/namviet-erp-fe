@@ -31,6 +31,7 @@ export default function PurchaseContractsTable({
 }: PurchaseContractsTableProps) {
   return (
     <TableShell
+      stickyPageHeader
       className="pur-contracts-table"
       tableClassName="wms-inventory-table"
       colSpan={COL_COUNT}
@@ -52,7 +53,7 @@ export default function PurchaseContractsTable({
           <th className="table-header-cell pur-contracts-col-date">Hiệu lực đến</th>
           <th className="table-header-cell text-right">Giá trị</th>
           <th className="table-header-cell">Trạng thái</th>
-          <th className="table-header-cell text-center">Thao tác</th>
+          <th className="table-header-cell text-center table-sticky-col-end">Thao tác</th>
         </tr>
       )}
     >
@@ -101,7 +102,7 @@ export default function PurchaseContractsTable({
               ) : null}
             </div>
           </td>
-          <td className="table-cell text-center" onClick={e => e.stopPropagation()}>
+          <td className="table-cell text-center table-sticky-col-end" onClick={e => e.stopPropagation()}>
             {row.hasFile ? (
               <Button
                 type="button"

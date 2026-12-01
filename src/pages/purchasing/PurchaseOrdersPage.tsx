@@ -24,6 +24,14 @@ export default function PurchaseOrdersPage() {
         subtitle="PO theo KHMH — theo dõi đặt hàng, giao hàng và thanh toán"
         actions={(
           <div className="flex flex-wrap items-center gap-2">
+            <AdminClearCatalogAction
+              title="Dọn sạch danh sách đơn mua hàng (PO)"
+              entityName="đơn hàng PO"
+              unusedPolicyText="Chỉ xóa các đơn hàng nháp hoặc đã hủy chưa phát sinh nhập kho / thanh toán."
+              linkedPolicyText="Các đơn hàng đã duyệt, đang giao hoặc đã nhập kho / thanh toán sẽ được giữ nguyên để bảo toàn lịch sử."
+              onClear={() => purchaseOrdersService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all })}
+            />
             <Button
               type="button"
               variant="filled"
@@ -33,14 +41,6 @@ export default function PurchaseOrdersPage() {
             >
               Tạo PO
             </Button>
-            <AdminClearCatalogAction
-              title="Dọn sạch danh sách đơn mua hàng (PO)"
-              entityName="đơn hàng PO"
-              unusedPolicyText="Chỉ xóa các đơn hàng nháp hoặc đã hủy chưa phát sinh nhập kho / thanh toán."
-              linkedPolicyText="Các đơn hàng đã duyệt, đang giao hoặc đã nhập kho / thanh toán sẽ được giữ nguyên để bảo toàn lịch sử."
-              onClear={() => purchaseOrdersService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all })}
-            />
           </div>
         )}
       />

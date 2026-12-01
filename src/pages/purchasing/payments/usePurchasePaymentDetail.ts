@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { DnttPreviewModel } from '../../../components/purchasing/DnttVoucherPreview';
+import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { showToast } from '../../../components/ui/Toast';
 import { getSessionUser } from '../../../constants/systemUsers';
 import { usePermission } from '../../../hooks/usePermission';
@@ -292,7 +293,10 @@ export function usePurchasePaymentDetail() {
       unitPrice: l.poPrice,
       amount: l.lineAmount,
     }));
-    const projectLabel = [order?.projectCode, order?.projectName].filter(Boolean).join(' - ');
+    const projectLabel =
+      order?.projectCode || order?.projectName
+        ? formatProjectNameWithCode(order?.projectCode, order?.projectName)
+        : '';
     return {
       code: payment?.code,
       dateLabel: payment?.createdAt

@@ -11,6 +11,7 @@ import TableShell from '../../components/ui/TableShell';
 import StatusBadge, { type StatusTone } from '../../components/ui/StatusBadge';
 import Button from '../../components/ui/Button';
 import VoucherDateFilter from '../../components/warehouse/VoucherDateFilter';
+import { formatProjectNameWithCode } from '../../components/purchasing/ProjectAutocomplete';
 import PermissionGate from '../../components/auth/PermissionGate';
 import EntityCodeLink from '../../components/ui/EntityCodeLink';
 import { showToast } from '../../components/ui/Toast';
@@ -211,7 +212,7 @@ export default function WarehouseReportsPage() {
               <option value="">Tất cả dự án</option>
               {projects.map(p => (
                 <option key={p.projectCode} value={p.projectCode}>
-                  {p.projectCode} - {p.projectName}
+                  {formatProjectNameWithCode(p.projectCode, p.projectName)}
                 </option>
               ))}
             </select>

@@ -112,7 +112,6 @@ export default function WarrantyRegistryPanel({
               onChange={onStatusChange}
               options={WARRANTY_STATUS_OPTIONS}
               aria-label="Lọc trạng thái"
-              selectClassName="form-input"
             />
           </div>
         </div>

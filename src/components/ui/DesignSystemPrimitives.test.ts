@@ -726,6 +726,12 @@ describe('Design System UI primitives', () => {
       await act(() => renderSelect({}));
       const label = container.querySelector<HTMLLabelElement>('label.form-label')!;
       const select = container.querySelector<HTMLSelectElement>('select.form-select')!;
+      const shell = container.querySelector<HTMLDivElement>('.erp-select-shell')!;
+      expect(shell).not.toBeNull();
+      expect(shell.querySelector('.erp-select-shell__face')?.getAttribute('aria-hidden')).toBe('true');
+      expect(shell.querySelector('.erp-select-shell__placeholder')?.textContent).toBe('— Chọn ĐVT —');
+      expect(shell.querySelector('.erp-select-shell__chevron')).not.toBeNull();
+      expect(select.className).toContain('erp-select-shell__native');
       expect(label.htmlFor).toBe(select.id);
       expect(label.textContent).toContain('*');
       expect(select.required).toBe(true);
@@ -740,8 +746,12 @@ describe('Design System UI primitives', () => {
       await act(() => select.dispatchEvent(new Event('change', { bubbles: true })));
       expect(onChange).toHaveBeenCalledWith('tan');
 
-      await act(() => renderSelect({ error: 'Vui lòng chọn đơn vị tính' }));
+      await act(() => renderSelect({ value: 'tan', error: 'Vui lòng chọn đơn vị tính' }));
       const erroredSelect = container.querySelector<HTMLSelectElement>('select.form-select')!;
+      const erroredShell = container.querySelector<HTMLDivElement>('.erp-select-shell')!;
+      expect(erroredShell.className).toContain('erp-select-shell--error');
+      expect(erroredShell.querySelector('.erp-select-shell__value')?.textContent).toBe('Tấn');
+      expect(erroredShell.querySelector('.erp-select-shell__placeholder')).toBeNull();
       expect(erroredSelect.getAttribute('aria-invalid')).toBe('true');
       expect(erroredSelect.className).toContain('form-input--error');
       expect(container.querySelector('[role="alert"]')?.textContent).toBe('Vui lòng chọn đơn vị tính');
@@ -766,6 +776,13 @@ describe('Design System UI primitives', () => {
       );
 
       expect(container.querySelector('.hrm-field')).not.toBeNull();
+      const shell = container.querySelector<HTMLDivElement>('.erp-select-shell')!;
+      expect(shell.className).toContain('erp-select-shell--hrm');
+      expect(shell.className).toContain('erp-select-shell--disabled');
+      expect(shell.className).toContain('erp-select-shell--error');
+      expect(shell.querySelector('.erp-select-shell__value')?.textContent).toBe(
+        'Nhật Bản (tiêu chuẩn JIS)',
+      );
       const label = container.querySelector<HTMLLabelElement>('label.hrm-field__label')!;
       const select = container.querySelector<HTMLSelectElement>('select.hrm-field-select')!;
       expect(label.htmlFor).toBe(select.id);

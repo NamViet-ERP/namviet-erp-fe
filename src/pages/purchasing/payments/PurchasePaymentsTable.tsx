@@ -62,6 +62,7 @@ export default function PurchasePaymentsTable({
 
   return (
     <TableShell
+      stickyPageHeader
       tableClassName="pur-erp__table pur-erp__table--po pur-erp__table--payments-list"
       colSpan={COL_COUNT}
       loading={isLoading}
@@ -80,7 +81,7 @@ export default function PurchasePaymentsTable({
           <th>Hạn TT</th>
           <th className="pur-erp__th-status">Trạng thái</th>
           <th>Ngày tạo</th>
-          <th className="pur-erp__th-actions">Tác vụ</th>
+          <th className="pur-erp__th-actions table-sticky-col-end">Tác vụ</th>
         </tr>
       )}
     >
@@ -133,7 +134,7 @@ export default function PurchasePaymentsTable({
             </td>
             <td className="pur-erp__td-datetime">{formatDateTimeVi(row.createdAt)}</td>
             <td
-              className="pur-erp__td-actions text-center"
+              className="pur-erp__td-actions text-center table-sticky-col-end"
               onClick={e => e.stopPropagation()}
             >
               <Dropdown trigger="Tác vụ" items={rowActions(row)} />

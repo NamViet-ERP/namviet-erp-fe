@@ -32,6 +32,7 @@ export default function EstimatesListTable({
 }: EstimatesListTableProps) {
   return (
     <TableShell
+      stickyPageHeader
       tableClassName="wms-inventory-table"
       colSpan={6}
       loading={isLoading}
@@ -57,7 +58,7 @@ export default function EstimatesListTable({
           <th className="table-header-cell">Số dòng</th>
           <th className="table-header-cell">Trạng thái</th>
           <th className="table-header-cell">Ver</th>
-          <th className="table-header-cell hrm-table-col-actions">Tác vụ</th>
+          <th className="table-header-cell hrm-table-col-actions table-sticky-col-end">Tác vụ</th>
         </tr>
       )}
     >
@@ -75,7 +76,7 @@ export default function EstimatesListTable({
             </span>
           </td>
           <td className="table-cell">Ver {row.currentVersion}</td>
-          <td className="table-cell hrm-table-col-actions">
+          <td className="table-cell hrm-table-col-actions table-sticky-col-end">
             <Dropdown trigger="Tác vụ" items={getRowActions(row)} />
           </td>
         </tr>

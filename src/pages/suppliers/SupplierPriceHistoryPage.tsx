@@ -108,7 +108,7 @@ export default function SupplierPriceHistoryPage() {
                 <SelectField
                   id={materialSelectId}
                   aria-label="Hàng hoá"
-                  selectClassName="form-input form-input-md"
+                  selectClassName="form-select"
                   value={materialCode}
                   onChange={val => {
                     setMaterialCode(val);
@@ -123,7 +123,7 @@ export default function SupplierPriceHistoryPage() {
                 <SelectField
                   id={supplierSelectId}
                   aria-label="Nhà cung cấp"
-                  selectClassName="form-input form-input-md"
+                  selectClassName="form-select"
                   value={supplierName}
                   onChange={val => {
                     setSupplierName(val);
@@ -138,7 +138,7 @@ export default function SupplierPriceHistoryPage() {
                 <SelectField
                   id={poSelectId}
                   aria-label="Mã PO"
-                  selectClassName="form-input form-input-md"
+                  selectClassName="form-select"
                   value={poCode}
                   onChange={val => {
                     setPoCode(val);

@@ -20,6 +20,7 @@ import {
 } from '../../lib/ui/anchoredCombobox';
 
 export interface EntityComboboxProps<T> {
+  id?: string;
   items: readonly T[];
   getKey: (item: T) => string;
   getOptionKey?: (item: T) => string;
@@ -55,6 +56,7 @@ export interface EntityComboboxProps<T> {
   errorTitle?: string;
   errorHintBadge?: ReactNode;
   ariaLabel?: string;
+  'aria-label'?: string;
   openLabel?: string;
   closeLabel?: string;
   getTitle?: (ctx: { open: boolean; inputValue: string; hasError: boolean }) => string | undefined;
@@ -62,6 +64,7 @@ export interface EntityComboboxProps<T> {
 
 /** Canonical portaled searchable combobox built on `anchoredCombobox` and `dialogStack`. */
 export default function EntityCombobox<T>({
+  id,
   items,
   getKey,
   getOptionKey,
@@ -97,6 +100,7 @@ export default function EntityCombobox<T>({
   errorTitle,
   errorHintBadge,
   ariaLabel,
+  'aria-label': ariaLabelAttr,
   openLabel = 'Mở gợi ý',
   closeLabel = 'Đóng gợi ý',
   getTitle,
@@ -441,6 +445,7 @@ export default function EntityCombobox<T>({
       >
         <input
           ref={inputRef}
+          id={id}
           type="text"
           role="combobox"
           aria-expanded={open}
@@ -451,7 +456,7 @@ export default function EntityCombobox<T>({
               ? `${listId}-option-${safeHighlight}`
               : undefined
           }
-          aria-label={ariaLabel ?? placeholder}
+          aria-label={ariaLabelAttr ?? ariaLabel ?? placeholder}
           aria-invalid={hasError ? 'true' : undefined}
           disabled={disabled}
           className={[

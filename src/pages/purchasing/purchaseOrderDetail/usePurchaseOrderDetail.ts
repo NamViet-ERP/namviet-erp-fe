@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { PoVoucherModel } from '../../../components/purchasing/PoVoucherPreview';
+import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { showToast } from '../../../components/ui/Toast';
 import {
   useApprovePurchaseOrder,
@@ -91,7 +92,10 @@ export function usePurchaseOrderDetail(code: string) {
       code: order.code,
       supplierName: order.supplierName || '',
       supplierTaxOrContact: order.supplierTaxCode || undefined,
-      projectLabel: order.projectName ? `${order.projectCode} — ${order.projectName}` : (order.projectCode || undefined),
+      projectLabel:
+        order.projectCode || order.projectName
+          ? formatProjectNameWithCode(order.projectCode, order.projectName)
+          : undefined,
       planCode: order.planCode,
       orderDateLabel: formatDateCell(order.orderDate) ?? '',
       procurementStaff: order.createdByName ?? undefined,

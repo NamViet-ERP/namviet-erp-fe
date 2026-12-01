@@ -8,11 +8,12 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import TableShell from '../../components/ui/TableShell';
 import { getApiErrorMessage } from '../../lib/apiClient';
-import { formatDateTimeVi } from '../../lib/hrm/formatters';
-import { formatCurrencyFull } from '../../utils/formatCurrency';
-import { planStatusBadgeClass, planStatusLabel } from './plans/planStatusHelpers';
 import PurchasePlanDetailActions from './plans/PurchasePlanDetailActions';
 import PurchasePlanDetailLinesTable from './plans/PurchasePlanDetailLinesTable';
+import {
+  PurchasePlanRevisionsCard,
+  PurchasePlanVersionStrip,
+} from './plans/PurchasePlanRevisionsPanel';
 import RelatedPurchaseOrdersCard from './plans/RelatedPurchaseOrdersCard';
 import { usePurchasePlanDetailController } from './plans/usePurchasePlanDetailController';
 
@@ -69,6 +70,12 @@ export default function PurchasePlanDetailPage() {
 
   const { plan } = vm;
   const projectSubtitle = plan.projectName || plan.projectCode || undefined;
+  const hasRevisionHistory = Boolean(
+    (plan.revisions && plan.revisions.length > 0)
+    || plan.supersedesPlanCode
+    || plan.supersededByPlanCode
+    || (plan.revisionNumber ?? 1) > 1,
+  );
 
   return (
     <PageShell variant="detail" className="w-full pur-detail">
@@ -102,6 +109,13 @@ export default function PurchasePlanDetailPage() {
             onOpenClose={() => vm.setConfirmClose(true)}
           />
         )}
+      />
+
+      <PurchasePlanVersionStrip
+        currentCode={plan.code}
+        currentStatus={plan.status}
+        revisions={plan.revisions}
+        listPath={vm.listPath}
       />
 
       <section className="pur-detail__card" aria-label="Thông tin kế hoạch">
@@ -169,110 +183,13 @@ export default function PurchasePlanDetailPage() {
 
       <RelatedPurchaseOrdersCard orders={plan.relatedOrders} />
 
+      <PurchasePlanRevisionsCard plan={plan} listPath={vm.listPath} />
+
       <PurchasePlanDetailLinesTable lines={vm.lines} />
 
-      {plan.revisions && plan.revisions.length > 0 ? (
-        <section className="pur-detail__card" aria-label="Lịch sử phiên bản">
-          <h2 className="pur-detail__section-title">
-            Các phiên bản KHMH ({plan.revisions.length})
-          </h2>
-          <TableShell
-            className="pur-detail__table-wrap"
-            tableClassName="pur-erp__table"
-            colSpan={6}
-            header={(
-              <tr>
-                <th>Phiên bản</th>
-                <th>Mã KHMH</th>
-                <th className="pur-erp__th-status">Trạng thái</th>
-                <th>Ngày tạo</th>
-                <th>Người lập</th>
-                <th className="pur-erp__th-num">Mua hàng</th>
-              </tr>
-            )}
-          >
-            {plan.revisions.map(rev => {
-              const isCurrent = rev.code === plan.code;
-              const isActiveApproved = rev.isLatestRevision && (rev.status === 'approved' || rev.status === 'active');
-              return (
-                <tr key={rev.code} className={isCurrent ? 'bg-[var(--md-surface-container-low)] font-medium' : undefined}>
-                  <td className="whitespace-nowrap">
-                    <span>{`v${rev.revisionNumber}`}</span>
-                    {isCurrent ? (
-                      <span className="pur-erp__pill pur-erp__pill--neutral ml-1.5 whitespace-nowrap">
-                        Đang xem
-                      </span>
-                    ) : null}
-                    {isActiveApproved ? (
-                      <span className="pur-erp__pill pur-erp__pill--ok ml-1.5 whitespace-nowrap">
-                        Đang áp dụng (tạo PO)
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="pur-erp__td-code">
-                    <EntityCodeLink
-                      code={rev.code}
-                      to={`${vm.listPath}/${encodeURIComponent(rev.code)}`}
-                    />
-                  </td>
-                  <td className="pur-erp__td-status">
-                    <span className={`pur-plan-status ${planStatusBadgeClass(rev.status)}`}>
-                      {planStatusLabel(rev.status)}
-                    </span>
-                  </td>
-                  <td className="tabular-nums">{formatDateTimeVi(rev.createdAt) ?? '—'}</td>
-                  <td>{rev.createdByName || '—'}</td>
-                  <td className="pur-erp__td-num tabular-nums">{formatCurrencyFull(rev.purchaseTotal)}</td>
-                </tr>
-              );
-            })}
-          </TableShell>
-        </section>
-      ) : plan.supersedesPlanCode || plan.supersededByPlanCode || (plan.revisionNumber ?? 1) > 1 ? (
-        <section className="pur-detail__card" aria-label="Lịch sử phiên bản">
-          <div className="pur-detail__meta">
-            <div className="pur-detail__field">
-              <div className="pur-detail__field-label">Phiên bản</div>
-              <div className="pur-detail__field-value">{`v${plan.revisionNumber ?? 1}`}</div>
-            </div>
-            {plan.rootPlanCode ? (
-              <div className="pur-detail__field">
-                <div className="pur-detail__field-label">Kế hoạch gốc</div>
-                <div className="pur-detail__field-value">
-                  <EntityCodeLink
-                    code={plan.rootPlanCode}
-                    to={`${vm.listPath}/${encodeURIComponent(plan.rootPlanCode)}`}
-                  />
-                </div>
-              </div>
-            ) : null}
-            {plan.supersedesPlanCode ? (
-              <div className="pur-detail__field">
-                <div className="pur-detail__field-label">Phiên bản trước</div>
-                <div className="pur-detail__field-value">
-                  <EntityCodeLink
-                    code={plan.supersedesPlanCode}
-                    to={`${vm.listPath}/${encodeURIComponent(plan.supersedesPlanCode)}`}
-                  />
-                </div>
-              </div>
-            ) : null}
-            {plan.supersededByPlanCode ? (
-              <div className="pur-detail__field">
-                <div className="pur-detail__field-label">Phiên bản thay thế</div>
-                <div className="pur-detail__field-value">
-                  <EntityCodeLink
-                    code={plan.supersededByPlanCode}
-                    to={`${vm.listPath}/${encodeURIComponent(plan.supersededByPlanCode)}`}
-                  />
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </section>
-      ) : (
+      {!hasRevisionHistory ? (
         <p className="pur-detail__muted">Chưa có lịch sử thay đổi.</p>
-      )}
+      ) : null}
 
       <ConfirmDialog
         isOpen={vm.confirmClose}

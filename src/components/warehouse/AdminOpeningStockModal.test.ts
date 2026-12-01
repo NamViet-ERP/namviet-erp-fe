@@ -226,7 +226,7 @@ describe('AdminOpeningStockModal characterization', () => {
 
     const selectEl = document.querySelector('select[aria-label="Chọn dự án nhận tồn kho"]') as HTMLSelectElement;
     expect(selectEl).not.toBeNull();
-    expect(selectEl.textContent).toContain('DA-01 — Lò Hơi A');
+    expect(selectEl.textContent).toContain('Lò Hơi A (DA-01)');
 
     await act(async () => {
       selectEl.value = 'DA-01';

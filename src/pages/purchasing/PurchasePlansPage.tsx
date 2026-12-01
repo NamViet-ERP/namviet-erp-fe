@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, ClipboardList, Clock, FileText, Plus } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ClipboardList, Clock, FileText, Layers, Plus } from 'lucide-react';
 import CreatePurchasePlanModal from '../../components/purchasing/CreatePurchasePlanModal';
 import PurchasePlanVariancePanel from '../../components/purchasing/PurchasePlanVariancePanel';
 import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
@@ -40,6 +40,15 @@ export default function PurchasePlansPage({ kind = 'plan' }: Props) {
         }
         actions={(
           <div className="flex flex-wrap items-center gap-2">
+            <AdminClearCatalogAction
+              title="Dọn sạch danh sách kế hoạch mua hàng"
+              entityName="kế hoạch mua hàng"
+              totalCount={vm.statsAll?.totalCount}
+              unusedPolicyText="Chỉ xóa các phiếu nháp, chờ duyệt hoặc đã hủy chưa gắn đơn mua hàng (PO)."
+              linkedPolicyText="Các phiếu đã duyệt hoặc đã gắn PO sẽ được giữ nguyên để bảo toàn lịch sử hệ thống."
+              onClear={() => purchasePlansService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.purchasePlans.all })}
+            />
             {!vm.isAdhoc ? (
               <Button
                 type="button"
@@ -60,15 +69,6 @@ export default function PurchasePlansPage({ kind = 'plan' }: Props) {
             >
               {vm.isAdhoc ? 'Tạo phiếu phát sinh' : 'Tạo KHMH'}
             </Button>
-            <AdminClearCatalogAction
-              title="Dọn sạch danh sách kế hoạch mua hàng"
-              entityName="kế hoạch mua hàng"
-              totalCount={vm.statsAll?.totalCount}
-              unusedPolicyText="Chỉ xóa các phiếu nháp, chờ duyệt hoặc đã hủy chưa gắn đơn mua hàng (PO)."
-              linkedPolicyText="Các phiếu đã duyệt hoặc đã gắn PO sẽ được giữ nguyên để bảo toàn lịch sử hệ thống."
-              onClear={() => purchasePlansService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.purchasePlans.all })}
-            />
           </div>
         )}
       />
@@ -106,7 +106,8 @@ export default function PurchasePlansPage({ kind = 'plan' }: Props) {
                   type="button"
                   variant={vm.showAllRevisions ? 'tonal' : 'outlined'}
                   size="sm"
-                  className="whitespace-nowrap"
+                  leftIcon={Layers}
+                  className="whitespace-nowrap min-h-[36px]"
                   aria-pressed={vm.showAllRevisions}
                   onClick={() => { vm.setShowAllRevisions(v => !v); vm.setPage(1); }}
                 >

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import EmptyState from '../../../components/ui/EmptyState';
 import SelectField from '../../../components/ui/SelectField';
 import TableSkeletonRows from '../../../components/ui/TableSkeletonRows';
+import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import type { PurchasePlanLineApiDto } from '../../../types/api/purchasingApi';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import { unitPriceOf } from './poDetailHelpers';
@@ -152,11 +153,21 @@ export function CreatePoLinePicker({
                       ? 'Chi phí'
                       : 'Vật tư';
                 return (
-                  <tr key={line.id} className={checked ? 'is-selected' : undefined}>
+                  <tr
+                    key={line.id}
+                    onClick={() => onToggleLine(line.id, !checked)}
+                    {...getInteractiveRowProps(() => onToggleLine(line.id, !checked))}
+                    className={
+                      checked
+                        ? 'is-selected cursor-pointer bg-[var(--tint-primary-soft)]'
+                        : 'cursor-pointer'
+                    }
+                  >
                     <td className="pur-erp__td-check">
                       <input
                         type="checkbox"
                         checked={checked}
+                        onClick={e => e.stopPropagation()}
                         onChange={e => onToggleLine(line.id, e.target.checked)}
                         aria-label={`Chọn ${line.productName}`}
                       />
@@ -206,7 +217,10 @@ export function CreatePoLinePicker({
                         </div>
                       ) : null}
                     </td>
-                    <td className="pur-erp__td-num pur-create-po-lines__col-qty">
+                    <td
+                      className="pur-erp__td-num pur-create-po-lines__col-qty"
+                      onClick={e => e.stopPropagation()}
+                    >
                       <input
                         className="form-input form-input-sm pur-create-po-lines__input-num"
                         type="number"
@@ -223,7 +237,10 @@ export function CreatePoLinePicker({
                     <td className="pur-erp__td-num pur-create-po-lines__col-price">
                       {formatCurrencyFull(unitPriceOf(line))}
                     </td>
-                    <td className="pur-erp__td-num pur-create-po-lines__col-warranty">
+                    <td
+                      className="pur-erp__td-num pur-create-po-lines__col-warranty"
+                      onClick={e => e.stopPropagation()}
+                    >
                       <input
                         className="form-input form-input-sm pur-create-po-lines__input-warranty"
                         type="number"
@@ -240,7 +257,10 @@ export function CreatePoLinePicker({
                         aria-label={`Tháng bảo hành ${line.productName}`}
                       />
                     </td>
-                    <td className="pur-create-po-lines__col-anchor">
+                    <td
+                      className="pur-create-po-lines__col-anchor"
+                      onClick={e => e.stopPropagation()}
+                    >
                       <SelectField
                         variant="form"
                         className="m-0 [&_.form-field__error--reserved]:hidden"

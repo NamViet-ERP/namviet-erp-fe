@@ -39,6 +39,14 @@ function TransferListPageApi({ initialProjectCode }: TransferListPageApiProps) {
         subtitle={`Hàng vào ${GENERAL_WAREHOUSE_LABEL_LOWER} chỉ khi hoàn trả và thủ kho duyệt. Nhập/xuất thực tế không cộng kho tổng.`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <AdminClearCatalogAction
+              title="Dọn sạch danh sách phiếu chuyển kho"
+              entityName="phiếu chuyển kho"
+              unusedPolicyText="Chỉ xóa các phiếu chuyển nháp hoặc chờ duyệt chưa hoàn tất."
+              linkedPolicyText="Các phiếu chuyển đã duyệt hoàn tất sẽ được giữ nguyên để bảo toàn thẻ kho."
+              onClear={() => transfersService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.transfers.all })}
+            />
             <Button
               type="button"
               variant="outlined"
@@ -53,20 +61,13 @@ function TransferListPageApi({ initialProjectCode }: TransferListPageApiProps) {
               <Button
                 type="button"
                 variant="filled"
+                size="sm"
                 leftIcon={Plus}
                 onClick={() => { vm.resetForm(); vm.setShowCreate(true); }}
               >
                 Tạo phiếu chuyển
               </Button>
             </PermissionGate>
-            <AdminClearCatalogAction
-              title="Dọn sạch danh sách phiếu chuyển kho"
-              entityName="phiếu chuyển kho"
-              unusedPolicyText="Chỉ xóa các phiếu chuyển nháp hoặc chờ duyệt chưa hoàn tất."
-              linkedPolicyText="Các phiếu chuyển đã duyệt hoàn tất sẽ được giữ nguyên để bảo toàn thẻ kho."
-              onClear={() => transfersService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.transfers.all })}
-            />
           </div>
         }
       />

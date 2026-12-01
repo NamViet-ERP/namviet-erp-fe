@@ -36,6 +36,7 @@ export default function ImportTable({
 
   return (
     <TableShell
+      stickyPageHeader
       flushTop
       colSpan={colSpan}
       loading={isLoading}
@@ -71,10 +72,8 @@ export default function ImportTable({
               onCodeClick={() => onOpenDetail(imp)}
             />
           </td>
-          <td className="table-cell text-left max-w-[200px]">
-            <span className="line-clamp-1" title={projectName(imp.project)}>
-              {imp.project ? projectName(imp.project) : '-'}
-            </span>
+          <td className="table-cell text-left min-w-[12rem] max-w-[22rem] break-words leading-snug">
+            {imp.project ? projectName(imp.project) : '-'}
           </td>
           <td className="table-cell text-center">
             {imp.referenceCode ? <span className="entity-code">{imp.referenceCode}</span> : '-'}

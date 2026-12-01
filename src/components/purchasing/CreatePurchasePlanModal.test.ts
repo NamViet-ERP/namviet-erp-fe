@@ -165,10 +165,20 @@ function setInputValue(el: HTMLInputElement, value: string) {
   el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-function setSelectValue(el: HTMLSelectElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
-  setter?.call(el, value);
-  el.dispatchEvent(new Event('change', { bubbles: true }));
+async function selectProjectOption(dialog: HTMLElement, queryOrMatch: string) {
+  const projectInput = dialog.querySelector('input[aria-label="Dự án"]') as HTMLInputElement;
+  expect(projectInput).not.toBeNull();
+  await act(async () => {
+    projectInput.focus();
+    setInputValue(projectInput, queryOrMatch);
+  });
+  const optionEl = [...document.body.querySelectorAll('[role="option"]')].find(
+    el => el.textContent?.includes(queryOrMatch),
+  ) as HTMLElement;
+  expect(optionEl, `Project option matching "${queryOrMatch}" should exist`).toBeTruthy();
+  await act(async () => {
+    optionEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  });
 }
 
 describe('CreatePurchasePlanModal characterization', () => {
@@ -277,11 +287,7 @@ describe('CreatePurchasePlanModal characterization', () => {
     expect(dialog).not.toBeNull();
     expect(dialog.textContent).toContain('Tạo kế hoạch mua hàng');
 
-    const projectSelect = dialog.querySelector('select[aria-label="Dự án"]') as HTMLSelectElement;
-    expect(projectSelect).not.toBeNull();
-    await act(async () => {
-      setSelectValue(projectSelect, 'DA-CRM2');
-    });
+    await selectProjectOption(dialog, 'DA-CRM2');
 
     const noteInput = dialog.querySelector('input[aria-label="Ghi chú KHMH"]') as HTMLInputElement;
     await act(async () => {
@@ -366,9 +372,11 @@ describe('CreatePurchasePlanModal characterization', () => {
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog.textContent).toContain('Sửa KHMH KHMH-2026-015');
 
-    const projectSelect = dialog.querySelector('select[aria-label="Dự án"]') as HTMLSelectElement;
-    expect(projectSelect.value).toBe('DA-CRM2');
-    expect(projectSelect.disabled).toBe(true);
+    const projectInput = dialog.querySelector('input[aria-label="Dự án"]') as HTMLInputElement;
+    expect(projectInput).not.toBeNull();
+    expect(projectInput.value).toBe('[DA-CRM2] Cầu Rạch Miễu 2');
+    expect(projectInput.disabled).toBe(true);
+    expect(projectInput.readOnly).toBe(true);
 
     const noteInput = dialog.querySelector('input[aria-label="Ghi chú KHMH"]') as HTMLInputElement;
     expect(noteInput.value).toBe('Đợt 1 sắt thép kết cấu');
@@ -424,10 +432,7 @@ describe('CreatePurchasePlanModal characterization', () => {
     await renderModal({});
 
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    const projectSelect = dialog.querySelector('select[aria-label="Dự án"]') as HTMLSelectElement;
-    await act(async () => {
-      setSelectValue(projectSelect, 'DA-CRM2');
-    });
+    await selectProjectOption(dialog, 'DA-CRM2');
 
     const fileInput = dialog.querySelector('input[aria-label="File Excel KHMH"]') as HTMLInputElement;
     const excelFile = new File(['excel-bytes'], 'khmh_crm2.xlsx', {
@@ -579,10 +584,7 @@ describe('CreatePurchasePlanModal characterization', () => {
     await renderModal({});
 
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    const projectSelect = dialog.querySelector('select[aria-label="Dự án"]') as HTMLSelectElement;
-    await act(async () => {
-      setSelectValue(projectSelect, 'DA-CRM2');
-    });
+    await selectProjectOption(dialog, 'DA-CRM2');
 
     const fileInput = dialog.querySelector('input[aria-label="File Excel KHMH"]') as HTMLInputElement;
     const excelFile = new File(['excel-bytes'], 'khmh_inox.xlsx', {
@@ -714,10 +716,7 @@ describe('CreatePurchasePlanModal characterization', () => {
     await renderModal({});
 
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    const projectSelect = dialog.querySelector('select[aria-label="Dự án"]') as HTMLSelectElement;
-    await act(async () => {
-      setSelectValue(projectSelect, 'DA-CRM2');
-    });
+    await selectProjectOption(dialog, 'DA-CRM2');
 
     const fileInput = dialog.querySelector('input[aria-label="File Excel KHMH"]') as HTMLInputElement;
     const excelFile = new File(['excel-bytes'], 'khmh_inox.xlsx', {
@@ -851,10 +850,7 @@ describe('CreatePurchasePlanModal characterization', () => {
     await renderModal({});
 
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    const projectSelect = dialog.querySelector('select[aria-label="Dự án"]') as HTMLSelectElement;
-    await act(async () => {
-      setSelectValue(projectSelect, 'DA-CRM2');
-    });
+    await selectProjectOption(dialog, 'DA-CRM2');
 
     const fileInput = dialog.querySelector('input[aria-label="File Excel KHMH"]') as HTMLInputElement;
     const excelFile = new File(['excel-bytes'], 'khmh_reconcile.xlsx', {
@@ -1226,10 +1222,7 @@ describe('CreatePurchasePlanModal characterization', () => {
     await renderModal({});
 
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    const projectSelect = dialog.querySelector('select[aria-label="Dự án"]') as HTMLSelectElement;
-    await act(async () => {
-      setSelectValue(projectSelect, 'DA-CRM2');
-    });
+    await selectProjectOption(dialog, 'DA-CRM2');
 
     const fileInput = dialog.querySelector('input[aria-label="File Excel KHMH"]') as HTMLInputElement;
     const excelFile = new File(['excel-bytes'], 'khmh_precision.xlsx', {
@@ -1273,5 +1266,41 @@ describe('CreatePurchasePlanModal characterization', () => {
         ],
       }),
     );
+  });
+
+  it('deduplicates projectCode === projectName in ProjectAutocomplete options and closed label', async () => {
+    vi.mocked(projectsService.list).mockResolvedValue({
+      items: [
+        {
+          ...sampleProjects[0],
+          projectCode: '24-DABACO',
+          projectName: '24-DABACO',
+          clientName: 'Tập đoàn Dabaco',
+        },
+      ] as never,
+      totalCount: 1,
+      page: 1,
+      pageSize: 200,
+      totalPages: 1,
+    });
+
+    await renderModal({});
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    const projectInput = dialog.querySelector('input[aria-label="Dự án"]') as HTMLInputElement;
+    await act(async () => {
+      projectInput.focus();
+    });
+
+    const optionEl = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('[24-DABACO]'),
+    ) as HTMLElement;
+    expect(optionEl).toBeTruthy();
+    expect(optionEl.textContent).not.toContain('24-DABACO — 24-DABACO');
+    expect(optionEl.textContent).not.toContain('[24-DABACO] 24-DABACO');
+
+    await act(async () => {
+      optionEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+    expect(projectInput.value).toBe('24-DABACO');
   });
 });

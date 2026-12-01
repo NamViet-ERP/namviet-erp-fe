@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { FolderKanban, CheckCircle2, Archive, ArrowRight } from 'lucide-react';
 import PermissionGate from '../../components/auth/PermissionGate';
 import ProjectPurchasingGantt from '../../components/operations/ProjectPurchasingGantt';
+import { formatProjectNameWithCode } from '../../components/purchasing/ProjectAutocomplete';
 import Badge from '../../components/ui/Badge';
 import Card from '../../components/ui/Card';
 import EmptyState from '../../components/ui/EmptyState';
@@ -69,7 +70,7 @@ export default function OperationsProjectsPage() {
       { value: 'all', label: 'Tất cả dự án' },
       ...projectSelectItems.map(p => ({
         value: p.projectCode,
-        label: `${p.projectCode} - ${p.projectName}`,
+        label: formatProjectNameWithCode(p.projectCode, p.projectName),
       })),
     ],
     [projectSelectItems],

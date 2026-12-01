@@ -28,28 +28,31 @@ export default function ServicesExpensesPage() {
         subtitle="Mã định danh chuẩn cho dịch vụ thi công, thầu phụ và chi phí ngoài dự án (dùng trong KHMH, PO và DNTT)"
         actions={(
           <div className="flex flex-wrap items-center gap-2">
+            <AdminClearCatalogAction
+              title="Dọn sạch toàn bộ danh mục Dịch vụ & Chi phí"
+              entityName="dịch vụ / chi phí"
+              totalCount={vm.total ?? vm.items.length}
+              onClear={() => serviceExpenseItemsService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.serviceExpenseItems.all })}
+            />
             <Button
               type="button"
               variant="outlined"
+              size="sm"
+              leftIcon={Upload}
               onClick={() => setImportModalOpen(true)}
             >
-              <Upload size={16} aria-hidden />
-              <span>Nhập Excel</span>
+              Nhập Excel
             </Button>
             <Button
               type="button"
               variant="filled"
+              size="sm"
               leftIcon={Plus}
               onClick={vm.openCreateModal}
             >
               Thêm dịch vụ / chi phí
             </Button>
-            <AdminClearCatalogAction
-              title="Dọn sạch toàn bộ danh mục Dịch vụ & Chi phí"
-              entityName="dịch vụ / chi phí"
-              onClear={() => serviceExpenseItemsService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.serviceExpenseItems.all })}
-            />
           </div>
         )}
       />

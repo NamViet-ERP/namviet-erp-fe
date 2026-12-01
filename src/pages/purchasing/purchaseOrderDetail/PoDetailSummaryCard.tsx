@@ -1,4 +1,5 @@
 import { formatDateCell, formatDateTimeVi } from '../../../lib/hrm/formatters';
+import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import {
   PoStatusPill,
@@ -50,7 +51,7 @@ export function PoDetailSummaryCard({
         <PoDetailMeta label="KHMH" value={order.planCode} />
         <PoDetailMeta
           label="Dự án"
-          value={order.projectName ? `${order.projectCode} — ${order.projectName}` : (order.projectCode || '—')}
+          value={formatProjectNameWithCode(order.projectCode, order.projectName)}
           span={2}
         />
         <PoDetailMeta

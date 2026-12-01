@@ -9,6 +9,7 @@ import {
   Upload,
 } from 'lucide-react';
 import Modal from '../ui/Modal';
+import Button from '../ui/Button';
 import type { PurchasePlanImportPreviewApiDto } from '../../types/api/purchasingApi';
 import type { PlanAmountSourceMode } from './createPurchasePlanDraft';
 import { copyTextToClipboard, type PurchasePlanReconciliationReport } from './purchasePlanReconciliation';
@@ -86,21 +87,27 @@ export default function PurchasePlanCreateImportBar({
   return (
     <section className="pur-create-plan__import" aria-label="Import Excel">
       <div className="pur-create-plan__import-bar">
-        <span className="pur-create-plan__import-label">Import Excel</span>
+        <div className="pur-create-plan__import-heading">
+          <span className="pur-create-plan__import-icon" aria-hidden>
+            <FileSpreadsheet size={16} />
+          </span>
+          <span className="pur-create-plan__import-label">Import dữ liệu Excel</span>
+        </div>
         <div className="pur-create-plan__import-actions">
-          <button
+          <Button
             type="button"
-            className="btn btn-outline btn-sm"
+            variant="outlined"
+            size="sm"
+            leftIcon={Download}
             disabled={busy}
             onClick={onDownloadTemplate}
           >
-            <Download size={14} aria-hidden />
             {templatePending ? 'Đang tải…' : 'Tải mẫu'}
-          </button>
+          </Button>
 
-          <label className="btn btn-outline btn-sm">
+          <label className="btn btn-outlined btn-sm pur-create-plan__file-trigger">
             <Upload size={14} aria-hidden />
-            Chọn file
+            <span>Chọn file</span>
             <input
               ref={fileInputRef}
               type="file"
@@ -115,71 +122,79 @@ export default function PurchasePlanCreateImportBar({
           </label>
 
           {file ? (
-            <span className="pur-create-plan__file-name" title={file.name}>{file.name}</span>
+            <span className="pur-create-plan__file-chip" title={file.name}>
+              <FileSpreadsheet size={13} aria-hidden />
+              <span className="pur-create-plan__file-name">{file.name}</span>
+            </span>
           ) : (
             <span className="pur-create-plan__file-placeholder">Chưa chọn file</span>
           )}
 
-          <button
+          <Button
             type="button"
-            className="btn btn-secondary btn-sm"
+            variant="tonal"
+            size="sm"
+            leftIcon={FileSpreadsheet}
             disabled={busy || !file}
             onClick={onImport}
           >
-            <FileSpreadsheet size={14} aria-hidden />
             {previewPending ? 'Đang import…' : 'Import'}
-          </button>
+          </Button>
 
           {preview ? (
-            <button type="button" className="btn btn-text btn-sm" disabled={busy} onClick={onClear}>
+            <Button type="button" variant="text" size="sm" disabled={busy} onClick={onClear}>
               Xóa kết quả file
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>
 
       {preview && (
         <div className="pur-create-plan__preview">
-          <span>Sheet: <strong>{preview.sheetName || '—'}</strong></span>
-          <span>Hợp lệ: <strong>{preview.validRowCount}</strong>/{preview.totalRows}</span>
-          {preview.errorRowCount > 0 ? (
-            <span className="pur-create-plan__preview-error inline-flex items-center">
-              Lỗi: <strong>{preview.errorRowCount}</strong>
-              {preview.errors?.length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-outline btn-xs ml-2 text-[var(--md-error)] border-[var(--md-error)]/40 hover:bg-[var(--md-error)]/10"
-                  onClick={() => setShowAllErrorsModal(true)}
-                >
-                  Xem chi tiết {preview.errors.length} lỗi
-                </button>
-              )}
-            </span>
-          ) : (
-            <span className="pur-create-plan__preview-ok">Đã đổ vào bảng bên dưới</span>
-          )}
-          {preview.errors?.length ? (
-            <ul className="pur-create-plan__preview-errors">
-              {preview.errors.slice(0, 5).map((err, i) => {
-                const cleanMsg = cleanErrorMessage(err.message);
-                return (
-                  <li key={`${err.rowNumber}-${err.field}-${i}`}>
-                    Dòng Excel {err.rowNumber}: {cleanMsg}
-                  </li>
-                );
-              })}
-              {preview.errors.length > 5 ? (
-                <li className="pur-create-plan__error-more">
+          <div className="pur-create-plan__preview-summary">
+            <span>Sheet: <strong>{preview.sheetName || '—'}</strong></span>
+            <span>Hợp lệ: <strong>{preview.validRowCount}</strong>/{preview.totalRows}</span>
+            {preview.errorRowCount > 0 ? (
+              <span className="pur-create-plan__preview-error inline-flex items-center">
+                Lỗi: <strong>{preview.errorRowCount}</strong>
+                {preview.errors?.length > 0 && (
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 font-medium underline text-[var(--md-error)] hover:opacity-80 transition-opacity"
+                    className="btn btn-outlined btn-xs pur-create-plan__preview-error-btn"
                     onClick={() => setShowAllErrorsModal(true)}
                   >
-                    …và {preview.errors.length - 5} lỗi khác (Bấm để xem chi tiết toàn bộ {preview.errors.length} lỗi)
+                    Xem chi tiết {preview.errors.length} lỗi
                   </button>
-                </li>
-              ) : null}
-            </ul>
+                )}
+              </span>
+            ) : (
+              <span className="pur-create-plan__preview-ok">Đã đổ vào bảng bên dưới</span>
+            )}
+          </div>
+          {preview.errors?.length ? (
+            <div className="pur-create-plan__preview-errors-wrap">
+              <ul className="pur-create-plan__preview-errors">
+                {preview.errors.slice(0, 5).map((err, i) => {
+                  const cleanMsg = cleanErrorMessage(err.message);
+                  return (
+                    <li key={`${err.rowNumber}-${err.field}-${i}`}>
+                      Dòng Excel {err.rowNumber}: {cleanMsg}
+                    </li>
+                  );
+                })}
+                {preview.errors.length > 5 ? (
+                  <li className="pur-create-plan__error-more">
+                    <button
+                      type="button"
+                      className="pur-create-plan__error-more-btn"
+                      onClick={() => setShowAllErrorsModal(true)}
+                    >
+                      …và {preview.errors.length - 5} lỗi khác (Bấm để xem chi tiết toàn bộ {preview.errors.length} lỗi)
+                    </button>
+                  </li>
+                ) : null}
+              </ul>
+            </div>
           ) : null}
         </div>
       )}

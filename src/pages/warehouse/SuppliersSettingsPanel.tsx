@@ -67,6 +67,13 @@ export default function SuppliersSettingsPanel({
           subtitle={subtitle}
           actions={(
             <div className="flex flex-wrap items-center gap-2">
+              <AdminClearCatalogAction
+                title="Dọn sạch toàn bộ danh sách nhà cung cấp"
+                entityName="nhà cung cấp"
+                totalCount={c.totalCount}
+                onClear={() => suppliersService.clearAll()}
+                onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.suppliers.all })}
+              />
               <Button
                 type="button"
                 variant="outlined"
@@ -86,13 +93,6 @@ export default function SuppliersSettingsPanel({
               >
                 Thêm NCC
               </Button>
-              <AdminClearCatalogAction
-                title="Dọn sạch toàn bộ danh sách nhà cung cấp"
-                entityName="nhà cung cấp"
-                totalCount={c.totalCount}
-                onClear={() => suppliersService.clearAll()}
-                onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.suppliers.all })}
-              />
             </div>
           )}
         />

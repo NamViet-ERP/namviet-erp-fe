@@ -66,6 +66,7 @@ export default function ExportTable({
 
   return (
     <TableShell
+      stickyPageHeader
       flushTop
       colSpan={colSpan}
       loading={isLoading}
@@ -80,7 +81,7 @@ export default function ExportTable({
           <th className="table-header-cell">Kho dự án</th>
           <th className="table-header-cell">Mã đơn hàng</th>
           <th className="table-header-cell text-center">Trạng thái</th>
-          {showActionsCol ? <th className="table-header-cell text-center w-16">Tác vụ</th> : null}
+          {showActionsCol ? <th className="table-header-cell text-center w-16 table-sticky-col-end">Tác vụ</th> : null}
         </tr>
       }
     >
@@ -105,10 +106,8 @@ export default function ExportTable({
                 {exportKindLabel(exp)}
               </span>
             </td>
-            <td className="table-cell max-w-[220px]">
-              <span className="line-clamp-1" title={exportProjectLabel(exp)}>
-                {exportProjectLabel(exp)}
-              </span>
+            <td className="table-cell min-w-[12rem] max-w-[22rem] break-words leading-snug">
+              {exportProjectLabel(exp)}
             </td>
             <td className="table-cell">
               {exp.soCode ? <span className="entity-code">{exp.soCode}</span> : '—'}
@@ -122,7 +121,7 @@ export default function ExportTable({
               />
             </td>
             {showActionsCol ? (
-              <td className="table-cell text-center" onClick={e => e.stopPropagation()}>
+              <td className="table-cell text-center table-sticky-col-end" onClick={e => e.stopPropagation()}>
                 {actions.length > 0 ? <Dropdown items={actions} /> : null}
               </td>
             ) : null}

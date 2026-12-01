@@ -164,12 +164,26 @@ tbody .table-row:hover > .table-cell {
 }
 
 .search-bar__input,
-.form-input {
+.form-input,
+.form-select,
+.erp-select-shell,
+.hrm-filter-select,
+.search-autocomplete__input,
+.supplier-autocomplete__input,
+.hrm-select__trigger,
+.hrm-date-picker__trigger {
   border-radius: 10px;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .search-bar__input:focus,
-.form-input:focus {
+.form-input:focus,
+.form-select:focus,
+.erp-select-shell:focus-within:not(.erp-select-shell--disabled),
+.hrm-filter-select:focus,
+.search-autocomplete__input:focus,
+.supplier-autocomplete__input:focus,
+.hrm-select__trigger:focus,
+.hrm-date-picker__trigger:focus {
   box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.14);
 }

@@ -87,6 +87,7 @@ export default function SupplierPayablesLinesTable({
     >
       <div id="sup-ap-lines" aria-busy={isRefetching || undefined}>
         <TableShell
+          stickyPageHeader
           tableClassName="wms-inventory-table"
           className={isRefetching ? 'is-refetching' : undefined}
           colSpan={LINE_COL_COUNT}
@@ -104,7 +105,7 @@ export default function SupplierPayablesLinesTable({
               <th className="table-header-cell">Điều khoản</th>
               <th className="table-header-cell">Hạn TT</th>
               <th className="table-header-cell">Trạng thái</th>
-              <th className="table-header-cell hrm-table-col-actions">Tác vụ</th>
+              <th className="table-header-cell hrm-table-col-actions table-sticky-col-end">Tác vụ</th>
             </tr>
           )}
         >
@@ -133,7 +134,7 @@ export default function SupplierPayablesLinesTable({
               <td className="table-cell">{line.paymentTerm || '-'}</td>
               <td className="table-cell">{formatDateCell(line.dueDate)}</td>
               <td className="table-cell sup-ap-col-status"><LineStatusBadge line={line} /></td>
-              <td className="table-cell hrm-table-col-actions">
+              <td className="table-cell hrm-table-col-actions table-sticky-col-end">
                 {line.lineStatus === 'paid' ? (
                   <Link className="btn btn-outlined btn-sm" to={`/purchasing/orders/${encodeURIComponent(line.poCode)}`}>Xem PO</Link>
                 ) : canPay ? (

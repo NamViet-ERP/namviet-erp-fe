@@ -49,21 +49,6 @@ export default function OperationsProjectListPage() {
         subtitle="Quản lý hợp đồng, chỉ huy trưởng, ngày bàn giao và thông tin các công trình EPC."
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <PermissionGate permission="wms.projects.create">
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outlined"
-                  leftIcon={FileSpreadsheet}
-                  onClick={() => setShowImportModal(true)}
-                >
-                  Import Excel
-                </Button>
-                <Button type="button" variant="filled" leftIcon={Plus} onClick={vm.openCreate}>
-                  Thêm dự án
-                </Button>
-              </div>
-            </PermissionGate>
             <AdminClearCatalogAction
               title="Dọn sạch toàn bộ danh sách dự án"
               entityName="dự án"
@@ -71,6 +56,22 @@ export default function OperationsProjectListPage() {
               onClear={() => projectsService.clearAll()}
               onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.projects.all })}
             />
+            <PermissionGate permission="wms.projects.create">
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="sm"
+                  leftIcon={FileSpreadsheet}
+                  onClick={() => setShowImportModal(true)}
+                >
+                  Import Excel
+                </Button>
+                <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={vm.openCreate}>
+                  Thêm dự án
+                </Button>
+              </div>
+            </PermissionGate>
           </div>
         )}
       />

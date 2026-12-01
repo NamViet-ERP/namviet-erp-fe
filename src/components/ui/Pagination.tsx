@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { LIST_PAGE_SIZE_OPTIONS, type ListPageSize } from '../../constants/pagination';
+import SelectField from './SelectField';
 
 interface PageBtnProps {
   children: ReactNode;
@@ -67,16 +68,15 @@ export default function Pagination({
             <label className="pagination-bar__size-label" htmlFor="pagination-page-size">
               Hiển thị
             </label>
-            <select
+            <SelectField
               id="pagination-page-size"
-              value={pageSize}
-              onChange={e => onPageSizeChange(Number(e.target.value) as ListPageSize)}
-              className="pagination-bar__size-select"
-            >
-              {LIST_PAGE_SIZE_OPTIONS.map(n => (
-                <option key={n} value={n}>{n}</option>
-              ))}
-            </select>
+              value={String(pageSize)}
+              onChange={v => onPageSizeChange(Number(v) as ListPageSize)}
+              options={LIST_PAGE_SIZE_OPTIONS.map(n => ({ value: String(n), label: String(n) }))}
+              selectClassName="pagination-bar__size-select"
+              className="pagination-bar__size-field"
+              aria-label="Số dòng mỗi trang"
+            />
           </>
         ) : null}
         <span className="pagination-bar__count tabular-nums">

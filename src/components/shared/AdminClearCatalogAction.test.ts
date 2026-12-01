@@ -77,7 +77,7 @@ describe('AdminClearCatalogAction', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('renders button for admin, requires exact XOA HET, calls onClear + onCleared, and shows toast', async () => {
+  it('renders Quản trị menu, disables item when totalCount === 0, and requires 2-step confirmation (XOA HET -> final confirm)', async () => {
     vi.mocked(useSession).mockReturnValue({
       user: {
         id: 'u-admin',
@@ -101,6 +101,36 @@ describe('AdminClearCatalogAction', () => {
     });
     const onCleared = vi.fn().mockResolvedValueOnce(undefined);
 
+    // 1. When totalCount === 0, menuitem is disabled and shows (Danh mục trống)
+    await act(async () => {
+      root.render(
+        createElement(AdminClearCatalogAction, {
+          title: 'Dọn sạch toàn bộ danh sách dự án',
+          entityName: 'dự án',
+          totalCount: 0,
+          onClear,
+          onCleared,
+        }),
+      );
+    });
+
+    const emptyMenuTrigger = Array.from(container.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Quản trị'),
+    )!;
+    expect(emptyMenuTrigger).toBeDefined();
+    expect(emptyMenuTrigger.getAttribute('aria-haspopup')).toBe('menu');
+
+    await act(async () => {
+      emptyMenuTrigger.click();
+    });
+
+    const disabledItem = container.querySelector('[role="menuitem"]') as HTMLButtonElement;
+    expect(disabledItem).not.toBeNull();
+    expect(disabledItem.disabled).toBe(true);
+    expect(disabledItem.textContent).toContain('Dọn sạch danh mục');
+    expect(disabledItem.textContent).toContain('(Danh mục trống)');
+
+    // 2. When totalCount > 0, clicking menuitem opens Step 1 modal
     await act(async () => {
       root.render(
         createElement(AdminClearCatalogAction, {
@@ -113,20 +143,19 @@ describe('AdminClearCatalogAction', () => {
       );
     });
 
-    const triggerBtn = Array.from(container.querySelectorAll('button')).find(b =>
-      b.textContent?.includes('Dọn sạch danh mục'),
-    )!;
-    expect(triggerBtn).toBeDefined();
+    const menuItem = container.querySelector('[role="menuitem"]') as HTMLButtonElement;
+    expect(menuItem.disabled).toBe(false);
 
     await act(async () => {
-      triggerBtn.click();
+      menuItem.click();
     });
 
     expect(document.body.textContent).toContain('Dọn sạch toàn bộ danh sách dự án');
-    const confirmBtn = Array.from(document.body.querySelectorAll('button')).find(b =>
-      b.textContent?.includes('Xác nhận dọn sạch'),
+    const step1Btn = Array.from(document.body.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Tiếp tục xác nhận'),
     )!;
-    expect(confirmBtn.disabled).toBe(true);
+    expect(step1Btn).toBeDefined();
+    expect(step1Btn.disabled).toBe(true);
 
     const input = document.body.querySelector('input[placeholder="Nhập \'XOA HET\'"]') as HTMLInputElement;
     expect(input).not.toBeNull();
@@ -134,15 +163,27 @@ describe('AdminClearCatalogAction', () => {
     await act(async () => {
       setNativeValue(input, 'xoa het');
     });
-    expect(confirmBtn.disabled).toBe(true);
+    expect(step1Btn.disabled).toBe(true);
 
     await act(async () => {
       setNativeValue(input, 'XOA HET');
     });
-    expect(confirmBtn.disabled).toBe(false);
+    expect(step1Btn.disabled).toBe(false);
+
+    // Clicking Step 1 button transitions to Step 2 WITHOUT calling onClear yet
+    await act(async () => {
+      step1Btn.click();
+    });
+    expect(onClear).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('Xác nhận lần cuối — Chắc chắn xóa vĩnh viễn?');
+
+    const finalConfirmBtn = Array.from(document.body.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Xác nhận xóa vĩnh viễn'),
+    )!;
+    expect(finalConfirmBtn).toBeDefined();
 
     await act(async () => {
-      confirmBtn.click();
+      finalConfirmBtn.click();
     });
     await flush();
 

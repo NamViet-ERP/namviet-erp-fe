@@ -47,6 +47,7 @@ export default function OperationsProjectsTable({
 }: OperationsProjectsTableProps) {
   return (
     <TableShell
+      stickyPageHeader
       tableClassName="wms-inventory-table project-warehouse-table project-warehouse-table--wide"
       colSpan={9}
       loading={isLoading}
@@ -82,7 +83,7 @@ export default function OperationsProjectsTable({
           <th className="table-header-cell project-col-date whitespace-nowrap">Ngày bắt đầu</th>
           <th className="table-header-cell project-col-date whitespace-nowrap">Ngày kết thúc</th>
           <th className="table-header-cell text-center project-col-status">Trạng thái</th>
-          <th className="table-header-cell text-center whitespace-nowrap project-col-actions">Tác vụ</th>
+          <th className="table-header-cell text-center whitespace-nowrap project-col-actions table-sticky-col-end">Tác vụ</th>
         </tr>
       )}
     >
@@ -124,7 +125,7 @@ export default function OperationsProjectsTable({
           <td className="table-cell text-center project-col-status">
             <Badge status={projectStatusBadge(row.status)} label={projectStatusLabel(row.status)} />
           </td>
-          <td className="table-cell text-center project-col-actions" onClick={e => e.stopPropagation()}>
+          <td className="table-cell text-center project-col-actions table-sticky-col-end" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
               <Link
                 className="btn btn-tonal btn-sm flex items-center gap-1"

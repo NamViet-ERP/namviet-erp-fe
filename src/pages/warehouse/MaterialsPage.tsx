@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, Upload } from 'lucide-react';
+import { Plus, Upload } from 'lucide-react';
 import { useSession } from '../../auth/AuthProvider';
 import PermissionGate from '../../components/auth/PermissionGate';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import PageHeader from '../../components/ui/PageHeader';
@@ -22,7 +23,6 @@ import { materialsService, type MaterialStatusFilter } from '../../services/mate
 import { queryKeys } from '../../services/queryKeys';
 import MaterialDetailView from './MaterialDetailView';
 import MaterialImportModal from './MaterialImportModal';
-import MaterialClearConfirmModal from './materials/MaterialClearConfirmModal';
 import MaterialCreateModal from './materials/MaterialCreateModal';
 import MaterialsFilterToolbar from './materials/MaterialsFilterToolbar';
 import MaterialsTableRow from './materials/MaterialsTableRow';
@@ -65,7 +65,6 @@ function MaterialsPage({ initialHighlight }: { initialHighlight?: string }) {
 
   const { user } = useSession();
   const isAdmin = isSessionAdmin(user);
-  const [showClearModal, setShowClearModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ code: string; name: string } | null>(null);
   const [isDeletingRow, setIsDeletingRow] = useState<string | null>(null);
 
@@ -158,25 +157,25 @@ function MaterialsPage({ initialHighlight }: { initialHighlight?: string }) {
         subtitle="Lọc theo cây 5 cấp, bấm dòng để mở chi tiết."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {isAdmin && (
-              <Button
-                type="button"
-                variant="danger"
-                leftIcon={Trash2}
-                onClick={() => setShowClearModal(true)}
-                disabled={isLoading || totalCount === 0}
-                title="Dọn sạch toàn bộ danh mục vật tư hiện có (Chỉ Quản trị viên)"
-              >
-                Dọn sạch danh mục
-              </Button>
-            )}
+            <AdminClearCatalogAction
+              title="Dọn sạch toàn bộ danh mục vật tư"
+              entityName="vật tư"
+              totalCount={totalCount}
+              unusedPolicyText="Các vật tư chưa phát sinh giao dịch sẽ được xóa hoàn toàn khỏi cơ sở dữ liệu."
+              linkedPolicyText="Các vật tư đã có phát sinh giao dịch sẽ được chuyển sang trạng thái lưu trữ để bảo toàn lịch sử phiếu kho."
+              onClear={() => materialsService.clearAll()}
+              onCleared={async () => {
+                await qc.invalidateQueries({ queryKey: queryKeys.materials.all });
+                setPage(1);
+              }}
+            />
             <PermissionGate permission="wms.materials.create">
-              <Button type="button" variant="outlined" leftIcon={Upload} onClick={() => setShowImport(true)}>
+              <Button type="button" variant="outlined" size="sm" leftIcon={Upload} onClick={() => setShowImport(true)}>
                 Nhập Excel
               </Button>
             </PermissionGate>
             <PermissionGate permission="wms.materials.create">
-              <Button type="button" variant="filled" leftIcon={Plus} onClick={() => setShowCreate(true)}>
+              <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={() => setShowCreate(true)}>
                 Tạo mã vật tư
               </Button>
             </PermissionGate>
@@ -210,6 +209,7 @@ function MaterialsPage({ initialHighlight }: { initialHighlight?: string }) {
         />
 
         <TableShell
+          stickyPageHeader
           flushTop
           tableClassName="wms-inventory-table mat-catalog-table"
           colSpan={colSpan}
@@ -245,7 +245,7 @@ function MaterialsPage({ initialHighlight }: { initialHighlight?: string }) {
                 </th>
               ))}
               {isAdmin && (
-                <th className="table-header-cell text-center w-16 whitespace-nowrap">
+                <th className="table-header-cell text-center w-16 whitespace-nowrap table-sticky-col-end">
                   Thao tác
                 </th>
               )}
@@ -279,32 +279,21 @@ function MaterialsPage({ initialHighlight }: { initialHighlight?: string }) {
       />
 
       {isAdmin && (
-        <>
-          <MaterialClearConfirmModal
-            isOpen={showClearModal}
-            totalCount={totalCount}
-            onClose={() => setShowClearModal(false)}
-            onCleared={async () => {
-              await qc.invalidateQueries({ queryKey: queryKeys.materials.all });
-              setPage(1);
-            }}
-          />
-          <ConfirmDialog
-            isOpen={Boolean(deleteTarget)}
-            onClose={() => { if (!isDeletingRow) setDeleteTarget(null); }}
-            onConfirm={() => void handleConfirmDeleteSingle()}
-            title="Xóa vật tư"
-            message={
-              deleteTarget
-                ? `Bạn có chắc muốn xóa vật tư "${deleteTarget.name}" (${deleteTarget.code})?`
-                : ''
-            }
-            confirmLabel="Xóa vật tư"
-            cancelLabel="Hủy"
-            variant="danger"
-            isLoading={Boolean(isDeletingRow)}
-          />
-        </>
+        <ConfirmDialog
+          isOpen={Boolean(deleteTarget)}
+          onClose={() => { if (!isDeletingRow) setDeleteTarget(null); }}
+          onConfirm={() => void handleConfirmDeleteSingle()}
+          title="Xóa vật tư"
+          message={
+            deleteTarget
+              ? `Bạn có chắc muốn xóa vật tư "${deleteTarget.name}" (${deleteTarget.code})?`
+              : ''
+          }
+          confirmLabel="Xóa vật tư"
+          cancelLabel="Hủy"
+          variant="danger"
+          isLoading={Boolean(isDeletingRow)}
+        />
       )}
     </PageShell>
   );

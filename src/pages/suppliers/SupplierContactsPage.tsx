@@ -146,9 +146,6 @@ export default function SupplierContactsPage() {
         subtitle="Danh sách người liên hệ của từng nhà cung cấp."
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={openCreate}>
-              Thêm liên hệ
-            </Button>
             <AdminClearCatalogAction
               title="Dọn sạch toàn bộ danh sách liên hệ NCC"
               entityName="liên hệ NCC"
@@ -156,6 +153,9 @@ export default function SupplierContactsPage() {
               onClear={() => supplierContactsService.clearAll()}
               onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.supplierContacts.all })}
             />
+            <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={openCreate}>
+              Thêm liên hệ
+            </Button>
           </div>
         )}
       />
@@ -205,6 +205,7 @@ export default function SupplierContactsPage() {
           </div>
         ) : null}
         <TableShell
+          stickyPageHeader
           tableClassName="w-full border-collapse hrm-table table-min-w--950"
           colSpan={7}
           loading={isLoading}
@@ -243,7 +244,7 @@ export default function SupplierContactsPage() {
               <th className="table-header-cell">Điện thoại</th>
               <th className="table-header-cell">Email</th>
               <th className="table-header-cell text-center">Vai trò</th>
-              <th className="table-header-cell text-center hrm-table-col-actions">Thao tác</th>
+              <th className="table-header-cell text-center hrm-table-col-actions table-sticky-col-end">Thao tác</th>
             </tr>
           )}
         >
@@ -260,7 +261,7 @@ export default function SupplierContactsPage() {
                   tone={supplierContactRoleTone(row.role)}
                 />
               </td>
-              <td className="table-cell hrm-table-col-actions">
+              <td className="table-cell hrm-table-col-actions table-sticky-col-end">
                 <div className="hrm-table-row-actions">
                   <button
                     type="button"

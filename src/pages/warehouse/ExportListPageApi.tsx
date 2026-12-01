@@ -47,6 +47,14 @@ function ExportListPageApi({ initialProjectCode, openVoucherCode }: ExportListPa
         subtitle="Xuất từ kho trừ tồn sau khi duyệt. Xuất thẳng công trường do cung ứng lập từ PO - thủ kho duyệt thực tế, tồn không tăng."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <AdminClearCatalogAction
+              title="Dọn sạch danh sách phiếu xuất kho"
+              entityName="phiếu xuất kho"
+              unusedPolicyText="Chỉ xóa các phiếu xuất nháp hoặc chờ duyệt chưa hoàn tất trừ tồn."
+              linkedPolicyText="Các phiếu xuất đã duyệt hoàn tất sẽ được giữ nguyên để bảo toàn thẻ kho."
+              onClear={() => exportsService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.exports.all })}
+            />
             <Button
               type="button"
               variant="outlined"
@@ -61,20 +69,13 @@ function ExportListPageApi({ initialProjectCode, openVoucherCode }: ExportListPa
               <Button
                 type="button"
                 variant="filled"
+                size="sm"
                 leftIcon={Plus}
                 onClick={() => { vm.resetForm(); vm.setShowCreate(true); }}
               >
                 Tạo phiếu xuất
               </Button>
             </PermissionGate>
-            <AdminClearCatalogAction
-              title="Dọn sạch danh sách phiếu xuất kho"
-              entityName="phiếu xuất kho"
-              unusedPolicyText="Chỉ xóa các phiếu xuất nháp hoặc chờ duyệt chưa hoàn tất trừ tồn."
-              linkedPolicyText="Các phiếu xuất đã duyệt hoàn tất sẽ được giữ nguyên để bảo toàn thẻ kho."
-              onClear={() => exportsService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.exports.all })}
-            />
           </div>
         }
       />

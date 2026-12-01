@@ -149,9 +149,27 @@ export function useCreatePurchasePlanForm({
   const serviceItems = useMemo(() => serviceItemsPage?.items ?? [], [serviceItemsPage?.items]);
 
   const projectOptions = useMemo(
-    () => projects.map(p => ({ value: p.projectCode, label: `${p.projectCode} — ${p.projectName}` })),
+    () =>
+      projects.map(p => {
+        const code = (p.projectCode ?? '').trim();
+        const name = (p.projectName ?? '').trim();
+        const same = Boolean(code && name && code.toLowerCase() === name.toLowerCase());
+        return {
+          value: p.projectCode,
+          label: !name || same ? (code || name) : `${p.projectCode} — ${p.projectName}`,
+        };
+      }),
     [projects],
   );
+
+  const selectedProjectLabel = useMemo(() => {
+    const code = projectCode.trim();
+    if (!code) return '';
+    const matched = projects.find(p => p.projectCode === code);
+    const name = (matched?.projectName ?? editPlan?.projectName ?? '').trim();
+    if (!name || name.toLowerCase() === code.toLowerCase()) return code;
+    return `[${code}] ${name}`;
+  }, [projectCode, projects, editPlan?.projectName]);
 
   const busy =
     createMutation.isPending
@@ -467,9 +485,11 @@ export function useCreatePurchasePlanForm({
     isAdhoc,
     entityLabel,
     fileInputRef,
+    projects,
     projectCode,
     setProjectCode,
     projectOptions,
+    selectedProjectLabel,
     note,
     setNote,
     lines,

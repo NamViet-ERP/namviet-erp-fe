@@ -138,12 +138,12 @@ export default function PurchaseDocumentsPage() {
                 }}
                 options={DOC_TYPE_OPTIONS}
                 aria-label="Lọc loại hồ sơ"
-                selectClassName="form-input"
               />
             </div>
           )}
         />
         <TableShell
+          stickyPageHeader
           tableClassName="wms-inventory-table"
           colSpan={COL_COUNT}
           loading={isLoading}
@@ -162,7 +162,7 @@ export default function PurchaseDocumentsPage() {
               <th className="table-header-cell">NCC</th>
               <th className="table-header-cell">Người tải</th>
               <th className="table-header-cell">Ngày tải</th>
-              <th className="table-header-cell text-center">Thao tác</th>
+              <th className="table-header-cell text-center table-sticky-col-end">Thao tác</th>
             </tr>
           )}
         >
@@ -172,7 +172,7 @@ export default function PurchaseDocumentsPage() {
                 <span className="pur-erp__pill">{purchaseDocTypeLabel(row.docType)}</span>
               </td>
               <td className="table-cell">
-                <div className="font-semibold truncate" title={row.fileName}>
+                <div className="font-semibold break-words min-w-[12rem] max-w-[24rem] leading-snug">
                   {row.fileName}
                 </div>
               </td>
@@ -195,7 +195,7 @@ export default function PurchaseDocumentsPage() {
               <td className="table-cell tabular-nums">
                 {formatDateTimeVi(row.uploadedAt) ?? '—'}
               </td>
-              <td className="table-cell text-center">
+              <td className="table-cell text-center table-sticky-col-end">
                 <div className="inline-flex items-center gap-1">
                   <Button
                     type="button"

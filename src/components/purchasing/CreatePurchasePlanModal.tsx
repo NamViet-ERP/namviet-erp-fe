@@ -1,8 +1,9 @@
+import { useId } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import Button from '../ui/Button';
 import FormField from '../ui/FormField';
 import Modal from '../ui/Modal';
-import SelectField from '../ui/SelectField';
+import ProjectAutocomplete from './ProjectAutocomplete';
 import PurchasePlanCreateImportBar from './PurchasePlanCreateImportBar';
 import PurchasePlanCreateLinesTable from './PurchasePlanCreateLinesTable';
 import PurchasePlanReconcilePanel from './PurchasePlanReconcilePanel';
@@ -36,6 +37,9 @@ export default function CreatePurchasePlanModal({
     kind,
   });
 
+  const projectInputId = useId();
+  const noteInputId = useId();
+
   const submitLabel = vm.busy
     ? (vm.isEdit ? 'Đang lưu…' : 'Đang tạo…')
     : (vm.isEdit ? 'Lưu thay đổi' : (vm.isAdhoc ? 'Tạo phiếu' : 'Tạo KHMH'));
@@ -50,6 +54,7 @@ export default function CreatePurchasePlanModal({
           : (vm.isAdhoc ? 'Tạo mua hàng phát sinh' : 'Tạo kế hoạch mua hàng')
       }
       size="wide"
+      className="modal-form-bordered"
       footer={(
         <>
           <Button type="button" variant="text" onClick={vm.handleClose} disabled={vm.busy}>
@@ -68,20 +73,41 @@ export default function CreatePurchasePlanModal({
     >
       <div className="pur-create-plan">
         <div className="pur-create-plan__header-grid">
-          <FormField label="Dự án" required className="pur-create-plan__field-project">
-            <SelectField
-              aria-label="Dự án"
-              value={vm.projectCode}
-              onChange={vm.setProjectCode}
-              options={vm.projectOptions}
-              placeholder="Chọn dự án"
-              preserveUnknownValue={vm.isEdit}
-              disabled={vm.busy || vm.isEdit}
-            />
+          <FormField
+            label="Dự án"
+            htmlFor={projectInputId}
+            required
+            className="pur-create-plan__field-project"
+          >
+            {vm.isEdit ? (
+              <input
+                id={projectInputId}
+                className="form-input"
+                readOnly
+                disabled
+                value={vm.selectedProjectLabel}
+                aria-label="Dự án"
+              />
+            ) : (
+              <ProjectAutocomplete
+                id={projectInputId}
+                aria-label="Dự án"
+                projects={vm.projects}
+                value={vm.projectCode}
+                onChange={vm.setProjectCode}
+                placeholder="Tìm mã hoặc tên dự án…"
+                disabled={vm.busy}
+              />
+            )}
           </FormField>
-          <FormField label="Ghi chú" className="pur-create-plan__field-note">
+          <FormField
+            label="Ghi chú"
+            htmlFor={noteInputId}
+            className="pur-create-plan__field-note"
+          >
             <input
-              className="form-input form-input-sm"
+              id={noteInputId}
+              className="form-input"
               value={vm.note}
               disabled={vm.busy}
               onChange={e => vm.setNote(e.target.value)}

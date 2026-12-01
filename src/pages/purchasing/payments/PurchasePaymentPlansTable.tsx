@@ -122,6 +122,7 @@ export default function PurchasePaymentPlansTable({
 
   return (
     <TableShell
+      stickyPageHeader
       tableClassName="pur-erp__table pur-erp__table--po pur-erp__table--pay-plan"
       colSpan={colCount}
       loading={isLoading}
@@ -129,8 +130,7 @@ export default function PurchasePaymentPlansTable({
       isEmpty={items.length === 0}
       emptyMessage={emptyMessage}
       pagination={pagination}
-    >
-      <table className="pur-erp__table pur-erp__table--po pur-erp__table--pay-plan">
+      colgroup={(
         <colgroup>
           <col className="pur-pay-plan__col-po" />
           <col className="pur-pay-plan__col-project" />
@@ -140,63 +140,63 @@ export default function PurchasePaymentPlansTable({
           <col className="pur-pay-plan__col-total" />
           <col className="pur-pay-plan__col-actions" />
         </colgroup>
-        <thead>
-          <tr>
-            <th className="pur-pay-plan__th-po">Mã PO</th>
-            <th className="pur-pay-plan__th-project">Dự án</th>
-            {stageHeaders.map(n => (
-              <th key={n} className="pur-pay-plan__th-stage">Đợt {n}</th>
-            ))}
-            <th className="pur-pay-plan__th-total">Tổng</th>
-            <th className="pur-pay-plan__th-actions">Tác vụ</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map(row => (
-            <tr key={row.poCode}>
-              <td className="pur-erp__td-code pur-pay-plan__td-po">
-                <button
-                  type="button"
-                  className="pur-pay-plan__po-link"
-                  onClick={() => onOpenOrder(row.poCode)}
-                >
-                  {row.poCode}
-                </button>
-              </td>
-              <td className="pur-pay-plan__td-project">
-                <div className="pur-pay-plan__project">
-                  <span className="pur-pay-plan__project-code">
-                    {row.projectCode || '—'}
-                  </span>
-                  {row.projectName ? (
-                    <span className="pur-pay-plan__project-name" title={row.projectName}>
-                      {row.projectName}
-                    </span>
-                  ) : null}
-                </div>
-              </td>
-              {stageHeaders.map(n => {
-                const stage = row.stages.find(s => s.stageNumber === n);
-                return (
-                  <td key={n} className="pur-pay-plan__td-stage">
-                    {stage ? <StageCell stage={stage} /> : <span className="hrm-empty-cell">—</span>}
-                  </td>
-                );
-              })}
-              <td className="pur-pay-plan__td-total">
-                <ProgressCell
-                  completed={row.completedStages}
-                  total={row.totalStages}
-                  amount={row.poTotalAmount}
-                />
-              </td>
-              <td className="text-center pur-pay-plan__td-actions">
-                <Dropdown trigger="Tác vụ" items={rowActions(row.poCode)} />
-              </td>
-            </tr>
+      )}
+      header={(
+        <tr>
+          <th className="pur-pay-plan__th-po">Mã PO</th>
+          <th className="pur-pay-plan__th-project">Dự án</th>
+          {stageHeaders.map(n => (
+            <th key={n} className="pur-pay-plan__th-stage">Đợt {n}</th>
           ))}
-        </tbody>
-      </table>
+          <th className="pur-pay-plan__th-total">Tổng</th>
+          <th className="pur-pay-plan__th-actions table-sticky-col-end">Tác vụ</th>
+        </tr>
+      )}
+    >
+      {items.map(row => (
+        <tr key={row.poCode}>
+          <td className="pur-erp__td-code pur-pay-plan__td-po">
+            <button
+              type="button"
+              className="pur-pay-plan__po-link"
+              onClick={() => onOpenOrder(row.poCode)}
+            >
+              {row.poCode}
+            </button>
+          </td>
+          <td className="pur-pay-plan__td-project">
+            <div className="pur-pay-plan__project">
+              <span className="pur-pay-plan__project-code">
+                {row.projectCode || '—'}
+              </span>
+              {row.projectName &&
+              row.projectName.trim().toLowerCase() !== (row.projectCode ?? '').trim().toLowerCase() ? (
+                <span className="pur-pay-plan__project-name">
+                  {row.projectName}
+                </span>
+              ) : null}
+            </div>
+          </td>
+          {stageHeaders.map(n => {
+            const stage = row.stages.find(s => s.stageNumber === n);
+            return (
+              <td key={n} className="pur-pay-plan__td-stage">
+                {stage ? <StageCell stage={stage} /> : <span className="hrm-empty-cell">—</span>}
+              </td>
+            );
+          })}
+          <td className="pur-pay-plan__td-total">
+            <ProgressCell
+              completed={row.completedStages}
+              total={row.totalStages}
+              amount={row.poTotalAmount}
+            />
+          </td>
+          <td className="text-center pur-pay-plan__td-actions table-sticky-col-end">
+            <Dropdown trigger="Tác vụ" items={rowActions(row.poCode)} />
+          </td>
+        </tr>
+      ))}
     </TableShell>
   );
 }

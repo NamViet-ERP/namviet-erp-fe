@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import HrmDatePicker from '../../../components/hr/HrmDatePicker';
 import PoAutocomplete from '../../../components/purchasing/PoAutocomplete';
+import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
 import FormField from '../../../components/ui/FormField';
 import { getApiErrorMessage } from '../../../lib/apiClient';
@@ -145,7 +146,7 @@ export default function PurchasePaymentEditorCard({
                 <div>
                   <span>Dự án</span>
                   <strong>
-                    {[order?.projectCode, order?.projectName].filter(Boolean).join(' — ') || '—'}
+                    {formatProjectNameWithCode(order?.projectCode, order?.projectName)}
                   </strong>
                 </div>
               </div>

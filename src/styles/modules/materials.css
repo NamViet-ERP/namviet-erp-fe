@@ -64,7 +64,9 @@
 }
 
 .mat-catalog__filter-field select,
+.mat-catalog__filter-field .erp-select-shell,
 .mat-catalog-create select,
+.mat-catalog-create .erp-select-shell,
 .mat-catalog-create .form-input {
   border-color: var(--table-border);
   border-radius: var(--radius-xs);
@@ -72,12 +74,16 @@
 }
 
 .mat-catalog__filter-field select:hover:not(:disabled),
-.mat-catalog-create select:hover:not(:disabled) {
+.mat-catalog__filter-field .erp-select-shell:hover:not(.erp-select-shell--disabled),
+.mat-catalog-create select:hover:not(:disabled),
+.mat-catalog-create .erp-select-shell:hover:not(.erp-select-shell--disabled) {
   border-color: var(--nv-navy);
 }
 
 .mat-catalog__filter-field select:focus,
+.mat-catalog__filter-field .erp-select-shell:focus-within:not(.erp-select-shell--disabled),
 .mat-catalog-create select:focus,
+.mat-catalog-create .erp-select-shell:focus-within:not(.erp-select-shell--disabled),
 .mat-catalog-create .form-input:focus {
   outline: none;
   border-color: var(--nv-navy);
