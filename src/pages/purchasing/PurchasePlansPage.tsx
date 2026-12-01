@@ -87,6 +87,18 @@ export default function PurchasePlansPage({ kind = 'plan' }: Props) {
                 onToChange={v => { vm.setDateTo(v); vm.setPage(1); }}
                 onReset={() => { vm.setDateFrom(''); vm.setDateTo(''); vm.setPage(1); }}
               />
+              {vm.activeTab === 'all' ? (
+                <Button
+                  type="button"
+                  variant={vm.showAllRevisions ? 'tonal' : 'outlined'}
+                  size="sm"
+                  className="whitespace-nowrap"
+                  aria-pressed={vm.showAllRevisions}
+                  onClick={() => { vm.setShowAllRevisions(v => !v); vm.setPage(1); }}
+                >
+                  Hiện tất cả phiên bản
+                </Button>
+              ) : null}
             </div>
           )}
         />

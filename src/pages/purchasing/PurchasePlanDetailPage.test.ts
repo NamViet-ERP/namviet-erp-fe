@@ -534,4 +534,50 @@ describe('PurchasePlanDetailPage characterization', () => {
     expect(prevLink).toBeTruthy();
     expect(prevLink?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014');
   });
+
+  it('renders interactive version history table from plan.revisions with current and active-approved indicators', async () => {
+    const plan = makePlanDetail({
+      code: 'KHMH-2026-014-R2',
+      status: 'draft',
+      revisionNumber: 2,
+      rootPlanCode: 'KHMH-2026-014',
+      supersedesPlanCode: 'KHMH-2026-014',
+      isLatestRevision: false,
+      revisions: [
+        {
+          code: 'KHMH-2026-014',
+          revisionNumber: 1,
+          status: 'approved',
+          isLatestRevision: true,
+          createdAt: '2026-11-10T08:00:00Z',
+          createdByName: 'Nguyễn Thị Lan Anh',
+          purchaseTotal: 168_000_000,
+        },
+        {
+          code: 'KHMH-2026-014-R2',
+          revisionNumber: 2,
+          status: 'draft',
+          isLatestRevision: false,
+          createdAt: '2026-11-15T10:30:00Z',
+          createdByName: 'Trần Văn Hùng',
+          purchaseTotal: 175_000_000,
+          supersedesPlanCode: 'KHMH-2026-014',
+        },
+      ],
+    });
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
+    await renderPlanDetail('/purchasing/plans/KHMH-2026-014-R2');
+
+    const historySection = container.querySelector('section[aria-label="Lịch sử phiên bản"]');
+    expect(historySection).toBeTruthy();
+    expect(historySection?.textContent).toContain('Các phiên bản KHMH (2)');
+    expect(historySection?.textContent).toContain('Đang áp dụng (tạo PO)');
+    expect(historySection?.textContent).toContain('Đang xem');
+
+    const revLinks = [...(historySection?.querySelectorAll('a') ?? [])];
+    const v1Link = revLinks.find(a => a.textContent?.trim() === 'KHMH-2026-014');
+    const v2Link = revLinks.find(a => a.textContent?.trim() === 'KHMH-2026-014-R2');
+    expect(v1Link?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014');
+    expect(v2Link?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-014-R2');
+  });
 });

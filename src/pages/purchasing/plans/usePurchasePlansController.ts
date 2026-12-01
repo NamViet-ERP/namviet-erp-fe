@@ -63,6 +63,7 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
   const [rejectCode, setRejectCode] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [showVariance, setShowVariance] = useState(false);
+  const [showAllRevisions, setShowAllRevisions] = useState(false);
 
   const deleteMutation = useDeletePurchasePlan();
   const updateMutation = useUpdatePurchasePlan();
@@ -82,11 +83,12 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
     dateTo: dateTo || undefined,
     search: search.trim() || undefined,
     kind,
-  }), [page, pageSize, status, dateFrom, dateTo, search, kind]);
+    groupByRoot: activeTab === 'all' && !showAllRevisions ? true : undefined,
+  }), [page, pageSize, status, dateFrom, dateTo, search, kind, activeTab, showAllRevisions]);
 
   const { data, isLoading, isError, error } = usePurchasePlans(listParams);
   const statsBase = useMemo(() => ({ page: 1, pageSize: 1, kind }), [kind]);
-  const { data: statsAll } = usePurchasePlans(statsBase);
+  const { data: statsAll } = usePurchasePlans({ ...statsBase, groupByRoot: true });
   const { data: statsDraft } = usePurchasePlans({ ...statsBase, status: 'draft' });
   const { data: statsPendingL1 } = usePurchasePlans({ ...statsBase, status: 'pending_l1' });
   const { data: statsPendingL2 } = usePurchasePlans({ ...statsBase, status: 'pending_l2' });
@@ -110,6 +112,7 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
     setDateFrom('');
     setDateTo('');
     setSearch('');
+    setShowAllRevisions(false);
     setPage(1);
   };
 
@@ -224,6 +227,8 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
     setRejectReason,
     showVariance,
     setShowVariance,
+    showAllRevisions,
+    setShowAllRevisions,
     deleteMutation,
     updateMutation,
     submitMutation,

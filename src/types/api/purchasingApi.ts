@@ -36,12 +36,27 @@ export type PurchasePlanStatus =
   | 'closed'
   | 'superseded';
 export type PurchasePlanLineType = 'material' | 'service' | 'expense';
+export interface PurchasePlanRevisionSummaryApiDto {
+  code: string;
+  revisionNumber: number;
+  status: string;
+  isLatestRevision: boolean;
+  createdAt: string;
+  createdByName?: string | null;
+  purchaseTotal: number;
+  supersedesPlanCode?: string | null;
+  supersededByPlanCode?: string | null;
+  rejectReason?: string | null;
+}
 export type PurchasePlanApiDto = Schemas['PurchasePlanDto'] & {
   revisionNumber?: number;
   rootPlanCode?: string | null;
   supersedesPlanCode?: string | null;
   supersededByPlanCode?: string | null;
   isLatestRevision?: boolean;
+  revisionCount?: number;
+  pendingRevisionCode?: string | null;
+  pendingRevisionStatus?: string | null;
 };
 export type PurchasePlanLineQuoteApiDto = Schemas['PurchasePlanLineQuoteDto'];
 export type PurchasePlanLineApiDto = Omit<Schemas['PurchasePlanLineDto'], 'materialCode' | 'lineType'> & {
@@ -60,6 +75,7 @@ export type PurchasePlanDetailApiDto = Omit<Schemas['PurchasePlanDetailDto'], 'l
   supersedesPlanCode?: string | null;
   supersededByPlanCode?: string | null;
   isLatestRevision?: boolean;
+  revisions?: PurchasePlanRevisionSummaryApiDto[] | null;
 };
 export type PurchasePlanPagedApiDto = Schemas['PurchasePlanPagedResponse'];
 export type PurchasePlanImportColumnMapApiDto = Schemas['PurchasePlanImportColumnMapDto'];

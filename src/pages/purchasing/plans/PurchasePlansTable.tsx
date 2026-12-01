@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
   CopyPlus,
@@ -168,10 +169,29 @@ export default function PurchasePlansTable({
           >
             <td className="tabular-nums">{formatDateTimeVi(row.createdAt) ?? '-'}</td>
             <td className="pur-erp__td-code" onClick={e => e.stopPropagation()}>
-              <EntityCodeLink
-                code={row.code}
-                to={`${detailBase}/${encodeURIComponent(row.code)}`}
-              />
+              <div className="flex flex-wrap items-center gap-1.5">
+                <EntityCodeLink
+                  code={row.code}
+                  to={`${detailBase}/${encodeURIComponent(row.code)}`}
+                />
+                {(row.revisionCount ?? 1) > 1 || (row.revisionNumber ?? 1) > 1 ? (
+                  <span className="pur-erp__pill pur-erp__pill--neutral whitespace-nowrap">
+                    {`v${row.revisionNumber ?? 1}`}
+                    {(row.revisionCount ?? 1) > 1 ? ` (${row.revisionCount} phiên bản)` : ''}
+                  </span>
+                ) : null}
+              </div>
+              {row.pendingRevisionCode && row.pendingRevisionCode !== row.code ? (
+                <div className="mt-1">
+                  <Link
+                    to={`${detailBase}/${encodeURIComponent(row.pendingRevisionCode)}`}
+                    onClick={e => e.stopPropagation()}
+                    className="inline-flex items-center text-xs font-medium text-[var(--md-warning)] hover:underline whitespace-nowrap"
+                  >
+                    {`Có bản sửa: ${row.pendingRevisionCode}`}
+                  </Link>
+                </div>
+              ) : null}
             </td>
             <td className="pur-erp__td-project">
               {row.projectName

@@ -231,3 +231,64 @@ describe('PurchasePlansPage Clickable Rows & Navigation', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/purchasing/adhoc/KHMH-2026-001');
   });
 });
+
+describe('PurchasePlansPage Version Grouping', () => {
+  it('passes groupByRoot=true by default on all tab and toggles via Hiện tất cả phiên bản button', async () => {
+    await renderPage();
+
+    const calls = vi.mocked(purchasePlansService.list).mock.calls.map(c => c[0]);
+    expect(calls.some(c => c?.groupByRoot === true && !c?.status && c?.pageSize === 15)).toBe(true);
+    expect(calls.some(c => c?.groupByRoot === true && !c?.status && c?.pageSize === 1)).toBe(true);
+
+    const toggleBtn = [...container.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Hiện tất cả phiên bản',
+    );
+    expect(toggleBtn).toBeTruthy();
+    expect(toggleBtn?.getAttribute('aria-pressed')).toBe('false');
+
+    vi.mocked(purchasePlansService.list).mockClear();
+
+    await act(async () => {
+      toggleBtn!.click();
+    });
+    await flushQueries();
+
+    expect(toggleBtn?.getAttribute('aria-pressed')).toBe('true');
+    const afterToggleCalls = vi.mocked(purchasePlansService.list).mock.calls.map(c => c[0]);
+    expect(afterToggleCalls.some(c => c?.groupByRoot === undefined && c?.pageSize === 15)).toBe(true);
+  });
+
+  it('renders revision badge and pending revision link without triggering row click', async () => {
+    vi.mocked(purchasePlansService.list).mockResolvedValue({
+      items: [
+        {
+          ...mockPlans[0],
+          status: 'approved',
+          revisionNumber: 2,
+          revisionCount: 3,
+          pendingRevisionCode: 'KHMH-2026-001-R3',
+          pendingRevisionStatus: 'draft',
+        },
+      ] as never,
+      totalCount: 1,
+      page: 1,
+      pageSize: 15,
+      totalPages: 1,
+    });
+
+    await renderPage();
+
+    const codeCell = container.querySelector('tbody tr .pur-erp__td-code') as HTMLTableCellElement;
+    expect(codeCell.textContent).toContain('v2 (3 phiên bản)');
+    const pendingLink = [...codeCell.querySelectorAll('a')].find(a =>
+      a.textContent?.includes('Có bản sửa: KHMH-2026-001-R3'),
+    );
+    expect(pendingLink).toBeTruthy();
+    expect(pendingLink?.getAttribute('href')).toBe('/purchasing/plans/KHMH-2026-001-R3');
+
+    act(() => {
+      pendingLink!.click();
+    });
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+});

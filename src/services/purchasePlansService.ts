@@ -27,6 +27,8 @@ export interface PurchasePlanListParams {
   kind?: PurchasePlanKind | string;
   /** Chỉ phiếu còn ít nhất 1 dòng Quantity > OrderedQty. */
   orderableOnly?: boolean;
+  /** Nhóm theo kế hoạch gốc (chỉ lấy phiên bản đại diện mới nhất). */
+  groupByRoot?: boolean;
 }
 
 export const purchasePlansService = {
@@ -42,6 +44,7 @@ export const purchasePlansService = {
       dateTo: params.dateTo,
       kind: params.kind,
       orderableOnly: params.orderableOnly === true ? true : undefined,
+      groupByRoot: params.groupByRoot === true ? true : undefined,
     });
   },
 

@@ -8,6 +8,9 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import TableShell from '../../components/ui/TableShell';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { formatDateTimeVi } from '../../lib/hrm/formatters';
+import { formatCurrencyFull } from '../../utils/formatCurrency';
+import { planStatusBadgeClass, planStatusLabel } from './plans/planStatusHelpers';
 import PurchasePlanDetailActions from './plans/PurchasePlanDetailActions';
 import PurchasePlanDetailLinesTable from './plans/PurchasePlanDetailLinesTable';
 import RelatedPurchaseOrdersCard from './plans/RelatedPurchaseOrdersCard';
@@ -168,7 +171,64 @@ export default function PurchasePlanDetailPage() {
 
       <PurchasePlanDetailLinesTable lines={vm.lines} />
 
-      {plan.supersedesPlanCode || plan.supersededByPlanCode || (plan.revisionNumber ?? 1) > 1 ? (
+      {plan.revisions && plan.revisions.length > 0 ? (
+        <section className="pur-detail__card" aria-label="Lịch sử phiên bản">
+          <h2 className="pur-detail__section-title">
+            Các phiên bản KHMH ({plan.revisions.length})
+          </h2>
+          <TableShell
+            className="pur-detail__table-wrap"
+            tableClassName="pur-erp__table"
+            colSpan={6}
+            header={(
+              <tr>
+                <th>Phiên bản</th>
+                <th>Mã KHMH</th>
+                <th className="pur-erp__th-status">Trạng thái</th>
+                <th>Ngày tạo</th>
+                <th>Người lập</th>
+                <th className="pur-erp__th-num">Mua hàng</th>
+              </tr>
+            )}
+          >
+            {plan.revisions.map(rev => {
+              const isCurrent = rev.code === plan.code;
+              const isActiveApproved = rev.isLatestRevision && (rev.status === 'approved' || rev.status === 'active');
+              return (
+                <tr key={rev.code} className={isCurrent ? 'bg-[var(--md-surface-container-low)] font-medium' : undefined}>
+                  <td className="whitespace-nowrap">
+                    <span>{`v${rev.revisionNumber}`}</span>
+                    {isCurrent ? (
+                      <span className="pur-erp__pill pur-erp__pill--neutral ml-1.5 whitespace-nowrap">
+                        Đang xem
+                      </span>
+                    ) : null}
+                    {isActiveApproved ? (
+                      <span className="pur-erp__pill pur-erp__pill--ok ml-1.5 whitespace-nowrap">
+                        Đang áp dụng (tạo PO)
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="pur-erp__td-code">
+                    <EntityCodeLink
+                      code={rev.code}
+                      to={`${vm.listPath}/${encodeURIComponent(rev.code)}`}
+                    />
+                  </td>
+                  <td className="pur-erp__td-status">
+                    <span className={`pur-plan-status ${planStatusBadgeClass(rev.status)}`}>
+                      {planStatusLabel(rev.status)}
+                    </span>
+                  </td>
+                  <td className="tabular-nums">{formatDateTimeVi(rev.createdAt) ?? '—'}</td>
+                  <td>{rev.createdByName || '—'}</td>
+                  <td className="pur-erp__td-num tabular-nums">{formatCurrencyFull(rev.purchaseTotal)}</td>
+                </tr>
+              );
+            })}
+          </TableShell>
+        </section>
+      ) : plan.supersedesPlanCode || plan.supersededByPlanCode || (plan.revisionNumber ?? 1) > 1 ? (
         <section className="pur-detail__card" aria-label="Lịch sử phiên bản">
           <div className="pur-detail__meta">
             <div className="pur-detail__field">
