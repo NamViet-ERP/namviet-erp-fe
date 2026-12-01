@@ -11,6 +11,7 @@ import {
   toApiLines,
 } from './createPurchasePlanDraft';
 import { applyDraftLinePatch } from './useCreatePurchasePlanForm';
+import { buildPurchasePlanReconciliation } from './purchasePlanReconciliation';
 import type { PurchasePlanLineApiDto } from '../../types/api/purchasingApi';
 
 describe('createPurchasePlanDraft', () => {
@@ -774,6 +775,76 @@ describe('createPurchasePlanDraft', () => {
       expect(edited.lockProposalAmount).toBe(false);
       expect(resolveDraftStageUnitPrice(edited, 'proposal')).toBe(27000);
       expect(computeWebStageAmount(edited, 'proposal')).toBe(65718000);
+    });
+
+    it('sends full-precision exact*UnitPrice and quote exactUnitPrice in toApiLines while keeping 2-decimal display strings', () => {
+      const drafts = fromPreviewLines([
+        {
+          rowNumber: 7,
+          lineNo: 1,
+          isValid: true,
+          lineType: 'material',
+          materialCode: 'VT-V8-ROW7',
+          productName: 'Thép tấm A515 dày 20mm',
+          unit: 'Tấm',
+          quantity: 1,
+          kgPerUnit: 2434,
+          proposalKgPerUnit: 2434,
+          proposalUnitPrice: 26818.181818181816,
+          proposalAmount: 65275454.55,
+          selectedUnitPrice: 26818.181818181816,
+          selectedAmount: 65275454.55,
+          quotes: [
+            {
+              sortOrder: 1,
+              supplierName: 'NCC An Phát',
+              kgPerUnit: 2434,
+              unitPrice: 26818.181818181816,
+              amount: 65275454.55,
+            },
+          ],
+        },
+      ]);
+
+      expect(drafts[0].proposalUnitPrice).toBe('26818.18');
+      expect(drafts[0].quotes[0].unitPrice).toBe('26818.18');
+
+      const apiLines = toApiLines(drafts);
+      expect(apiLines).toHaveLength(1);
+      expect(apiLines[0].proposalUnitPrice).toBe(26818.181818181816);
+      expect(apiLines[0].selectedUnitPrice).toBe(26818.181818181816);
+      expect(apiLines[0].quotes).toHaveLength(1);
+      expect(apiLines[0].quotes![0].unitPrice).toBe(26818.181818181816);
+    });
+
+    it('hydrates DB numeric(24,6) unitPrice in fromExistingPlanLines with zero reconciliation drift', () => {
+      const existing: PurchasePlanLineApiDto[] = [
+        {
+          id: 701,
+          lineNo: 1,
+          lineType: 'material',
+          materialCode: 'VT-V8-ROW7',
+          productName: 'Thép tấm A515 dày 20mm',
+          unit: 'Tấm',
+          quantity: 1,
+          kgPerUnit: 2434,
+          orderedQty: 0,
+          receivedQty: 0,
+          defectQty: 0,
+          remainingOrderableQty: 1,
+          proposalKgPerUnit: 2434,
+          proposalUnitPrice: 26818.181818,
+          proposalAmount: 65275454.55,
+          quotes: [],
+        },
+      ];
+
+      const drafts = fromExistingPlanLines(existing);
+      expect(computeWebStageAmount(drafts[0], 'proposal')).toBe(65275454.55);
+
+      const report = buildPurchasePlanReconciliation(drafts);
+      expect(report.hasMismatch).toBe(false);
+      expect(report.stages.find(s => s.stage === 'proposal')?.diff).toBe(0);
     });
   });
 });

@@ -20,6 +20,7 @@ export interface DraftQuote {
   sortOrder: number;
   kgPerUnit?: string;
   unitPrice: string;
+  exactUnitPrice?: number | null;
   supplierName: string;
   amount: string;
   note?: string;
@@ -321,20 +322,20 @@ export function toApiLines(
         kgPerUnit: isMaterial ? parseNum(d.kgPerUnit) : null,
         purchaseStatus: d.purchaseStatus.trim() || null,
         statusNote: d.statusNote.trim() || null,
-        budgetUnitPrice: parseOptionalCurrency(d.budgetUnitPrice),
+        budgetUnitPrice: resolveDraftStageUnitPrice(d, 'budget'),
         budgetAmount: resolveDraftStageAmount(d, 'budget', mode),
         proposalKgPerUnit: isMaterial ? parseNum(d.proposalKgPerUnit) : null,
-        proposalUnitPrice: parseOptionalCurrency(d.proposalUnitPrice),
+        proposalUnitPrice: resolveDraftStageUnitPrice(d, 'proposal'),
         proposalAmount: resolveDraftStageAmount(d, 'proposal', mode),
         proposalSupplierName: d.proposalSupplierName.trim() || null,
         proposalNote: d.proposalNote.trim() || null,
         proposalStatus: d.proposalStatus.trim() || null,
         purchaseKgPerUnit: isMaterial ? parseNum(d.purchaseKgPerUnit) : null,
-        purchaseUnitPrice: parseOptionalCurrency(d.purchaseUnitPrice),
+        purchaseUnitPrice: resolveDraftStageUnitPrice(d, 'purchase'),
         purchaseAmount: resolveDraftStageAmount(d, 'purchase', mode),
         purchaseSupplierName: d.purchaseSupplierName.trim() || null,
         purchaseNote: d.purchaseNote.trim() || null,
-        selectedUnitPrice: parseOptionalCurrency(d.selectedUnitPrice),
+        selectedUnitPrice: resolveDraftStageUnitPrice(d, 'selected'),
         selectedKgPerUnit: isMaterial ? parseNum(d.selectedKgPerUnit) : null,
         selectedAmount: resolveDraftStageAmount(d, 'selected', mode),
         selectedSupplierName: d.selectedSupplierName.trim() || null,
@@ -354,7 +355,7 @@ export function toApiLines(
           .map((q, i) => {
             const mapped: CreatePurchasePlanLineQuoteRequest = {
               sortOrder: q.sortOrder || i + 1,
-              unitPrice: parseOptionalCurrency(q.unitPrice),
+              unitPrice: q.exactUnitPrice !== undefined ? q.exactUnitPrice : parseOptionalCurrency(q.unitPrice),
               amount: parseOptionalCurrency(q.amount),
               supplierName: q.supplierName.trim() || null,
             };
@@ -441,6 +442,7 @@ function apiLineToDraft(
       sortOrder: q.sortOrder ?? qi + 1,
       kgPerUnit: numToDraft(q.kgPerUnit),
       unitPrice: currencyToDraft(q.unitPrice),
+      exactUnitPrice: q.unitPrice ?? null,
       supplierName: q.supplierName ?? '',
       amount: currencyToDraft(q.amount),
       note: q.note ?? '',

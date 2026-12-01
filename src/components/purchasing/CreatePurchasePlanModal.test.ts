@@ -1170,4 +1170,108 @@ describe('CreatePurchasePlanModal characterization', () => {
       }),
     );
   });
+
+  it('sends full-precision imported unitPrice to purchasePlansService.create when submitting Tạo KHMH', async () => {
+    vi.mocked(materialsService.list).mockResolvedValue({
+      items: [
+        {
+          ...sampleMaterials[0],
+          materialCode: 'VT-THEP-TAM',
+          materialName: 'Thép tấm A515 dày 20mm',
+          unit: 'Tấm',
+        },
+      ] as never,
+      totalCount: 1,
+      page: 1,
+      pageSize: 500,
+      totalPages: 1,
+    });
+    vi.mocked(purchasePlansService.importPreview).mockResolvedValue({
+      projectCode: 'DA-CRM2',
+      sheetName: 'KHMH_PRECISION',
+      totalRows: 1,
+      validRowCount: 1,
+      errorRowCount: 0,
+      mappedColumns: [],
+      errors: [],
+      lines: [
+        {
+          rowNumber: 7,
+          lineNo: 1,
+          isValid: true,
+          lineType: 'material',
+          materialCode: 'VT-THEP-TAM',
+          productName: 'Thép tấm A515 dày 20mm',
+          unit: 'Tấm',
+          quantity: 1,
+          kgPerUnit: 2434,
+          proposalKgPerUnit: 2434,
+          proposalUnitPrice: 26818.181818181816,
+          proposalAmount: 65275454.55,
+          selectedUnitPrice: 26818.181818181816,
+          selectedAmount: 65275454.55,
+          quotes: [
+            {
+              sortOrder: 1,
+              supplierName: 'Công ty Cổ phần Thép Hòa Phát',
+              kgPerUnit: 2434,
+              unitPrice: 26818.181818181816,
+              amount: 65275454.55,
+            },
+          ],
+        },
+      ],
+    });
+
+    await renderModal({});
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    const projectSelect = dialog.querySelector('select[aria-label="Dự án"]') as HTMLSelectElement;
+    await act(async () => {
+      setSelectValue(projectSelect, 'DA-CRM2');
+    });
+
+    const fileInput = dialog.querySelector('input[aria-label="File Excel KHMH"]') as HTMLInputElement;
+    const excelFile = new File(['excel-bytes'], 'khmh_precision.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    Object.defineProperty(fileInput, 'files', { value: [excelFile], configurable: true });
+    await act(async () => {
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    const importBtn = [...dialog.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Import',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      importBtn.click();
+    });
+    await flushQueries();
+
+    const submitBtn = [...dialog.querySelectorAll('.md-dialog__footer button')].find(
+      b => b.textContent?.includes('Tạo KHMH'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      submitBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePlansService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectCode: 'DA-CRM2',
+        lines: [
+          expect.objectContaining({
+            materialCode: 'VT-THEP-TAM',
+            proposalUnitPrice: 26818.181818181816,
+            selectedUnitPrice: 26818.181818181816,
+            quotes: [
+              expect.objectContaining({
+                unitPrice: 26818.181818181816,
+              }),
+            ],
+          }),
+        ],
+      }),
+    );
+  });
 });
