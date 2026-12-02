@@ -4,10 +4,12 @@ import { showToast } from '../../../components/ui/Toast';
 import { usePurchasePlan, usePurchasePlans } from '../../../hooks/usePurchasePlans';
 import { useCreatePurchaseOrder } from '../../../hooks/usePurchaseOrders';
 import { getApiErrorMessage } from '../../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { isSupplierOrderable } from '../../../lib/suppliers/supplierStatus';
 import { findSupplierByName, suppliersService } from '../../../services/suppliersService';
 import { queryKeys } from '../../../services/queryKeys';
 import { useSupplierPayableSnapshot } from '../../../hooks/useSupplierPayables';
+import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { addDaysIso, supplierOf, unitPriceOf } from './poDetailHelpers';
 import type { PoInstallmentDraft } from './PoInstallmentCreatePanels';
 
@@ -30,6 +32,7 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
   const [note, setNote] = useState('');
   const [selectedLineIds, setSelectedLineIds] = useState<number[]>([]);
   const [qtyByLine, setQtyByLine] = useState<Record<number, string>>({});
+  const [unitPriceByLine, setUnitPriceByLine] = useState<Record<number, string>>({});
   const [warrantyMonthsByLine, setWarrantyMonthsByLine] = useState<Record<number, string>>({});
   const [warrantyAnchorByLine, setWarrantyAnchorByLine] = useState<Record<number, string>>({});
   const [productSearch, setProductSearch] = useState('');
@@ -74,9 +77,10 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
   }, [allLines, supplierName]);
 
   const visibleSupplierLines = useMemo(() => {
-    const q = productSearch.trim().toLowerCase();
-    if (!q) return supplierLines;
-    return supplierLines.filter(l => l.productName.toLowerCase().includes(q) || (l.category && l.category.toLowerCase().includes(q)) || (l.materialCode && l.materialCode.toLowerCase().includes(q)));
+    if (!productSearch.trim()) return supplierLines;
+    return supplierLines.filter(l =>
+      matchesVietnameseSearch(productSearch, l.productName, l.category, l.materialCode),
+    );
   }, [supplierLines, productSearch]);
 
   const matchedSupplier = useMemo(
@@ -101,6 +105,7 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
     setSupplierName('');
     setSelectedLineIds([]);
     setQtyByLine({});
+    setUnitPriceByLine({});
     setWarrantyMonthsByLine({});
     setWarrantyAnchorByLine({});
     setProductSearch('');
@@ -115,6 +120,7 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
     setSupplierName(next);
     setSelectedLineIds([]);
     setQtyByLine({});
+    setUnitPriceByLine({});
     setWarrantyMonthsByLine({});
     setWarrantyAnchorByLine({});
     setProductSearch('');
@@ -126,6 +132,7 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
       const line = supplierLines.find(l => l.id === id);
       if (line) {
         setQtyByLine(prev => ({ ...prev, [id]: String(line.remainingOrderableQty) }));
+        setUnitPriceByLine(prev => ({ ...prev, [id]: prev[id] ?? String(unitPriceOf(line)) }));
         setWarrantyMonthsByLine(prev => ({ ...prev, [id]: prev[id] ?? '0' }));
         setWarrantyAnchorByLine(prev => ({ ...prev, [id]: prev[id] ?? 'delivery' }));
       }
@@ -140,6 +147,13 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
         const next = { ...prev };
         for (const line of visibleSupplierLines) {
           next[line.id] = next[line.id] ?? String(line.remainingOrderableQty);
+        }
+        return next;
+      });
+      setUnitPriceByLine(prev => {
+        const next = { ...prev };
+        for (const line of visibleSupplierLines) {
+          next[line.id] = next[line.id] ?? String(unitPriceOf(line));
         }
         return next;
       });
@@ -244,13 +258,40 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
       return;
     }
 
+    const unitPriceMap = new Map<number, number>();
+    for (const id of selectedLineIds) {
+      const line = supplierLines.find(l => l.id === id)!;
+      const defaultPrice = unitPriceOf(line);
+      const rawPrice = unitPriceByLine[id] ?? String(defaultPrice);
+      const trimmedPrice = rawPrice.trim();
+      if (!trimmedPrice) {
+        showToast('warning', 'Vui lòng nhập đơn giá hợp lệ.');
+        return;
+      }
+      let unitPrice: number;
+      if (trimmedPrice === String(defaultPrice)) {
+        unitPrice = defaultPrice;
+      } else if (/^-?\d+(?:\.\d+)?$/.test(trimmedPrice)) {
+        unitPrice = Number(trimmedPrice);
+      } else if (!/\d/.test(trimmedPrice)) {
+        unitPrice = Number.NaN;
+      } else {
+        unitPrice = parseCurrencyInput(trimmedPrice);
+      }
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+        showToast('warning', 'Đơn giá không hợp lệ.');
+        return;
+      }
+      unitPriceMap.set(id, unitPrice);
+    }
+
     const lines = selectedLineIds.map(id => {
       const line = supplierLines.find(l => l.id === id)!;
       const qty = Number(String(qtyByLine[id] ?? '').replace(/[^\d.-]/g, '')) || 0;
       return {
         planLineId: id,
         qty,
-        unitPrice: unitPriceOf(line),
+        unitPrice: unitPriceMap.get(id)!,
         note: line.lineNote ?? null,
         warrantyMonths: Math.max(0, Math.min(120, Number(warrantyMonthsByLine[id] ?? 0) || 0)),
         warrantyAnchorType: warrantyAnchorByLine[id] || 'delivery',
@@ -321,6 +362,8 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
     selectedLineIds,
     qtyByLine,
     setQtyByLine,
+    unitPriceByLine,
+    setUnitPriceByLine,
     warrantyMonthsByLine,
     setWarrantyMonthsByLine,
     warrantyAnchorByLine,

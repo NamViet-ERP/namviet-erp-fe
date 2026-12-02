@@ -11,6 +11,7 @@ import { useCskhProject } from '../../hooks/cskh/useCskhProject';
 import { cskhProjectPath } from '../../constants/cskhProject';
 import { toCsv } from '../../lib/cskh/commandCenter';
 import { downloadCsvContent } from '../../lib/csvExport';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import CskhEditProjectModal from './CskhEditProjectModal';
 import CskhProjectKanban from './CskhProjectKanban';
 import CskhProjectGrid from './CskhProjectGrid';
@@ -41,11 +42,8 @@ export default function CskhDashboardPage() {
   const filtered = useMemo(() => {
     let list = year === 'all' ? projects : projects.filter(p => p.year === year);
     if (searchTerm.trim()) {
-      const q = searchTerm.trim().toLowerCase();
       list = list.filter(p =>
-        p.code.toLowerCase().includes(q) ||
-        p.name.toLowerCase().includes(q) ||
-        (p.clientName && p.clientName.toLowerCase().includes(q))
+        matchesVietnameseSearch(searchTerm, p.code, p.name, p.clientName),
       );
     }
     return list;

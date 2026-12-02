@@ -8,6 +8,7 @@ import {
 import ExcelImportModalShell from '../../components/shared/ExcelImportModalShell';
 import { showToast } from '../../components/ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { materialUnitsService } from '../../services/materialUnitsService';
 import type {
   MaterialUnitImportParseResultDto,
@@ -96,12 +97,16 @@ export default function MaterialUnitImportModal({
       if (filterTab === 'error' && row.isValid) return false;
 
       if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        const matchName = row.name?.toLowerCase().includes(q);
-        const matchNote = row.note?.toLowerCase().includes(q);
-        const matchRow = String(row.rowNumber).includes(q) || `dòng ${row.rowNumber}`.includes(q);
-        const matchError = row.errorMessage?.toLowerCase().includes(q);
-        if (!matchName && !matchNote && !matchRow && !matchError) {
+        if (
+          !matchesVietnameseSearch(
+            search,
+            row.name,
+            row.note,
+            String(row.rowNumber),
+            `dòng ${row.rowNumber}`,
+            row.errorMessage,
+          )
+        ) {
           return false;
         }
       }

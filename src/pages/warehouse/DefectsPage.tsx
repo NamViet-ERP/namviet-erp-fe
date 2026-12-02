@@ -10,6 +10,7 @@ import SectionCard from '../../components/ui/SectionCard';
 import PermissionGate from '../../components/auth/PermissionGate';
 import { showToast } from '../../components/ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../constants/pagination';
 import {
   useApproveDefect,
@@ -70,13 +71,16 @@ export default function DefectsPage() {
   const filtered = useMemo(() => {
     let rows = listQuery.data ?? [];
     if (activeTab !== 'all') rows = rows.filter(r => matchesTab(r, activeTab));
-    const q = search.trim().toLowerCase();
-    if (q) {
+    if (search.trim()) {
       rows = rows.filter(r =>
-        [r.ticketCode, r.poCode ?? '', r.planCode, r.projectCode, r.supplierName ?? '']
-          .join(' ')
-          .toLowerCase()
-          .includes(q),
+        matchesVietnameseSearch(
+          search,
+          r.ticketCode,
+          r.poCode,
+          r.planCode,
+          r.projectCode,
+          r.supplierName,
+        ),
       );
     }
     return rows;

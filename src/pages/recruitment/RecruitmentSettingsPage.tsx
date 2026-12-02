@@ -9,6 +9,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { usePositions, useCreatePosition, useDeletePosition, useTogglePositionStatus } from '../../hooks/usePositions';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { UI_LOADING } from '../../lib/uiMessages';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { showToast } from '../../components/ui/Toast';
 
 const APPLY_PATH = '/recruitment/apply';
@@ -73,7 +74,7 @@ export default function RecruitmentSettingsPage() {
   };
 
   const filteredPositions = positions.filter(pos =>
-    pos.name.toLowerCase().includes(searchTerm.toLowerCase()),
+    matchesVietnameseSearch(searchTerm, pos.name),
   );
 
   return (

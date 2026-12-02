@@ -12,6 +12,7 @@ import FormField from '../../components/ui/FormField';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { showToast } from '../../components/ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { WMS_ERROR } from '../../lib/wms/messages';
 import { UI_LOADING } from '../../lib/uiMessages';
 import { materialUnitsService } from '../../services/materialUnitsService';
@@ -42,8 +43,7 @@ export default function MaterialUnitsSettingsPanel() {
   const filtered = useMemo(() => {
     let list = [...units];
     if (searchTerm.trim()) {
-      const q = searchTerm.trim().toLowerCase();
-      list = list.filter(u => u.name.toLowerCase().includes(q));
+      list = list.filter(u => matchesVietnameseSearch(searchTerm, u.name));
     }
     return list.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   }, [units, searchTerm]);

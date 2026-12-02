@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { foldVietnameseText } from '../vietnamese';
 
 /** Cao đủ ~7–8 dòng option trong bảng ERP; không nuốt hết viewport. */
 export const COMBOBOX_PANEL_MAX_H = 320;
@@ -7,7 +8,7 @@ export const COMBOBOX_VIEWPORT_PAD = 8;
 export const COMBOBOX_GAP = 6;
 
 export function normalizeComboboxQuery(q: string) {
-  return q.trim().toLowerCase();
+  return foldVietnameseText(q);
 }
 
 export function collectScrollParents(el: HTMLElement | null) {

@@ -12,6 +12,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import TableSkeletonRows from '../../components/ui/TableSkeletonRows';
 import { showToast } from '../../components/ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { WMS_ERROR } from '../../lib/wms/messages';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../constants/pagination';
 import {
@@ -63,8 +64,7 @@ export default function MaterialCategoriesSettingsPanel() {
       items = items.filter(c => c.parentId === parentId);
     }
     if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      items = items.filter(c => c.name.toLowerCase().includes(q));
+      items = items.filter(c => matchesVietnameseSearch(search, c.name));
     }
     return items.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'vi'));
   }, [categories, activeLevel, parentId, search]);

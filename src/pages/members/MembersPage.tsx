@@ -19,6 +19,7 @@ import { getApiErrorMessage } from '../../lib/apiClient';
 import { UI_ERROR } from '../../lib/uiMessages';
 import { compareEmployeeCodeNewestFirst } from '../../lib/hrm/suggestedEmployeeCode';
 import { formatDateCell } from '../../lib/hrm/formatters';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 
 import HrmProfileAvatar from '../../components/hr/HrmProfileAvatar';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../constants/pagination';
@@ -58,14 +59,14 @@ export default function MembersPage() {
   }), [employeeList]);
 
   const filtered = useMemo(() => {
-    const q = search.toLowerCase().trim();
     return employeeList
       .filter(e => {
-        const matchSearch =
-          !q ||
-          e.fullName.toLowerCase().includes(q) ||
-          (e.code?.toLowerCase().includes(q) ?? false) ||
-          (e.department?.toLowerCase().includes(q) ?? false);
+        const matchSearch = matchesVietnameseSearch(
+          search,
+          e.fullName,
+          e.code,
+          e.department,
+        );
         const matchStatus = statusFilter ? e.status === statusFilter : true;
         return matchSearch && matchStatus;
       })

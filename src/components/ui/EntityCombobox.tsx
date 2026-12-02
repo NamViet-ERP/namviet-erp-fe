@@ -12,6 +12,7 @@ import {
 import { createPortal } from 'react-dom';
 import { AlertTriangle, ChevronDown } from 'lucide-react';
 import { registerOverlay } from '../../lib/dialogStack';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import {
   collectScrollParents,
   computeAnchoredPanelStyle,
@@ -143,7 +144,7 @@ export default function EntityCombobox<T>({
       ? items.filter(item =>
           filterItem
             ? filterItem(item, q)
-            : getLabel(item).toLowerCase().includes(q) || getKey(item).toLowerCase().includes(q),
+            : matchesVietnameseSearch(q, getLabel(item), getKey(item)),
         )
       : items;
     return maxOptions !== undefined ? list.slice(0, maxOptions) : list;

@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
+import CurrencyInput from '../../../components/ui/CurrencyInput';
 import EmptyState from '../../../components/ui/EmptyState';
 import SelectField from '../../../components/ui/SelectField';
 import TableSkeletonRows from '../../../components/ui/TableSkeletonRows';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import type { PurchasePlanLineApiDto } from '../../../types/api/purchasingApi';
-import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import { unitPriceOf } from './poDetailHelpers';
 
 const WARRANTY_ANCHOR_OPTIONS = [
@@ -23,6 +23,8 @@ type Props = {
   selectedLineIds: number[];
   qtyByLine: Record<number, string>;
   onQtyChange: (updater: (prev: Record<number, string>) => Record<number, string>) => void;
+  unitPriceByLine: Record<number, string>;
+  onUnitPriceChange: (updater: (prev: Record<number, string>) => Record<number, string>) => void;
   warrantyMonthsByLine: Record<number, string>;
   onWarrantyMonthsChange: (updater: (prev: Record<number, string>) => Record<number, string>) => void;
   warrantyAnchorByLine: Record<number, string>;
@@ -44,6 +46,8 @@ export function CreatePoLinePicker({
   selectedLineIds,
   qtyByLine,
   onQtyChange,
+  unitPriceByLine,
+  onUnitPriceChange,
   warrantyMonthsByLine,
   onWarrantyMonthsChange,
   warrantyAnchorByLine,
@@ -234,8 +238,20 @@ export function CreatePoLinePicker({
                         aria-label={`Số lượng đặt ${line.productName}`}
                       />
                     </td>
-                    <td className="pur-erp__td-num pur-create-po-lines__col-price">
-                      {formatCurrencyFull(unitPriceOf(line))}
+                    <td
+                      className="pur-erp__td-num pur-create-po-lines__col-price"
+                      onClick={e => e.stopPropagation()}
+                    >
+                      <CurrencyInput
+                        compact
+                        suffix="VNĐ"
+                        min={0}
+                        maxDecimals={6}
+                        disabled={!checked}
+                        value={unitPriceByLine[line.id] ?? String(unitPriceOf(line))}
+                        ariaLabel={`Đơn giá ${line.productName}`}
+                        onChange={raw => onUnitPriceChange(prev => ({ ...prev, [line.id]: raw }))}
+                      />
                     </td>
                     <td
                       className="pur-erp__td-num pur-create-po-lines__col-warranty"

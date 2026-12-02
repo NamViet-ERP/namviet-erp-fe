@@ -4,6 +4,7 @@ import Modal from '../ui/Modal';
 import SearchBar from '../ui/SearchBar';
 import EmptyState from '../ui/EmptyState';
 import Skeleton from '../ui/Skeleton';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { useSupplierGroupMembers } from '../../hooks/useSupplierDirectory';
 import type { SupplierApiDto } from '../../services/suppliersService';
@@ -80,10 +81,9 @@ function MembersPicker({
   const [selected, setSelected] = useState<number[]>(initialSelected);
 
   const rows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return suppliers;
-    return suppliers.filter(
-      s => s.supplierName.toLowerCase().includes(q) || s.supplierCode.toLowerCase().includes(q),
+    if (!search.trim()) return suppliers;
+    return suppliers.filter(s =>
+      matchesVietnameseSearch(search, s.supplierName, s.supplierCode),
     );
   }, [suppliers, search]);
 

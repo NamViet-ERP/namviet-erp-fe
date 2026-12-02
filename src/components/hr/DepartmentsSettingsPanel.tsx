@@ -6,6 +6,7 @@ import Modal from '../ui/Modal';
 import EmptyState from '../ui/EmptyState';
 import { showToast } from '../ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { useEmployees } from '../../hooks/useEmployees';
 import {
   useAssignDepartmentEmployees,
@@ -44,7 +45,6 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
   const memberIdSet = useMemo(() => new Set(members.map(m => m.id)), [members]);
 
   const assignCandidates = useMemo(() => {
-    const q = assignSearch.trim().toLowerCase();
     return employees
       .map(e => ({
         id: Number(e.id),
@@ -54,14 +54,9 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
       }))
       .filter(e => Number.isFinite(e.id) && e.id > 0)
       .filter(e => !memberIdSet.has(e.id))
-      .filter(e => {
-        if (!q) return true;
-        return (
-          e.fullName.toLowerCase().includes(q)
-          || e.code.toLowerCase().includes(q)
-          || (e.department?.toLowerCase().includes(q) ?? false)
-        );
-      });
+      .filter(e =>
+        matchesVietnameseSearch(assignSearch, e.fullName, e.code, e.department),
+      );
   }, [employees, memberIdSet, assignSearch]);
 
   const openCreate = () => {

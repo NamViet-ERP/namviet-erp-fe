@@ -7,6 +7,7 @@ import {
   Search,
 } from 'lucide-react';
 import Modal from '../ui/Modal';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { formatCurrency, formatCurrencyFull } from '../../utils/formatCurrency';
 import type { DraftAmountStage, PlanAmountSourceMode } from './createPurchasePlanDraft';
 import {
@@ -51,18 +52,17 @@ export default function PurchasePlanReconcilePanel({
     : `Chi tiết dòng lệch Excel vs Web (${reconciliation.mismatches.length} mục trên ${reconciliation.mismatchedRowCount} dòng)`;
 
   const filteredMismatches = useMemo(() => {
-    const query = reconcileQuery.trim().toLowerCase();
     return reconciliation.mismatches.filter(m => {
       if (reconcileStageFilter !== 'all' && m.stage !== reconcileStageFilter) {
         return false;
       }
-      if (!query) return true;
-      return (
-        String(m.rowNumber).includes(query)
-        || m.materialCode.toLowerCase().includes(query)
-        || m.productName.toLowerCase().includes(query)
-        || m.stageLabel.toLowerCase().includes(query)
-        || m.reason.toLowerCase().includes(query)
+      return matchesVietnameseSearch(
+        reconcileQuery,
+        String(m.rowNumber),
+        m.materialCode,
+        m.productName,
+        m.stageLabel,
+        m.reason,
       );
     });
   }, [reconciliation.mismatches, reconcileStageFilter, reconcileQuery]);

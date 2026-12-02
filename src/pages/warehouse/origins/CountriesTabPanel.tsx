@@ -8,6 +8,7 @@ import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import { showToast } from '../../../components/ui/Toast';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { UI_LOADING } from '../../../lib/uiMessages';
+import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import {
   useCreateMaterialOrigin,
   useDeleteMaterialOrigin,
@@ -41,9 +42,8 @@ export default function CountriesTabPanel() {
   const filteredOrigins = useMemo(() => {
     let list = [...origins];
     if (originSearch.trim()) {
-      const q = originSearch.trim().toLowerCase();
-      list = list.filter(
-        o => o.name.toLowerCase().includes(q) || (o.region && o.region.toLowerCase().includes(q)),
+      list = list.filter(o =>
+        matchesVietnameseSearch(originSearch, o.name, o.region),
       );
     }
     return list.sort((a, b) => a.name.localeCompare(b.name, 'vi'));

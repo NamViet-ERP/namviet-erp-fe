@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import type { SupplierApiDto } from '../../services/suppliersService';
 import { findSupplierByName } from '../../services/suppliersService';
 import EntityCombobox from './EntityCombobox';
@@ -30,7 +31,7 @@ export default function SupplierAutocomplete({
   );
   const filterItem = useCallback(
     (s: SupplierApiDto, q: string) =>
-      s.supplierName.toLowerCase().includes(q) || s.supplierCode.toLowerCase().includes(q),
+      matchesVietnameseSearch(q, s.supplierName, s.supplierCode),
     [],
   );
   /** Cho phép tên NCC tự do (import Excel) — không khớp danh mục vẫn hiện. */

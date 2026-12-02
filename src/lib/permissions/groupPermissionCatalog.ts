@@ -1,4 +1,5 @@
 import type { PermissionCatalogEntryApiDto } from '../../services/rolePermissionsService';
+import { foldVietnameseText, matchesVietnameseSearch } from '../vietnamese';
 
 export interface PermissionResourceGroup {
   resource: string;
@@ -377,7 +378,7 @@ export function filterPermissionGroups(
           actionFilter: searchOrOptions.actionFilter ?? 'all',
         };
 
-  const term = options.search?.trim().toLowerCase() ?? '';
+  const term = foldVietnameseText(options.search);
   const status = options.status ?? 'all';
   const selectedKeys = options.selectedKeys;
   const actionFilter = options.actionFilter ?? 'all';
@@ -418,11 +419,12 @@ export function filterPermissionGroups(
 
   const matchesSearch = (entry: PermissionCatalogEntryApiDto, resourceLabel: string) => {
     if (!hasSearch) return true;
-    return (
-      entry.key.toLowerCase().includes(term) ||
-      entry.label.toLowerCase().includes(term) ||
-      entry.resource.toLowerCase().includes(term) ||
-      resourceLabel.toLowerCase().includes(term)
+    return matchesVietnameseSearch(
+      term,
+      entry.key,
+      entry.label,
+      entry.resource,
+      resourceLabel,
     );
   };
 
@@ -430,8 +432,7 @@ export function filterPermissionGroups(
     .map(group => {
       const moduleMatchesSearch =
         hasSearch &&
-        (group.module.toLowerCase().includes(term) ||
-          group.moduleLabel.toLowerCase().includes(term));
+        matchesVietnameseSearch(term, group.module, group.moduleLabel);
 
       return {
         ...group,

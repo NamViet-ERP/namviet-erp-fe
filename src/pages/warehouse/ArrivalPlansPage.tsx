@@ -10,6 +10,7 @@ import SectionCard from '../../components/ui/SectionCard';
 import { useArrivalPlans } from '../../hooks/useArrivalPlans';
 import { formatDateCell } from '../../lib/hrm/formatters';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { useCanViewWmsPrices } from '../../lib/wms/priceVisibility';
 import type { ArrivalPlanLineStatus } from '../../services/arrivalPlansService';
 import ArrivalProjectCard from './arrivalPlans/ArrivalProjectCard';
@@ -45,13 +46,11 @@ export default function ArrivalPlansPage() {
   const projects = useMemo(() => data?.projects ?? [], [data?.projects]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return projects;
+    if (!search.trim()) return projects;
     return projects.filter(
       p =>
-        p.projectCode.toLowerCase().includes(q)
-        || p.projectName.toLowerCase().includes(q)
-        || p.lines.some(l => l.productName.toLowerCase().includes(q) || l.planCode.toLowerCase().includes(q)),
+        matchesVietnameseSearch(search, p.projectCode, p.projectName)
+        || p.lines.some(l => matchesVietnameseSearch(search, l.productName, l.planCode)),
     );
   }, [projects, search]);
 

@@ -130,6 +130,13 @@ describe('AdminSettingsPage characterization', () => {
     expect(container.textContent).toContain('Kỹ sư Dự toán');
     expect(container.textContent).not.toContain('Thủ kho công trình');
     expect(container.textContent).toContain('Đang lọc theo "Dự toán"');
+
+    await act(async () => {
+      setInputValue(searchInput, 'thu kho');
+    });
+
+    expect(container.textContent).toContain('Thủ kho công trình');
+    expect(container.textContent).not.toContain('Kỹ sư Dự toán');
   });
 
   it('validates empty/duplicate names and creates a new role', async () => {

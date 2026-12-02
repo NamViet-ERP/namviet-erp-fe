@@ -12,6 +12,7 @@ import { showToast } from '../../components/ui/Toast';
 import { useRoles, useCreateRole, useDeleteRole, useToggleRoleStatus } from '../../hooks/useRoles';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { UI_LOADING } from '../../lib/uiMessages';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { isSameRoleLabel, type SystemRole } from '../../services/rolesService';
 import AdminRoleEditModal from './settings/AdminRoleEditModal';
 
@@ -28,10 +29,9 @@ export default function AdminSettingsPage() {
   const toggleMutation = useToggleRoleStatus();
 
   const q = searchTerm.trim();
-  const needle = q.toLocaleLowerCase('vi');
   const roles = !q
     ? allRoles
-    : allRoles.filter(r => r.label.toLocaleLowerCase('vi').includes(needle) || r.code.toLowerCase().includes(needle));
+    : allRoles.filter(r => matchesVietnameseSearch(q, r.label, r.code));
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();

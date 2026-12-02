@@ -6,7 +6,7 @@ import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
 import { unifiedSidebarMenu } from '../../constants/sidebarMenus';
 import { isNavItemAccessible } from '../../lib/protectedNavigation';
-import { removeVietnameseTones } from '../../lib/vietnamese';
+import { foldVietnameseText, matchesVietnameseSearch } from '../../lib/vietnamese';
 import '../../styles/pages/workspace-home.css';
 import type { SidebarChildItem, SidebarMenuItem } from '../../types';
 
@@ -18,10 +18,6 @@ interface LauncherGroup {
   label: string;
   icon: SidebarMenuItem['icon'];
   items: SidebarChildItem[];
-}
-
-function normalizeQuery(value: string): string {
-  return removeVietnameseTones(value).trim().toLowerCase();
 }
 
 function formatVietnameseDate(): string {
@@ -189,13 +185,13 @@ export default function WorkspaceHomePage() {
   }, [recentIds, accessibleItemMap]);
 
   const visibleGroups = useMemo<LauncherGroup[]>(() => {
-    const query = normalizeQuery(search);
+    const query = foldVietnameseText(search);
     if (!query) return accessibleGroups;
 
     return accessibleGroups
       .map(group => ({
         ...group,
-        items: group.items.filter(item => normalizeQuery(item.label).includes(query)),
+        items: group.items.filter(item => matchesVietnameseSearch(query, item.label)),
       }))
       .filter(group => group.items.length > 0);
   }, [accessibleGroups, search]);

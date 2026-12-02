@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import type { PurchaseOrderApiDto } from '../../types/api/purchasingApi';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
 import EntityCombobox from '../ui/EntityCombobox';
@@ -29,10 +30,7 @@ export default function PoAutocomplete({
   const getKey = useCallback((o: PurchaseOrderApiDto) => o.code, []);
   const filterItem = useCallback(
     (o: PurchaseOrderApiDto, q: string) =>
-      o.code.toLowerCase().includes(q) ||
-      (o.supplierName?.toLowerCase().includes(q) ?? false) ||
-      (o.planCode?.toLowerCase().includes(q) ?? false) ||
-      (o.projectCode?.toLowerCase().includes(q) ?? false),
+      matchesVietnameseSearch(q, o.code, o.supplierName, o.planCode, o.projectCode),
     [],
   );
   const resolveClosedLabel = useCallback(

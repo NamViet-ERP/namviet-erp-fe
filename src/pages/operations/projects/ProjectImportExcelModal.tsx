@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import ExcelImportModalShell from '../../../components/shared/ExcelImportModalShell';
 import { showToast } from '../../../components/ui/Toast';
 import { getApiErrorMessage } from '../../../lib/apiClient';
+import { foldVietnameseText, matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { projectsService } from '../../../services/projectsService';
 import type {
   ProjectImportPreviewResponseDto,
@@ -110,25 +111,21 @@ export default function ProjectImportExcelModal({
       if (filterTab === 'existing' && (!row.isValid || !row.isExisting)) return false;
       if (filterTab === 'error' && row.isValid) return false;
 
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
+      const q = foldVietnameseText(search);
+      if (q) {
         const matchRow =
-          String(row.rowNumber) === q || `dòng ${row.rowNumber}`.toLowerCase().includes(q);
-        const matchCode = row.projectCode?.toLowerCase().includes(q);
-        const matchName = row.projectName?.toLowerCase().includes(q);
-        const matchClient = row.clientName?.toLowerCase().includes(q);
-        const matchStage = row.stage?.toLowerCase().includes(q);
-        const matchPm = row.pmName?.toLowerCase().includes(q);
-        const matchError = row.error?.toLowerCase().includes(q);
-        if (
-          !matchRow &&
-          !matchCode &&
-          !matchName &&
-          !matchClient &&
-          !matchStage &&
-          !matchPm &&
-          !matchError
-        ) {
+          String(row.rowNumber) === q ||
+          matchesVietnameseSearch(q, `dòng ${row.rowNumber}`);
+        const matchFields = matchesVietnameseSearch(
+          q,
+          row.projectCode,
+          row.projectName,
+          row.clientName,
+          row.stage,
+          row.pmName,
+          row.error,
+        );
+        if (!matchRow && !matchFields) {
           return false;
         }
       }

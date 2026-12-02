@@ -9,6 +9,7 @@ import { useStockMatrix } from '../../hooks/useStockMatrix';
 import { useSession } from '../../auth/AuthProvider';
 import { isSessionAdmin } from '../../constants/systemUsers';
 import { getInteractiveRowProps } from '../../lib/a11y/interactiveRow';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { useCanViewWmsPrices } from '../../lib/wms/priceVisibility';
 import { fmtPlannedStock, fmtStockQtyOrDash } from '../../lib/wms/stockQtyFormat';
 import {
@@ -71,11 +72,7 @@ export default function ApiStockMatrixView() {
   }, [rows]);
 
   const filtered = rows.filter(row => {
-    const q = search.toLowerCase();
-    const matchesSearch =
-      !q ||
-      row.materialCode.toLowerCase().includes(q) ||
-      row.materialName.toLowerCase().includes(q);
+    const matchesSearch = matchesVietnameseSearch(search, row.materialCode, row.materialName);
     if (!matchesSearch) return false;
     if (projectFilter === 'all') return true;
     if (projectFilter === 'general') return row.generalActualQty > 0 || row.generalReservedQty > 0;

@@ -10,13 +10,13 @@ export function addDaysIso(days: number): string {
 
 export function supplierOf(line: PurchasePlanLineApiDto): string {
   return (
-    line.selectedSupplierName
-    || line.purchaseSupplierName
+    line.purchaseSupplierName
+    || line.selectedSupplierName
     || line.proposalSupplierName
     || ''
   ).trim();
 }
 
 export function unitPriceOf(line: PurchasePlanLineApiDto): number {
-  return line.selectedUnitPrice ?? line.purchaseUnitPrice ?? line.proposalUnitPrice ?? 0;
+  return line.purchaseUnitPrice ?? line.selectedUnitPrice ?? line.proposalUnitPrice ?? 0;
 }

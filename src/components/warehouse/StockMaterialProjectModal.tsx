@@ -11,6 +11,7 @@ import {
   STOCK_FORMULA_LEGEND_SHORT,
 } from '../../lib/wms/stockTerminology';
 import { totalUsableQty } from '../../lib/wms/stockMatrixUtils';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 
 interface Props {
   row: StockMatrixRowApiDto | null;
@@ -23,14 +24,7 @@ function StockMaterialProjectContent({ row }: { row: StockMatrixRowApiDto }) {
   const activeProjects = useMemo(() => {
     return row.projects
       .filter(p => p.actualQty !== 0 || p.plannedImportQty !== 0 || p.plannedExportQty !== 0 || p.pendingDefectQty !== 0)
-      .filter(p => {
-        if (!q.trim()) return true;
-        const needle = q.toLowerCase();
-        return (
-          p.projectName.toLowerCase().includes(needle) ||
-          p.projectCode.toLowerCase().includes(needle)
-        );
-      })
+      .filter(p => matchesVietnameseSearch(q, p.projectName, p.projectCode))
       .sort((a, b) => b.actualQty - a.actualQty);
   }, [row, q]);
 

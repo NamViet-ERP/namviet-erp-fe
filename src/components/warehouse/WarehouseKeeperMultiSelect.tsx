@@ -11,6 +11,7 @@ import {
   isInputAnchoredVisible,
   normalizeComboboxQuery,
 } from '../../lib/ui/anchoredCombobox';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 
 interface WarehouseKeeperMultiSelectProps {
   value: ProjectWarehouseKeeperDto[];
@@ -88,7 +89,7 @@ export default function WarehouseKeeperMultiSelect({
     return options.filter(o => {
       if (selectedIds.has(o.userId)) return false;
       if (!q) return true;
-      return o.displayName.toLowerCase().includes(q);
+      return matchesVietnameseSearch(q, o.displayName);
     });
   }, [draft, options, selectedIds]);
 

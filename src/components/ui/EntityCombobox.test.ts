@@ -278,6 +278,11 @@ describe('EntityCombobox, wrappers, and dialogStack overlays', () => {
       expect(options).toHaveLength(1);
       expect(options[0].textContent).toContain('Thép hình H300');
 
+      await act(() => setInputValue(input, 'cat vang'));
+      options = document.querySelectorAll('[role="option"]');
+      expect(options).toHaveLength(1);
+      expect(options[0].textContent).toContain('Cát vàng bê tông');
+
       await act(() => setInputValue(input, ''));
       await dispatchKey(input, 'ArrowDown');
       await dispatchKey(input, 'ArrowDown');
@@ -480,6 +485,9 @@ describe('EntityCombobox, wrappers, and dialogStack overlays', () => {
       expect(filtered).toHaveLength(1);
       expect(filtered[0].querySelector('.pur-item-badge--service')?.textContent).toBe('Dịch vụ');
 
+      await act(() => setInputValue(input, 'cau lap'));
+      expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+
       await act(() =>
         filtered[0].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })),
       );
@@ -489,6 +497,78 @@ describe('EntityCombobox, wrappers, and dialogStack overlays', () => {
 
       await act(() => setInputValue(input, ''));
       expect(onClear).toHaveBeenCalledTimes(1);
+    });
+
+    it('matches Vietnamese queries without diacritics or đ/Đ across MaterialAutocomplete, SupplierAutocomplete, and ProjectAutocomplete', async () => {
+      const materials: MaterialApiDto[] = [
+        ...SAMPLE_MATERIALS,
+        {
+          ...SAMPLE_MATERIALS[0],
+          materialCode: 'VT-DIEN-01',
+          materialName: 'ĐIỆN MÁY - Tủ điện tổng MDB',
+        },
+        {
+          ...SAMPLE_MATERIALS[0],
+          materialCode: 'VT-THEP-002',
+          materialName: 'Thép Hình Thành Công',
+        },
+      ];
+      const suppliers: SupplierApiDto[] = [
+        ...SAMPLE_SUPPLIERS,
+        {
+          ...SAMPLE_SUPPLIERS[0],
+          id: 3,
+          supplierCode: 'NCC-THANHHA',
+          supplierName: 'CÔNG TY TNHH THÉP THÀNH HÀ',
+        },
+      ];
+
+      await act(() =>
+        root.render(
+          createElement(
+            Fragment,
+            null,
+            createElement(MaterialAutocomplete, {
+              value: '',
+              materials,
+              onChange: vi.fn(),
+            }),
+            createElement(SupplierAutocomplete, {
+              value: '',
+              suppliers,
+              onChange: vi.fn(),
+            }),
+            createElement(ProjectAutocomplete, {
+              value: '',
+              projects: SAMPLE_PROJECTS,
+              onChange: vi.fn(),
+            }),
+          ),
+        ),
+      );
+
+      const inputs = container.querySelectorAll<HTMLInputElement>('input[role="combobox"]');
+
+      await act(() => inputs[0].focus());
+      await act(() => setInputValue(inputs[0], 'dien'));
+      expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+      expect(document.querySelector('[role="option"]')?.textContent).toContain('ĐIỆN MÁY');
+
+      await act(() => setInputValue(inputs[0], 'thép thành'));
+      expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+      expect(document.querySelector('[role="option"]')?.textContent).toContain('Thép Hình Thành Công');
+      await dispatchKey(inputs[0], 'Escape');
+
+      await act(() => inputs[1].focus());
+      await act(() => setInputValue(inputs[1], 'thanh'));
+      expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+      expect(document.querySelector('[role="option"]')?.textContent).toContain('CÔNG TY TNHH THÉP THÀNH HÀ');
+      await dispatchKey(inputs[1], 'Escape');
+
+      await act(() => inputs[2].focus());
+      await act(() => setInputValue(inputs[2], 'my thuan'));
+      expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+      expect(document.querySelector('[role="option"]')?.textContent).toContain('Ban QLDA Mỹ Thuận');
     });
   });
 

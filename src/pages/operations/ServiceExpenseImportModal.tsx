@@ -10,6 +10,7 @@ import ExcelImportModalShell from '../../components/shared/ExcelImportModalShell
 import StatusBadge from '../../components/ui/StatusBadge';
 import { showToast } from '../../components/ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { serviceExpenseItemsService } from '../../services/serviceExpenseItemsService';
 import type {
   ServiceExpenseImportParseResultDto,
@@ -100,18 +101,22 @@ export default function ServiceExpenseImportModal({
       if (filterTab === 'error' && row.isValid) return false;
 
       if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        const matchCode = row.code?.toLowerCase().includes(q);
-        const matchName = row.name?.toLowerCase().includes(q);
-        const matchType = (row.type === 'expense' ? 'chi phí ngoài' : 'dịch vụ').includes(q);
-        const matchUnit = row.unit?.toLowerCase().includes(q);
-        const matchDesc = row.description?.toLowerCase().includes(q);
-        const matchRow = String(row.rowNumber).includes(q) || `dòng ${row.rowNumber}`.includes(q);
-        const matchErrors =
-          (row.errors ?? []).some(e => e?.toLowerCase().includes(q)) ||
-          row.errorMessage?.toLowerCase().includes(q);
-        const matchWarnings = (row.warnings ?? []).some(w => w?.toLowerCase().includes(q));
-        if (!matchCode && !matchName && !matchType && !matchUnit && !matchDesc && !matchRow && !matchErrors && !matchWarnings) {
+        const typeLabel = row.type === 'expense' ? 'chi phí ngoài' : 'dịch vụ';
+        if (
+          !matchesVietnameseSearch(
+            search,
+            row.code,
+            row.name,
+            typeLabel,
+            row.unit,
+            row.description,
+            String(row.rowNumber),
+            `dòng ${row.rowNumber}`,
+            ...(row.errors ?? []),
+            row.errorMessage,
+            ...(row.warnings ?? []),
+          )
+        ) {
           return false;
         }
       }

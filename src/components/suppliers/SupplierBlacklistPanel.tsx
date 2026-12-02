@@ -6,6 +6,7 @@ import TableShell from '../ui/TableShell';
 import { showToast } from '../ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { formatDateTimeVi } from '../../lib/hrm/formatters';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import {
   useRemoveSupplierBlacklist,
   useSupplierBlacklist,
@@ -26,12 +27,15 @@ export default function SupplierBlacklistPanel({ embedded = false }: Props) {
 
   const items = useMemo(() => {
     const list = data ?? [];
-    const q = search.trim().toLowerCase();
-    if (!q) return list;
+    if (!search.trim()) return list;
     return list.filter(row =>
-      [row.supplierCode, row.supplierName, row.blacklistReason, row.blacklistedByName]
-        .filter(Boolean)
-        .some(v => String(v).toLowerCase().includes(q)),
+      matchesVietnameseSearch(
+        search,
+        row.supplierCode,
+        row.supplierName,
+        row.blacklistReason,
+        row.blacklistedByName,
+      ),
     );
   }, [data, search]);
 

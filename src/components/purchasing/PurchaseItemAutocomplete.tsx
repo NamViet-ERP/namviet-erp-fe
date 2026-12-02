@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { Briefcase, Coins, Package } from 'lucide-react';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import type { MaterialApiDto } from '../../services/materialsService';
 import type { ServiceExpenseItemApiDto } from '../../types/api/serviceExpenseItem';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
@@ -84,7 +85,7 @@ export default function PurchaseItemAutocomplete({
   );
   const filterItem = useCallback(
     (item: UnifiedPurchaseItem, q: string) =>
-      item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q),
+      matchesVietnameseSearch(q, item.name, item.code),
     [],
   );
   const resolveClosedLabel = useCallback(

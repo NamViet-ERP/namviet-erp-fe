@@ -9,6 +9,7 @@ import {
   isInputAnchoredVisible,
   normalizeComboboxQuery,
 } from '../../lib/ui/anchoredCombobox';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 
 interface ProjectMemberMultiSelectProps {
   value: string[];
@@ -65,11 +66,7 @@ export default function ProjectMemberMultiSelect({
     return personnelList.filter(p => {
       if (allExcludedLower.has(p.name.trim().toLowerCase())) return false;
       if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        (p.code && p.code.toLowerCase().includes(q)) ||
-        (p.email && p.email.toLowerCase().includes(q))
-      );
+      return matchesVietnameseSearch(q, p.name, p.code, p.email);
     });
   }, [draft, personnelList, allExcludedLower]);
 

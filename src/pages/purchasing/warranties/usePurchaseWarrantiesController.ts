@@ -10,6 +10,7 @@ import {
   useSyncPurchaseWarranties,
 } from '../../../hooks/usePurchaseWarranties';
 import { getApiErrorMessage } from '../../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import type { TabItem } from '../../../types';
 import { WARRANTY_PAGE_TABS, type WarrantyPageTab } from './warrantyLabels';
 
@@ -72,13 +73,18 @@ export function usePurchaseWarrantiesController() {
   const claims = useMemo(() => {
     let rows = claimsQuery.data ?? [];
     if (claimStatus) rows = rows.filter(c => c.status === claimStatus);
-    const q = claimSearch.trim().toLowerCase();
-    if (q) {
+    if (claimSearch.trim()) {
       rows = rows.filter(c =>
-        [c.ticketCode, c.reason, c.poCode, c.materialName, c.materialCode ?? '', c.supplierName ?? '', c.projectCode ?? '']
-          .join(' ')
-          .toLowerCase()
-          .includes(q),
+        matchesVietnameseSearch(
+          claimSearch,
+          c.ticketCode,
+          c.reason,
+          c.poCode,
+          c.materialName,
+          c.materialCode,
+          c.supplierName,
+          c.projectCode,
+        ),
       );
     }
     return rows;

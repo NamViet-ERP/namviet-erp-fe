@@ -1,4 +1,5 @@
 import { apiClient } from '../lib/apiClient';
+import { matchesVietnameseSearch } from '../lib/vietnamese';
 import type { CreateSystemUserDto } from '../constants/systemUsers';
 import { suggestNextSystemCode } from '../lib/admin/suggestedSystemCode';
 
@@ -91,16 +92,16 @@ interface AdminUserPagedApiDto {
 }
 
 function matchesSearch(row: AdminUserRow, search: string): boolean {
-  const q = search.toLowerCase();
-  return (
-    row.fullName.toLowerCase().includes(q) ||
-    row.email.toLowerCase().includes(q) ||
-    row.employeeCode.toLowerCase().includes(q) ||
-    row.phone.toLowerCase().includes(q) ||
-    row.department.toLowerCase().includes(q) ||
-    row.position.toLowerCase().includes(q) ||
-    row.role.toLowerCase().includes(q) ||
-    row.statusLabel.toLowerCase().includes(q)
+  return matchesVietnameseSearch(
+    search,
+    row.fullName,
+    row.email,
+    row.employeeCode,
+    row.phone,
+    row.department,
+    row.position,
+    row.role,
+    row.statusLabel,
   );
 }
 
@@ -115,9 +116,8 @@ export function rowMatchesListFilters(row: AdminUserRow, params: AdminUserListPa
   if (params.search?.trim() && !matchesSearch(row, params.search)) return false;
   if (params.accountStatus && !matchesAccountStatus(row, params.accountStatus)) return false;
   if (params.source && row.source !== params.source) return false;
-  if (params.department?.trim()) {
-    const q = params.department.trim().toLowerCase();
-    if (!row.department.toLowerCase().includes(q)) return false;
+  if (params.department?.trim() && !matchesVietnameseSearch(params.department, row.department)) {
+    return false;
   }
   return true;
 }

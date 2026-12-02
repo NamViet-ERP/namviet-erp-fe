@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import type { PurchasePlanImportPreviewApiDto } from '../../types/api/purchasingApi';
 import type { PlanAmountSourceMode } from './createPurchasePlanDraft';
 import { copyTextToClipboard, type PurchasePlanReconciliationReport } from './purchasePlanReconciliation';
@@ -59,14 +60,9 @@ export default function PurchasePlanCreateImportBar({
 
   const filteredErrors = useMemo(() => {
     if (!preview?.errors) return [];
-    const query = filterText.trim().toLowerCase();
-    if (!query) return preview.errors;
-    return preview.errors.filter(err => {
-      const rowStr = String(err.rowNumber);
-      const fieldStr = (err.field ?? '').toLowerCase();
-      const msgStr = (err.message ?? '').toLowerCase();
-      return rowStr.includes(query) || fieldStr.includes(query) || msgStr.includes(query);
-    });
+    return preview.errors.filter(err =>
+      matchesVietnameseSearch(filterText, String(err.rowNumber), err.field, err.message),
+    );
   }, [preview, filterText]);
 
   const handleCopyErrors = async () => {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Transfer } from '../../../types';
 import { showToast } from '../../../components/ui/Toast';
 import { getApiErrorMessage } from '../../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { downloadVoucherExport } from '../../../lib/wms/voucherExportDownload';
 import {
   getTransferFormFieldErrors,
@@ -132,14 +133,15 @@ export function useTransferListController(initialProjectCode?: string) {
     let list = typeFiltered;
     if (activeTab !== 'all') list = list.filter(t => t.status === activeTab);
     if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(
-        t =>
-          t.voucherCode.toLowerCase().includes(q) ||
-          (t.projectName ?? t.fromWarehouseName).toLowerCase().includes(q) ||
-          (t.project ?? '').toLowerCase().includes(q) ||
-          (t.toProjectName ?? t.toProject ?? '').toLowerCase().includes(q) ||
-          t.toWarehouseName.toLowerCase().includes(q),
+      list = list.filter(t =>
+        matchesVietnameseSearch(
+          search,
+          t.voucherCode,
+          t.projectName ?? t.fromWarehouseName,
+          t.project,
+          t.toProjectName ?? t.toProject,
+          t.toWarehouseName,
+        ),
       );
     }
     return list;

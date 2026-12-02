@@ -8,6 +8,7 @@ import {
 import ExcelImportModalShell from '../../components/shared/ExcelImportModalShell';
 import { showToast } from '../../components/ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { materialsService } from '../../services/materialsService';
 import type {
   MaterialImportParseResultDto,
@@ -107,15 +108,20 @@ export default function MaterialImportModal({
       if (filterTab === 'error' && row.isValid) return false;
 
       if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        const matchCode = row.materialCode?.toLowerCase().includes(q);
-        const matchName = row.materialName?.toLowerCase().includes(q);
-        const matchCategory = `${row.danhMuc ?? ''} ${row.nhomVatTu ?? ''}`.toLowerCase().includes(q);
-        const matchSpec = row.technicalSpec?.toLowerCase().includes(q);
-        const matchRow = String(row.rowNumber).includes(q) || `dòng ${row.rowNumber}`.includes(q);
-        const matchErrors = row.errors?.some(e => e.toLowerCase().includes(q));
-        const matchWarnings = row.warnings?.some(w => w.toLowerCase().includes(q));
-        if (!matchCode && !matchName && !matchCategory && !matchSpec && !matchRow && !matchErrors && !matchWarnings) {
+        if (
+          !matchesVietnameseSearch(
+            search,
+            row.materialCode,
+            row.materialName,
+            row.danhMuc,
+            row.nhomVatTu,
+            row.technicalSpec,
+            String(row.rowNumber),
+            `dòng ${row.rowNumber}`,
+            ...(row.errors ?? []),
+            ...(row.warnings ?? []),
+          )
+        ) {
           return false;
         }
       }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { foldVietnameseText, matchesVietnameseSearch } from '../../lib/vietnamese';
 import { useProjects } from '../../hooks/useProjects';
 import { stockService } from '../../services/stockService';
 import type { OpeningStockPreviewResponseDto } from '../../types/wms';
@@ -92,18 +93,21 @@ export function useAdminOpeningStock(onClose: () => void, onSuccess: () => void)
   );
 
   const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = foldVietnameseText(search);
     return indexedItems.filter(item => {
       if (filterTab === 'valid' && !item.isValid) return false;
       if (filterTab === 'error' && item.isValid) return false;
       if (!q) return true;
       return (
-        item.materialCode?.toLowerCase().includes(q) ||
-        item.materialName?.toLowerCase().includes(q) ||
-        item.unit?.toLowerCase().includes(q) ||
-        item.error?.toLowerCase().includes(q) ||
         String(item.originalIndex) === q ||
-        `dòng ${item.originalIndex}`.toLowerCase().includes(q)
+        matchesVietnameseSearch(
+          q,
+          item.materialCode,
+          item.materialName,
+          item.unit,
+          item.error,
+          `dòng ${item.originalIndex}`,
+        )
       );
     });
   }, [indexedItems, filterTab, search]);
@@ -111,16 +115,19 @@ export function useAdminOpeningStock(onClose: () => void, onSuccess: () => void)
   const errorItems = useMemo(() => indexedItems.filter(item => !item.isValid), [indexedItems]);
 
   const filteredErrorItems = useMemo(() => {
-    const q = errorSearch.trim().toLowerCase();
+    const q = foldVietnameseText(errorSearch);
     if (!q) return errorItems;
     return errorItems.filter(it => {
       const idxStr = String(it.originalIndex);
       return (
         idxStr.includes(q) ||
-        (it.materialCode ?? '').toLowerCase().includes(q) ||
-        (it.materialName ?? '').toLowerCase().includes(q) ||
-        (it.error ?? '').toLowerCase().includes(q) ||
-        `dòng ${idxStr}`.includes(q)
+        matchesVietnameseSearch(
+          q,
+          it.materialCode,
+          it.materialName,
+          it.error,
+          `dòng ${idxStr}`,
+        )
       );
     });
   }, [errorItems, errorSearch]);

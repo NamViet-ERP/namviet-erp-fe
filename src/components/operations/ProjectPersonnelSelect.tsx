@@ -10,6 +10,7 @@ import {
   isInputAnchoredVisible,
   normalizeComboboxQuery,
 } from '../../lib/ui/anchoredCombobox';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 
 interface ProjectPersonnelSelectProps {
   value: string;
@@ -58,11 +59,7 @@ export default function ProjectPersonnelSelect({
       if (isSystemRoleAccount(p.name)) return false;
       if (excludedSet.has(p.name.trim().toLowerCase())) return false;
       if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        (p.code && p.code.toLowerCase().includes(q)) ||
-        (p.email && p.email.toLowerCase().includes(q))
-      );
+      return matchesVietnameseSearch(q, p.name, p.code, p.email);
     });
   }, [filterQuery, personnelList, open, excludedSet]);
 

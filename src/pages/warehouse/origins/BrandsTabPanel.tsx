@@ -8,6 +8,7 @@ import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import { showToast } from '../../../components/ui/Toast';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { UI_LOADING } from '../../../lib/uiMessages';
+import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import {
   useCreateMaterialBrand,
   useDeleteMaterialBrand,
@@ -38,9 +39,8 @@ export default function BrandsTabPanel() {
   const filteredBrands = useMemo(() => {
     let list = [...brands];
     if (brandSearch.trim()) {
-      const q = brandSearch.trim().toLowerCase();
-      list = list.filter(
-        b => b.name.toLowerCase().includes(q) || (b.country && b.country.toLowerCase().includes(q)),
+      list = list.filter(b =>
+        matchesVietnameseSearch(brandSearch, b.name, b.country),
       );
     }
     return list.sort((a, b) => a.name.localeCompare(b.name, 'vi'));

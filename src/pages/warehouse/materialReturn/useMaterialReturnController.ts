@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { showToast } from '../../../components/ui/Toast';
 import { getApiErrorMessage } from '../../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { getVoucherTabLabels } from '../../../lib/wms/voucherStatusLabels';
 import { getExportReturnFormFieldErrors } from '../../../lib/wms/exportReturnFormSchema';
 import { getFrozenProjectError } from '../../../lib/wms/stocktakeFreeze';
@@ -98,13 +99,14 @@ export function useMaterialReturnController(initialProjectCode?: string) {
     let list = exportReturns;
     if (activeTab !== 'all') list = list.filter(r => r.status === activeTab);
     if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(
-        r =>
-          r.voucherCode.toLowerCase().includes(q)
-          || r.sourceExportCode.toLowerCase().includes(q)
-          || (r.projectName ?? '').toLowerCase().includes(q)
-          || (r.project ?? '').toLowerCase().includes(q),
+      list = list.filter(r =>
+        matchesVietnameseSearch(
+          search,
+          r.voucherCode,
+          r.sourceExportCode,
+          r.projectName,
+          r.project,
+        ),
       );
     }
     return list;

@@ -4,6 +4,7 @@ import type { Import } from '../../../types';
 import { usePermission } from '../../../hooks/usePermission';
 import { showToast } from '../../../components/ui/Toast';
 import { getApiErrorMessage, saveBlob } from '../../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { parseImportBudgetExceeded } from '../../../lib/wms/projectBudget';
 import { downloadVoucherExport } from '../../../lib/wms/voucherExportDownload';
 import type { ImportApproveSettlementPayload } from './importReceiveSettlement';
@@ -64,13 +65,14 @@ export function useImportListController(initialProjectCode?: string) {
     let list = warehouseImports;
     if (activeTab !== 'all') list = list.filter(i => i.status === activeTab);
     if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(
-        i =>
-          i.voucherCode.toLowerCase().includes(q) ||
-          i.supplier.toLowerCase().includes(q) ||
-          i.referenceCode.toLowerCase().includes(q) ||
-          (i.project ?? '').toLowerCase().includes(q),
+      list = list.filter(i =>
+        matchesVietnameseSearch(
+          search,
+          i.voucherCode,
+          i.supplier,
+          i.referenceCode,
+          i.project,
+        ),
       );
     }
     return list;

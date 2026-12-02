@@ -61,6 +61,8 @@ export function CreatePurchaseOrderForm({ onCreated }: { onCreated: (code: strin
         selectedLineIds={f.selectedLineIds}
         qtyByLine={f.qtyByLine}
         onQtyChange={f.setQtyByLine}
+        unitPriceByLine={f.unitPriceByLine}
+        onUnitPriceChange={f.setUnitPriceByLine}
         warrantyMonthsByLine={f.warrantyMonthsByLine}
         onWarrantyMonthsChange={f.setWarrantyMonthsByLine}
         warrantyAnchorByLine={f.warrantyAnchorByLine}

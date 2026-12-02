@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import type { WarehouseProjectApiDto } from '../../types/wms';
 import EntityCombobox from '../ui/EntityCombobox';
 
@@ -59,9 +60,7 @@ export default function ProjectAutocomplete({
   const getKey = useCallback((p: WarehouseProjectApiDto) => p.projectCode, []);
   const filterItem = useCallback(
     (p: WarehouseProjectApiDto, q: string) =>
-      p.projectCode.toLowerCase().includes(q) ||
-      p.projectName.toLowerCase().includes(q) ||
-      Boolean(p.clientName && p.clientName.toLowerCase().includes(q)),
+      matchesVietnameseSearch(q, p.projectCode, p.projectName, p.clientName),
     [],
   );
   const resolveClosedLabel = useCallback(

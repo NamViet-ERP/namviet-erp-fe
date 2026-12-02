@@ -6,7 +6,7 @@ import SearchBar from '../../../components/ui/SearchBar';
 import TableShell from '../../../components/ui/TableShell';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
 import { formatDateCell } from '../../../lib/hrm/formatters';
-import { removeVietnameseTones } from '../../../lib/vietnamese';
+import { foldVietnameseText, matchesVietnameseSearch } from '../../../lib/vietnamese';
 import type {
   PurchasePlanLineApiDto,
   PurchasePlanLinePoApiDto,
@@ -111,13 +111,14 @@ export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDeta
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
 
-  const normalizedQuery = removeVietnameseTones(searchQuery.trim().toLowerCase());
+  const normalizedQuery = foldVietnameseText(searchQuery);
   const isFiltering = normalizedQuery.length > 0;
 
   const filteredLines = useMemo(() => {
     if (!isFiltering) return lines;
-    return lines.filter(line => {
-      const fields = [
+    return lines.filter(line =>
+      matchesVietnameseSearch(
+        normalizedQuery,
         line.productName,
         line.materialCode,
         line.spec,
@@ -126,11 +127,8 @@ export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDeta
         line.category,
         line.proposalSupplierName,
         line.purchaseSupplierName,
-      ];
-      return fields.some(
-        field => field && removeVietnameseTones(field.toLowerCase()).includes(normalizedQuery),
-      );
-    });
+      ),
+    );
   }, [lines, isFiltering, normalizedQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLines.length / pageSize));

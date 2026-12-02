@@ -1,6 +1,7 @@
 import { showToast } from '../../components/ui/Toast';
 import { statusConfig } from '../../constants/statusConfig';
 import { downloadCsv } from '../../lib/csvExport';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { computeStocktakeDiff } from '../../lib/wms/stockQtyFormat';
 import type { CreateStocktakeDto } from '../../services/stocktakesService';
 import type { Material, Stocktake, StocktakeItem, TabItem } from '../../types';
@@ -130,14 +131,15 @@ export function buildStocktakeTabs(list: Stocktake[]): TabItem[] {
 
 export function filterStocktakes(list: Stocktake[], activeTab: string, search: string): Stocktake[] {
   let rows = activeTab === 'all' ? list : list.filter(s => s.status === activeTab);
-  const q = search.trim().toLowerCase();
-  if (!q) return rows;
-  rows = rows.filter(
-    s =>
-      s.voucherCode.toLowerCase().includes(q) ||
-      s.createdBy.toLowerCase().includes(q) ||
-      s.warehouseName.toLowerCase().includes(q) ||
-      s.warehouseId.toLowerCase().includes(q),
+  if (!search.trim()) return rows;
+  rows = rows.filter(s =>
+    matchesVietnameseSearch(
+      search,
+      s.voucherCode,
+      s.createdBy,
+      s.warehouseName,
+      s.warehouseId,
+    ),
   );
   return rows;
 }

@@ -7,6 +7,7 @@ import {
 import ExcelImportModalShell from '../shared/ExcelImportModalShell';
 import { showToast } from '../ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { foldVietnameseText, matchesVietnameseSearch } from '../../lib/vietnamese';
 import { suppliersService } from '../../services/suppliersService';
 import type { SupplierImportPreviewResponseDto, SupplierImportRowPreviewDto } from '../../types/wms';
 
@@ -99,33 +100,30 @@ export default function SupplierImportExcelModal({
         if (filterTab === 'valid' && !row.isValid) return false;
         if (filterTab === 'error' && row.isValid) return false;
 
-        if (search.trim()) {
-          const q = search.trim().toLowerCase();
-          const matchCode = row.supplierCode?.toLowerCase().includes(q);
-          const matchName = row.supplierName?.toLowerCase().includes(q);
-          const matchTax = row.taxCode?.toLowerCase().includes(q);
-          const matchPhone = row.contactPhone?.toLowerCase().includes(q);
-          const matchContact = `${row.contactName ?? ''} ${row.contactPosition ?? ''}`.toLowerCase().includes(q);
-          const matchType = `${row.supplierType ?? ''} ${row.scope ?? ''} ${row.classification ?? ''} ${row.rating ?? ''}`.toLowerCase().includes(q);
-          const matchAddress = `${row.headquartersAddress ?? ''} ${row.factoryAddress ?? ''}`.toLowerCase().includes(q);
-          const matchGroups = row.industryGroups?.toLowerCase().includes(q);
-          const matchAttachmentNote = row.attachmentNote?.toLowerCase().includes(q);
-          const matchError = row.error?.toLowerCase().includes(q);
+        const q = foldVietnameseText(search);
+        if (q) {
           const matchIndex =
-            String(row.originalIndex) === q || `dòng ${row.originalIndex}`.toLowerCase().includes(q);
-          if (
-            !matchCode &&
-            !matchName &&
-            !matchTax &&
-            !matchPhone &&
-            !matchContact &&
-            !matchType &&
-            !matchAddress &&
-            !matchGroups &&
-            !matchAttachmentNote &&
-            !matchError &&
-            !matchIndex
-          ) {
+            String(row.originalIndex) === q ||
+            matchesVietnameseSearch(q, `dòng ${row.originalIndex}`);
+          const matchFields = matchesVietnameseSearch(
+            q,
+            row.supplierCode,
+            row.supplierName,
+            row.taxCode,
+            row.contactPhone,
+            row.contactName,
+            row.contactPosition,
+            row.supplierType,
+            row.scope,
+            row.classification,
+            row.rating,
+            row.headquartersAddress,
+            row.factoryAddress,
+            row.industryGroups,
+            row.attachmentNote,
+            row.error,
+          );
+          if (!matchIndex && !matchFields) {
             return false;
           }
         }

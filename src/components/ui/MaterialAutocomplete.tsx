@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import type { MaterialApiDto } from '../../services/materialsService';
 import EntityCombobox from './EntityCombobox';
 
@@ -43,7 +44,7 @@ export default function MaterialAutocomplete({
   );
   const filterItem = useCallback(
     (m: MaterialApiDto, q: string) =>
-      m.materialName.toLowerCase().includes(q) || m.materialCode.toLowerCase().includes(q),
+      matchesVietnameseSearch(q, m.materialName, m.materialCode),
     [],
   );
   const resolveClosedLabel = useCallback(

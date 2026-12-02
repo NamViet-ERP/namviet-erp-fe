@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Export, Import } from '../../../types';
 import { showToast } from '../../../components/ui/Toast';
 import { getApiErrorMessage, saveBlob } from '../../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { downloadVoucherExport } from '../../../lib/wms/voucherExportDownload';
 import {
   getExportFormFieldErrors,
@@ -114,13 +115,14 @@ export function useExportListController(initialProjectCode?: string, openVoucher
     let list = kindFiltered;
     if (activeTab !== 'all') list = list.filter(e => e.status === activeTab);
     if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(
-        e =>
-          e.voucherCode.toLowerCase().includes(q) ||
-          (e.projectName ?? e.warehouseName).toLowerCase().includes(q) ||
-          (e.project ?? '').toLowerCase().includes(q) ||
-          e.soCode.toLowerCase().includes(q),
+      list = list.filter(e =>
+        matchesVietnameseSearch(
+          search,
+          e.voucherCode,
+          e.projectName ?? e.warehouseName,
+          e.project,
+          e.soCode,
+        ),
       );
     }
     return list;
