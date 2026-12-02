@@ -178,6 +178,7 @@ export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDeta
         </div>
       </div>
       <TableShell
+        stickyPageHeader
         className="pur-detail__table-wrap"
         tableClassName="pur-erp__table pur-erp__table--plan pur-detail__lines-table"
         colSpan={31}

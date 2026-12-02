@@ -222,6 +222,11 @@ export const queryKeys = {
     all: ['purchasing', 'price-book'] as const,
     markupSettings: ['purchasing', 'markup-settings'] as const,
   },
+  purchasingDocTypes: {
+    all: ['purchasing', 'doc-types'] as const,
+    list: (activeOnly?: boolean, search?: string) =>
+      ['purchasing', 'doc-types', activeOnly ?? false, search ?? ''] as const,
+  },
   purchaseRfq: {
     all: ['purchasing', 'rfq'] as const,
   },

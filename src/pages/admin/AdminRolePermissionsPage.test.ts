@@ -46,6 +46,9 @@ const mockCatalog: PermissionCatalogEntryApiDto[] = [
   { key: 'wms.materials.create', module: 'WMS', resource: 'Materials', label: 'Tạo mới vật tư' },
   { key: 'purchasing.orders.view', module: 'Purchasing', resource: 'Orders', label: 'Xem đơn mua hàng' },
   { key: 'purchasing.orders.approve', module: 'Purchasing', resource: 'Orders', label: 'Duyệt đơn mua hàng' },
+  { key: 'wms.suppliers.view:all', module: 'WMS', resource: 'Suppliers', label: 'Xem danh sách NCC' },
+  { key: 'wms.stock.view:all', module: 'WMS', resource: 'Stock', label: 'Xem tồn kho' },
+  { key: 'hrm.employees.view:all', module: 'HRM', resource: 'Employees', label: 'Xem hồ sơ nhân sự' },
 ];
 
 function setInputValue(input: HTMLInputElement, value: string) {
@@ -92,7 +95,7 @@ describe('AdminRolePermissionsPage characterization', () => {
     vi.unstubAllGlobals();
   });
 
-  async function renderPage() {
+  async function renderPage(roleCode = 'procurement_staff') {
     await act(async () => {
       root.render(
         createElement(
@@ -100,7 +103,7 @@ describe('AdminRolePermissionsPage characterization', () => {
           { client },
           createElement(
             MemoryRouter,
-            { initialEntries: ['/admin/settings/roles/procurement_staff/permissions'] },
+            { key: roleCode, initialEntries: [`/admin/settings/roles/${roleCode}/permissions`] },
             createElement(
               Routes,
               null,
@@ -118,31 +121,61 @@ describe('AdminRolePermissionsPage characterization', () => {
     });
   }
 
-  it('displays role info, module rail, search filter, and supports toggling and saving permissions', async () => {
+  it('displays sidebar-aligned module rail, hides technical keys by default, and supports toggling and saving permissions', async () => {
     await renderPage();
 
     // Role info & counts
     expect(container.textContent).toContain('Nhân viên Mua hàng');
-    expect(container.textContent).toContain('1/4 quyền đang bật');
-    expect(container.textContent).toContain('Kho');
+    expect(container.textContent).toContain('1/7 quyền đang bật');
+    expect(container.textContent).toContain('Dự án');
     expect(container.textContent).toContain('Mua hàng');
-    expect(container.textContent).toContain('Xem danh mục vật tư');
+    expect(container.textContent).toContain('Nhà cung cấp');
+    expect(container.textContent).toContain('Kho hàng');
 
-    // Search filter + cross module
+    // procurement_staff smart-defaults to Purchasing module
+    expect(container.querySelector('#admin-role-permissions-pane-title')?.textContent).toBe('Mua hàng');
+    expect(container.textContent).toContain('Xem đơn mua hàng');
+
+    // Technical keys hidden by default
+    expect(container.querySelectorAll('.admin-role-permissions-tech-key')).toHaveLength(0);
+    expect(container.textContent).not.toContain('purchasing.orders.view');
+
+    // Reveal technical keys via "Hiện mã kỹ thuật" toggle
+    const techToggle = container.querySelector('.admin-role-permissions-tech-toggle input[type="checkbox"]') as HTMLInputElement;
+    expect(techToggle).not.toBeNull();
+    expect(techToggle.checked).toBe(false);
+    await act(async () => {
+      techToggle.click();
+    });
+    expect(techToggle.checked).toBe(true);
+    expect(container.querySelectorAll('.admin-role-permissions-tech-key').length).toBeGreaterThan(0);
+    expect(container.textContent).toContain('purchasing.orders.view');
+
+    // Search filter + cross module (also ensures sidebarPath highlight never stringifies JSX to [object Object])
     const searchInput = container.querySelector('input[aria-label="Tìm kiếm quyền"]') as HTMLInputElement;
     expect(searchInput).not.toBeNull();
     const crossCheckbox = container.querySelector('.admin-role-permissions-search-cross-module input[type="checkbox"]') as HTMLInputElement;
     await act(async () => {
       crossCheckbox.click();
-      setInputValue(searchInput, 'đơn mua');
+      setInputValue(searchInput, 'vật tư');
     });
-    expect(container.textContent).toContain('Xem đơn mua hàng');
-    expect(container.textContent).not.toContain('Xem danh mục vật tư');
+    expect(container.textContent).toContain('Xem danh mục vật tư');
+    expect(container.textContent).not.toContain('Xem đơn mua hàng');
+    expect(container.textContent).not.toContain('[object Object]');
 
-    // Reset filters
+    // Reset filters -> switches back to smart default Purchasing, then navigate to Operations ("Dự án") rail
     const resetFiltersBtn = container.querySelector('button.admin-role-permissions-reset-filter') as HTMLButtonElement;
     await act(async () => {
       resetFiltersBtn.click();
+    });
+    expect(container.textContent).toContain('Xem đơn mua hàng');
+
+    const opsRailBtn = [...container.querySelectorAll('.admin-role-permissions-rail__item')].find(
+      b => b.textContent?.includes('Dự án'),
+    ) as HTMLButtonElement;
+    expect(opsRailBtn).toBeDefined();
+    await act(async () => {
+      opsRailBtn.click();
     });
     expect(container.textContent).toContain('Xem danh mục vật tư');
 
@@ -157,7 +190,7 @@ describe('AdminRolePermissionsPage characterization', () => {
       createPermCheckbox.click();
     });
     expect(createPermCheckbox.checked).toBe(true);
-    expect(container.textContent).toContain('2/4 quyền đang bật · Chưa lưu');
+    expect(container.textContent).toContain('2/7 quyền đang bật · Chưa lưu');
 
     // Save changes
     const saveBtn = [...container.querySelectorAll('button')].find(
@@ -176,6 +209,26 @@ describe('AdminRolePermissionsPage characterization', () => {
     );
     expect(container.querySelector('.erp-page-shell.erp-page-shell--detail')).not.toBeNull();
     expect(container.querySelectorAll('button.btn-primary, button.btn-outline')).toHaveLength(0);
+  });
+
+  it('selects smart default module for purchasing and hr roles', async () => {
+    vi.mocked(rolesService.listAsync).mockResolvedValue([
+      { code: 'purchasing', label: 'Chuyên viên Cung ứng', isActive: true },
+      { code: 'hr', label: 'Nhân sự', isActive: true },
+    ]);
+    vi.mocked(rolePermissionsService.getRolePermissions).mockImplementation(async roleCode => ({
+      roleCode,
+      permissions: [],
+    }));
+
+    await renderPage('purchasing');
+    expect(container.querySelector('#admin-role-permissions-pane-title')?.textContent).toBe('Mua hàng');
+    expect(container.textContent).toContain('Xem đơn mua hàng');
+
+    await renderPage('hr');
+    expect(container.querySelector('#admin-role-permissions-pane-title')?.textContent).toBe('Nhân sự');
+    expect(container.textContent).toContain('Xem hồ sơ nhân sự');
+    expect(container.textContent).toContain('Đang ẩn trên menu');
   });
 
   it('resets filters and loads new baseline synchronously when route role code changes', async () => {
@@ -223,7 +276,7 @@ describe('AdminRolePermissionsPage characterization', () => {
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 40));
     });
-    expect(container.textContent).toContain('1/4 quyền đang bật');
+    expect(container.textContent).toContain('1/7 quyền đang bật');
 
     const searchInput = container.querySelector('input[aria-label="Tìm kiếm quyền"]') as HTMLInputElement;
     await act(async () => {
@@ -240,7 +293,8 @@ describe('AdminRolePermissionsPage characterization', () => {
     });
 
     expect(container.textContent).toContain('Thủ kho công trình');
-    expect(container.textContent).toContain('2/4 quyền đang bật');
+    expect(container.textContent).toContain('2/7 quyền đang bật');
+    expect(container.querySelector('#admin-role-permissions-pane-title')?.textContent).toBe('Kho hàng');
     const updatedSearch = container.querySelector('input[aria-label="Tìm kiếm quyền"]') as HTMLInputElement;
     expect(updatedSearch.value).toBe('');
   });

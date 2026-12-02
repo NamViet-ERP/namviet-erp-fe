@@ -113,7 +113,11 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     : [{ match: (p: string) => p === '/cskh' || p.startsWith('/cskh/') }]),
   { match: p => p === '/technical' || p.startsWith('/technical/') },
 
-  { match: p => p === '/purchasing' || p === '/purchasing/dashboard' || p === '/purchasing/settings', permissions: PUR_DASH },
+  { match: p => p === '/purchasing' || p === '/purchasing/dashboard', permissions: PUR_DASH },
+  {
+    match: p => p === '/purchasing/settings' || p === '/purchasing/settings/doc-types',
+    permissions: ['purchasing.settings.view', 'purchasing.settings.update'],
+  },
   { match: p => p === '/purchasing/plans' || p.startsWith('/purchasing/plans/'), permissions: ['purchasing.plans.view'] },
   { match: p => p === '/purchasing/adhoc' || p.startsWith('/purchasing/adhoc/'), permissions: ['purchasing.plans.view'] },
   { match: p => p === '/purchasing/orders', permissions: ['purchasing.orders.view'] },

@@ -267,7 +267,7 @@ export const cskhMenu: SidebarMenuItem[] = [
   },
 ];
 
-/** Mua hàng — theo luồng: Dashboard → Kế hoạch → Phát sinh → Đơn hàng → Hợp đồng → Hồ sơ → Kế hoạch thanh toán → Đề nghị thanh toán → Lịch sử giá → Bảo hành. */
+/** Mua hàng — theo luồng: Dashboard → Kế hoạch → Phát sinh → Đơn hàng → Hợp đồng → Hồ sơ → Kế hoạch thanh toán → Đề nghị thanh toán → Lịch sử giá → Bảo hành → Thiết lập. */
 export const purchasingMenu: SidebarMenuItem[] = [
   {
     id: 'pur-dashboard',
@@ -338,6 +338,13 @@ export const purchasingMenu: SidebarMenuItem[] = [
     icon: ShieldCheck,
     path: '/purchasing/warranties',
     permission: 'purchasing.warranties.view',
+  },
+  {
+    id: 'pur-settings',
+    label: 'Thiết lập',
+    icon: Settings,
+    path: '/purchasing/settings',
+    permission: ['purchasing.settings.view', 'purchasing.settings.update'],
   },
 ];
 

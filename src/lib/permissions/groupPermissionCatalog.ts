@@ -4,12 +4,15 @@ import { foldVietnameseText, matchesVietnameseSearch } from '../vietnamese';
 export interface PermissionResourceGroup {
   resource: string;
   resourceLabel: string;
+  sidebarPath?: string;
+  description?: string;
   entries: PermissionCatalogEntryApiDto[];
 }
 
 export interface PermissionModuleGroup {
   module: string;
   moduleLabel: string;
+  isHiddenMenu?: boolean;
   resources: PermissionResourceGroup[];
 }
 
@@ -33,11 +36,179 @@ export interface ActionBadgeInfo {
 }
 
 const MODULE_LABELS: Record<string, string> = {
-  Core: 'Hệ thống',
-  Admin: 'Quản trị',
-  HRM: 'Nhân sự',
-  WMS: 'Kho',
+  Overview: 'Trang chủ & Cá nhân',
+  Executive: 'Điều hành',
+  Operations: 'Dự án',
   Purchasing: 'Mua hàng',
+  Suppliers: 'Nhà cung cấp',
+  Warehouse: 'Kho hàng',
+  System: 'Hệ thống',
+  HRM: 'Nhân sự',
+  // Legacy backend module fallbacks
+  Core: 'Trang chủ & Cá nhân',
+  Admin: 'Hệ thống',
+  WMS: 'Kho hàng',
+};
+
+const HIDDEN_MENU_MODULES = new Set(['HRM']);
+
+interface ResourceMeta {
+  label: string;
+  sidebarPath?: string;
+  description?: string;
+}
+
+const SIDEBAR_RESOURCE_META: Record<string, Record<string, ResourceMeta>> = {
+  Overview: {
+    Dashboard: {
+      label: 'Trang chủ → Dashboard tổng',
+      sidebarPath: 'Trang chủ → Dashboard tổng',
+    },
+    Profile: {
+      label: 'Cá nhân → Hồ sơ cá nhân',
+      sidebarPath: 'Cá nhân → Hồ sơ cá nhân',
+    },
+  },
+  Executive: {
+    PriceBook: {
+      label: 'Điều hành → Sổ giá chào thầu',
+      sidebarPath: 'Điều hành → Sổ giá chào thầu',
+      description: 'Dùng chung với Mua hàng → Lịch sử giá; trang Điều hành 360° dùng quyền xem Dự án.',
+    },
+  },
+  Operations: {
+    Projects: {
+      label: 'Dự án → Danh sách dự án & Tiến độ cung ứng',
+      sidebarPath: 'Dự án → Danh sách dự án & Tiến độ cung ứng',
+      description: 'Điều khiển Tổng quan Dự án, Kho dự án, Điều hành 360° và Danh mục Dịch vụ & Chi phí.',
+    },
+    Estimates: {
+      label: 'Dự án → Mua theo dự toán (Dự toán & Chào thầu)',
+      sidebarPath: 'Dự án → Mua theo dự toán (Dự toán & Chào thầu)',
+    },
+    Materials: {
+      label: 'Dự án → Danh mục vật tư',
+      sidebarPath: 'Dự án → Danh mục vật tư',
+      description: 'Cũng áp dụng cho màn Danh mục Dịch vụ & Chi phí.',
+    },
+    OpsSettings: {
+      label: 'Dự án → Thiết lập (Nhóm VT, ĐVT, Xuất xứ)',
+      sidebarPath: 'Dự án → Thiết lập (Nhóm VT, ĐVT, Xuất xứ)',
+    },
+  },
+  Purchasing: {
+    Dashboard: {
+      label: 'Mua hàng → Dashboard',
+      sidebarPath: 'Mua hàng → Dashboard',
+    },
+    Plans: {
+      label: 'Mua hàng → Kế hoạch mua hàng & Phát sinh',
+      sidebarPath: 'Mua hàng → Kế hoạch mua hàng & Phát sinh',
+    },
+    Orders: {
+      label: 'Mua hàng → Đơn hàng & Giao hàng',
+      sidebarPath: 'Mua hàng → Đơn hàng & Giao hàng',
+    },
+    Contracts: {
+      label: 'Mua hàng → Hợp đồng',
+      sidebarPath: 'Mua hàng → Hợp đồng',
+    },
+    Documents: {
+      label: 'Mua hàng → Hồ sơ mua hàng',
+      sidebarPath: 'Mua hàng → Hồ sơ mua hàng',
+    },
+    Payments: {
+      label: 'Mua hàng → Kế hoạch & Đề nghị thanh toán',
+      sidebarPath: 'Mua hàng → Kế hoạch & Đề nghị thanh toán',
+    },
+    Warranties: {
+      label: 'Mua hàng → Bảo hành / Khiếu nại',
+      sidebarPath: 'Mua hàng → Bảo hành / Khiếu nại',
+    },
+    Settings: {
+      label: 'Mua hàng → Thiết lập Mua hàng',
+      sidebarPath: 'Mua hàng → Thiết lập Mua hàng',
+    },
+  },
+  Suppliers: {
+    Suppliers: {
+      label: 'Nhà cung cấp → Toàn bộ phân hệ NCC',
+      sidebarPath: 'Nhà cung cấp → Toàn bộ phân hệ NCC',
+      description: 'Bao gồm Dashboard, Danh sách, Nhóm, Liên hệ, Đánh giá, Công nợ, Chi tiêu và Blacklist NCC.',
+    },
+  },
+  Warehouse: {
+    Dashboard: {
+      label: 'Kho hàng → Tổng quan kho',
+      sidebarPath: 'Kho hàng → Tổng quan kho',
+    },
+    Stock: {
+      label: 'Kho hàng → Tồn kho',
+      sidebarPath: 'Kho hàng → Tồn kho',
+    },
+    ArrivalPlans: {
+      label: 'Kho hàng → Kế hoạch hàng về',
+      sidebarPath: 'Kho hàng → Kế hoạch hàng về',
+    },
+    Imports: {
+      label: 'Kho hàng → Nhập kho',
+      sidebarPath: 'Kho hàng → Nhập kho',
+    },
+    Exports: {
+      label: 'Kho hàng → Xuất kho',
+      sidebarPath: 'Kho hàng → Xuất kho',
+    },
+    Transfers: {
+      label: 'Kho hàng → Chuyển kho',
+      sidebarPath: 'Kho hàng → Chuyển kho',
+    },
+    ExportReturns: {
+      label: 'Kho hàng → Hoàn trả vật tư',
+      sidebarPath: 'Kho hàng → Hoàn trả vật tư',
+    },
+    Stocktakes: {
+      label: 'Kho hàng → Kiểm kê kho',
+      sidebarPath: 'Kho hàng → Kiểm kê kho',
+    },
+    Defects: {
+      label: 'Kho hàng → Hàng lỗi & Bảo hành',
+      sidebarPath: 'Kho hàng → Hàng lỗi & Bảo hành',
+    },
+    LoansConversions: {
+      label: 'Kho hàng → Mượn kho & Chuyển đổi VT',
+      sidebarPath: 'Kho hàng → Mượn kho & Chuyển đổi VT',
+    },
+    PricesReports: {
+      label: 'Kho hàng → Báo cáo, Giao dịch & Đơn giá',
+      sidebarPath: 'Kho hàng → Báo cáo, Giao dịch & Đơn giá',
+      description: 'Quyền xem đơn giá/thành tiền áp dụng đồng thời trên Kho và Mua hàng.',
+    },
+    Warehouses: {
+      label: 'Kho hàng → Danh sách kho & Thiết lập kho',
+      sidebarPath: 'Kho hàng → Danh sách kho & Thiết lập kho',
+    },
+  },
+  System: {
+    Users: {
+      label: 'Hệ thống → Quản lý người dùng',
+      sidebarPath: 'Hệ thống → Quản lý người dùng',
+    },
+    Roles: {
+      label: 'Hệ thống → Thiết lập (Vai trò & Phân quyền)',
+      sidebarPath: 'Hệ thống → Thiết lập (Vai trò & Phân quyền)',
+    },
+  },
+  HRM: {
+    Employees: { label: 'Nhân sự → Hồ sơ nhân sự', sidebarPath: 'Nhân sự → Hồ sơ nhân sự' },
+    Attendance: { label: 'Nhân sự → Chấm công', sidebarPath: 'Nhân sự → Chấm công' },
+    Leaves: { label: 'Nhân sự → Nghỉ phép', sidebarPath: 'Nhân sự → Nghỉ phép' },
+    Kpi: { label: 'Nhân sự → KPI nhân sự', sidebarPath: 'Nhân sự → KPI nhân sự' },
+    Candidates: { label: 'Nhân sự → Quản lý ứng viên & Lịch PV', sidebarPath: 'Nhân sự → Quản lý ứng viên & Lịch PV' },
+    Recruitment: { label: 'Nhân sự → Kế hoạch, Chi phí & Báo cáo tuyển dụng', sidebarPath: 'Nhân sự → Kế hoạch, Chi phí & Báo cáo tuyển dụng' },
+    Insurance: { label: 'Nhân sự → Bảo hiểm', sidebarPath: 'Nhân sự → Bảo hiểm' },
+    Birthdays: { label: 'Nhân sự → Sinh nhật', sidebarPath: 'Nhân sự → Sinh nhật' },
+    Settings: { label: 'Nhân sự → Thiết lập nhân sự', sidebarPath: 'Nhân sự → Thiết lập nhân sự' },
+  },
 };
 
 const RESOURCE_LABELS: Record<string, string> = {
@@ -58,7 +229,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   Insurance: 'Bảo hiểm',
   Birthdays: 'Sinh nhật',
 
-  // WMS
+  // WMS / Operations
   Projects: 'Dự án & công trình',
   Stock: 'Tồn kho',
   Imports: 'Phiếu nhập',
@@ -75,6 +246,9 @@ const RESOURCE_LABELS: Record<string, string> = {
   Categories: 'Nhóm vật tư',
   MaterialUnits: 'Đơn vị tính',
   MaterialOrigins: 'Xuất xứ',
+  OpsSettings: 'Thiết lập vật tư',
+  LoansConversions: 'Mượn kho & Chuyển đổi VT',
+  PricesReports: 'Báo cáo, Giao dịch & Đơn giá',
   Suppliers: 'Nhà cung cấp',
   Warehouses: 'Danh sách kho',
   Prices: 'Đơn giá & giá trị tồn',
@@ -96,47 +270,35 @@ const RESOURCE_LABELS: Record<string, string> = {
 };
 
 export const RESOURCE_ORDER_MAP: Record<string, string[]> = {
-  WMS: [
-    'Projects',
+  Overview: ['Dashboard', 'Profile'],
+  Executive: ['PriceBook'],
+  Operations: ['Projects', 'Estimates', 'Materials', 'OpsSettings'],
+  Purchasing: [
+    'Dashboard',
+    'Plans',
+    'Orders',
+    'Contracts',
+    'Documents',
+    'Payments',
+    'Warranties',
+    'Settings',
+  ],
+  Suppliers: ['Suppliers'],
+  Warehouse: [
+    'Dashboard',
     'Stock',
+    'ArrivalPlans',
     'Imports',
     'Exports',
     'Transfers',
     'ExportReturns',
-    'Defects',
-    'Conversions',
-    'LendingLogs',
-    'Loans',
     'Stocktakes',
-    'Transactions',
-    'Materials',
-    'Categories',
-    'MaterialUnits',
-    'MaterialOrigins',
-    'Suppliers',
+    'Defects',
+    'LoansConversions',
+    'PricesReports',
     'Warehouses',
-    'Prices',
-    'Reports',
-    'Settings',
-    'Dashboard',
   ],
-  Purchasing: [
-    'Plans',
-    'ArrivalPlans',
-    'Requests',
-    'Orders',
-    'Deliveries',
-    'Estimates',
-    'Rfq',
-    'PriceBook',
-    'Payments',
-    'Contracts',
-    'Warranties',
-    'Documents',
-    'Suppliers',
-    'Settings',
-    'Dashboard',
-  ],
+  System: ['Users', 'Roles'],
   HRM: [
     'Employees',
     'Attendance',
@@ -148,11 +310,90 @@ export const RESOURCE_ORDER_MAP: Record<string, string[]> = {
     'Birthdays',
     'Settings',
   ],
-  Admin: ['Users', 'Roles', 'Dashboard', 'Profile', 'Settings'],
-  Core: ['Dashboard', 'Profile', 'Settings'],
 };
 
-const MODULE_ORDER = ['Core', 'Admin', 'HRM', 'WMS', 'Purchasing'];
+const MODULE_ORDER = [
+  'Overview',
+  'Executive',
+  'Operations',
+  'Purchasing',
+  'Suppliers',
+  'Warehouse',
+  'System',
+  'HRM',
+];
+
+const EXACT_KEY_MAP: Record<string, { module: string; resource: string }> = {
+  'core.dashboard.view': { module: 'Overview', resource: 'Dashboard' },
+  'core.profile.view': { module: 'Overview', resource: 'Profile' },
+  'purchasing.dashboard.view': { module: 'Purchasing', resource: 'Dashboard' },
+  'purchasing.suppliers.view': { module: 'Suppliers', resource: 'Suppliers' },
+  'purchasing.requests.view': { module: 'Purchasing', resource: 'Plans' },
+  'purchasing.deliveries.view': { module: 'Purchasing', resource: 'Orders' },
+  'purchasing.documents.view': { module: 'Purchasing', resource: 'Documents' },
+  'purchasing.arrival_plans.view': { module: 'Warehouse', resource: 'ArrivalPlans' },
+  'wms.dashboard.view': { module: 'Warehouse', resource: 'Dashboard' },
+  'wms.stock.view:all': { module: 'Warehouse', resource: 'Stock' },
+  'wms.prices.view': { module: 'Warehouse', resource: 'PricesReports' },
+};
+
+const PREFIX_MAP: Array<{ prefix: string; module: string; resource: string }> = [
+  { prefix: 'purchasing.pricebook.', module: 'Executive', resource: 'PriceBook' },
+  { prefix: 'wms.projects.', module: 'Operations', resource: 'Projects' },
+  { prefix: 'purchasing.estimates.', module: 'Operations', resource: 'Estimates' },
+  { prefix: 'purchasing.rfq.', module: 'Operations', resource: 'Estimates' },
+  { prefix: 'wms.materials.', module: 'Operations', resource: 'Materials' },
+  { prefix: 'wms.categories.', module: 'Operations', resource: 'OpsSettings' },
+  { prefix: 'wms.material_units.', module: 'Operations', resource: 'OpsSettings' },
+  { prefix: 'wms.material_origins.', module: 'Operations', resource: 'OpsSettings' },
+  { prefix: 'purchasing.plans.', module: 'Purchasing', resource: 'Plans' },
+  { prefix: 'purchasing.requests.', module: 'Purchasing', resource: 'Plans' },
+  { prefix: 'purchasing.orders.', module: 'Purchasing', resource: 'Orders' },
+  { prefix: 'purchasing.deliveries.', module: 'Purchasing', resource: 'Orders' },
+  { prefix: 'purchasing.contracts.', module: 'Purchasing', resource: 'Contracts' },
+  { prefix: 'purchasing.documents.', module: 'Purchasing', resource: 'Documents' },
+  { prefix: 'purchasing.payments.', module: 'Purchasing', resource: 'Payments' },
+  { prefix: 'purchasing.warranties.', module: 'Purchasing', resource: 'Warranties' },
+  { prefix: 'purchasing.settings.', module: 'Purchasing', resource: 'Settings' },
+  { prefix: 'purchasing.suppliers.', module: 'Suppliers', resource: 'Suppliers' },
+  { prefix: 'wms.suppliers.', module: 'Suppliers', resource: 'Suppliers' },
+  { prefix: 'wms.stock.', module: 'Warehouse', resource: 'Stock' },
+  { prefix: 'purchasing.arrival_plans.', module: 'Warehouse', resource: 'ArrivalPlans' },
+  { prefix: 'wms.imports.', module: 'Warehouse', resource: 'Imports' },
+  { prefix: 'wms.exports.', module: 'Warehouse', resource: 'Exports' },
+  { prefix: 'wms.transfers.', module: 'Warehouse', resource: 'Transfers' },
+  { prefix: 'wms.export_returns.', module: 'Warehouse', resource: 'ExportReturns' },
+  { prefix: 'wms.stocktakes.', module: 'Warehouse', resource: 'Stocktakes' },
+  { prefix: 'wms.defects.', module: 'Warehouse', resource: 'Defects' },
+  { prefix: 'wms.loans.', module: 'Warehouse', resource: 'LoansConversions' },
+  { prefix: 'wms.lending_logs.', module: 'Warehouse', resource: 'LoansConversions' },
+  { prefix: 'wms.conversions.', module: 'Warehouse', resource: 'LoansConversions' },
+  { prefix: 'wms.reports.', module: 'Warehouse', resource: 'PricesReports' },
+  { prefix: 'wms.transactions.', module: 'Warehouse', resource: 'PricesReports' },
+  { prefix: 'wms.prices.', module: 'Warehouse', resource: 'PricesReports' },
+  { prefix: 'wms.warehouses.', module: 'Warehouse', resource: 'Warehouses' },
+  { prefix: 'wms.settings.', module: 'Warehouse', resource: 'Warehouses' },
+  { prefix: 'admin.users.', module: 'System', resource: 'Users' },
+  { prefix: 'admin.roles.', module: 'System', resource: 'Roles' },
+];
+
+function resolveSidebarTarget(entry: PermissionCatalogEntryApiDto): { module: string; resource: string } {
+  const lowerKey = entry.key.toLowerCase();
+  const exact = EXACT_KEY_MAP[lowerKey];
+  if (exact) return exact;
+
+  for (const rule of PREFIX_MAP) {
+    if (lowerKey.startsWith(rule.prefix)) {
+      return { module: rule.module, resource: rule.resource };
+    }
+  }
+
+  if (lowerKey.startsWith('hrm.') || entry.module === 'HRM') {
+    return { module: 'HRM', resource: entry.resource };
+  }
+
+  return { module: entry.module, resource: entry.resource };
+}
 
 const ACTION_ORDER: Record<ActionType, number> = {
   view: 1,
@@ -317,14 +558,19 @@ export function groupPermissionCatalog(
   const byModule = new Map<string, Map<string, PermissionCatalogEntryApiDto[]>>();
 
   for (const entry of catalog) {
-    if (!byModule.has(entry.module)) byModule.set(entry.module, new Map());
-    const byResource = byModule.get(entry.module)!;
-    if (!byResource.has(entry.resource)) byResource.set(entry.resource, []);
-    byResource.get(entry.resource)!.push(entry);
+    const target = resolveSidebarTarget(entry);
+    if (!byModule.has(target.module)) byModule.set(target.module, new Map());
+    const byResource = byModule.get(target.module)!;
+    if (!byResource.has(target.resource)) byResource.set(target.resource, []);
+    byResource.get(target.resource)!.push(entry);
   }
 
   return [...byModule.entries()]
     .sort(([a], [b]) => {
+      const hiddenA = HIDDEN_MENU_MODULES.has(a);
+      const hiddenB = HIDDEN_MENU_MODULES.has(b);
+      if (hiddenA !== hiddenB) return hiddenA ? 1 : -1;
+
       const ai = MODULE_ORDER.indexOf(a);
       const bi = MODULE_ORDER.indexOf(b);
       if (ai === -1 && bi === -1) return a.localeCompare(b);
@@ -334,9 +580,11 @@ export function groupPermissionCatalog(
     })
     .map(([module, resourcesMap]) => {
       const resourceOrder = RESOURCE_ORDER_MAP[module];
+      const moduleResourceMeta = SIDEBAR_RESOURCE_META[module];
       return {
         module,
         moduleLabel: getModuleLabel(module),
+        ...(HIDDEN_MENU_MODULES.has(module) ? { isHiddenMenu: true } : {}),
         resources: [...resourcesMap.entries()]
           .sort(([a], [b]) => {
             if (resourceOrder) {
@@ -348,13 +596,52 @@ export function groupPermissionCatalog(
             }
             return a.localeCompare(b);
           })
-          .map(([resource, entries]) => ({
-            resource,
-            resourceLabel: getResourceLabel(resource),
-            entries: sortEntriesByAction(entries),
-          })),
+          .map(([resource, entries]) => {
+            const meta = moduleResourceMeta?.[resource];
+            return {
+              resource,
+              resourceLabel: meta?.label ?? getResourceLabel(resource),
+              ...(meta?.sidebarPath ? { sidebarPath: meta.sidebarPath } : {}),
+              ...(meta?.description ? { description: meta.description } : {}),
+              entries: sortEntriesByAction(entries),
+            };
+          }),
       };
     });
+}
+
+const ROLE_MODULE_PREFERENCES: Array<{ pattern: RegExp; module: string }> = [
+  { pattern: /(?:^|[^a-z0-9])hr(?:$|[^a-z0-9])|hrm|recruit|nhansu/, module: 'HRM' },
+  { pattern: /warehouse|storekeeper|keeper|stock|kho/, module: 'Warehouse' },
+  { pattern: /purchasing|procurement|buyer|supply|mua_hang|cung_ung/, module: 'Purchasing' },
+  { pattern: /project|operation|(?:^|[^a-z0-9])(?:ops|pm)(?:$|[^a-z0-9])|engineer|du_an/, module: 'Operations' },
+  { pattern: /supplier|vendor|(?:^|[^a-z0-9])ncc(?:$|[^a-z0-9])/, module: 'Suppliers' },
+  { pattern: /exec|director|(?:^|[^a-z0-9])bod(?:$|[^a-z0-9])|giam_doc/, module: 'Executive' },
+  { pattern: /admin|system|quantri/, module: 'System' },
+];
+
+export function pickInitialPermissionModule(
+  roleCode: string,
+  groups: PermissionModuleGroup[],
+  selected: Set<string>,
+): string | null {
+  if (groups.length === 0) return null;
+
+  const normalizedRole = roleCode.trim().toLowerCase();
+  if (normalizedRole) {
+    for (const { pattern, module } of ROLE_MODULE_PREFERENCES) {
+      if (pattern.test(normalizedRole) && groups.some(g => g.module === module)) {
+        return module;
+      }
+    }
+  }
+
+  const firstWithGranted = groups.find(group =>
+    group.resources.some(resource => resource.entries.some(entry => selected.has(entry.key))),
+  );
+  if (firstWithGranted) return firstWithGranted.module;
+
+  return groups[0]?.module ?? null;
 }
 
 export interface FilterPermissionOptions {
@@ -417,14 +704,19 @@ export function filterPermissionGroups(
     return true;
   };
 
-  const matchesSearch = (entry: PermissionCatalogEntryApiDto, resourceLabel: string) => {
+  const matchesSearch = (
+    entry: PermissionCatalogEntryApiDto,
+    resource: PermissionResourceGroup,
+  ) => {
     if (!hasSearch) return true;
     return matchesVietnameseSearch(
       term,
       entry.key,
       entry.label,
       entry.resource,
-      resourceLabel,
+      resource.resourceLabel,
+      resource.sidebarPath ?? '',
+      resource.description ?? '',
     );
   };
 
@@ -443,7 +735,7 @@ export function filterPermissionGroups(
               if (!matchesStatus(entry.key)) return false;
               if (!matchesAction(entry.key, resource.resource)) return false;
               if (moduleMatchesSearch) return true;
-              return matchesSearch(entry, resource.resourceLabel);
+              return matchesSearch(entry, resource);
             }),
           }))
           .filter(resource => resource.entries.length > 0),

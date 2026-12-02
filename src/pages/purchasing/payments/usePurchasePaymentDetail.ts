@@ -6,6 +6,7 @@ import { showToast } from '../../../components/ui/Toast';
 import { getSessionUser } from '../../../constants/systemUsers';
 import { usePermission } from '../../../hooks/usePermission';
 import { usePurchaseOrder, usePurchaseOrders } from '../../../hooks/usePurchaseOrders';
+import { usePurchasePaymentDocTypes } from '../../../hooks/usePurchasePaymentDocTypes';
 import { usePurchasePaymentNextStage } from '../../../hooks/usePurchasePaymentPlans';
 import {
   useCancelPurchasePayment,
@@ -17,6 +18,7 @@ import {
 } from '../../../hooks/usePurchasePayments';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { formatDateCell } from '../../../lib/hrm/formatters';
+import { resolvePaymentDocTypeLabel } from '../../../services/purchasePaymentDocTypesService';
 import type {
   PurchaseOrderDetailApiDto,
   PurchasePaymentApiDto,
@@ -154,6 +156,7 @@ export function usePurchasePaymentDetail() {
   const ordersQuery = usePurchaseOrders({ page: 1, pageSize: 200 });
   const orderQuery = usePurchaseOrder(poCode || undefined);
   const nextStageQuery = usePurchasePaymentNextStage(isCreate ? poCode || undefined : undefined);
+  const docTypesQuery = usePurchasePaymentDocTypes();
   const poPaymentsQuery = usePurchasePayments(
     isCreate && poCode ? { poCode: poCode.trim(), pageSize: 50 } : undefined,
     { enabled: isCreate && Boolean(poCode.trim()) },
@@ -163,12 +166,18 @@ export function usePurchasePaymentDetail() {
   const payment = paymentQuery.data;
   const order = orderQuery.data;
   const nextStage = nextStageQuery.data;
+  const docTypes = docTypesQuery.data;
   const hasPoContext = Boolean(order || payment);
 
   const missingDocTypes = useMemo(() => {
     if (!isCreate || !nextStage) return [] as string[];
     return nextStage.missingDocTypes;
   }, [isCreate, nextStage]);
+
+  const missingDocTypeLabels = useMemo(
+    () => missingDocTypes.map(docCode => resolvePaymentDocTypeLabel(docCode, docTypes)),
+    [missingDocTypes, docTypes],
+  );
 
   const docsGateBlocked = isCreate && Boolean(nextStage) && missingDocTypes.length > 0;
   const poHasNoApprovedImport = Boolean(
@@ -217,7 +226,7 @@ export function usePurchasePaymentDetail() {
     if (payment?.preVatAmount != null) return payment.preVatAmount;
     if (payment?.vatAmount != null) return Math.max(0, (payment.amount ?? 0) - payment.vatAmount);
     return payment?.amount ?? 0;
-  }, [isCreate, nextStage?.preVatAmount, nextStage?.stageAmount, nextStage?.amount, payment?.preVatAmount, payment?.vatAmount, payment?.amount]);
+  }, [isCreate, nextStage, payment]);
 
   const createSeedKey = isCreate && order
     ? `${poCode}|${preVatAmountNum}|${order.paymentDueDate ?? ''}`
@@ -344,7 +353,7 @@ export function usePurchasePaymentDetail() {
     if (missingDocTypes.length > 0) {
       showToast(
         'warning',
-        `Chưa đủ chứng từ bắt buộc đợt ${nextStage.stageNumber}: ${missingDocTypes.join(', ')}.`,
+        `Chưa đủ chứng từ bắt buộc đợt ${nextStage.stageNumber}: ${missingDocTypeLabels.join(', ')}.`,
       );
       return;
     }
@@ -438,6 +447,7 @@ export function usePurchasePaymentDetail() {
     nextStage,
     hasPoContext,
     missingDocTypes,
+    missingDocTypeLabels,
     docsGateBlocked,
     poHasNoApprovedImport,
     cannotCreateReason,

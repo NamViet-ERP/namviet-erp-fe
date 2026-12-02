@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { purchaseOrdersService } from '../../services/purchaseOrdersService';
+import { purchasePaymentDocTypesService } from '../../services/purchasePaymentDocTypesService';
 import { purchasePaymentPlansService } from '../../services/purchasePaymentPlansService';
 import { purchasePaymentsService } from '../../services/purchasePaymentsService';
 import type {
@@ -47,6 +48,19 @@ vi.mock('../../services/purchaseOrdersService', () => ({
     getByCode: vi.fn(),
   },
 }));
+
+vi.mock('../../services/purchasePaymentDocTypesService', async () => {
+  const actual = await vi.importActual<typeof import('../../services/purchasePaymentDocTypesService')>(
+    '../../services/purchasePaymentDocTypesService',
+  );
+  return {
+    ...actual,
+    purchasePaymentDocTypesService: {
+      ...actual.purchasePaymentDocTypesService,
+      list: vi.fn(),
+    },
+  };
+});
 
 vi.mock('../../hooks/usePermission', () => ({
   usePermission: () => ({
@@ -213,6 +227,30 @@ beforeEach(() => {
     pageSize: 50,
     totalPages: 1,
   });
+  vi.mocked(purchasePaymentDocTypesService.list).mockResolvedValue([
+    {
+      id: 1,
+      code: 'BBGH',
+      name: 'Biên bản giao hàng',
+      description: 'Biên bản bàn giao vật tư tại công trường',
+      sortOrder: 10,
+      isActive: true,
+      isSystem: true,
+      createdAt: '2026-11-01T00:00:00Z',
+      updatedAt: '2026-11-01T00:00:00Z',
+    },
+    {
+      id: 2,
+      code: 'BBNT',
+      name: 'Biên bản nghiệm thu',
+      description: 'Biên bản nghiệm thu khối lượng',
+      sortOrder: 20,
+      isActive: true,
+      isSystem: true,
+      createdAt: '2026-11-01T00:00:00Z',
+      updatedAt: '2026-11-01T00:00:00Z',
+    },
+  ]);
 
   client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 0 } },
@@ -307,7 +345,7 @@ describe('PurchasePaymentDetailPage characterization', () => {
     expect(amountInput.value).toBe('150.000.000');
 
     expect(container.textContent).toContain('Chưa đủ chứng từ đợt 1');
-    expect(container.textContent).toContain('Thiếu: HD, BBGH');
+    expect(container.textContent).toContain('Thiếu: HD, Biên bản giao hàng');
 
     const saveBtn = findButtonByText(container, 'Lưu DNTT');
     expect(saveBtn.disabled).toBe(true);

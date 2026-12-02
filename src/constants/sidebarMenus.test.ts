@@ -37,6 +37,7 @@ describe('sidebarMenus navigation structure', () => {
       'pur-payments',
       'pur-price-history',
       'pur-warranties',
+      'pur-settings',
     ]);
   });
 

@@ -3,17 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import { showToast } from '../../../components/ui/Toast';
 import { usePurchasePlan, usePurchasePlans } from '../../../hooks/usePurchasePlans';
 import { useCreatePurchaseOrder } from '../../../hooks/usePurchaseOrders';
+import { usePurchasePaymentDocTypes } from '../../../hooks/usePurchasePaymentDocTypes';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { isSupplierOrderable } from '../../../lib/suppliers/supplierStatus';
+import { STANDARD_PAYMENT_DOC_TYPE_FALLBACK } from '../../../services/purchasePaymentDocTypesService';
 import { findSupplierByName, suppliersService } from '../../../services/suppliersService';
 import { queryKeys } from '../../../services/queryKeys';
 import { useSupplierPayableSnapshot } from '../../../hooks/useSupplierPayables';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { addDaysIso, supplierOf, unitPriceOf } from './poDetailHelpers';
 import type { PoInstallmentDraft } from './PoInstallmentCreatePanels';
-
-const INSTALLMENT_DOC_TYPES = ['CO', 'CQ', 'DNTT', 'CONTRACT', 'INVOICE', 'BBNT', 'BBGH', 'OTHER'];
 
 function createInstallmentDrafts(count: number): PoInstallmentDraft[] {
   const base = Math.floor((100 / count) * 100) / 100;
@@ -52,6 +52,18 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
     queryKey: queryKeys.warehouseSuppliers.poCreate,
     queryFn: () => suppliersService.list({ page: 1, pageSize: 200 }),
   });
+  const { data: activeDocTypes } = usePurchasePaymentDocTypes({ activeOnly: true });
+
+  const activeDocTypeCodes = useMemo(() => {
+    if (activeDocTypes !== undefined) {
+      return activeDocTypes
+        .slice()
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+        .map(d => d.code)
+        .filter(Boolean);
+    }
+    return STANDARD_PAYMENT_DOC_TYPE_FALLBACK.map(d => d.value);
+  }, [activeDocTypes]);
 
   const { data: plan, isLoading: planLoading, isError: planError, error: planErr } = usePurchasePlan(
     planCode || undefined,
@@ -190,9 +202,9 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
   const addInstallmentDocType = (index: number) => {
     setInstallments(prev => prev.map((item, itemIndex) => {
       if (itemIndex !== index) return item;
-      const nextType = INSTALLMENT_DOC_TYPES.find(
+      const nextType = activeDocTypeCodes.find(
         type => !item.requiredDocTypes.includes(type),
-      ) ?? 'OTHER';
+      ) ?? activeDocTypeCodes[0] ?? 'OTHER';
       return { ...item, requiredDocTypes: [...item.requiredDocTypes, nextType] };
     }));
   };

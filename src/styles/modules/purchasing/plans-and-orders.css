@@ -560,7 +560,9 @@
     padding: var(--table-cell-py) var(--table-cell-px);
     vertical-align: middle;
   }
-  .pur-erp--plan .pur-erp__table thead th {
+  .pur-erp--plan .pur-erp__table thead th,
+  .erp-table-shell__sticky-table.pur-rev-table thead th,
+  .erp-table-shell__sticky-table.pur-erp__table thead th {
     position: sticky;
     top: 0;
     z-index: 1;

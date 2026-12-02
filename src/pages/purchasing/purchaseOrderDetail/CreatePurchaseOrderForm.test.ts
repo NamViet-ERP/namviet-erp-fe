@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { showToast } from '../../../components/ui/Toast';
 import { purchaseOrdersService } from '../../../services/purchaseOrdersService';
+import { purchasePaymentDocTypesService } from '../../../services/purchasePaymentDocTypesService';
 import { purchasePlansService } from '../../../services/purchasePlansService';
 import { supplierPayablesService } from '../../../services/supplierPayablesService';
 import { suppliersService } from '../../../services/suppliersService';
@@ -19,6 +20,27 @@ import { CreatePurchaseOrderForm } from './CreatePurchaseOrderForm';
 vi.mock('../../../components/ui/Toast', () => ({
   showToast: vi.fn(),
 }));
+
+vi.mock('../../../hooks/usePermission', () => ({
+  usePermission: () => ({
+    has: () => true,
+    hasAny: () => true,
+    hasAll: () => true,
+  }),
+}));
+
+vi.mock('../../../services/purchasePaymentDocTypesService', async () => {
+  const actual = await vi.importActual<typeof import('../../../services/purchasePaymentDocTypesService')>(
+    '../../../services/purchasePaymentDocTypesService',
+  );
+  return {
+    ...actual,
+    purchasePaymentDocTypesService: {
+      ...actual.purchasePaymentDocTypesService,
+      list: vi.fn(),
+    },
+  };
+});
 
 vi.mock('../../../services/purchasePlansService', () => ({
   purchasePlansService: {
@@ -192,6 +214,30 @@ describe('CreatePurchaseOrderForm', () => {
     vi.mocked(purchaseOrdersService.create).mockResolvedValue({
       code: 'PO-2026-099',
     } as Awaited<ReturnType<typeof purchaseOrdersService.create>>);
+    vi.mocked(purchasePaymentDocTypesService.list).mockResolvedValue([
+      {
+        id: 1,
+        code: 'CO',
+        name: 'C/O',
+        description: 'Giấy chứng nhận xuất xứ',
+        sortOrder: 10,
+        isActive: true,
+        isSystem: true,
+        createdAt: '2026-11-01T00:00:00Z',
+        updatedAt: '2026-11-01T00:00:00Z',
+      },
+      {
+        id: 2,
+        code: 'BBGH',
+        name: 'Biên bản giao hàng',
+        description: 'Biên bản bàn giao tại công trường',
+        sortOrder: 20,
+        isActive: true,
+        isSystem: true,
+        createdAt: '2026-11-01T00:00:00Z',
+        updatedAt: '2026-11-01T00:00:00Z',
+      },
+    ]);
   });
 
   afterEach(() => {

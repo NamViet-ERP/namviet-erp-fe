@@ -9,7 +9,11 @@ import {
 } from '../../../hooks/useRolePermissions';
 import { useRoles } from '../../../hooks/useRoles';
 import { getApiErrorMessage } from '../../../lib/apiClient';
-import { filterPermissionGroups, groupPermissionCatalog } from '../../../lib/permissions/groupPermissionCatalog';
+import {
+  filterPermissionGroups,
+  groupPermissionCatalog,
+  pickInitialPermissionModule,
+} from '../../../lib/permissions/groupPermissionCatalog';
 import type { RolePermissionsApiDto } from '../../../services/rolePermissionsService';
 import {
   countSelected,
@@ -58,6 +62,7 @@ export function useRolePermissionsController() {
   const updateMutation = useUpdateRolePermissions(code);
 
   const [filterState, setFilterState] = useState<RoleFilterState>(() => defaultFilters(code));
+  const [showTechnicalKeys, setShowTechnicalKeys] = useState(false);
   const [draft, setDraft] = useState<ScopedSnapshot<Set<string>> | null>(null);
   const [savedOverride, setSavedOverride] = useState<ScopedSnapshot<Set<string>> | null>(null);
 
@@ -87,7 +92,17 @@ export function useRolePermissionsController() {
     [groups, filters.search, filters.statusFilter, selected, filters.actionFilter],
   );
 
-  const activeGroup = visibleGroups.find(g => g.module === filters.activeModule) ?? visibleGroups[0] ?? null;
+  const resolvedActiveModule = useMemo(() => {
+    if (filters.activeModule && visibleGroups.some(g => g.module === filters.activeModule)) {
+      return filters.activeModule;
+    }
+    return pickInitialPermissionModule(code, visibleGroups, selected);
+  }, [filters.activeModule, visibleGroups, code, selected]);
+
+  const activeGroup = useMemo(
+    () => visibleGroups.find(g => g.module === resolvedActiveModule) ?? visibleGroups[0] ?? null,
+    [visibleGroups, resolvedActiveModule],
+  );
   const isDirty = !setsEqual(selected, baseline);
   const displayGroups = useMemo(
     () => (filters.searchCrossModules ? visibleGroups : activeGroup ? [activeGroup] : []),
@@ -157,10 +172,12 @@ export function useRolePermissionsController() {
     isFiltered,
     search: filters.search,
     searchCrossModules: filters.searchCrossModules,
+    showTechnicalKeys,
     statusFilter: filters.statusFilter,
     actionFilter: filters.actionFilter,
     setSearch: (search: string) => updateFilters({ search }),
     setSearchCrossModules: (searchCrossModules: boolean) => updateFilters({ searchCrossModules }),
+    setShowTechnicalKeys,
     setStatusFilter: (statusFilter: StatusFilter) => updateFilters({ statusFilter }),
     setActionFilter: (actionFilter: ActionFilter) => updateFilters({ actionFilter }),
     selectModule: (module: string) => updateFilters({ searchCrossModules: false, activeModule: module }),

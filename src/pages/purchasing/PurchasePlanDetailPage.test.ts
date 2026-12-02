@@ -685,4 +685,87 @@ describe('PurchasePlanDetailPage characterization', () => {
     expect(linesCard.textContent).toContain('VT-ONG-D110');
     expect(linesCard.textContent).not.toContain('Hiển thị 1 / 2 dòng');
   });
+
+  it('pins sticky floating table headers below fixed .nv-header for related POs, revisions, and material lines', async () => {
+    const makeRect = (top: number, left: number, width: number, height: number): DOMRect => ({
+      x: left,
+      y: top,
+      top,
+      left,
+      right: left + width,
+      bottom: top + height,
+      width,
+      height,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    const chromeHeader = document.createElement('header');
+    chromeHeader.className = 'nv-header';
+    chromeHeader.style.position = 'fixed';
+    document.body.append(chromeHeader);
+
+    const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this === chromeHeader) return makeRect(0, 0, 1440, 60);
+      if (this.classList.contains('erp-table-shell__scroll')) {
+        return makeRect(20, 240, 1160, 500);
+      }
+      if (this.tagName === 'TABLE') {
+        const isLines = this.classList.contains('pur-detail__lines-table');
+        return makeRect(20, 240, isLines ? 2200 : 1160, 500);
+      }
+      if (this.tagName === 'THEAD') {
+        const table = this.closest('table');
+        const isLines = table?.classList.contains('pur-detail__lines-table');
+        return makeRect(20, 240, isLines ? 2200 : 1160, 44);
+      }
+      if (this.tagName === 'TBODY') {
+        const table = this.closest('table');
+        const isLines = table?.classList.contains('pur-detail__lines-table');
+        return makeRect(64, 240, isLines ? 2200 : 1160, 456);
+      }
+      if (this.tagName === 'TH') {
+        return makeRect(20, 240, 100, 44);
+      }
+      return makeRect(0, 0, 0, 0);
+    });
+
+    try {
+      const plan = makePlanDetail({
+        revisions: [
+          {
+            code: 'KHMH-2026-014',
+            revisionNumber: 1,
+            status: 'approved',
+            isLatestRevision: true,
+            createdAt: '2026-11-10T08:00:00Z',
+            createdByName: 'Nguyễn Thị Lan Anh',
+            purchaseTotal: 168_000_000,
+          },
+        ],
+      });
+      vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
+      await renderPlanDetail();
+
+      await act(async () => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+
+      const stickyFloats = document.body.querySelectorAll('.erp-table-shell__sticky-float');
+      expect(stickyFloats.length).toBe(3);
+
+      const stickyRelatedPo = document.body.querySelector('.erp-table-shell__sticky-table.pur-detail__related-po-table');
+      const stickyRevisions = document.body.querySelector('.erp-table-shell__sticky-table.pur-rev-table');
+      const stickyLines = document.body.querySelector('.erp-table-shell__sticky-table.pur-detail__lines-table');
+      expect(stickyRelatedPo).toBeTruthy();
+      expect(stickyRevisions).toBeTruthy();
+      expect(stickyLines).toBeTruthy();
+      const stickyLinesThs = stickyLines?.querySelectorAll('thead th.pur-detail__th') ?? [];
+      expect(stickyLinesThs.length).toBe(31);
+      expect(stickyLinesThs[stickyLinesThs.length - 1]?.classList.contains('pur-detail__th--track')).toBe(true);
+      expect(stickyLinesThs[stickyLinesThs.length - 1]?.textContent).toBe('Ngày TT');
+    } finally {
+      rectSpy.mockRestore();
+      chromeHeader.remove();
+    }
+  });
 });

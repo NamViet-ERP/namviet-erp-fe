@@ -186,6 +186,7 @@ export function PurchasePlanRevisionsCard({ plan, listPath }: PurchasePlanRevisi
           </div>
         </div>
         <TableShell
+          stickyPageHeader
           className="pur-detail__table-wrap pur-rev-table-wrap"
           tableClassName="pur-erp__table pur-rev-table"
           colSpan={8}

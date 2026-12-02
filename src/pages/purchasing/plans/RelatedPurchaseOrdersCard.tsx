@@ -24,8 +24,9 @@ export default function RelatedPurchaseOrdersCard({ orders }: RelatedPurchaseOrd
         Đơn mua hàng liên quan ({orders.length})
       </h2>
       <TableShell
+        stickyPageHeader
         className="pur-detail__table-wrap"
-        tableClassName="pur-erp__table pur-erp__table--po"
+        tableClassName="pur-erp__table pur-erp__table--po pur-detail__related-po-table"
         colSpan={9}
         header={(
           <tr>

@@ -173,7 +173,8 @@ export default function App() {
             <Route path="/purchasing/payments/new" element={<Pages.PurchasePaymentDetailPage />} />
             <Route path="/purchasing/payments/:code" element={<Pages.PurchasePaymentDetailPage />} />
             <Route path="/purchasing/suppliers" element={<Navigate to="/suppliers/list" replace />} />
-            <Route path="/purchasing/settings" element={<Navigate to="/purchasing/dashboard" replace />} />
+            <Route path="/purchasing/settings" element={<Pages.PurchasingSettingsPage />} />
+            <Route path="/purchasing/settings/doc-types" element={<Pages.PurchasingSettingsPage />} />
 
             <Route path="/suppliers/*" element={<SuppliersModuleRoutes />} />
 

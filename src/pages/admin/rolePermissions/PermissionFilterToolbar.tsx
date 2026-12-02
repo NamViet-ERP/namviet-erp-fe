@@ -1,4 +1,4 @@
-import { Filter, Globe, Search, X } from 'lucide-react';
+import { Code2, Filter, Globe, Search, X } from 'lucide-react';
 import type { ActionFilter, StatusFilter } from './rolePermissionHelpers';
 
 interface PermissionFilterToolbarProps {
@@ -6,6 +6,8 @@ interface PermissionFilterToolbarProps {
   onSearchChange: (value: string) => void;
   searchCrossModules: boolean;
   onSearchCrossModulesChange: (checked: boolean) => void;
+  showTechnicalKeys: boolean;
+  onShowTechnicalKeysChange: (checked: boolean) => void;
   statusFilter: StatusFilter;
   onStatusFilterChange: (status: StatusFilter) => void;
   actionFilter: ActionFilter;
@@ -22,6 +24,8 @@ export default function PermissionFilterToolbar({
   onSearchChange,
   searchCrossModules,
   onSearchCrossModulesChange,
+  showTechnicalKeys,
+  onShowTechnicalKeysChange,
   statusFilter,
   onStatusFilterChange,
   actionFilter,
@@ -46,7 +50,7 @@ export default function PermissionFilterToolbar({
               type="text"
               value={search}
               onChange={e => onSearchChange(e.target.value)}
-              placeholder="Tìm nhanh theo tên quyền, mã quyền (vd: view, kho, dự án, đơn giá)..."
+              placeholder="Tìm tên chức năng, trang menu hoặc mã quyền..."
               className="admin-role-permissions-search-input"
               aria-label="Tìm kiếm quyền"
             />
@@ -63,16 +67,38 @@ export default function PermissionFilterToolbar({
             )}
           </div>
 
-          <label className="admin-role-permissions-search-cross-module">
-            <input
-              type="checkbox"
-              checked={searchCrossModules}
-              onChange={e => onSearchCrossModulesChange(e.target.checked)}
-              className="admin-role-permissions-table__checkbox"
-            />
-            <Globe size={14} className="text-[var(--md-primary)]" aria-hidden />
-            <span>Tìm trên tất cả phân hệ</span>
-          </label>
+          <div className="admin-role-permissions-toggles">
+            <label
+              className={`admin-role-permissions-search-cross-module${
+                searchCrossModules ? ' admin-role-permissions-toggle--active' : ''
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={searchCrossModules}
+                onChange={e => onSearchCrossModulesChange(e.target.checked)}
+                className="admin-role-permissions-table__checkbox"
+              />
+              <Globe size={14} className="text-[var(--md-primary)]" aria-hidden />
+              <span>Tìm tất cả phân hệ</span>
+            </label>
+
+            <label
+              className={`admin-role-permissions-tech-toggle${
+                showTechnicalKeys ? ' admin-role-permissions-toggle--active' : ''
+              }`}
+              title="Bật để xem mã định danh quyền (key) dành cho kỹ thuật"
+            >
+              <input
+                type="checkbox"
+                checked={showTechnicalKeys}
+                onChange={e => onShowTechnicalKeysChange(e.target.checked)}
+                className="admin-role-permissions-table__checkbox"
+              />
+              <Code2 size={14} className="text-[var(--md-on-surface-variant)]" aria-hidden />
+              <span>Hiện mã kỹ thuật</span>
+            </label>
+          </div>
         </div>
 
         <div className="admin-role-permissions-filter-row">
@@ -125,7 +151,7 @@ export default function PermissionFilterToolbar({
           <div className="admin-role-permissions-chips">
             <span className="text-xs text-[var(--md-on-surface-variant)] font-medium mr-1 flex items-center gap-1">
               <Filter size={12} aria-hidden />
-              Loại:
+              Thao tác:
             </span>
             <button
               type="button"
@@ -147,7 +173,7 @@ export default function PermissionFilterToolbar({
               }`}
               onClick={() => onActionFilterChange('view')}
             >
-              Chỉ quyền Xem
+              Xem
             </button>
             <button
               type="button"
@@ -158,7 +184,7 @@ export default function PermissionFilterToolbar({
               }`}
               onClick={() => onActionFilterChange('create_update')}
             >
-              Chỉ quyền Tạo & Sửa
+              Tạo & Sửa
             </button>
             <button
               type="button"
@@ -169,7 +195,7 @@ export default function PermissionFilterToolbar({
               }`}
               onClick={() => onActionFilterChange('approve')}
             >
-              Chỉ quyền Duyệt
+              Duyệt
             </button>
             <button
               type="button"
@@ -180,7 +206,7 @@ export default function PermissionFilterToolbar({
               }`}
               onClick={() => onActionFilterChange('price_report')}
             >
-              Quyền Giá & Báo cáo
+              Giá & Báo cáo
             </button>
 
             {isFiltered && (
@@ -189,7 +215,7 @@ export default function PermissionFilterToolbar({
                 className="admin-role-permissions-reset-filter"
                 onClick={onResetFilters}
               >
-                Đặt lại bộ lọc
+                Xóa lọc
               </button>
             )}
           </div>

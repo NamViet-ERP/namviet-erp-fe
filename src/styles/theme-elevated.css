@@ -185,5 +185,10 @@ tbody .table-row:hover > .table-cell {
 .supplier-autocomplete__input:focus,
 .hrm-select__trigger:focus,
 .hrm-date-picker__trigger:focus {
-  box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.14);
+  box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.10);
+}
+
+.search-bar__input:focus-visible,
+.form-input-compact:focus-visible {
+  outline: none;
 }

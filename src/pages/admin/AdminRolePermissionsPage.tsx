@@ -76,6 +76,8 @@ export default function AdminRolePermissionsPage() {
           onSearchChange={vm.setSearch}
           searchCrossModules={vm.searchCrossModules}
           onSearchCrossModulesChange={vm.setSearchCrossModules}
+          showTechnicalKeys={vm.showTechnicalKeys}
+          onShowTechnicalKeysChange={vm.setShowTechnicalKeys}
           statusFilter={vm.statusFilter}
           onStatusFilterChange={vm.setStatusFilter}
           actionFilter={vm.actionFilter}
@@ -146,6 +148,7 @@ export default function AdminRolePermissionsPage() {
               activeGroup={vm.activeGroup}
               search={vm.search}
               searchCrossModules={vm.searchCrossModules}
+              showTechnicalKeys={vm.showTechnicalKeys}
               selected={vm.selected}
               canEdit={vm.canEdit}
               inViewKeys={vm.inViewKeys}

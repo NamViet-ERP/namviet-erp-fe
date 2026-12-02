@@ -1,25 +1,26 @@
+import { useMemo } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import FormField from '../../../components/ui/FormField';
+import SelectField from '../../../components/ui/SelectField';
+import { usePermission } from '../../../hooks/usePermission';
+import { usePurchasePaymentDocTypes } from '../../../hooks/usePurchasePaymentDocTypes';
+import { STANDARD_PAYMENT_DOC_TYPE_FALLBACK } from '../../../services/purchasePaymentDocTypesService';
 
 export type PoInstallmentDraft = {
   percent: string;
   requiredDocTypes: string[];
 };
 
-const DOCUMENT_TYPES = [
-  { value: 'CO', label: 'C/O' },
-  { value: 'CQ', label: 'C/Q' },
-  { value: 'DNTT', label: 'Đề nghị thanh toán' },
-  { value: 'CONTRACT', label: 'Hợp đồng' },
-  { value: 'INVOICE', label: 'Hóa đơn' },
-  { value: 'BBNT', label: 'Biên bản nghiệm thu' },
-  { value: 'BBGH', label: 'Biên bản giao hàng' },
-  { value: 'OTHER', label: 'Khác' },
-] as const;
+export type DocTypeOption = {
+  value: string;
+  label: string;
+};
 
 type Props = {
   installmentCount: number;
   installments: PoInstallmentDraft[];
+  docTypeOptions?: DocTypeOption[];
   onCountChange: (count: number) => void;
   onPercentChange: (index: number, value: string) => void;
   onAddDocType: (index: number) => void;
@@ -30,12 +31,34 @@ type Props = {
 export function PoInstallmentCreatePanels({
   installmentCount,
   installments,
+  docTypeOptions,
   onCountChange,
   onPercentChange,
   onAddDocType,
   onDocTypeChange,
   onRemoveDocType,
 }: Props) {
+  const { hasAny } = usePermission();
+  const canManageDocTypes = hasAny(['purchasing.settings.view', 'purchasing.settings.update']);
+  const { data: activeDocTypes } = usePurchasePaymentDocTypes({
+    activeOnly: true,
+    enabled: !docTypeOptions,
+  });
+
+  const resolvedOptions = useMemo<DocTypeOption[]>(() => {
+    if (docTypeOptions) return docTypeOptions;
+    if (activeDocTypes !== undefined) {
+      return activeDocTypes
+        .slice()
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+        .map(item => ({ value: item.code, label: item.name }));
+    }
+    return STANDARD_PAYMENT_DOC_TYPE_FALLBACK.map(item => ({
+      value: item.value,
+      label: item.label,
+    }));
+  }, [docTypeOptions, activeDocTypes]);
+
   const totalPercent = installments.reduce(
     (sum, item) => sum + (Number(item.percent) || 0),
     0,
@@ -87,26 +110,32 @@ export function PoInstallmentCreatePanels({
             </header>
 
             <div className="po-installment-create__docs">
-              <span className="po-installment-create__docs-label">Chứng từ bắt buộc</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="po-installment-create__docs-label">Chứng từ bắt buộc</span>
+                {canManageDocTypes ? (
+                  <Link
+                    to="/purchasing/settings"
+                    className="text-xs font-medium text-[var(--md-primary)] hover:underline whitespace-nowrap"
+                  >
+                    Quản lý danh mục →
+                  </Link>
+                ) : null}
+              </div>
               {installment.requiredDocTypes.length === 0 ? (
                 <p className="pur-detail__muted">Chưa yêu cầu chứng từ.</p>
               ) : (
                 installment.requiredDocTypes.map((docType, docIndex) => (
-                  <div key={docIndex} className="po-installment-create__doc-row">
-                    <select
-                      className="form-input form-input-md"
+                  <div key={docIndex} className="po-installment-create__doc-row items-start">
+                    <SelectField
+                      variant="form"
+                      preserveUnknownValue
+                      className="mb-0 [&_.form-field__error--reserved]:hidden"
+                      selectClassName="form-input form-input-md"
                       value={docType}
-                      onChange={event => onDocTypeChange(
-                        installmentIndex,
-                        docIndex,
-                        event.target.value,
-                      )}
+                      options={resolvedOptions}
+                      onChange={value => onDocTypeChange(installmentIndex, docIndex, value)}
                       aria-label={`Loại chứng từ đợt ${installmentIndex + 1}, dòng ${docIndex + 1}`}
-                    >
-                      {DOCUMENT_TYPES.map(option => (
-                        <option key={option.value} value={option.value}>{option.label}</option>
-                      ))}
-                    </select>
+                    />
                     <button
                       type="button"
                       className="btn btn-outline btn-sm"

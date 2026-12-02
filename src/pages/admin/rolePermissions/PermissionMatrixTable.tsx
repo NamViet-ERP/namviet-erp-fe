@@ -1,5 +1,6 @@
-import { AlertTriangle, Globe } from 'lucide-react';
+import { AlertTriangle, CornerDownRight, Globe } from 'lucide-react';
 import PermissionGate from '../../../components/auth/PermissionGate';
+import Button from '../../../components/ui/Button';
 import TableShell from '../../../components/ui/TableShell';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import {
@@ -29,6 +30,7 @@ interface PermissionMatrixTableProps {
   activeGroup: PermissionModuleGroup | null;
   search: string;
   searchCrossModules: boolean;
+  showTechnicalKeys: boolean;
   selected: Set<string>;
   canEdit: boolean;
   inViewKeys: string[];
@@ -44,6 +46,7 @@ export default function PermissionMatrixTable({
   activeGroup,
   search,
   searchCrossModules,
+  showTechnicalKeys,
   selected,
   canEdit,
   inViewKeys,
@@ -68,6 +71,11 @@ export default function PermissionMatrixTable({
               ? 'Tất cả phân hệ'
               : activeGroup?.moduleLabel ?? 'Danh mục quyền'}
           </h2>
+          {!searchCrossModules && activeGroup?.isHiddenMenu && (
+            <span className="admin-role-permissions-rail__hidden-pill">
+              Đang ẩn trên menu
+            </span>
+          )}
           <span className="admin-role-permissions-pane__meta tabular-nums">
             {inViewCheckedCount}/{inViewKeys.length} quyền đang bật trong danh sách này
           </span>
@@ -99,7 +107,7 @@ export default function PermissionMatrixTable({
                 Loại
               </th>
               <th className="table-header-cell">
-                Tên quyền & Mô tả kỹ thuật
+                {showTechnicalKeys ? 'Chức năng & Mã kỹ thuật' : 'Chức năng & Quyền thao tác'}
               </th>
             </tr>
           </thead>
@@ -175,7 +183,7 @@ export default function PermissionMatrixTable({
                         </span>
                       </td>
                       <td className="table-cell">
-                        <div className="flex flex-col gap-0.5 py-0.5">
+                        <div className="flex flex-col gap-1 py-0.5">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-medium text-sm text-[var(--md-on-surface)]">
                               {highlightMatch(entry.label, search)}
@@ -183,13 +191,15 @@ export default function PermissionMatrixTable({
                             {badge.isSensitive && (
                               <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded font-medium bg-[var(--md-warning-container)] text-[var(--md-on-warning-container)] border border-[var(--md-outline-variant)]">
                                 <AlertTriangle size={11} aria-hidden />
-                                Quyền nhạy cảm (Đơn giá & Giá trị tồn)
+                                Nhạy cảm / Giá
                               </span>
                             )}
                           </div>
-                          <span className="text-xs text-[var(--md-on-surface-variant)] font-mono opacity-80">
-                            {highlightMatch(entry.key, search)}
-                          </span>
+                          {showTechnicalKeys && (
+                            <code className="admin-role-permissions-tech-key">
+                              {highlightMatch(entry.key, search)}
+                            </code>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -206,61 +216,87 @@ export default function PermissionMatrixTable({
                       colSpan={3}
                     >
                       <div className="admin-role-permissions-group__content">
-                        <div className="flex items-center gap-2.5">
-                          <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                            <input
-                              type="checkbox"
-                              className="admin-role-permissions-table__checkbox"
-                              checked={resourceAllChecked}
-                              ref={el => {
-                                if (el)
-                                  el.indeterminate =
-                                    resourceSomeChecked;
-                              }}
-                              disabled={!canEdit}
-                              onChange={e =>
-                                onToggleKeys(
-                                  resourceKeys,
-                                  e.target.checked,
-                                )
-                              }
-                              aria-label={`Chọn toàn bộ nhóm ${resource.resourceLabel}`}
-                            />
-                            <span className="admin-role-permissions-group__title">
-                              {resource.resourceLabel}
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                          <div className="flex items-center gap-2.5 flex-wrap">
+                            <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                className="admin-role-permissions-table__checkbox"
+                                checked={resourceAllChecked}
+                                ref={el => {
+                                  if (el)
+                                    el.indeterminate =
+                                      resourceSomeChecked;
+                                }}
+                                disabled={!canEdit}
+                                onChange={e =>
+                                  onToggleKeys(
+                                    resourceKeys,
+                                    e.target.checked,
+                                  )
+                                }
+                                aria-label={`Chọn toàn bộ nhóm ${resource.resourceLabel}`}
+                              />
+                              <span className="admin-role-permissions-group__title">
+                                <CornerDownRight
+                                  size={13}
+                                  className="text-[var(--md-primary)] shrink-0"
+                                  aria-hidden
+                                />
+                                <span>
+                                  {resource.sidebarPath ? (
+                                    <>Menu: {highlightMatch(resource.sidebarPath, search)}</>
+                                  ) : (
+                                    highlightMatch(resource.resourceLabel, search)
+                                  )}
+                                </span>
+                              </span>
+                            </label>
+                            <span
+                              className={`admin-role-permissions-group__count tabular-nums${
+                                resourceCheckedCount > 0
+                                  ? ' admin-role-permissions-group__count--granted'
+                                  : ''
+                              }`}
+                            >
+                              {resourceCheckedCount}/{resourceKeys.length} đã bật
                             </span>
-                          </label>
-                          <span className="admin-role-permissions-group__count tabular-nums">
-                            {resourceCheckedCount}/{resourceKeys.length}{' '}
-                            quyền
-                          </span>
+                          </div>
+                          {resource.description && (
+                            <p className="admin-role-permissions-group__desc">
+                              {resource.description}
+                            </p>
+                          )}
                         </div>
 
                         {canEdit && (
-                          <div className="flex items-center gap-2 text-xs">
-                            <button
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Button
                               type="button"
-                              className="text-[var(--md-primary)] hover:underline font-medium px-2 py-0.5 rounded hover:bg-[var(--tint-primary-hover)] transition-colors"
+                              variant="outlined"
+                              size="sm"
+                              className="admin-role-permissions-group__action-btn"
+                              disabled={resourceAllChecked}
                               onClick={() =>
                                 onToggleKeys(resourceKeys, true)
                               }
                               title={`Bật tất cả quyền trong nhóm ${resource.resourceLabel}`}
                             >
                               Bật hết
-                            </button>
-                            <span className="text-[var(--md-outline-variant02)]">
-                              |
-                            </span>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
-                              className="text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)] hover:underline font-medium px-2 py-0.5 rounded hover:bg-[var(--tint-primary-hover)] transition-colors"
+                              variant="outlined"
+                              size="sm"
+                              className="admin-role-permissions-group__action-btn"
+                              disabled={resourceCheckedCount === 0}
                               onClick={() =>
                                 onToggleKeys(resourceKeys, false)
                               }
                               title={`Tắt tất cả quyền trong nhóm ${resource.resourceLabel}`}
                             >
                               Tắt hết
-                            </button>
+                            </Button>
                           </div>
                         )}
                       </div>

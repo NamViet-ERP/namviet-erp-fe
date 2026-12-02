@@ -80,7 +80,14 @@ describe('routePermissions', () => {
     expect(getRequiredPermissionsForPath('/unknown')).toBeNull();
     expect(getRequiredPermissionsForPath('/')).toEqual([]);
     expect(getRequiredPermissionsForPath('/stocktake/settings')).toEqual(['wms.stocktakes.view:all']);
-    expect(getRequiredPermissionsForPath('/purchasing/settings')).toEqual(['purchasing.dashboard.view']);
+    expect(getRequiredPermissionsForPath('/purchasing/settings')).toEqual([
+      'purchasing.settings.view',
+      'purchasing.settings.update',
+    ]);
+    expect(getRequiredPermissionsForPath('/purchasing/settings/doc-types')).toEqual([
+      'purchasing.settings.view',
+      'purchasing.settings.update',
+    ]);
   });
 
   it('maps material return route to export return permission', () => {
@@ -141,17 +148,73 @@ describe('routePermissions', () => {
 });
 
 describe('groupPermissionCatalog', () => {
-  it('groups catalog entries by module and resource', () => {
+  it('groups catalog entries by sidebar-aligned module and resource order', () => {
     const groups = groupPermissionCatalog([
       { key: 'core.dashboard.view', module: 'Core', resource: 'Dashboard', label: 'Xem dashboard' },
+      { key: 'purchasing.pricebook.view', module: 'Purchasing', resource: 'PriceBook', label: 'Xem sổ giá' },
+      { key: 'wms.projects.view:all', module: 'WMS', resource: 'Projects', label: 'Xem dự án' },
+      { key: 'purchasing.plans.view', module: 'Purchasing', resource: 'Plans', label: 'Xem kế hoạch mua' },
+      { key: 'wms.suppliers.view:all', module: 'WMS', resource: 'Suppliers', label: 'Xem NCC' },
+      { key: 'wms.stock.view:all', module: 'WMS', resource: 'Stock', label: 'Xem tồn kho' },
       { key: 'admin.users.view:all', module: 'Admin', resource: 'Users', label: 'Xem user' },
       { key: 'hrm.employees.view:all', module: 'HRM', resource: 'Employees', label: 'Xem NV' },
-      { key: 'purchasing.plans.view', module: 'Purchasing', resource: 'Plans', label: 'Xem kế hoạch mua' },
     ]);
-    expect(groups.map(g => g.module)).toEqual(['Core', 'Admin', 'HRM', 'Purchasing']);
-    expect(groups.map(g => g.moduleLabel)).toEqual(['Hệ thống', 'Quản trị', 'Nhân sự', 'Mua hàng']);
-    expect(groups[0]?.resources[0]?.resourceLabel).toBe('Tổng quan');
+    expect(groups.map(g => g.module)).toEqual([
+      'Overview',
+      'Executive',
+      'Operations',
+      'Purchasing',
+      'Suppliers',
+      'Warehouse',
+      'System',
+      'HRM',
+    ]);
+    expect(groups.map(g => g.moduleLabel)).toEqual([
+      'Trang chủ & Cá nhân',
+      'Điều hành',
+      'Dự án',
+      'Mua hàng',
+      'Nhà cung cấp',
+      'Kho hàng',
+      'Hệ thống',
+      'Nhân sự',
+    ]);
+    expect(groups[0]?.resources[0]?.resourceLabel).toBe('Trang chủ → Dashboard tổng');
     expect(groups[0]?.resources[0]?.entries).toHaveLength(1);
+    expect(groups[groups.length - 1]?.isHiddenMenu).toBe(true);
+  });
+
+  it('maps cross-domain keys to their sidebar module accurately', () => {
+    const groups = groupPermissionCatalog([
+      { key: 'wms.projects.view:all', module: 'WMS', resource: 'Projects', label: 'Xem dự án' },
+      { key: 'wms.materials.create', module: 'WMS', resource: 'Materials', label: 'Tạo vật tư' },
+      { key: 'wms.suppliers.update', module: 'WMS', resource: 'Suppliers', label: 'Sửa NCC' },
+      { key: 'purchasing.suppliers.view', module: 'Purchasing', resource: 'Suppliers', label: 'Xem NCC mua hàng' },
+      { key: 'purchasing.arrival_plans.view', module: 'Purchasing', resource: 'ArrivalPlans', label: 'Xem kế hoạch hàng về' },
+      { key: 'purchasing.settings.update', module: 'Purchasing', resource: 'Settings', label: 'Cập nhật thiết lập mua hàng' },
+    ]);
+
+    const byModule = new Map(groups.map(g => [g.module, g]));
+
+    expect(byModule.get('Operations')?.moduleLabel).toBe('Dự án');
+    expect(
+      byModule.get('Operations')?.resources.flatMap(r => r.entries.map(e => e.key)),
+    ).toEqual(['wms.projects.view:all', 'wms.materials.create']);
+
+    expect(byModule.get('Suppliers')?.moduleLabel).toBe('Nhà cung cấp');
+    expect(
+      byModule.get('Suppliers')?.resources.flatMap(r => r.entries.map(e => e.key)),
+    ).toEqual(['purchasing.suppliers.view', 'wms.suppliers.update']);
+
+    expect(byModule.get('Warehouse')?.moduleLabel).toBe('Kho hàng');
+    expect(
+      byModule.get('Warehouse')?.resources.flatMap(r => r.entries.map(e => e.key)),
+    ).toEqual(['purchasing.arrival_plans.view']);
+
+    expect(byModule.get('Purchasing')?.moduleLabel).toBe('Mua hàng');
+    expect(
+      byModule.get('Purchasing')?.resources.flatMap(r => r.entries.map(e => e.key)),
+    ).toEqual(['purchasing.settings.update']);
   });
 
   it('filters by Vietnamese module and resource labels', () => {
@@ -159,20 +222,23 @@ describe('groupPermissionCatalog', () => {
       { key: 'wms.stock.view:all', module: 'WMS', resource: 'Stock', label: 'Xem tồn kho' },
       { key: 'admin.users.view:all', module: 'Admin', resource: 'Users', label: 'Xem user' },
     ]);
-    expect(filterPermissionGroups(groups, 'kho').map(g => g.module)).toEqual(['WMS']);
-    expect(filterPermissionGroups(groups, 'tồn').map(g => g.module)).toEqual(['WMS']);
-    expect(filterPermissionGroups(groups, 'quản trị').map(g => g.module)).toEqual(['Admin']);
+    expect(filterPermissionGroups(groups, 'kho').map(g => g.module)).toEqual(['Warehouse']);
+    expect(filterPermissionGroups(groups, 'tồn').map(g => g.module)).toEqual(['Warehouse']);
+    expect(filterPermissionGroups(groups, 'hệ thống').map(g => g.module)).toEqual(['System']);
   });
 });
 
 describe('permission catalog labels', () => {
   it('maps known modules and resources to Vietnamese', () => {
     expect(getModuleLabel('Purchasing')).toBe('Mua hàng');
+    expect(getModuleLabel('Operations')).toBe('Dự án');
+    expect(getModuleLabel('Suppliers')).toBe('Nhà cung cấp');
+    expect(getModuleLabel('Warehouse')).toBe('Kho hàng');
     expect(getResourceLabel('Employees')).toBe('Nhân viên');
     expect(getResourceLabel('UNKNOWN_ALLCAPS')).toBe('Unknown_allcaps');
   });
 
-  it('orders WMS and Purchasing resources by business workflow priority', () => {
+  it('orders Warehouse resources by sidebar workflow priority and splits Projects to Operations', () => {
     const wmsCatalog = [
       { key: 'wms.settings.view', module: 'WMS', resource: 'Settings', label: 'Thiết lập kho' },
       { key: 'wms.stock.view:all', module: 'WMS', resource: 'Stock', label: 'Xem tồn kho' },
@@ -181,8 +247,14 @@ describe('permission catalog labels', () => {
       { key: 'wms.prices.view', module: 'WMS', resource: 'Prices', label: 'Xem đơn giá' },
     ];
     const grouped = groupPermissionCatalog(wmsCatalog);
-    const resources = grouped[0]!.resources.map(r => r.resource);
-    expect(resources).toEqual(['Projects', 'Stock', 'Imports', 'Prices', 'Settings']);
+    expect(grouped.map(g => g.module)).toEqual(['Operations', 'Warehouse']);
+    expect(grouped[0]!.resources.map(r => r.resource)).toEqual(['Projects']);
+    expect(grouped[1]!.resources.map(r => r.resource)).toEqual([
+      'Stock',
+      'Imports',
+      'PricesReports',
+      'Warehouses',
+    ]);
   });
 
   it('classifies permission action types accurately', () => {

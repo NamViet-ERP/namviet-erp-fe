@@ -233,8 +233,11 @@
   }
   :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-bar__input:focus {
     border-color: var(--md-primary) !important;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 14%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 12%, transparent);
     color: var(--md-on-surface);
+  }
+  :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-bar__input:focus-visible {
+    outline: none;
   }
   .hrm-filter-select-wrap {
     position: relative;

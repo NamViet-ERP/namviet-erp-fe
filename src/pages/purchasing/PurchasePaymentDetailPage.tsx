@@ -64,7 +64,7 @@ export default function PurchasePaymentDetailPage() {
     : !vm.nextStage
       ? (vm.cannotCreateReason?.title || 'Chưa có đợt thanh toán khả dụng')
       : vm.docsGateBlocked
-        ? `Thiếu chứng từ: ${vm.missingDocTypes.join(', ')}`
+        ? `Thiếu chứng từ: ${vm.missingDocTypeLabels.join(', ')}`
         : undefined;
 
   return (
@@ -169,7 +169,7 @@ export default function PurchasePaymentDetailPage() {
           nextStage={vm.nextStage}
           nextStageLoading={vm.nextStageLoading}
           docsGateBlocked={vm.docsGateBlocked}
-          missingDocTypes={vm.missingDocTypes}
+          missingDocTypes={vm.missingDocTypeLabels}
           poHasNoApprovedImport={vm.poHasNoApprovedImport}
           cannotCreateReason={vm.cannotCreateReason}
           onViewPayment={vm.viewPayment}

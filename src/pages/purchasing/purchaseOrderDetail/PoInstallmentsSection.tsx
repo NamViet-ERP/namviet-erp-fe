@@ -2,24 +2,18 @@ import { useMemo, useState } from 'react';
 import { Download, FileText, Trash2, Upload } from 'lucide-react';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import { showToast } from '../../../components/ui/Toast';
+import { usePurchasePaymentDocTypes } from '../../../hooks/usePurchasePaymentDocTypes';
 import { getApiErrorMessage, saveBlob } from '../../../lib/apiClient';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
+import {
+  resolvePaymentDocTypeLabel,
+  type PurchasePaymentDocTypeDto,
+} from '../../../services/purchasePaymentDocTypesService';
 import { purchaseOrdersService } from '../../../services/purchaseOrdersService';
 import type {
   PurchaseOrderInstallmentApiDto,
   PurchaseOrderInstallmentDocumentApiDto,
 } from '../../../types/api/purchasingApi';
-
-const DOCUMENT_TYPES = [
-  { value: 'CO', label: 'C/O' },
-  { value: 'CQ', label: 'C/Q' },
-  { value: 'DNTT', label: 'Đề nghị thanh toán' },
-  { value: 'CONTRACT', label: 'Hợp đồng' },
-  { value: 'INVOICE', label: 'Hóa đơn' },
-  { value: 'BBNT', label: 'Biên bản nghiệm thu' },
-  { value: 'BBGH', label: 'Biên bản giao hàng' },
-  { value: 'OTHER', label: 'Khác' },
-] as const;
 
 const ACCEPTED_DOCUMENTS = '.pdf,.doc,.docx,.xls,.xlsx,application/pdf';
 
@@ -30,13 +24,10 @@ function statusLabel(status: string): string {
   return status;
 }
 
-function documentTypeLabel(docType: string): string {
-  return DOCUMENT_TYPES.find(option => option.value === docType.toUpperCase())?.label ?? docType;
-}
-
 type StageProps = {
   poCode: string;
   installment: PurchaseOrderInstallmentApiDto;
+  docTypes?: PurchasePaymentDocTypeDto[];
   canManage: boolean;
   onRefresh: () => Promise<unknown>;
 };
@@ -44,6 +35,7 @@ type StageProps = {
 function PoInstallmentStage({
   poCode,
   installment,
+  docTypes,
   canManage,
   onRefresh,
 }: StageProps) {
@@ -66,7 +58,7 @@ function PoInstallmentStage({
         docType,
       );
       await onRefresh();
-      showToast('success', `Đã tải chứng từ ${documentTypeLabel(docType)}.`);
+      showToast('success', `Đã tải chứng từ ${resolvePaymentDocTypeLabel(docType, docTypes)}.`);
     } catch (err) {
       showToast('error', getApiErrorMessage(err, 'Không tải được chứng từ.'));
     } finally {
@@ -156,7 +148,7 @@ function PoInstallmentStage({
             return (
               <div key={docType} className="po-installment-doc-row">
                 <div className="po-installment-doc-row__head">
-                  <span className="po-installment-doc-row__type">{documentTypeLabel(docType)}</span>
+                  <span className="po-installment-doc-row__type">{resolvePaymentDocTypeLabel(docType, docTypes)}</span>
                   <span className="po-installment-doc-row__required">Bắt buộc</span>
                 </div>
 
@@ -183,7 +175,7 @@ function PoInstallmentStage({
                 {documents.length === 0 ? (
                   <p className="pending-evidence__empty">Chưa có file.</p>
                 ) : (
-                  <ul className="pending-evidence__docs" aria-label={`Chứng từ ${documentTypeLabel(docType)}`}>
+                  <ul className="pending-evidence__docs" aria-label={`Chứng từ ${resolvePaymentDocTypeLabel(docType, docTypes)}`}>
                     {documents.map(document => (
                       <li key={document.id} className="pending-evidence__doc">
                         <span className="pending-evidence__doc-icon" aria-hidden>
@@ -273,6 +265,8 @@ export function PoInstallmentsSection({
   canManage,
   onRefresh,
 }: Props) {
+  const { data: docTypes } = usePurchasePaymentDocTypes();
+
   return (
     <section className="pur-detail__card" aria-label="Các đợt thanh toán">
       <div className="po-installment-section__head">
@@ -293,6 +287,7 @@ export function PoInstallmentsSection({
               key={`${installment.id}-${installment.status}-${installment.documents.length}`}
               poCode={poCode}
               installment={installment}
+              docTypes={docTypes}
               canManage={canManage}
               onRefresh={onRefresh}
             />

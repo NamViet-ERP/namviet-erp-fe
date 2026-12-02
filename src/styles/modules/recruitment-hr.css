@@ -882,7 +882,8 @@
     color: var(--md-on-surface);
     background: var(--tint-primary-hover);
   }
-  .admin-role-permissions-search-cross-module {
+  .admin-role-permissions-search-cross-module,
+  .admin-role-permissions-tech-toggle {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -897,9 +898,22 @@
     border: 1px solid var(--md-outline-variant02);
     transition: all 0.15s ease;
   }
-  .admin-role-permissions-search-cross-module:hover {
+  .admin-role-permissions-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .admin-role-permissions-search-cross-module:hover,
+  .admin-role-permissions-tech-toggle:hover {
     color: var(--md-on-surface);
     border-color: var(--md-outline);
+  }
+  .admin-role-permissions-toggle--active {
+    background: var(--md-primary-container);
+    border-color: var(--md-primary);
+    color: var(--md-on-primary-container);
+    font-weight: var(--fw-medium);
   }
   .admin-role-permissions-filter-row {
     display: flex;
@@ -907,6 +921,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px 16px;
+    margin-top: 10px;
   }
   .admin-role-permissions-status-tabs {
     display: inline-flex;
@@ -989,22 +1004,53 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    gap: 8px;
+    gap: 12px;
+    flex-wrap: wrap;
   }
   .admin-role-permissions-group__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     color: var(--md-on-surface);
-    font-size: var(--fs-xs);
+    font-size: var(--fs-sm);
     font-weight: var(--fw-semibold);
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+  }
+  .admin-role-permissions-group__desc {
+    margin: 2px 0 0 24px;
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-regular);
+    color: var(--md-on-surface-variant);
+    line-height: var(--lh-normal);
   }
   .admin-role-permissions-group__count {
-    font-size: 11px;
+    font-size: var(--fs-micro);
     color: var(--md-on-surface-variant);
     font-weight: var(--fw-medium);
-    background: var(--md-surface-container-high);
+    background: var(--md-surface-container-highest);
     padding: 2px 8px;
     border-radius: 9999px;
+  }
+  .admin-role-permissions-group__count--granted {
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    font-weight: var(--fw-semibold);
+  }
+  .admin-role-permissions-group__action-btn {
+    min-height: 28px;
+    padding: 3px 10px;
+    font-size: var(--fs-xs);
+  }
+  .admin-role-permissions-tech-key {
+    display: inline-block;
+    width: fit-content;
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    color: var(--md-on-surface-variant);
+    background: var(--md-surface-container-low);
+    border: 1px solid var(--md-outline-variant02);
+    border-radius: var(--radius-xs);
+    padding: 1px 6px;
   }
   .admin-perm-badge {
     display: inline-flex;
@@ -1086,6 +1132,20 @@
     border-right: 1px solid var(--md-outline-variant02);
     background: var(--md-surface-container);
   }
+  .admin-role-permissions-rail__eyebrow {
+    padding: 4px 10px 6px;
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-semibold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--md-on-surface-variant);
+  }
+  .admin-role-permissions-rail__divider {
+    height: 1px;
+    margin: 6px 8px;
+    background: var(--md-outline-variant02);
+    flex-shrink: 0;
+  }
   .admin-role-permissions-rail__skel {
     height: 40px;
     border-radius: var(--radius-xs);
@@ -1105,6 +1165,20 @@
     cursor: pointer;
     color: var(--md-on-surface);
   }
+  .admin-role-permissions-rail__item-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+  .admin-role-permissions-rail__icon {
+    flex-shrink: 0;
+    color: var(--md-on-surface-variant);
+  }
+  .admin-role-permissions-rail__item--dimmed {
+    opacity: 0.48;
+  }
   .admin-role-permissions-rail__item:hover {
     background: var(--tint-primary-hover);
   }
@@ -1120,6 +1194,9 @@
     color: var(--nv-table-header-text);
     box-shadow: inset 3px 0 0 var(--table-header-lip);
   }
+  .admin-role-permissions-rail__item--active .admin-role-permissions-rail__icon {
+    color: var(--nv-table-header-text);
+  }
   .admin-role-permissions-rail__item--active:hover {
     background: var(--nv-table-header-bg);
     color: var(--nv-table-header-text);
@@ -1131,11 +1208,34 @@
     white-space: nowrap;
     font-weight: var(--fw-semibold);
   }
+  .admin-role-permissions-rail__hidden-pill {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    margin-top: 2px;
+    padding: 1px 6px;
+    border-radius: 9999px;
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-medium);
+    background: var(--md-surface-container-highest);
+    color: var(--md-on-surface-variant);
+    border: 1px solid var(--md-outline-variant02);
+    white-space: nowrap;
+  }
+  .admin-role-permissions-rail__item--active .admin-role-permissions-rail__hidden-pill {
+    background: color-mix(in srgb, var(--nv-table-header-text) 16%, transparent);
+    color: var(--nv-table-header-text);
+    border-color: color-mix(in srgb, var(--nv-table-header-text) 28%, transparent);
+  }
   .admin-role-permissions-rail__count {
     flex-shrink: 0;
     font-size: var(--fs-xs);
     font-weight: var(--fw-medium);
     color: var(--md-on-surface-variant);
+  }
+  .admin-role-permissions-rail__count--granted {
+    color: var(--md-primary);
+    font-weight: var(--fw-semibold);
   }
   .admin-role-permissions-rail__item--active .admin-role-permissions-rail__count {
     color: color-mix(in srgb, var(--nv-table-header-text) 72%, transparent);
@@ -1246,6 +1346,10 @@
       flex-wrap: wrap;
       border-right: none;
       border-bottom: 1px solid var(--md-outline-variant02);
+    }
+    .admin-role-permissions-rail__eyebrow,
+    .admin-role-permissions-rail__divider {
+      flex: 1 0 100%;
     }
     .admin-role-permissions-rail__item {
       flex: 1 1 9rem;

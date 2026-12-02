@@ -1359,7 +1359,11 @@
   .form-input-compact:focus {
     color: var(--md-on-surface);
     border-color: var(--md-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-primary) 16%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 12%, transparent);
+  }
+  .form-input-compact:focus-visible,
+  .search-bar__input:focus-visible {
+    outline: none;
   }
   .form-input-compact::placeholder {
     color: var(--md-on-surface-variant);
