@@ -17,9 +17,10 @@ import {
   useCreateExport,
   useExports,
   useSubmitExport,
+  useUnapproveExport,
   useUpdateExport,
 } from '../../../hooks/useExports';
-import { useApproveImport } from '../../../hooks/useImports';
+import { useApproveImport, useUnapproveImport } from '../../../hooks/useImports';
 import { usePermission } from '../../../hooks/usePermission';
 import { useCanViewWmsPrices } from '../../../lib/wms/priceVisibility';
 import { getVoucherTabLabels } from '../../../lib/wms/voucherStatusLabels';
@@ -67,8 +68,10 @@ export function useExportListController(initialProjectCode?: string, openVoucher
   const frozenByProjectCode = useFrozenProjects();
   const updateMutation = useUpdateExport();
   const approveMutation = useApproveExport();
+  const unapproveMutation = useUnapproveExport();
   const submitMutation = useSubmitExport();
   const approveImportMutation = useApproveImport();
+  const unapproveImportMutation = useUnapproveImport();
   const { has } = usePermission();
   const canApproveImport = has('wms.imports.approve') || has('wms.exports.approve');
   const canViewPrices = useCanViewWmsPrices();
@@ -280,6 +283,28 @@ export function useExportListController(initialProjectCode?: string, openVoucher
     }
   };
 
+  const handleUnapprove = async (exp: Export) => {
+    try {
+      await unapproveMutation.mutateAsync(exp.id);
+      showToast('success', `Đã hủy duyệt phiếu ${exp.voucherCode}.`);
+      setShowDetail(false);
+      setSelected(null);
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, `Không thể hủy duyệt phiếu ${exp.voucherCode}`));
+    }
+  };
+
+  const handleDirectUnapprove = async (imp: Import) => {
+    try {
+      await unapproveImportMutation.mutateAsync(imp.id);
+      showToast('success', `Đã hủy duyệt xuất thẳng ${imp.voucherCode}.`);
+      setShowDirectDetail(false);
+      setDirectImport(null);
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, `Không thể hủy duyệt xuất thẳng ${imp.voucherCode}`));
+    }
+  };
+
   const projectName = (code?: string) =>
     projects.find(p => p.projectCode === code)?.projectName ?? code ?? '—';
 
@@ -448,12 +473,13 @@ export function useExportListController(initialProjectCode?: string, openVoucher
     isLoading, isError, error,
     projects, stockMaterials, projectInventory,
     frozenByProjectCode,
-    createMutation, updateMutation, approveMutation, submitMutation, approveImportMutation,
+    createMutation, updateMutation, approveMutation, unapproveMutation, submitMutation,
+    approveImportMutation, unapproveImportMutation,
     canApproveImport, canViewPrices,
     kindTabs, tabs, filtered, totalPages, paginated,
     materialUnit, resetForm, projectName,
-    handleCreate, handleUpdate, openEdit, handleSubmit, handleApprove, openDetail,
-    handleDirectApprove, handleDirectUpload, handleDirectDeleteAttachment,
+    handleCreate, handleUpdate, openEdit, handleSubmit, handleApprove, handleUnapprove, openDetail,
+    handleDirectApprove, handleDirectUnapprove, handleDirectUpload, handleDirectDeleteAttachment,
     handleDirectDownload, handleDirectSaveEvaluation, handleExportExcel,
     handleProjectCodeChange, handleItemsChange, handleDuplicateMaterialAttempt,
   };

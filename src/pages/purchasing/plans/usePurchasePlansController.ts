@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { showToast } from '../../../components/ui/Toast';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { usePermission } from '../../../hooks/usePermission';
 import {
   useApprovePurchasePlanL1,
@@ -11,10 +12,11 @@ import {
   useRejectPurchasePlan,
   useRemakePurchasePlan,
   useSubmitPurchasePlan,
+  useUnapprovePurchasePlan,
   useUpdatePurchasePlan,
 } from '../../../hooks/usePurchasePlans';
 import { getApiErrorMessage } from '../../../lib/apiClient';
-import type { PurchasePlanKind } from '../../../types/api/purchasingApi';
+import type { PurchasePlanKind, PurchaseTargetScope } from '../../../types/api/purchasingApi';
 
 const VALID_PLAN_TABS = new Set(['all', 'draft', 'pending_l1', 'pending_l2', 'approved', 'rejected', 'closed', 'superseded']);
 
@@ -22,9 +24,15 @@ function parsePlanStatusTab(raw: string | null): string {
   return raw && VALID_PLAN_TABS.has(raw) ? raw : 'all';
 }
 
-export function usePurchasePlansController(kind: PurchasePlanKind) {
+export function usePurchasePlansController(
+  kind: PurchasePlanKind,
+  targetScope: PurchaseTargetScope = 'project',
+) {
   const isAdhoc = kind === 'adhoc';
-  const title = isAdhoc ? 'Mua hàng phát sinh' : 'Kế hoạch mua hàng';
+  const isFactory = targetScope === 'factory';
+  const title = isFactory
+    ? (isAdhoc ? 'Phát sinh Nhà máy' : 'KHMH Nhà máy')
+    : (isAdhoc ? 'Mua hàng phát sinh' : 'Kế hoạch mua hàng');
   const codeLabel = isAdhoc ? 'Mã phiếu' : 'Mã KHMH';
   const detailBase = isAdhoc ? '/purchasing/adhoc' : '/purchasing/plans';
 
@@ -45,6 +53,7 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
     );
   }, [setSearchParams]);
   const { has } = usePermission();
+  const isAdmin = useIsAdmin();
   const canSubmit = has('purchasing.plans.submit');
   const canApproveL1 = has('purchasing.plans.approve_l1');
   const canApproveL2 = has('purchasing.plans.approve_l2');
@@ -60,6 +69,7 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
   const [editCode, setEditCode] = useState<string | null>(null);
   const [deleteCode, setDeleteCode] = useState<string | null>(null);
   const [closeCode, setCloseCode] = useState<string | null>(null);
+  const [unapproveCode, setUnapproveCode] = useState<string | null>(null);
   const [rejectCode, setRejectCode] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [showVariance, setShowVariance] = useState(false);
@@ -70,6 +80,7 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
   const submitMutation = useSubmitPurchasePlan();
   const approveL1Mutation = useApprovePurchasePlanL1();
   const approveL2Mutation = useApprovePurchasePlanL2();
+  const unapproveMutation = useUnapprovePurchasePlan();
   const rejectMutation = useRejectPurchasePlan();
   const remakeMutation = useRemakePurchasePlan();
 
@@ -83,11 +94,12 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
     dateTo: dateTo || undefined,
     search: search.trim() || undefined,
     kind,
+    targetScope,
     groupByRoot: activeTab === 'all' && !showAllRevisions ? true : undefined,
-  }), [page, pageSize, status, dateFrom, dateTo, search, kind, activeTab, showAllRevisions]);
+  }), [page, pageSize, status, dateFrom, dateTo, search, kind, targetScope, activeTab, showAllRevisions]);
 
   const { data, isLoading, isError, error } = usePurchasePlans(listParams);
-  const statsBase = useMemo(() => ({ page: 1, pageSize: 1, kind }), [kind]);
+  const statsBase = useMemo(() => ({ page: 1, pageSize: 1, kind, targetScope }), [kind, targetScope]);
   const { data: statsAll } = usePurchasePlans({ ...statsBase, groupByRoot: true });
   const { data: statsDraft } = usePurchasePlans({ ...statsBase, status: 'draft' });
   const { data: statsPendingL1 } = usePurchasePlans({ ...statsBase, status: 'pending_l1' });
@@ -138,6 +150,17 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
       setDeleteCode(null);
     } catch (err) {
       showToast('error', getApiErrorMessage(err, 'Không xóa được phiếu.'));
+    }
+  };
+
+  const confirmUnapprove = async () => {
+    if (!unapproveCode) return;
+    try {
+      await unapproveMutation.mutateAsync(unapproveCode);
+      showToast('success', `Đã hủy duyệt ${unapproveCode}.`);
+      setUnapproveCode(null);
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, `Không hủy duyệt được ${unapproveCode}.`));
     }
   };
 
@@ -201,6 +224,7 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
     canApproveL2,
     canReject,
     canRemake,
+    isAdmin,
     activeTab,
     setActiveTab,
     dateFrom,
@@ -221,6 +245,8 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
     setDeleteCode,
     closeCode,
     setCloseCode,
+    unapproveCode,
+    setUnapproveCode,
     rejectCode,
     setRejectCode,
     rejectReason,
@@ -234,6 +260,7 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
     submitMutation,
     approveL1Mutation,
     approveL2Mutation,
+    unapproveMutation,
     rejectMutation,
     items,
     totalCount,
@@ -251,6 +278,7 @@ export function usePurchasePlansController(kind: PurchasePlanKind) {
     navigateDetail,
     setPlanStatus,
     confirmDelete,
+    confirmUnapprove,
     confirmReject,
     runAction,
     handleRemake,

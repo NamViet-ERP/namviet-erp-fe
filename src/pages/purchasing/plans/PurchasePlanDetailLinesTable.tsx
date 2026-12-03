@@ -246,7 +246,14 @@ export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDeta
             <td>{line.systemName || '—'}</td>
             <td>{line.category || '—'}</td>
             <td>{line.materialCode || '—'}</td>
-            <td>{line.productName}</td>
+            <td>
+              <div>{line.productName}</div>
+              {(line.factoryIssuedQty ?? 0) > 0 ? (
+                <span className="pur-erp__pill pur-erp__pill--info mt-1 inline-block">
+                  Cấp từ Nhà máy: {qty(line.factoryIssuedQty)}
+                </span>
+              ) : null}
+            </td>
             <td>{line.spec || '—'}</td>
             <td className="max-w-[200px] truncate" title={line.description || undefined}>
               {line.description || '—'}

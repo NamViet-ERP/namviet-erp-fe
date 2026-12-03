@@ -4,6 +4,7 @@ import Modal from '../../../components/ui/Modal';
 import { emptyQtyPriceLine } from '../voucher/voucherFormTypes';
 import { isProjectFrozen } from '../../../lib/wms/stocktakeFreeze';
 import { useCanViewWmsPrices } from '../../../lib/wms/priceVisibility';
+import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../../lib/wms/stockTerminology';
 import type { ImportCreateModalProps } from './ImportCreateModal.types';
 import { poDraftsToItems, selectedPoItemsFromDrafts } from './importCreatePoDrafts';
 import ImportCreateHeaderFields from './ImportCreateHeaderFields';
@@ -131,11 +132,12 @@ export default function ImportCreateModal(props: ImportCreateModalProps) {
   };
 
   const projectLabel = useMemo(() => {
+    if (selectedPo?.targetScope === 'factory') return FACTORY_WAREHOUSE_FULL_LABEL;
     const code = selectedPo?.projectCode || projectCode;
     if (!code) return '';
     const name = projects.find(p => p.projectCode === code)?.projectName;
     return name ? `${code} - ${name}` : code;
-  }, [selectedPo?.projectCode, projectCode, projects]);
+  }, [selectedPo?.targetScope, selectedPo?.projectCode, projectCode, projects]);
 
   const displayGrandTotal = isPoLineMode ? poDraftGrandTotal : formGrandTotal;
 

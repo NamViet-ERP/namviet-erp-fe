@@ -768,4 +768,20 @@ describe('PurchasePlanDetailPage characterization', () => {
       chromeHeader.remove();
     }
   });
+
+  it('displays factoryIssuedQty badge when line has factoryIssuedQty > 0', async () => {
+    const base = makePlanDetail();
+    const plan = makePlanDetail({
+      lines: [
+        {
+          ...base.lines[0],
+          factoryIssuedQty: 5,
+        },
+      ],
+    });
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
+    await renderPlanDetail();
+
+    expect(container.textContent).toContain('Cấp từ Nhà máy: 5');
+  });
 });

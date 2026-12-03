@@ -28,7 +28,12 @@ export default function PurchasePlanDetailPage() {
   const vm = usePurchasePlanDetailController();
   const baseBreadcrumbs = [
     { label: 'Mua hàng', to: '/purchasing/dashboard' },
-    { label: vm.isAdhoc ? 'Mua hàng phát sinh' : 'Kế hoạch mua hàng', to: vm.listPath },
+    {
+      label: vm.isFactory
+        ? (vm.isAdhoc ? 'Phát sinh Nhà máy' : 'KHMH Nhà máy')
+        : (vm.isAdhoc ? 'Mua hàng phát sinh' : 'Kế hoạch mua hàng'),
+      to: vm.listPath,
+    },
   ];
 
   if (vm.isError) {
@@ -69,7 +74,9 @@ export default function PurchasePlanDetailPage() {
   }
 
   const { plan } = vm;
-  const projectSubtitle = plan.projectName || plan.projectCode || undefined;
+  const projectSubtitle = vm.isFactory
+    ? 'Kho Nhà máy (Vật tư phụ)'
+    : (plan.projectName || plan.projectCode || undefined);
   const hasRevisionHistory = Boolean(
     (plan.revisions && plan.revisions.length > 0)
     || plan.supersedesPlanCode
@@ -98,11 +105,13 @@ export default function PurchasePlanDetailPage() {
             canReject={vm.canReject}
             canRemake={vm.canRemake}
             canRevise={vm.canUpdate}
+            isAdmin={vm.isAdmin}
             onEdit={() => vm.setEditOpen(true)}
             onSubmit={vm.submitPlan}
             onApproveL1={vm.approveL1}
             onApproveL2={vm.approveL2}
             onOpenReject={() => { vm.setRejectReason(''); vm.setRejectOpen(true); }}
+            onOpenUnapprove={() => vm.setUnapproveOpen(true)}
             onRemake={vm.handleRemake}
             onRevise={vm.handleRevise}
             onReopen={() => { void vm.setPlanStatus('approved'); }}
@@ -115,7 +124,7 @@ export default function PurchasePlanDetailPage() {
         currentCode={plan.code}
         currentStatus={plan.status}
         revisions={plan.revisions}
-        listPath={vm.listPath}
+        listPath={vm.detailBase}
       />
 
       <section className="pur-detail__card" aria-label="Thông tin kế hoạch">
@@ -132,7 +141,7 @@ export default function PurchasePlanDetailPage() {
               <div className="pur-detail__field-value">
                 <EntityCodeLink
                   code={plan.supersedesPlanCode}
-                  to={`${vm.listPath}/${encodeURIComponent(plan.supersedesPlanCode)}`}
+                  to={`${vm.detailBase}/${encodeURIComponent(plan.supersedesPlanCode)}`}
                 />
               </div>
             </div>
@@ -143,7 +152,7 @@ export default function PurchasePlanDetailPage() {
               <div className="pur-detail__field-value">
                 <EntityCodeLink
                   code={plan.supersededByPlanCode}
-                  to={`${vm.listPath}/${encodeURIComponent(plan.supersededByPlanCode)}`}
+                  to={`${vm.detailBase}/${encodeURIComponent(plan.supersededByPlanCode)}`}
                 />
               </div>
             </div>
@@ -183,7 +192,7 @@ export default function PurchasePlanDetailPage() {
 
       <RelatedPurchaseOrdersCard orders={plan.relatedOrders} />
 
-      <PurchasePlanRevisionsCard plan={plan} listPath={vm.listPath} />
+      <PurchasePlanRevisionsCard plan={plan} listPath={vm.detailBase} />
 
       <PurchasePlanDetailLinesTable lines={vm.lines} />
 
@@ -200,6 +209,18 @@ export default function PurchasePlanDetailPage() {
         confirmLabel="Đóng"
         variant="danger"
         isLoading={vm.updatePending}
+      />
+
+      <ConfirmDialog
+        isOpen={vm.unapproveOpen}
+        onClose={() => vm.setUnapproveOpen(false)}
+        onConfirm={() => { void vm.confirmUnapprove(); }}
+        title="Hủy duyệt kế hoạch mua hàng?"
+        message={`Xác nhận hủy duyệt ${plan.code}? Phiếu sẽ quay về trạng thái Nháp (chỉ thực hiện được khi chưa tạo đơn mua hàng PO).`}
+        confirmLabel="Xác nhận hủy duyệt"
+        cancelLabel="Đóng"
+        variant="danger"
+        isLoading={vm.unapprovePending}
       />
 
       <ConfirmDialog
@@ -227,6 +248,7 @@ export default function PurchasePlanDetailPage() {
       <CreatePurchasePlanModal
         open={vm.editOpen}
         kind={vm.isAdhoc ? 'adhoc' : 'plan'}
+        targetScope={vm.isFactory ? 'factory' : 'project'}
         editCode={plan.code}
         onClose={() => vm.setEditOpen(false)}
         onSaved={() => {

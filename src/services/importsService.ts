@@ -39,6 +39,10 @@ export const importsService = {
     return apiClient.post<Import>(`${ENDPOINT}/${id}/approve`, options ?? {});
   },
 
+  async unapprove(id: string): Promise<Import> {
+    return apiClient.post<Import>(`${ENDPOINT}/${id}/unapprove`);
+  },
+
   async submit(id: string): Promise<Import> {
     return apiClient.post<Import>(`${ENDPOINT}/${id}/submit`);
   },

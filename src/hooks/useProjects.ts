@@ -45,6 +45,14 @@ export function useProjectLedger(code: string | undefined) {
   });
 }
 
+export function useProjectCostBreakdown(code: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.projects.costBreakdown(code ?? ''),
+    queryFn: () => projectsService.getCostBreakdown(code as string),
+    enabled: Boolean(code) && enabled,
+  });
+}
+
 export function useCreateProject() {
   const qc = useQueryClient();
   return useMutation({

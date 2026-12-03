@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { ExportReturn } from '../../../types';
 import { FileText, Upload } from 'lucide-react';
+import AdminUnapproveAction from '../../../components/shared/AdminUnapproveAction';
 import VoucherDetailModal from '../../../components/warehouse/VoucherDetailModal';
 import VoucherDetailFooter from '../../../components/warehouse/VoucherDetailFooter';
 import { displayValue } from '../../../components/warehouse/voucherDetailUtils';
@@ -20,8 +21,10 @@ interface ExportReturnDetailModalProps {
   selected: ExportReturn | null;
   isSubmitPending: boolean;
   isApprovePending: boolean;
+  isUnapprovePending?: boolean;
   onSubmit: (row: ExportReturn) => void;
   onApprove: (row: ExportReturn) => void;
+  onUnapprove?: (row: ExportReturn) => Promise<void> | void;
   onReload: () => Promise<void>;
 }
 
@@ -38,8 +41,10 @@ export default function ExportReturnDetailModal({
   selected,
   isSubmitPending,
   isApprovePending,
+  isUnapprovePending = false,
   onSubmit,
   onApprove,
+  onUnapprove,
   onReload,
 }: ExportReturnDetailModalProps) {
   const [uploading, setUploading] = useState(false);
@@ -89,6 +94,15 @@ export default function ExportReturnDetailModal({
               isSubmitPending={isSubmitPending}
               isApprovePending={isApprovePending}
             />
+            {onUnapprove ? (
+              <AdminUnapproveAction
+                visible={selected.status === 'approved'}
+                title={`Hủy duyệt ${selected.voucherCode}?`}
+                message={`Xác nhận hủy duyệt ${selected.voucherCode}? Tồn kho dự án sẽ được hoàn tác (giảm lại số lượng đã hoàn trả về kho).`}
+                isLoading={isUnapprovePending}
+                onConfirm={() => onUnapprove(selected)}
+              />
+            ) : null}
           </div>
         </div>
       }

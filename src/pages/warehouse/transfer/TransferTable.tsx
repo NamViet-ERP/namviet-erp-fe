@@ -9,13 +9,15 @@ import VoucherCodeCell from '../../../components/warehouse/VoucherCodeCell';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { WMS_EMPTY, WMS_ERROR } from '../../../lib/wms/messages';
-import { destinationLabel, transferProjectLabel } from './transferUtils';
+import { formatCurrencyFull } from '../../../utils/formatCurrency';
+import { destinationLabel, transferModeBadge, transferProjectLabel } from './transferUtils';
 
 interface TransferTableProps {
   rows: Transfer[];
   isLoading: boolean;
   isError: boolean;
   error: unknown;
+  canViewPrices?: boolean;
   onOpenDetail: (tf: Transfer) => void;
   onEdit?: (tf: Transfer) => void;
   onSubmit: (tf: Transfer) => void;
@@ -49,6 +51,7 @@ export default function TransferTable({
   isLoading,
   isError,
   error,
+  canViewPrices = false,
   onOpenDetail,
   onEdit,
   onSubmit,
@@ -56,7 +59,7 @@ export default function TransferTable({
   pagination,
 }: TransferTableProps) {
   const showActionsCol = rows.some(tf => rowActionItems(tf, { onEdit, onSubmit, onApprove }).length > 0);
-  const colSpan = showActionsCol ? 5 : 4;
+  const colSpan = 4 + (canViewPrices ? 1 : 0) + (showActionsCol ? 1 : 0);
 
   return (
     <TableShell
@@ -71,8 +74,9 @@ export default function TransferTable({
       header={
         <tr>
           <th className="table-header-cell whitespace-nowrap">Mã chứng từ</th>
-          <th className="table-header-cell">Từ kho dự án</th>
+          <th className="table-header-cell">Từ kho</th>
           <th className="table-header-cell">Đích</th>
+          {canViewPrices ? <th className="table-header-cell text-right">Giá trị</th> : null}
           <th className="table-header-cell text-center">Trạng thái</th>
           {showActionsCol ? <th className="table-header-cell text-center w-16 table-sticky-col-end">Tác vụ</th> : null}
         </tr>
@@ -80,6 +84,7 @@ export default function TransferTable({
     >
       {rows.map(tf => {
         const actions = rowActionItems(tf, { onEdit, onSubmit, onApprove });
+        const modeBadge = transferModeBadge(tf);
         return (
           <tr
             key={tf.id}
@@ -96,9 +101,15 @@ export default function TransferTable({
               />
             </td>
             <td className="table-cell min-w-[12rem] max-w-[22rem] break-words leading-snug">
-              {transferProjectLabel(tf)}
+              <div>{transferProjectLabel(tf)}</div>
+              <span className={`${modeBadge.pillClass} mt-1 inline-block`}>{modeBadge.label}</span>
             </td>
             <td className="table-cell">{destinationLabel(tf)}</td>
+            {canViewPrices ? (
+              <td className="table-cell text-right tabular-nums">
+                {(tf.totalAmount ?? 0) > 0 ? formatCurrencyFull(tf.totalAmount!) : '—'}
+              </td>
+            ) : null}
             <td className="table-cell text-center">
               <VoucherStatusCell
                 voucherKind="transfer"

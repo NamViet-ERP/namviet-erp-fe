@@ -5,6 +5,7 @@ import PlanAutocomplete from '../../../components/purchasing/PlanAutocomplete';
 import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { getApiErrorMessage } from '../../../lib/apiClient';
+import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../../lib/wms/stockTerminology';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import { poApprovalStatus, poPlacementStatus, PoStatusPill } from '../../../lib/purchasing/purchaseOrderStatus';
 import type { PurchasePlanDetailApiDto, PurchasePlanApiDto, SupplierPayableSnapshotApiDto } from '../../../types/api/purchasingApi';
@@ -55,7 +56,9 @@ export function CreatePoFormFields({
 }: Props) {
   const sourceLabel = sourceKind === 'adhoc' ? 'Mua hàng phát sinh' : 'KHMH';
   const projectDisplayValue = plan
-    ? formatProjectNameWithCode(plan.projectCode, plan.projectName)
+    ? (plan.targetScope === 'factory'
+        ? FACTORY_WAREHOUSE_FULL_LABEL
+        : formatProjectNameWithCode(plan.projectCode, plan.projectName))
     : '';
   return (
     <section className="pur-detail__card">

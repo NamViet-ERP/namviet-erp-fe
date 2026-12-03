@@ -158,6 +158,7 @@ export default function App() {
             <Route path="/purchasing/plans/:code" element={<Pages.PurchasePlanDetailPage />} />
             <Route path="/purchasing/adhoc" element={<Pages.PurchaseAdhocPlansPage />} />
             <Route path="/purchasing/adhoc/:code" element={<Pages.PurchasePlanDetailPage />} />
+            <Route path="/purchasing/factory" element={<Pages.FactoryPurchasingPage />} />
             <Route path="/purchasing/orders" element={<Pages.PurchaseOrdersPage />} />
             <Route path="/purchasing/orders/new" element={<Pages.PurchaseOrderDetailPage />} />
             <Route path="/purchasing/orders/:code" element={<Pages.PurchaseOrderDetailPage />} />

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import Button from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
+import AdminUnapproveAction from '../../../components/shared/AdminUnapproveAction';
 import SupplierAttachmentUploader from '../../../components/suppliers/SupplierAttachmentUploader';
 import { useSupplierContacts } from '../../../hooks/useSupplierDirectory';
 import { normalizeSupplierApproval, SUPPLIER_APPROVAL } from '../../../lib/suppliers/supplierStatus';
@@ -115,9 +116,11 @@ interface SupplierDetailModalProps {
   viewing: SupplierRow | null;
   canApproveSupplier: boolean;
   openingEdit: boolean;
+  isUnapproving?: boolean;
   onClose: () => void;
   onOpenBlacklist: (supplier: SupplierRow) => void;
   onApprove: (supplier: SupplierRow) => void;
+  onUnapprove?: (supplier: SupplierRow) => Promise<void> | void;
   onReject: (supplier: SupplierRow) => void;
   onEdit: (supplier: SupplierRow) => void;
   onAddContact: () => void;
@@ -128,9 +131,11 @@ export default function SupplierDetailModal({
   viewing,
   canApproveSupplier,
   openingEdit,
+  isUnapproving = false,
   onClose,
   onOpenBlacklist,
   onApprove,
+  onUnapprove,
   onReject,
   onEdit,
   onAddContact,
@@ -177,6 +182,15 @@ export default function SupplierDetailModal({
                 Duyệt NCC
               </Button>
             </>
+          ) : null}
+          {viewing && onUnapprove ? (
+            <AdminUnapproveAction
+              visible={normalizeSupplierApproval(viewing.approvalStatus) === SUPPLIER_APPROVAL.Approved}
+              title={`Hủy duyệt ${viewing.supplierCode}?`}
+              message={`Xác nhận hủy duyệt nhà cung cấp ${viewing.supplierName} (${viewing.supplierCode})? NCC sẽ quay về trạng thái Chờ duyệt và không thể chọn khi tạo PO mới (các PO/nhập kho đã phát sinh vẫn giữ nguyên).`}
+              isLoading={isUnapproving}
+              onConfirm={() => onUnapprove(viewing)}
+            />
           ) : null}
           {viewing ? (
             <Button

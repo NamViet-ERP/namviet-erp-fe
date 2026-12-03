@@ -19,6 +19,11 @@ interface SupplierConfirmDialogsProps {
   onConfirmApprove: () => void;
   isApproving: boolean;
 
+  unapproveTarget?: SupplierRow | null;
+  onCloseUnapprove?: () => void;
+  onConfirmUnapprove?: () => void;
+  isUnapproving?: boolean;
+
   rejectTarget: SupplierRow | null;
   onCloseReject: () => void;
   onConfirmReject: () => void;
@@ -40,6 +45,10 @@ export default function SupplierConfirmDialogs({
   onCloseApprove,
   onConfirmApprove,
   isApproving,
+  unapproveTarget = null,
+  onCloseUnapprove = () => {},
+  onConfirmUnapprove = () => {},
+  isUnapproving = false,
   rejectTarget,
   onCloseReject,
   onConfirmReject,
@@ -113,6 +122,25 @@ export default function SupplierConfirmDialogs({
         confirmLabel="Duyệt"
         variant="default"
         isLoading={isApproving}
+      />
+
+      <ConfirmDialog
+        isOpen={unapproveTarget !== null}
+        onClose={onCloseUnapprove}
+        onConfirm={onConfirmUnapprove}
+        title={`Hủy duyệt ${unapproveTarget?.supplierCode ?? ''}?`}
+        message={
+          unapproveTarget ? (
+            <p>
+              Xác nhận hủy duyệt nhà cung cấp <strong>{unapproveTarget.supplierName}</strong> ({unapproveTarget.supplierCode})?
+              NCC sẽ quay về trạng thái Chờ duyệt và tạm khóa chọn khi tạo PO mới.
+            </p>
+          ) : null
+        }
+        confirmLabel="Xác nhận hủy duyệt"
+        cancelLabel="Đóng"
+        variant="danger"
+        isLoading={isUnapproving}
       />
 
       <ConfirmDialog

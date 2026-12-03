@@ -31,6 +31,7 @@ describe('sidebarMenus navigation structure', () => {
       'pur-plan',
       'pur-adhoc',
       'pur-orders',
+      'pur-factory',
       'pur-contracts',
       'pur-documents',
       'pur-payment-plans',

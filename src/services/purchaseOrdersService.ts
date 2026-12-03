@@ -1,12 +1,14 @@
 import { apiClient } from '../lib/apiClient';
 import type { ClearAllResultDto } from '../types/wms';
 import type {
+  AcceptServicesRequest,
   CreatePurchaseOrderRequest,
   PurchaseOrderDetailApiDto,
   PurchaseOrderInstallmentApiDto,
   PurchaseOrderInstallmentDocumentApiDto,
   PurchaseOrderCommentApiDto,
   PurchaseOrderPagedApiDto,
+  PurchaseTargetScope,
   UpdatePurchaseOrderRequest,
 } from '../types/api/purchasingApi';
 import type {
@@ -28,6 +30,7 @@ export interface PurchaseOrderListParams {
   paymentStatus?: string;
   /** true = chỉ đơn có cảnh báo thanh toán */
   paymentWarning?: boolean;
+  targetScope?: PurchaseTargetScope | string;
 }
 
 export const purchaseOrdersService = {
@@ -43,6 +46,7 @@ export const purchaseOrdersService = {
       deliveryStatus: params.deliveryStatus,
       paymentStatus: params.paymentStatus,
       paymentWarning: params.paymentWarning === undefined ? undefined : String(params.paymentWarning),
+      targetScope: params.targetScope,
     });
   },
 
@@ -75,6 +79,13 @@ export const purchaseOrdersService = {
 
   async update(code: string, body: UpdatePurchaseOrderRequest): Promise<PurchaseOrderDetailApiDto> {
     return apiClient.put<PurchaseOrderDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}`, body);
+  },
+
+  async acceptServices(code: string, body: AcceptServicesRequest): Promise<PurchaseOrderDetailApiDto> {
+    return apiClient.post<PurchaseOrderDetailApiDto>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/accept-services`,
+      body,
+    );
   },
 
   async listAttachments(code: string): Promise<PurchaseOrderAttachmentApiDto[]> {

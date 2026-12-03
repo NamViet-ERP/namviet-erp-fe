@@ -120,6 +120,7 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   },
   { match: p => p === '/purchasing/plans' || p.startsWith('/purchasing/plans/'), permissions: ['purchasing.plans.view'] },
   { match: p => p === '/purchasing/adhoc' || p.startsWith('/purchasing/adhoc/'), permissions: ['purchasing.plans.view'] },
+  { match: p => p === '/purchasing/factory', permissions: ['purchasing.plans.view'] },
   { match: p => p === '/purchasing/orders', permissions: ['purchasing.orders.view'] },
   { match: p => p === '/purchasing/orders/new', permissions: ['purchasing.orders.create', 'purchasing.orders.view'] },
   {

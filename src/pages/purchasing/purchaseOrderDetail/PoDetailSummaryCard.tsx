@@ -1,5 +1,6 @@
 import { formatDateCell, formatDateTimeVi } from '../../../lib/hrm/formatters';
 import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
+import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../../lib/wms/stockTerminology';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import {
   PoStatusPill,
@@ -50,8 +51,10 @@ export function PoDetailSummaryCard({
         <PoDetailMeta label="Mã PO" value={order.code} />
         <PoDetailMeta label="KHMH" value={order.planCode} />
         <PoDetailMeta
-          label="Dự án"
-          value={formatProjectNameWithCode(order.projectCode, order.projectName)}
+          label={order.targetScope === 'factory' ? 'Kho nhận' : 'Dự án'}
+          value={order.targetScope === 'factory'
+            ? FACTORY_WAREHOUSE_FULL_LABEL
+            : formatProjectNameWithCode(order.projectCode, order.projectName)}
           span={2}
         />
         <PoDetailMeta
@@ -97,10 +100,14 @@ export function PoDetailSummaryCard({
         />
         <PoDetailMeta
           label="Người duyệt"
-          value={order.approvedByName
-            ? `${order.approvedByName}${order.approvedAt ? ` · ${formatDateTimeVi(order.approvedAt) ?? ''}` : ''}`
-            : '—'}
-          muted={!order.approvedByName}
+          value={
+            order.approvedByName || order.approvedAt
+              ? [order.approvedByName, order.approvedAt ? formatDateTimeVi(order.approvedAt) : null]
+                  .filter(Boolean)
+                  .join(' · ')
+              : '—'
+          }
+          muted={!order.approvedByName && !order.approvedAt}
         />
         <PoDetailMeta
           label="Trạng thái đặt"

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { showToast } from '../../../components/ui/Toast';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { useMaterials } from '../../../hooks/useMaterials';
 import { usePermission } from '../../../hooks/usePermission';
 import {
@@ -10,6 +11,7 @@ import {
   useRejectEstimateApproval,
   useShareEstimateLink,
   useSubmitEstimateApproval,
+  useUnapprovePurchaseEstimate,
   useUpdatePurchaseEstimate,
 } from '../../../hooks/usePurchaseEstimates';
 import { getApiErrorMessage } from '../../../lib/apiClient';
@@ -36,6 +38,7 @@ function makeEmptyDraftLine(): EstimateDraftLine {
 export function useEstimateDetailController(id?: string) {
   const navigate = useNavigate();
   const { has } = usePermission();
+  const isAdmin = useIsAdmin();
   const canEdit = has('purchasing.estimates.update');
   const canApproveL1 = has('purchasing.estimates.approve_l1');
   const canConvert = has('purchasing.plans.create');
@@ -52,6 +55,7 @@ export function useEstimateDetailController(id?: string) {
   const submitMutation = useSubmitEstimateApproval();
   const approveL1Mutation = useApproveEstimateL1();
   const rejectMutation = useRejectEstimateApproval();
+  const unapproveMutation = useUnapprovePurchaseEstimate();
   const convertMutation = useConvertEstimateToPlan();
   const shareMutation = useShareEstimateLink();
   const { data: materialsPage } = useMaterials({ page: 1, pageSize: 500 });
@@ -71,6 +75,7 @@ export function useEstimateDetailController(id?: string) {
     submitMutation.isPending ||
     approveL1Mutation.isPending ||
     rejectMutation.isPending ||
+    unapproveMutation.isPending ||
     convertMutation.isPending ||
     shareMutation.isPending;
 
@@ -181,6 +186,16 @@ export function useEstimateDetailController(id?: string) {
     }
   };
 
+  const runUnapprove = async () => {
+    if (!id) return;
+    try {
+      await unapproveMutation.mutateAsync(id);
+      showToast('success', 'Đã hủy duyệt dự toán.');
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, 'Không hủy duyệt được dự toán.'));
+    }
+  };
+
   const runConvert = async () => {
     if (!id) return;
     try {
@@ -210,6 +225,8 @@ export function useEstimateDetailController(id?: string) {
     canEdit,
     canConvert,
     canShare,
+    isAdmin,
+    unapproving: unapproveMutation.isPending,
     viewVersion,
     setViewVersion,
     editing,
@@ -240,6 +257,7 @@ export function useEstimateDetailController(id?: string) {
     runSubmit,
     runApprove,
     runReject,
+    runUnapprove,
     runConvert,
     runShareLink,
     back,

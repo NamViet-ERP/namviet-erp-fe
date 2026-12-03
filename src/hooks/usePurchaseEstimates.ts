@@ -124,6 +124,18 @@ export function useRejectEstimateApproval() {
   });
 }
 
+export function useUnapprovePurchaseEstimate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => purchaseEstimatesService.unapprove(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: LIST_KEY });
+      void qc.invalidateQueries({ queryKey: queryKeys.wmsNotifications.pending });
+      void qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
+    },
+  });
+}
+
 export function useConvertEstimateToPlan() {
   const qc = useQueryClient();
   return useMutation({

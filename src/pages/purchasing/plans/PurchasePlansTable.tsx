@@ -9,6 +9,7 @@ import {
   Pencil,
   Send,
   Trash2,
+  Undo2,
   XCircle,
 } from 'lucide-react';
 import Button from '../../../components/ui/Button';
@@ -19,6 +20,7 @@ import TableShell from '../../../components/ui/TableShell';
 import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
+import { FACTORY_WAREHOUSE_LABEL } from '../../../lib/wms/stockTerminology';
 import type { DropdownItem } from '../../../types';
 import type { PurchasePlanApiDto } from '../../../types/api/purchasingApi';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
@@ -41,12 +43,14 @@ interface PurchasePlansTableProps {
   canApproveL2: boolean;
   canReject: boolean;
   canRemake: boolean;
+  isAdmin?: boolean;
   onNavigateDetail: (code: string) => void;
   onOpenCreate: () => void;
   onOpenEdit: (code: string) => void;
   onRequestDelete: (code: string) => void;
   onRequestClose: (code: string) => void;
   onRequestReject: (code: string) => void;
+  onRequestUnapprove?: (code: string) => void;
   onReopen: (code: string) => void;
   onSubmitPlan: (code: string) => void;
   onApproveL1: (code: string) => void;
@@ -68,12 +72,14 @@ export default function PurchasePlansTable({
   canApproveL2,
   canReject,
   canRemake,
+  isAdmin = false,
   onNavigateDetail,
   onOpenCreate,
   onOpenEdit,
   onRequestDelete,
   onRequestClose,
   onRequestReject,
+  onRequestUnapprove,
   onReopen,
   onSubmitPlan,
   onApproveL1,
@@ -139,6 +145,9 @@ export default function PurchasePlansTable({
           ...((isPendingL1 || isPendingL2) && canReject
             ? [{ label: 'Từ chối', icon: XCircle, danger: true, onClick: () => onRequestReject(row.code) }]
             : []),
+          ...(isAdmin && onRequestUnapprove && (isPendingL1 || isPendingL2 || isApproved)
+            ? [{ label: 'Hủy duyệt', icon: Undo2, danger: true, onClick: () => onRequestUnapprove(row.code) }]
+            : []),
           ...(isRejected && canRemake
             ? [{ label: 'Lập phiếu mới', icon: CopyPlus, onClick: () => onRemakePlan(row.code) }]
             : []),
@@ -196,7 +205,9 @@ export default function PurchasePlansTable({
               </div>
             </td>
             <td className="pur-erp__td-project">
-              {formatProjectNameWithCode(row.projectCode, row.projectName)}
+              {row.targetScope === 'factory'
+                ? FACTORY_WAREHOUSE_LABEL
+                : formatProjectNameWithCode(row.projectCode, row.projectName)}
             </td>
             <td className="pur-erp__td-num">{formatCurrencyFull(row.budgetTotal)}</td>
             <td className="pur-erp__td-num">{formatCurrencyFull(row.proposalTotal)}</td>

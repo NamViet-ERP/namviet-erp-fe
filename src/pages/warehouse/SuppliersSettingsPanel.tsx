@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   Award, Ban, Banknote, Check, ClipboardList, Eye,
-  History, Pencil, Plus, Trash2, Upload, Users, X,
+  History, Pencil, Plus, Trash2, Undo2, Upload, Users, X,
 } from 'lucide-react';
 import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import SupplierSourcingKpiCards from '../../components/suppliers/SupplierSourcingKpiCards';
@@ -51,6 +51,9 @@ export default function SuppliersSettingsPanel({
           { label: 'Duyệt NCC', icon: Check, onClick: () => c.setApproveTarget(s) },
           { label: 'Từ chối', icon: X, danger: true, onClick: () => c.setRejectTarget(s) },
         ]
+      : []),
+    ...(c.isAdmin && normalizeSupplierApproval(s.approvalStatus) === SUPPLIER_APPROVAL.Approved
+      ? [{ label: 'Hủy duyệt', icon: Undo2, danger: true, onClick: () => c.setUnapproveTarget(s) }]
       : []),
     { divider: true },
     { label: 'Thêm vào blacklist', icon: Ban, danger: true, onClick: () => c.openBlacklist(s) },
@@ -157,9 +160,11 @@ export default function SuppliersSettingsPanel({
         viewing={c.viewing}
         canApproveSupplier={c.canApproveSupplier}
         openingEdit={c.openingEdit}
+        isUnapproving={c.isUnapproving}
         onClose={() => c.setViewing(null)}
         onOpenBlacklist={c.openBlacklist}
         onApprove={s => c.setApproveTarget(s)}
+        onUnapprove={c.handleUnapproveSupplier}
         onReject={s => c.setRejectTarget(s)}
         onEdit={s => void c.openEdit(s)}
         onAddContact={() => c.setIsContactModalOpen(true)}
@@ -202,6 +207,10 @@ export default function SuppliersSettingsPanel({
         onCloseApprove={() => c.setApproveTarget(null)}
         onConfirmApprove={() => { void c.handleApprove(); }}
         isApproving={c.isApproving}
+        unapproveTarget={c.unapproveTarget}
+        onCloseUnapprove={() => c.setUnapproveTarget(null)}
+        onConfirmUnapprove={() => { void c.handleUnapprove(); }}
+        isUnapproving={c.isUnapproving}
         rejectTarget={c.rejectTarget}
         onCloseReject={() => c.setRejectTarget(null)}
         onConfirmReject={() => { void c.handleReject(); }}

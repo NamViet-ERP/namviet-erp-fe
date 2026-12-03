@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { matchesVietnameseSearch } from '../../lib/vietnamese';
+import { FACTORY_WAREHOUSE_LABEL } from '../../lib/wms/stockTerminology';
 import type { PurchasePlanApiDto } from '../../types/api/purchasingApi';
 import EntityCombobox from '../ui/EntityCombobox';
 import { formatProjectNameWithCode } from './ProjectAutocomplete';
@@ -16,6 +17,7 @@ interface PlanAutocompleteProps {
 }
 
 function planLabel(p: PurchasePlanApiDto) {
+  if (p.targetScope === 'factory') return `${p.code} - ${FACTORY_WAREHOUSE_LABEL}`;
   const project = formatProjectNameWithCode(p.projectCode, p.projectName);
   return project !== '—' ? `${p.code} - ${project}` : p.code;
 }
@@ -62,8 +64,13 @@ export default function PlanAutocomplete({
       closeLabel="Đóng danh sách kế hoạch"
       renderOption={p => (
         <>
-          <span className="search-autocomplete__name" title={p.projectName ?? p.projectCode}>
-            {p.projectName?.trim() || p.projectCode}
+          <span
+            className="search-autocomplete__name"
+            title={(p.targetScope === 'factory' ? FACTORY_WAREHOUSE_LABEL : (p.projectName ?? p.projectCode)) ?? undefined}
+          >
+            {p.targetScope === 'factory'
+              ? FACTORY_WAREHOUSE_LABEL
+              : (p.projectName?.trim() || p.projectCode || '—')}
           </span>
           <span className="search-autocomplete__code" title={p.code}>
             {p.code}

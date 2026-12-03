@@ -4,6 +4,7 @@ import { NAMVIET_GROUP_LOGO_URL } from '../../constants/branding';
 import {
   BarChart3, Bell, ChevronDown,
   User, LogOut, X, PackagePlus, PackageMinus, ArrowLeftRight, ClipboardCheck, FileSpreadsheet,
+  ClipboardList, ShoppingCart, WalletCards,
   Menu,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -19,7 +20,7 @@ import { isOwnWmsBellToastSuppressed } from '../../lib/wms/ownWmsBellToast';
 import type { WmsNotificationItemApiDto } from '../../services/notificationsService';
 
 type Module = 'warehouse' | 'stocktake' | 'members' | 'recruitment' | 'admin' | 'technical' | 'cskh' | 'purchasing' | 'suppliers' | 'operations' | 'executive';
-type NotifType = 'warning' | 'import' | 'export' | 'info' | 'transfer' | 'stocktake' | 'estimate';
+type NotifType = 'warning' | 'import' | 'export' | 'info' | 'transfer' | 'stocktake' | 'estimate' | 'plan' | 'order' | 'payment';
 
 const NOTIF_READ_KEY = 'nv-wms-notif-read';
 const BELL_TOAST_MS = 4000;
@@ -48,7 +49,16 @@ function persistNotifRead(id: string) {
 }
 
 function mapNotifType(kind: string): NotifType {
-  if (kind === 'import' || kind === 'export' || kind === 'transfer' || kind === 'stocktake' || kind === 'estimate') {
+  if (
+    kind === 'import' ||
+    kind === 'export' ||
+    kind === 'transfer' ||
+    kind === 'stocktake' ||
+    kind === 'estimate' ||
+    kind === 'plan' ||
+    kind === 'order' ||
+    kind === 'payment'
+  ) {
     return kind;
   }
   return 'info';
@@ -60,6 +70,9 @@ function mapNotifIcon(kind: string): LucideIcon {
   if (kind === 'transfer') return ArrowLeftRight;
   if (kind === 'stocktake') return ClipboardCheck;
   if (kind === 'estimate') return FileSpreadsheet;
+  if (kind === 'plan') return ClipboardList;
+  if (kind === 'order') return ShoppingCart;
+  if (kind === 'payment') return WalletCards;
   return Bell;
 }
 
@@ -116,6 +129,9 @@ const notifIconClass: Record<NotifType, string> = {
   transfer: 'notif-icon--info',
   stocktake: 'notif-icon--warning',
   estimate: 'notif-icon--warning',
+  plan: 'notif-icon--info',
+  order: 'notif-icon--import',
+  payment: 'notif-icon--warning',
 };
 
 /* ── Shared Icon Button ── */

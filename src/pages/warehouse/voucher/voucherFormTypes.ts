@@ -24,10 +24,12 @@ export const emptyQtyPriceLine: MaterialQtyPriceLine = {
 
 export interface MaterialQtyPhaseLine extends MaterialQtyLine {
   constructionPhase: string;
+  purchasePlanLineId?: number | null;
 }
 
 export const emptyQtyPhaseLine: MaterialQtyPhaseLine = {
   materialCode: '',
   qty: '',
   constructionPhase: '',
+  purchasePlanLineId: null,
 };

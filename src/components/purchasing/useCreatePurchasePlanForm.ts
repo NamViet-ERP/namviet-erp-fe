@@ -16,9 +16,11 @@ import {
 import { findSupplierByName } from '../../services/suppliersService';
 import type {
   PurchasePlanImportPreviewApiDto,
+  PurchaseTargetScope,
   SupplierMaterialRiskApiDto,
   SupplierMaterialRiskPairRequest,
 } from '../../types/api/purchasingApi';
+import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../lib/wms/stockTerminology';
 import { formatCurrencyVnd } from '../../utils/formatCurrency';
 import {
   MAX_BUDGET_UNIT_PRICE,
@@ -44,6 +46,7 @@ interface UseCreatePurchasePlanFormParams {
   onCreated?: (planCode: string) => void;
   onSaved?: (planCode: string) => void;
   kind: 'plan' | 'adhoc';
+  targetScope?: PurchaseTargetScope;
 }
 
 export function applyDraftLinePatch(l: DraftLine, patch: Partial<DraftLine>): DraftLine {
@@ -116,17 +119,25 @@ export function useCreatePurchasePlanForm({
   onCreated,
   onSaved,
   kind,
+  targetScope = 'project',
 }: UseCreatePurchasePlanFormParams) {
   const isEdit = Boolean(editCode);
   const isAdhoc = kind === 'adhoc';
   const entityLabel = isAdhoc ? 'mua hàng phát sinh' : 'KHMH';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: projectsPage } = useProjects({ page: 1, pageSize: 200, status: 'Active' }, { enabled: open });
+  const { data: editPlan } = usePurchasePlan(open && editCode ? editCode : undefined);
+  const effectiveScope: PurchaseTargetScope =
+    editPlan?.targetScope === 'factory' ? 'factory' : targetScope;
+  const isFactory = effectiveScope === 'factory';
+
+  const { data: projectsPage } = useProjects(
+    { page: 1, pageSize: 200, status: 'Active' },
+    { enabled: open && !isFactory },
+  );
   const { data: suppliersPage } = useSuppliers({ all: true }, { enabled: open });
   const { data: materialsPage } = useMaterials({ all: true }, { enabled: open });
   const { data: serviceItemsPage } = useServiceExpenseItems({ all: true }, { enabled: open });
-  const { data: editPlan } = usePurchasePlan(open && editCode ? editCode : undefined);
   const isRevisionDraft = Boolean(isEdit && editPlan?.supersedesPlanCode);
 
   const createMutation = useCreatePurchasePlan();
@@ -163,13 +174,14 @@ export function useCreatePurchasePlanForm({
   );
 
   const selectedProjectLabel = useMemo(() => {
+    if (isFactory) return FACTORY_WAREHOUSE_FULL_LABEL;
     const code = projectCode.trim();
     if (!code) return '';
     const matched = projects.find(p => p.projectCode === code);
     const name = (matched?.projectName ?? editPlan?.projectName ?? '').trim();
     if (!name || name.toLowerCase() === code.toLowerCase()) return code;
     return `[${code}] ${name}`;
-  }, [projectCode, projects, editPlan?.projectName]);
+  }, [isFactory, projectCode, projects, editPlan?.projectName]);
 
   const busy =
     createMutation.isPending
@@ -304,7 +316,7 @@ export function useCreatePurchasePlanForm({
       return;
     }
     if (!editPlan || editPlan.code !== editCode || hydratedCode === editPlan.code) return;
-    setProjectCode(editPlan.projectCode);
+    setProjectCode(editPlan.projectCode ?? '');
     setNote(editPlan.note ?? '');
     setLines(fromExistingPlanLines(editPlan.lines));
     setHydratedCode(editPlan.code);
@@ -345,7 +357,7 @@ export function useCreatePurchasePlanForm({
   };
 
   const saveManual = async () => {
-    if (!projectCode) {
+    if (!isFactory && !projectCode) {
       showToast('warning', 'Vui lòng chọn dự án.');
       return;
     }
@@ -406,7 +418,8 @@ export function useCreatePurchasePlanForm({
         return;
       }
       const plan = await createMutation.mutateAsync({
-        projectCode,
+        projectCode: isFactory ? null : projectCode,
+        targetScope: effectiveScope,
         note: note.trim() || null,
         kind,
         lines: apiLines.length > 0 ? apiLines : null,
@@ -439,7 +452,7 @@ export function useCreatePurchasePlanForm({
   };
 
   const runPreview = async () => {
-    if (!projectCode) {
+    if (!isFactory && !projectCode) {
       showToast('warning', 'Vui lòng chọn dự án trước khi import.');
       return;
     }
@@ -448,7 +461,10 @@ export function useCreatePurchasePlanForm({
       return;
     }
     try {
-      const result = await previewMutation.mutateAsync({ projectCode, file });
+      const result = await previewMutation.mutateAsync({
+        projectCode: isFactory ? 'FACTORY' : projectCode,
+        file,
+      });
       setPreview(result);
       setAmountSourceMode('excel');
       setLines(fromPreviewLines(result.lines ?? []));
@@ -483,6 +499,8 @@ export function useCreatePurchasePlanForm({
     isEdit,
     isRevisionDraft,
     isAdhoc,
+    isFactory,
+    effectiveScope,
     entityLabel,
     fileInputRef,
     projects,

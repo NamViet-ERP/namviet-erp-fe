@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom';
 import { Link2 } from 'lucide-react';
+import AdminUnapproveAction from '../../components/shared/AdminUnapproveAction';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
 import PageHeader from '../../components/ui/PageHeader';
@@ -76,6 +77,18 @@ export default function PurchaseEstimateDetailPage() {
                 Tạo kế hoạch mua hàng
               </Button>
             ) : null}
+            <AdminUnapproveAction
+              visible={Boolean(
+                vm.viewingLatest
+                && !vm.editing
+                && (row?.status === 'pending_approval' || row?.status === 'approved'),
+              )}
+              title={`Hủy duyệt dự toán ${row?.code ?? ''}?`}
+              message={`Xác nhận hủy duyệt dự toán ${row?.code ?? ''}? Dự toán sẽ quay về trạng thái Nháp (chỉ thực hiện được khi chưa chuyển thành KHMH).`}
+              disabled={vm.busy}
+              isLoading={vm.unapproving}
+              onConfirm={vm.runUnapprove}
+            />
           </div>
         )}
       />

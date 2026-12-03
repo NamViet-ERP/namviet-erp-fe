@@ -7,6 +7,7 @@ import TableShell from '../../../components/ui/TableShell';
 import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
+import { FACTORY_WAREHOUSE_LABEL } from '../../../lib/wms/stockTerminology';
 import {
   PoStatusPill,
   poDeliveryStatus,
@@ -91,6 +92,9 @@ function PoApprovalStatusCell({
         </span>
         <span className="pur-erp__approve-name" title={approver}>{approver}</span>
       </div>
+      {row.approvedAt ? (
+        <span className="pur-erp__approve-time">{formatDateTimeVi(row.approvedAt) ?? row.approvedAt}</span>
+      ) : null}
     </div>
   );
 }
@@ -187,7 +191,9 @@ export default function PurchaseOrdersTable({
               )}
             </td>
             <td className="pur-erp__td-project">
-              {formatProjectNameWithCode(row.projectCode, row.projectName)}
+              {row.targetScope === 'factory'
+                ? FACTORY_WAREHOUSE_LABEL
+                : formatProjectNameWithCode(row.projectCode, row.projectName)}
             </td>
             <td>{row.supplierName || '—'}</td>
             <td className="pur-erp__td-num tabular-nums font-mono">{formatCurrencyFull(row.totalAmount)}</td>

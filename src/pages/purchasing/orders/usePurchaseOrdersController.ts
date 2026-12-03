@@ -4,6 +4,7 @@ import { Send, Undo2 } from 'lucide-react';
 import { showToast } from '../../../components/ui/Toast';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
 import { useDebounce } from '../../../hooks/useDebounce';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { usePermission } from '../../../hooks/usePermission';
 import { useProjects } from '../../../hooks/useProjects';
 import {
@@ -14,9 +15,9 @@ import {
 } from '../../../hooks/usePurchaseOrders';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import type { DropdownItem } from '../../../types';
-import type { PurchaseOrderApiDto } from '../../../types/api/purchasingApi';
+import type { PurchaseOrderApiDto, PurchaseTargetScope } from '../../../types/api/purchasingApi';
 
-export function usePurchaseOrdersController() {
+export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = 'project') {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlSearch = searchParams.get('search') ?? searchParams.get('supplier') ?? '';
@@ -46,9 +47,11 @@ export function usePurchaseOrdersController() {
   const unapproveMutation = useUnapprovePurchaseOrder();
   const placeMutation = usePlacePurchaseOrder();
   const { has } = usePermission();
+  const isAdmin = useIsAdmin();
   const canApprove = has('purchasing.orders.approve');
   const canUnapprove = has('purchasing.orders.unapprove');
   const canPlace = has('purchasing.orders.place');
+  const [unapproveTarget, setUnapproveTarget] = useState<PurchaseOrderApiDto | null>(null);
 
   const { data: projectsPage } = useProjects({ page: 1, pageSize: 200, status: 'Active' });
   const projects = useMemo(() => projectsPage?.items ?? [], [projectsPage?.items]);
@@ -74,9 +77,10 @@ export function usePurchaseOrdersController() {
     deliveryStatus: deliveryStatus || undefined,
     paymentStatus: paymentStatus || undefined,
     paymentWarning: paymentWarning === '' ? undefined : paymentWarning === 'true',
+    targetScope,
   }), [
     page, pageSize, debouncedSupplierName, debouncedPlanCode, projectCode,
-    orderPlacementStatus, deliveryStatus, paymentStatus, paymentWarning,
+    orderPlacementStatus, deliveryStatus, paymentStatus, paymentWarning, targetScope,
   ]);
 
   const { data, isLoading, isError, error } = usePurchaseOrders(listParams);
@@ -97,9 +101,23 @@ export function usePurchaseOrdersController() {
     try {
       await unapproveMutation.mutateAsync(code);
       showToast('success', `Đã hủy duyệt ${code}.`);
+      setUnapproveTarget(null);
     } catch (err) {
       showToast('error', getApiErrorMessage(err, `Không hủy duyệt được ${code}`));
     }
+  };
+
+  const requestUnapprove = (row: PurchaseOrderApiDto) => {
+    if (row.orderPlacementStatus === 'placed') {
+      setUnapproveTarget(row);
+      return;
+    }
+    void handleUnapprove(row.code);
+  };
+
+  const confirmUnapprove = async () => {
+    if (!unapproveTarget) return;
+    await handleUnapprove(unapproveTarget.code);
   };
 
   const handlePlace = async (code: string) => {
@@ -112,8 +130,8 @@ export function usePurchaseOrdersController() {
   };
 
   const rowActions = (row: PurchaseOrderApiDto): DropdownItem[] => [
-    ...(canUnapprove && row.approvalStatus === 'approved' && row.orderPlacementStatus !== 'placed'
-      ? [{ label: 'Hủy duyệt', icon: Undo2, onClick: () => { void handleUnapprove(row.code); } }]
+    ...(row.approvalStatus === 'approved' && ((canUnapprove && row.orderPlacementStatus !== 'placed') || isAdmin)
+      ? [{ label: 'Hủy duyệt', icon: Undo2, danger: row.orderPlacementStatus === 'placed', onClick: () => { requestUnapprove(row); } }]
       : []),
     ...(canPlace && row.approvalStatus === 'approved' && row.orderPlacementStatus !== 'placed'
       ? [{ label: 'Đã đặt NCC', icon: Send, onClick: () => { void handlePlace(row.code); } }]
@@ -184,6 +202,10 @@ export function usePurchaseOrdersController() {
     pagination,
     canApprove,
     approving: approveMutation.isPending,
+    unapproveTarget,
+    setUnapproveTarget,
+    unapproving: unapproveMutation.isPending,
+    confirmUnapprove,
     showActionsCol,
     hasActiveFilters,
     resetFilters,

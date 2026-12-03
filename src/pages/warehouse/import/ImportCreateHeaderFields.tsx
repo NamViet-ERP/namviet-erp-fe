@@ -6,6 +6,7 @@ import type { PurchaseOrderApiDto } from '../../../types/api/purchasingApi';
 import type { WarehouseProjectApiDto } from '../../../types/wms';
 import type { ImportFormFieldErrors } from '../../../lib/wms/importFormSchema';
 import type { FrozenProjectMap } from '../../../lib/wms/stocktakeFreeze';
+import { FACTORY_WAREHOUSE_LABEL } from '../../../lib/wms/stockTerminology';
 
 export interface ImportCreateHeaderFieldsProps {
   isCreateMode: boolean;
@@ -74,8 +75,8 @@ export default function ImportCreateHeaderFields({
                 value={
                   selectedPo
                     ? issueFromGeneralWarehouse
-                      ? `${selectedPo.code} · ${selectedPo.planCode} · ${selectedPo.projectCode}`
-                      : `${selectedPo.code} · ${selectedPo.supplierName || 'NCC'} · ${selectedPo.planCode} · ${selectedPo.projectCode}`
+                      ? `${selectedPo.code} · ${selectedPo.planCode} · ${selectedPo.targetScope === 'factory' ? FACTORY_WAREHOUSE_LABEL : (selectedPo.projectCode ?? '')}`
+                      : `${selectedPo.code} · ${selectedPo.supplierName || 'NCC'} · ${selectedPo.planCode} · ${selectedPo.targetScope === 'factory' ? FACTORY_WAREHOUSE_LABEL : (selectedPo.projectCode ?? '')}`
                     : selectedPoCode
                 }
                 readOnly
@@ -116,12 +117,16 @@ export default function ImportCreateHeaderFields({
                 </select>
               </FormField>
             ) : (
-              <FormField label="Kho dự án (từ PO)" required error={errors?.projectCode}>
+              <FormField
+                label={selectedPo?.targetScope === 'factory' ? 'Kho nhận (từ PO)' : 'Kho dự án (từ PO)'}
+                required
+                error={errors?.projectCode}
+              >
                 <input
                   className="form-input"
                   value={projectLabel}
                   readOnly
-                  placeholder="Chọn PO để tự điền kho dự án"
+                  placeholder="Chọn PO để tự điền kho nhận"
                 />
               </FormField>
             )}

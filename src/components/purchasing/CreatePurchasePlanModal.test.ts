@@ -1303,4 +1303,48 @@ describe('CreatePurchasePlanModal characterization', () => {
     });
     expect(projectInput.value).toBe('24-DABACO');
   });
+
+  it('supports targetScope=factory with read-only Kho Nhà máy and submits projectCode=null', async () => {
+    const onCreated = vi.fn();
+    await renderModal({ targetScope: 'factory', onCreated });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.textContent).toContain('Tạo KHMH Nhà máy');
+    expect(projectsService.list).not.toHaveBeenCalled();
+
+    const warehouseInput = dialog.querySelector('input[aria-label="Kho nhận"]') as HTMLInputElement;
+    expect(warehouseInput).not.toBeNull();
+    expect(warehouseInput.value).toBe('Kho Nhà máy (Vật tư phụ)');
+    expect(warehouseInput.readOnly).toBe(true);
+    expect(warehouseInput.disabled).toBe(true);
+
+    const itemInput = dialog.querySelector('table.pur-create-plan__table input[role="combobox"]') as HTMLInputElement;
+    await act(async () => {
+      itemInput.focus();
+      setInputValue(itemInput, 'VT-THEP-H300');
+    });
+    const optionEl = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('VT-THEP-H300'),
+    ) as HTMLElement;
+    await act(async () => {
+      optionEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+
+    const submitBtn = [...dialog.querySelectorAll('.md-dialog__footer button')].find(
+      b => b.textContent?.includes('Tạo KHMH'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      submitBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePlansService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targetScope: 'factory',
+        projectCode: null,
+        kind: 'plan',
+      }),
+    );
+    expect(onCreated).toHaveBeenCalledWith('KHMH-2026-101');
+  });
 });

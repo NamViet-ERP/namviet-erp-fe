@@ -49,6 +49,22 @@ export function useApproveExport() {
   });
 }
 
+export function useUnapproveExport() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => exportsService.unapprove(id),
+    onSuccess: (_data, id) => {
+      qc.invalidateQueries({ queryKey: queryKeys.exports.all });
+      qc.invalidateQueries({ queryKey: queryKeys.exports.detail(id) });
+      qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
+      qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
+      qc.invalidateQueries({ queryKey: queryKeys.imports.all });
+    },
+  });
+}
+
 export function useSubmitExport() {
   const qc = useQueryClient();
   return useMutation({

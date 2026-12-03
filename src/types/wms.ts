@@ -139,7 +139,22 @@ export type ProjectPurchasingProgressPlanApiDto = Schemas['ProjectPurchasingProg
 export type ProjectPurchasingProgressApiDto = Schemas['ProjectPurchasingProgressDto'];
 
 export type StockMatrixProjectColumnApiDto = Schemas['StockMatrixProjectColumnDto'];
-export type StockMatrixRowApiDto = Schemas['StockMatrixRowDto'];
+export type StockMatrixRowApiDto = Schemas['StockMatrixRowDto'] & {
+  factoryQty?: number;
+  factoryWac3Price?: number;
+  factoryValue?: number;
+};
+
+export interface ProjectCostBreakdownDto {
+  projectCode: string;
+  directMaterialImportValue: number;
+  factoryIssuedValue: number;
+  factoryReturnedValue: number;
+  serviceExpenseValue: number;
+  totalActualCost: number;
+  materialBudget: number;
+  remainingBudget: number;
+}
 
 export interface SupplierPrimaryContactDto {
   id: number;

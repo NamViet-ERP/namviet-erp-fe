@@ -19,6 +19,7 @@ import type {
   CreateWarehouseProjectRequest,
   PagedApiResult,
   ProjectConstructionTaskApiDto,
+  ProjectCostBreakdownDto,
   ProjectImportPreviewResponseDto,
   ProjectImportResultDto,
   ProjectPurchasingProgressApiDto,
@@ -90,6 +91,12 @@ export const projectsService = {
   async getLedger(code: string): Promise<WarehouseProjectLedgerEntryApiDto[]> {
     return apiClient.get<WarehouseProjectLedgerEntryApiDto[]>(
       `${ENDPOINT}/${encodeURIComponent(code)}/ledger`,
+    );
+  },
+
+  async getCostBreakdown(code: string): Promise<ProjectCostBreakdownDto> {
+    return apiClient.get<ProjectCostBreakdownDto>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/cost-breakdown`,
     );
   },
 

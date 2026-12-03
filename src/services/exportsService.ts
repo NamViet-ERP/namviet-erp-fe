@@ -32,6 +32,10 @@ export const exportsService = {
     return apiClient.post<Export>(`${ENDPOINT}/${id}/approve`);
   },
 
+  async unapprove(id: string): Promise<Export> {
+    return apiClient.post<Export>(`${ENDPOINT}/${id}/unapprove`);
+  },
+
   async submit(id: string): Promise<Export> {
     return apiClient.post<Export>(`${ENDPOINT}/${id}/submit`);
   },

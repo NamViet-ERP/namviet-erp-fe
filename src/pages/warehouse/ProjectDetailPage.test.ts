@@ -17,6 +17,7 @@ vi.mock('../../services/projectsService', () => ({
     getByCode: vi.fn(),
     getInventory: vi.fn(),
     getLedger: vi.fn(),
+    getCostBreakdown: vi.fn(),
     closeProject: vi.fn(),
     update: vi.fn(),
     updateWarehouseConfig: vi.fn(),
@@ -123,6 +124,16 @@ describe('ProjectDetailPage characterization', () => {
     vi.mocked(projectsService.getByCode).mockResolvedValue(mockProject);
     vi.mocked(projectsService.getInventory).mockResolvedValue(mockInventory);
     vi.mocked(projectsService.getLedger).mockResolvedValue(mockLedger);
+    vi.mocked(projectsService.getCostBreakdown).mockResolvedValue({
+      projectCode: 'DA-2026-001',
+      directMaterialImportValue: 150_000_000,
+      factoryIssuedValue: 25_000_000,
+      factoryReturnedValue: 5_000_000,
+      serviceExpenseValue: 30_000_000,
+      totalActualCost: 200_000_000,
+      materialBudget: 500_000_000,
+      remainingBudget: 300_000_000,
+    });
     vi.mocked(projectsService.update).mockResolvedValue(undefined);
     vi.mocked(projectsService.updateWarehouseConfig).mockResolvedValue({
       ...mockProject,
@@ -221,7 +232,33 @@ describe('ProjectDetailPage characterization', () => {
     });
     expect(container.textContent).toContain('Loại dự án');
     expect(container.textContent).toContain('EPC');
-    expect(container.textContent).toContain('Còn lại (đã trừ nhập duyệt)');
+    expect(container.textContent).toContain('Cấu phần chi phí thực tế dự án');
+    expect(container.textContent).toContain('1. Nhập / Xuất thẳng từ NCC');
+    expect(container.textContent).toContain('2. Cấp từ Kho Nhà máy');
+    expect(container.textContent).toContain('3. Hoàn trả về Kho Nhà máy');
+    expect(container.textContent).toContain('-5.000.000');
+    expect(container.textContent).toContain('4. Dịch vụ & Chi phí nghiệm thu');
+    expect(container.textContent).toContain('Ngân sách còn lại');
+  });
+
+  it('renders 0 VNĐ without negative sign when factoryReturnedValue is zero', async () => {
+    vi.mocked(projectsService.getCostBreakdown).mockResolvedValue({
+      projectCode: 'DA-2026-001',
+      directMaterialImportValue: 150_000_000,
+      factoryIssuedValue: 25_000_000,
+      factoryReturnedValue: 0,
+      serviceExpenseValue: 30_000_000,
+      totalActualCost: 205_000_000,
+      materialBudget: 500_000_000,
+      remainingBudget: 295_000_000,
+    });
+
+    await renderPage('/warehouse/projects/DA-2026-001?tab=info');
+
+    expect(container.textContent).toContain('3. Hoàn trả về Kho Nhà máy');
+    expect(container.textContent).not.toMatch(/-0\s*VNĐ/);
+    expect(container.textContent).not.toMatch(/-0\s*₫/);
+    expect(container.textContent).toMatch(/3\. Hoàn trả về Kho Nhà máy\s*0\s*VNĐ/);
   });
 
   it('opens edit modal, submits updates, and supports close project confirm dialog', async () => {

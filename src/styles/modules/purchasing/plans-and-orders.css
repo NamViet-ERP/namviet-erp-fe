@@ -115,9 +115,13 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     margin-bottom: 1rem;
   }
+  .pur-erp--plan .erp-metrics-strip--cols-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
   @media (max-width: 1023px) {
     .pur-erp--plan .hrm-stat-grid,
-    .pur-erp--plan .erp-metrics-strip {
+    .pur-erp--plan .erp-metrics-strip,
+    .pur-erp--plan .erp-metrics-strip--cols-5 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
@@ -1590,6 +1594,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: normal;
+  }
+  .pur-erp--po .pur-erp__approve-time {
+    font-size: var(--fs-micro);
+    color: var(--md-on-surface-variant);
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
   }
   .pur-erp--po .pur-erp__approve-avatar[data-tip]:hover::after,
   .pur-erp--po .pur-erp__approve-avatar[data-tip]:focus-visible::after {

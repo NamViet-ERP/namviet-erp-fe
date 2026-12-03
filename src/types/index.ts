@@ -212,6 +212,10 @@ export interface TransferItem {
   name: string;
   qty: number;
   unit: string;
+  constructionPhase?: string;
+  unitPrice?: number;
+  totalAmount?: number;
+  purchasePlanLineId?: number | null;
   [key: string]: unknown;
 }
 
@@ -235,6 +239,8 @@ export interface Transfer {
   projectName?: string;
   toProject?: string;
   toProjectName?: string;
+  isFactoryDirectIssue?: boolean;
+  totalAmount?: number;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

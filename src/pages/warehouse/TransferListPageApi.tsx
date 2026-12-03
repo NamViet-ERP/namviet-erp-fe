@@ -16,7 +16,7 @@ import { transfersService } from '../../services/transfersService';
 import TransferCreateModal from './transfer/TransferCreateModal';
 import TransferDetailModal from './transfer/TransferDetailModal';
 import TransferTable from './transfer/TransferTable';
-import { useTransferListController } from './transfer/useTransferListController';
+import { useTransferListController, type TransferTypeTab } from './transfer/useTransferListController';
 
 export default function TransferListPageRoute() {
   const location = useLocation();
@@ -78,7 +78,7 @@ function TransferListPageApi({ initialProjectCode }: TransferListPageApiProps) {
             tabs={vm.typeTabs}
             activeTab={vm.transferTypeTab}
             onChange={id => {
-              vm.setTransferTypeTab(id as 'all' | 'return' | 'cross-project');
+              vm.setTransferTypeTab(id as TransferTypeTab);
               vm.setPage(1);
             }}
           />
@@ -106,6 +106,7 @@ function TransferListPageApi({ initialProjectCode }: TransferListPageApiProps) {
           isLoading={vm.isLoading}
           isError={vm.isError}
           error={vm.error}
+          canViewPrices={vm.canViewPrices}
           onOpenDetail={vm.openDetail}
           onEdit={vm.openEdit}
           onSubmit={vm.handleSubmit}
@@ -134,9 +135,15 @@ function TransferListPageApi({ initialProjectCode }: TransferListPageApiProps) {
         targetProjects={vm.targetProjects}
         stockMaterials={vm.stockMaterials}
         projectInventory={vm.projectInventory}
+        factoryStock={vm.factoryStock}
+        factoryProjectPlanLines={vm.factoryProjectPlanLines}
+        factoryPlanLinesLoading={vm.factoryPlanLinesLoading}
+        canViewPrices={vm.canViewPrices}
         frozenByProjectCode={vm.frozenByProjectCode}
         transferMode={vm.transferMode}
         onTransferModeChange={vm.setTransferMode}
+        isFactoryDirectIssue={vm.isFactoryDirectIssue}
+        onIsFactoryDirectIssueChange={vm.setIsFactoryDirectIssue}
         projectCode={vm.projectCode}
         onProjectCodeChange={vm.handleProjectCodeChange}
         toProjectCode={vm.toProjectCode}
@@ -157,10 +164,13 @@ function TransferListPageApi({ initialProjectCode }: TransferListPageApiProps) {
         isOpen={vm.showDetail}
         onClose={() => vm.setShowDetail(false)}
         selected={vm.selected}
+        canViewPrices={vm.canViewPrices}
         isSubmitPending={vm.submitMutation.isPending}
         isApprovePending={vm.approveMutation.isPending}
+        isUnapprovePending={vm.unapproveMutation.isPending}
         onSubmit={vm.handleSubmit}
         onApprove={vm.handleApprove}
+        onUnapprove={vm.handleUnapprove}
       />
     </PageShell>
   );

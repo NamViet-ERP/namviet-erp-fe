@@ -37,6 +37,7 @@ export function useCreatePurchasePlan() {
     mutationFn: (body: CreatePurchasePlanRequest) => purchasePlansService.create(body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
+      qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
     },
   });
 }
@@ -59,6 +60,7 @@ export function useDeletePurchasePlan() {
     mutationFn: (code: string) => purchasePlansService.delete(code),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
+      qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
     },
   });
 }
@@ -82,6 +84,7 @@ export function usePurchasePlanImportConfirm() {
     mutationFn: (body: PurchasePlanImportConfirmRequest) => purchasePlansService.importConfirm(body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
+      qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
     },
   });
 }
@@ -89,6 +92,7 @@ export function usePurchasePlanImportConfirm() {
 function invalidatePlan(qc: ReturnType<typeof useQueryClient>, code: string) {
   qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
   qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.detail(code) });
+  qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
 }
 
 export function useSubmitPurchasePlan() {
@@ -112,6 +116,18 @@ export function useApprovePurchasePlanL2() {
   return useMutation({
     mutationFn: (code: string) => purchasePlansService.approveL2(code),
     onSuccess: (_d, code) => invalidatePlan(qc, code),
+  });
+}
+
+export function useUnapprovePurchasePlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => purchasePlansService.unapprove(code),
+    onSuccess: (_d, code) => {
+      invalidatePlan(qc, code);
+      qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+    },
   });
 }
 

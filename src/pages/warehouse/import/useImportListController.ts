@@ -10,7 +10,7 @@ import { downloadVoucherExport } from '../../../lib/wms/voucherExportDownload';
 import type { ImportApproveSettlementPayload } from './importReceiveSettlement';
 import { useCanViewWmsPrices } from '../../../lib/wms/priceVisibility';
 import { getVoucherTabLabels } from '../../../lib/wms/voucherStatusLabels';
-import { useImports, useApproveImport } from '../../../hooks/useImports';
+import { useImports, useApproveImport, useUnapproveImport } from '../../../hooks/useImports';
 import { useProjects } from '../../../hooks/useProjects';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../../constants/pagination';
 import { importsService } from '../../../services/importsService';
@@ -38,6 +38,7 @@ export function useImportListController(initialProjectCode?: string) {
   });
   const { data: projectsPage } = useProjects({ pageSize: 100, status: 'Active' });
   const approveMutation = useApproveImport();
+  const unapproveMutation = useUnapproveImport();
 
   const { has } = usePermission();
   const canApproveImport = has('wms.imports.approve');
@@ -227,6 +228,17 @@ export function useImportListController(initialProjectCode?: string) {
     }
   };
 
+  const handleUnapprove = async (imp: Import) => {
+    try {
+      await unapproveMutation.mutateAsync(imp.id);
+      showToast('success', `Đã hủy duyệt phiếu ${imp.voucherCode}.`);
+      setShowDetail(false);
+      setSelected(null);
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, `Không thể hủy duyệt phiếu ${imp.voucherCode}`));
+    }
+  };
+
   return {
     activeTab, setActiveTab,
     search, setSearch,
@@ -243,12 +255,14 @@ export function useImportListController(initialProjectCode?: string) {
     isExporting,
     isLoading, isError, error,
     approveMutation,
+    unapproveMutation,
     canApproveImport,
     canViewPrices,
     tabs, filtered, totalPages, paginated,
     projectName,
     runApprove,
     handleApprove,
+    handleUnapprove,
     handleExportExcel,
     openDetail,
     handleUploadAttachment,

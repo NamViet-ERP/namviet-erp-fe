@@ -7,6 +7,8 @@ import ProjectAutocomplete from './ProjectAutocomplete';
 import PurchasePlanCreateImportBar from './PurchasePlanCreateImportBar';
 import PurchasePlanCreateLinesTable from './PurchasePlanCreateLinesTable';
 import PurchasePlanReconcilePanel from './PurchasePlanReconcilePanel';
+import type { PurchaseTargetScope } from '../../types/api/purchasingApi';
+import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../lib/wms/stockTerminology';
 import { useCreatePurchasePlanForm } from './useCreatePurchasePlanForm';
 
 interface CreatePurchasePlanModalProps {
@@ -17,6 +19,8 @@ interface CreatePurchasePlanModalProps {
   onSaved?: (planCode: string) => void;
   /** plan = KHMH; adhoc = mua hàng phát sinh */
   kind?: 'plan' | 'adhoc';
+  /** project = Theo dự án; factory = Mua hàng Nhà máy (Kho vật tư phụ) */
+  targetScope?: PurchaseTargetScope;
 }
 
 /** Tạo / sửa KHMH — bảng gọn kiểu kho + mở rộng chi tiết từng dòng. */
@@ -27,6 +31,7 @@ export default function CreatePurchasePlanModal({
   onCreated,
   onSaved,
   kind = 'plan',
+  targetScope = 'project',
 }: CreatePurchasePlanModalProps) {
   const vm = useCreatePurchasePlanForm({
     open,
@@ -35,6 +40,7 @@ export default function CreatePurchasePlanModal({
     onCreated,
     onSaved,
     kind,
+    targetScope,
   });
 
   const projectInputId = useId();
@@ -44,15 +50,19 @@ export default function CreatePurchasePlanModal({
     ? (vm.isEdit ? 'Đang lưu…' : 'Đang tạo…')
     : (vm.isEdit ? 'Lưu thay đổi' : (vm.isAdhoc ? 'Tạo phiếu' : 'Tạo KHMH'));
 
+  const modalTitle = vm.isFactory
+    ? (vm.isEdit
+        ? `Sửa ${vm.entityLabel} Nhà máy ${editCode}`
+        : (vm.isAdhoc ? 'Tạo phát sinh Nhà máy' : 'Tạo KHMH Nhà máy'))
+    : (vm.isEdit
+        ? `Sửa ${vm.entityLabel} ${editCode}`
+        : (vm.isAdhoc ? 'Tạo mua hàng phát sinh' : 'Tạo kế hoạch mua hàng'));
+
   return (
     <Modal
       isOpen={open}
       onClose={vm.handleClose}
-      title={
-        vm.isEdit
-          ? `Sửa ${vm.entityLabel} ${editCode}`
-          : (vm.isAdhoc ? 'Tạo mua hàng phát sinh' : 'Tạo kế hoạch mua hàng')
-      }
+      title={modalTitle}
       size="wide"
       className="modal-form-bordered"
       footer={(
@@ -73,33 +83,50 @@ export default function CreatePurchasePlanModal({
     >
       <div className="pur-create-plan">
         <div className="pur-create-plan__header-grid">
-          <FormField
-            label="Dự án"
-            htmlFor={projectInputId}
-            required
-            className="pur-create-plan__field-project"
-          >
-            {vm.isEdit ? (
+          {vm.isFactory ? (
+            <FormField
+              label="Kho nhận"
+              htmlFor={projectInputId}
+              className="pur-create-plan__field-project"
+            >
               <input
                 id={projectInputId}
                 className="form-input"
                 readOnly
                 disabled
-                value={vm.selectedProjectLabel}
-                aria-label="Dự án"
+                value={FACTORY_WAREHOUSE_FULL_LABEL}
+                aria-label="Kho nhận"
               />
-            ) : (
-              <ProjectAutocomplete
-                id={projectInputId}
-                aria-label="Dự án"
-                projects={vm.projects}
-                value={vm.projectCode}
-                onChange={vm.setProjectCode}
-                placeholder="Tìm mã hoặc tên dự án…"
-                disabled={vm.busy}
-              />
-            )}
-          </FormField>
+            </FormField>
+          ) : (
+            <FormField
+              label="Dự án"
+              htmlFor={projectInputId}
+              required
+              className="pur-create-plan__field-project"
+            >
+              {vm.isEdit ? (
+                <input
+                  id={projectInputId}
+                  className="form-input"
+                  readOnly
+                  disabled
+                  value={vm.selectedProjectLabel}
+                  aria-label="Dự án"
+                />
+              ) : (
+                <ProjectAutocomplete
+                  id={projectInputId}
+                  aria-label="Dự án"
+                  projects={vm.projects}
+                  value={vm.projectCode}
+                  onChange={vm.setProjectCode}
+                  placeholder="Tìm mã hoặc tên dự án…"
+                  disabled={vm.busy}
+                />
+              )}
+            </FormField>
+          )}
           <FormField
             label="Ghi chú"
             htmlFor={noteInputId}

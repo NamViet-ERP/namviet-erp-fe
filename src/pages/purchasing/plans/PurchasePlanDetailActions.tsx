@@ -6,6 +6,7 @@ import {
   FolderOpen,
   Pencil,
   Send,
+  Undo2,
   XCircle,
 } from 'lucide-react';
 import Button from '../../../components/ui/Button';
@@ -23,11 +24,13 @@ interface PurchasePlanDetailActionsProps {
   canReject: boolean;
   canRemake: boolean;
   canRevise: boolean;
+  isAdmin?: boolean;
   onEdit: () => void;
   onSubmit: () => void;
   onApproveL1: () => void;
   onApproveL2: () => void;
   onOpenReject: () => void;
+  onOpenUnapprove?: () => void;
   onRemake: () => void;
   onRevise: () => void;
   onReopen: () => void;
@@ -46,11 +49,13 @@ export default function PurchasePlanDetailActions({
   canReject,
   canRemake,
   canRevise,
+  isAdmin = false,
   onEdit,
   onSubmit,
   onApproveL1,
   onApproveL2,
   onOpenReject,
+  onOpenUnapprove,
   onRemake,
   onRevise,
   onReopen,
@@ -183,6 +188,18 @@ export default function PurchasePlanDetailActions({
           onClick={onOpenClose}
         >
           Đóng kế hoạch
+        </Button>
+      ) : null}
+      {isAdmin && onOpenUnapprove && (isPendingL1 || isPendingL2 || isApproved) ? (
+        <Button
+          type="button"
+          variant="danger"
+          size="sm"
+          leftIcon={Undo2}
+          disabled={actionBusy}
+          onClick={onOpenUnapprove}
+        >
+          Hủy duyệt
         </Button>
       ) : null}
     </div>

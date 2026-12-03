@@ -112,6 +112,7 @@ export const queryKeys = {
     detail: (code: string) => ['projects', code] as const,
     inventory: (code: string) => ['projects', code, 'inventory'] as const,
     ledger: (code: string) => ['projects', code, 'ledger'] as const,
+    costBreakdown: (code: string) => ['projects', code, 'cost-breakdown'] as const,
     constructionTasks: (projectCode?: string) =>
       ['projects', 'construction-tasks', projectCode ?? 'all'] as const,
     purchasingProgress: (projectCode?: string) =>
@@ -167,6 +168,13 @@ export const queryKeys = {
     detail: (code: string) => ['purchasePlans', code] as const,
     variance: (planCode?: string, projectCode?: string) =>
       ['purchasePlans', 'variance', planCode ?? '', projectCode ?? ''] as const,
+  },
+  factoryPurchasing: {
+    all: ['purchasing', 'factory'] as const,
+    summary: ['purchasing', 'factory', 'summary'] as const,
+    stock: ['purchasing', 'factory', 'stock'] as const,
+    projectPlanLines: (projectCode: string) =>
+      ['purchasing', 'factory', 'project-plan-lines', projectCode] as const,
   },
   arrivalPlans: {
     list: (

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Eye, FilePlus2, Send, XCircle } from 'lucide-react';
+import { CheckCircle2, Eye, FilePlus2, Send, Undo2, XCircle } from 'lucide-react';
 import { showToast } from '../../../components/ui/Toast';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { useMaterials } from '../../../hooks/useMaterials';
 import { usePermission } from '../../../hooks/usePermission';
 import { useProjects } from '../../../hooks/useProjects';
@@ -13,6 +14,7 @@ import {
   usePurchaseEstimates,
   useRejectEstimateApproval,
   useSubmitEstimateApproval,
+  useUnapprovePurchaseEstimate,
 } from '../../../hooks/usePurchaseEstimates';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { canSubmitEstimate } from '../../../lib/purchaseEstimateStatus';
@@ -24,6 +26,7 @@ import type {
 
 export function useEstimateProcurementController() {
   const { has } = usePermission();
+  const isAdmin = useIsAdmin();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const canViewEstimates = has('purchasing.estimates.view');
@@ -50,6 +53,7 @@ export function useEstimateProcurementController() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
   const [creating, setCreating] = useState(false);
+  const [unapproveTarget, setUnapproveTarget] = useState<PurchaseEstimateListItemApiDto | null>(null);
 
   const listParams = useMemo(
     () => ({
@@ -65,6 +69,7 @@ export function useEstimateProcurementController() {
   const submitMutation = useSubmitEstimateApproval();
   const approveL1Mutation = useApproveEstimateL1();
   const rejectMutation = useRejectEstimateApproval();
+  const unapproveMutation = useUnapprovePurchaseEstimate();
   const convertMutation = useConvertEstimateToPlan();
   const { data: projectsPage } = useProjects({ page: 1, pageSize: 200 });
   const { data: materialsPage } = useMaterials({ page: 1, pageSize: 500 });
@@ -126,7 +131,27 @@ export function useEstimateProcurementController() {
         },
       );
     }
+    if (isAdmin && (row.status === 'pending_approval' || row.status === 'approved')) {
+      items.push(
+        { divider: true },
+        {
+          label: 'Hủy duyệt',
+          icon: Undo2,
+          danger: true,
+          onClick: () => setUnapproveTarget(row),
+        },
+      );
+    }
     return items;
+  };
+
+  const confirmUnapprove = async () => {
+    if (!unapproveTarget) return;
+    const target = unapproveTarget;
+    await runEstimateAction(`Đã hủy duyệt ${target.code}.`, async () => {
+      await unapproveMutation.mutateAsync(target.id);
+      setUnapproveTarget(null);
+    });
   };
 
   const handleCreateSubmit = async (body: CreatePurchaseEstimateRequest) => {
@@ -166,6 +191,10 @@ export function useEstimateProcurementController() {
     setPageSize,
     creating,
     setCreating,
+    unapproveTarget,
+    setUnapproveTarget,
+    unapproving: unapproveMutation.isPending,
+    confirmUnapprove,
     list,
     createPending: createMutation.isPending,
     projects,

@@ -27,7 +27,12 @@ import HrmNotFound from '../../components/hr/HrmNotFound';
 import ProjectBudgetTab from '../../components/warehouse/ProjectBudgetTab';
 import ProjectWarehouseHistoryTab from '../../components/warehouse/ProjectWarehouseHistoryTab';
 import { getSessionUser, isSessionAdmin } from '../../constants/systemUsers';
-import { useProject, useProjectInventory, useProjectLedger } from '../../hooks/useProjects';
+import {
+  useProject,
+  useProjectCostBreakdown,
+  useProjectInventory,
+  useProjectLedger,
+} from '../../hooks/useProjects';
 import { isSystemRoleAccount } from '../../lib/projectPersonnel';
 import { useCanViewWmsPrices } from '../../lib/wms/priceVisibility';
 import {
@@ -81,6 +86,7 @@ export default function ProjectDetailPage() {
   const { data: project, isLoading, isError } = useProject(code);
   const inventoryQuery = useProjectInventory(code);
   const ledgerQuery = useProjectLedger(code);
+  const costBreakdownQuery = useProjectCostBreakdown(code, canViewPrices);
   const inventory = useMemo(() => inventoryQuery.data ?? [], [inventoryQuery.data]);
   const invLoading = inventoryQuery.isLoading;
   const ledger = useMemo(() => ledgerQuery.data ?? [], [ledgerQuery.data]);
@@ -269,7 +275,13 @@ export default function ProjectDetailPage() {
         )}
         {activeTab === 'history' && code && <ProjectWarehouseHistoryTab projectCode={code} />}
         {activeTab === 'info' && (
-          <ProjectInfoTab project={project} materialBudgetRemaining={materialBudgetRemaining} />
+          <ProjectInfoTab
+            project={project}
+            materialBudgetRemaining={materialBudgetRemaining}
+            costBreakdown={costBreakdownQuery.data}
+            costBreakdownLoading={costBreakdownQuery.isLoading}
+            canViewPrices={canViewPrices}
+          />
         )}
       </SectionCard>
 

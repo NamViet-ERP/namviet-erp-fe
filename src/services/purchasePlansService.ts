@@ -7,6 +7,7 @@ import type {
   PurchasePlanImportPreviewApiDto,
   PurchasePlanKind,
   PurchasePlanPagedApiDto,
+  PurchaseTargetScope,
   RejectPurchasePlanRequest,
   SupplierMaterialRiskApiDto,
   SupplierMaterialRiskLookupRequest,
@@ -26,6 +27,7 @@ export interface PurchasePlanListParams {
   dateFrom?: string;
   dateTo?: string;
   kind?: PurchasePlanKind | string;
+  targetScope?: PurchaseTargetScope | string;
   /** Chỉ phiếu còn ít nhất 1 dòng Quantity > OrderedQty. */
   orderableOnly?: boolean;
   /** Nhóm theo kế hoạch gốc (chỉ lấy phiên bản đại diện mới nhất). */
@@ -44,6 +46,7 @@ export const purchasePlansService = {
       dateFrom: params.dateFrom,
       dateTo: params.dateTo,
       kind: params.kind,
+      targetScope: params.targetScope,
       orderableOnly: params.orderableOnly === true ? true : undefined,
       groupByRoot: params.groupByRoot === true ? true : undefined,
     });
@@ -75,6 +78,10 @@ export const purchasePlansService = {
 
   async approveL2(code: string): Promise<PurchasePlanDetailApiDto> {
     return apiClient.post<PurchasePlanDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}/approve-l2`);
+  },
+
+  async unapprove(code: string): Promise<PurchasePlanDetailApiDto> {
+    return apiClient.post<PurchasePlanDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}/unapprove`);
   },
 
   async reject(code: string, body: RejectPurchasePlanRequest = {}): Promise<PurchasePlanDetailApiDto> {

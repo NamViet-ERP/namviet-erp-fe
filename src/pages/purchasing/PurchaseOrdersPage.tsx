@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
@@ -81,6 +82,18 @@ export default function PurchaseOrdersPage() {
           pagination={vm.pagination}
         />
       </SectionCard>
+
+      <ConfirmDialog
+        isOpen={Boolean(vm.unapproveTarget)}
+        onClose={() => vm.setUnapproveTarget(null)}
+        onConfirm={() => { void vm.confirmUnapprove(); }}
+        title={`Hủy duyệt ${vm.unapproveTarget?.code ?? ''}?`}
+        message="Đơn hàng đã đặt — hủy duyệt sẽ đưa đơn về Nháp và bỏ trạng thái Đã đặt nếu chưa nhập kho/thanh toán"
+        confirmLabel="Xác nhận hủy duyệt"
+        cancelLabel="Đóng"
+        variant="danger"
+        isLoading={vm.unapproving}
+      />
     </PageShell>
   );
 }

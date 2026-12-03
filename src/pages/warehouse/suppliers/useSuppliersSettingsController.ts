@@ -2,6 +2,7 @@ import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { usePermission } from '../../../hooks/usePermission';
 import { showToast } from '../../../components/ui/Toast';
 import { getApiErrorMessage } from '../../../lib/apiClient';
@@ -14,6 +15,7 @@ import {
   useDeleteSupplier,
   useRejectSupplier,
   useSuppliers,
+  useUnapproveSupplier,
   useUpdateSupplier,
 } from '../../../hooks/useSuppliers';
 import { useAddSupplierToBlacklist, useSupplierGroups } from '../../../hooks/useSupplierDirectory';
@@ -39,6 +41,7 @@ import {
 export function useSuppliersSettingsController() {
   const qc = useQueryClient();
   const { has } = usePermission();
+  const isAdmin = useIsAdmin();
   const canApproveSupplier = has('wms.suppliers.approve');
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSearch = searchParams.get('search') ?? '';
@@ -69,6 +72,7 @@ export function useSuppliersSettingsController() {
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const [openingEdit, setOpeningEdit] = useState(false);
   const [approveTarget, setApproveTarget] = useState<SupplierRow | null>(null);
+  const [unapproveTarget, setUnapproveTarget] = useState<SupplierRow | null>(null);
   const [rejectTarget, setRejectTarget] = useState<SupplierRow | null>(null);
   const [evaluatingSupplier, setEvaluatingSupplier] = useState<SupplierRow | null>(null);
   const [historySupplier, setHistorySupplier] = useState<SupplierRow | null>(null);
@@ -99,6 +103,7 @@ export function useSuppliersSettingsController() {
   const deleteMutation = useDeleteSupplier();
   const addBlacklistMutation = useAddSupplierToBlacklist();
   const approveMutation = useApproveSupplier();
+  const unapproveMutation = useUnapproveSupplier();
   const rejectMutation = useRejectSupplier();
 
   const items = data?.items ?? [];
@@ -312,6 +317,22 @@ export function useSuppliersSettingsController() {
     }
   };
 
+  const handleUnapproveSupplier = async (supplier: SupplierRow) => {
+    try {
+      const updated = await unapproveMutation.mutateAsync(supplier.id);
+      showToast('success', `Đã hủy duyệt ${supplier.supplierName}.`);
+      setUnapproveTarget(null);
+      if (viewing?.id === updated.id) setViewing(updated);
+    } catch (err: unknown) {
+      showToast('error', getApiErrorMessage(err, 'Không thể hủy duyệt nhà cung cấp'));
+    }
+  };
+
+  const handleUnapprove = async () => {
+    if (!unapproveTarget) return;
+    await handleUnapproveSupplier(unapproveTarget);
+  };
+
   const handleReject = async () => {
     if (!rejectTarget) return;
     try {
@@ -391,6 +412,7 @@ export function useSuppliersSettingsController() {
 
   return {
     canApproveSupplier,
+    isAdmin,
     search,
     setSearch,
     page,
@@ -418,6 +440,8 @@ export function useSuppliersSettingsController() {
     openingEdit,
     approveTarget,
     setApproveTarget,
+    unapproveTarget,
+    setUnapproveTarget,
     rejectTarget,
     setRejectTarget,
     evaluatingSupplier,
@@ -447,6 +471,7 @@ export function useSuppliersSettingsController() {
     isDeleting: deleteMutation.isPending,
     isBlacklisting: addBlacklistMutation.isPending,
     isApproving: approveMutation.isPending,
+    isUnapproving: unapproveMutation.isPending,
     isRejecting: rejectMutation.isPending,
     invalidateSuppliers,
     setGroupFilter,
@@ -458,6 +483,8 @@ export function useSuppliersSettingsController() {
     closeForm,
     handleSubmit,
     handleApprove,
+    handleUnapprove,
+    handleUnapproveSupplier,
     handleReject,
     handleDelete,
     openBlacklist,

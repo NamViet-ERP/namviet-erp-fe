@@ -13,6 +13,7 @@ function invalidateImportSideEffects(qc: ReturnType<typeof useQueryClient>, imp?
   qc.invalidateQueries({ queryKey: queryKeys.wmsNotifications.all });
   qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
   qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+  qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
   const projectCode = imp?.project?.trim();
   if (projectCode) {
     qc.invalidateQueries({ queryKey: queryKeys.projects.detail(projectCode) });
@@ -115,6 +116,23 @@ export function useApproveImport() {
         defectReason: defectReason ?? null,
       }),
     onSuccess: (data, { id }) => {
+      invalidateImportSideEffects(qc, data);
+      qc.invalidateQueries({ queryKey: queryKeys.imports.detail(id) });
+      qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
+      qc.invalidateQueries({ queryKey: queryKeys.defects.all });
+      qc.invalidateQueries({ queryKey: queryKeys.exports.all });
+      const ref = data?.referenceCode?.trim();
+      if (ref) qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.detail(ref) });
+    },
+  });
+}
+
+export function useUnapproveImport() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => importsService.unapprove(id),
+    onSuccess: (data, id) => {
       invalidateImportSideEffects(qc, data);
       qc.invalidateQueries({ queryKey: queryKeys.imports.detail(id) });
       qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });

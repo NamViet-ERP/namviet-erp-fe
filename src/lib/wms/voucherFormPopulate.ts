@@ -34,5 +34,6 @@ export function transferToFormLines(items: Transfer['items']): MaterialQtyPhaseL
     materialCode: it.sku || it.productId,
     qty: String(it.qty),
     constructionPhase: typeof it.constructionPhase === 'string' ? it.constructionPhase : '',
+    purchasePlanLineId: it.purchasePlanLineId ?? null,
   }));
 }

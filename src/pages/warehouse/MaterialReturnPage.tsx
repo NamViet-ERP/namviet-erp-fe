@@ -119,8 +119,10 @@ function MaterialReturnPage({ initialProjectCode }: MaterialReturnPageProps) {
         selected={vm.selected}
         isSubmitPending={vm.submitMutation.isPending}
         isApprovePending={vm.approveMutation.isPending}
+        isUnapprovePending={vm.unapproveMutation.isPending}
         onSubmit={row => void vm.handleSubmit(row)}
         onApprove={row => void vm.handleApprove(row)}
+        onUnapprove={vm.handleUnapprove}
         onReload={vm.reloadSelected}
       />
     </PageShell>

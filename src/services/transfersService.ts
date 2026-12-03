@@ -32,6 +32,10 @@ export const transfersService = {
     return apiClient.post<Transfer>(`${ENDPOINT}/${id}/approve`);
   },
 
+  async unapprove(id: string): Promise<Transfer> {
+    return apiClient.post<Transfer>(`${ENDPOINT}/${id}/unapprove`);
+  },
+
   async submit(id: string): Promise<Transfer> {
     return apiClient.post<Transfer>(`${ENDPOINT}/${id}/submit`);
   },

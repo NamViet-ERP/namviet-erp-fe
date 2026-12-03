@@ -33,3 +33,17 @@ export function useApproveStocktake() {
     },
   });
 }
+
+export function useUnapproveStocktake() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => stocktakesService.unapprove(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.stocktakes.all });
+      qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
+      qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
+    },
+  });
+}

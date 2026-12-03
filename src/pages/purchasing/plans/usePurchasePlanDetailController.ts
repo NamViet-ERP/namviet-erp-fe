@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { showToast } from '../../../components/ui/Toast';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { usePermission } from '../../../hooks/usePermission';
 import {
   useApprovePurchasePlanL1,
@@ -11,10 +12,12 @@ import {
   useRevisePurchasePlan,
   useSubmitPurchasePlan,
   useSupplierMaterialRisks,
+  useUnapprovePurchasePlan,
   useUpdatePurchasePlan,
 } from '../../../hooks/usePurchasePlans';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
+import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../../lib/wms/stockTerminology';
 import type { SupplierMaterialRiskPairRequest } from '../../../types/api/purchasingApi';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import { planApprovalMeta } from './planStatusHelpers';
@@ -39,20 +42,28 @@ export function usePurchasePlanDetailController() {
   const submitMutation = useSubmitPurchasePlan();
   const approveL1Mutation = useApprovePurchasePlanL1();
   const approveL2Mutation = useApprovePurchasePlanL2();
+  const unapproveMutation = useUnapprovePurchasePlan();
   const rejectMutation = useRejectPurchasePlan();
   const remakeMutation = useRemakePurchasePlan();
   const reviseMutation = useRevisePurchasePlan();
 
   const [confirmClose, setConfirmClose] = useState(false);
+  const [unapproveOpen, setUnapproveOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+
+  const isAdmin = useIsAdmin();
 
   const isAdhoc =
     location.pathname.startsWith('/purchasing/adhoc')
     || plan?.kind === 'adhoc'
     || (code ?? '').toUpperCase().startsWith('MHPS-');
-  const listPath = isAdhoc ? '/purchasing/adhoc' : '/purchasing/plans';
+  const isFactory = plan?.targetScope === 'factory';
+  const listPath = isFactory
+    ? `/purchasing/factory?tab=${isAdhoc ? 'adhoc' : 'plans'}`
+    : (isAdhoc ? '/purchasing/adhoc' : '/purchasing/plans');
+  const detailBase = isAdhoc ? '/purchasing/adhoc' : '/purchasing/plans';
   const back = () => navigate(listPath);
 
   const canSubmit = has('purchasing.plans.submit');
@@ -69,6 +80,7 @@ export function usePurchasePlanDetailController() {
     || submitMutation.isPending
     || approveL1Mutation.isPending
     || approveL2Mutation.isPending
+    || unapproveMutation.isPending
     || rejectMutation.isPending
     || remakeMutation.isPending
     || reviseMutation.isPending;
@@ -136,13 +148,21 @@ export function usePurchasePlanDetailController() {
     });
   };
 
+  const confirmUnapprove = async () => {
+    if (!plan) return;
+    await runAction(`Đã hủy duyệt ${plan.code}.`, async () => {
+      await unapproveMutation.mutateAsync(plan.code);
+      setUnapproveOpen(false);
+    });
+  };
+
   const handleRemake = () => {
     if (!plan) return;
     void (async () => {
       try {
         const created = await remakeMutation.mutateAsync(plan.code);
         showToast('success', `Đã lập phiếu nháp ${created.code}.`);
-        navigate(`${listPath}/${encodeURIComponent(created.code)}`);
+        navigate(`${detailBase}/${encodeURIComponent(created.code)}`);
       } catch (err) {
         showToast('error', getApiErrorMessage(err, 'Không lập được phiếu mới.'));
       }
@@ -155,7 +175,7 @@ export function usePurchasePlanDetailController() {
       try {
         const revised = await reviseMutation.mutateAsync(plan.code);
         showToast('success', `Đã tạo phiên bản điều chỉnh ${revised.code}.`);
-        navigate(`${listPath}/${encodeURIComponent(revised.code)}`);
+        navigate(`${detailBase}/${encodeURIComponent(revised.code)}`);
       } catch (err) {
         showToast('error', getApiErrorMessage(err, 'Không tạo được phiên bản điều chỉnh.'));
       }
@@ -167,7 +187,10 @@ export function usePurchasePlanDetailController() {
     const approvalMeta = planApprovalMeta(plan);
     return [
       { label: 'Mã KHMH', value: plan.code },
-      { label: 'Dự án', value: plan.projectName || plan.projectCode || '—' },
+      {
+        label: isFactory ? 'Kho nhận' : 'Dự án',
+        value: isFactory ? FACTORY_WAREHOUSE_FULL_LABEL : (plan.projectName || plan.projectCode || '—'),
+      },
       { label: 'Ngày tạo', value: formatDateTimeVi(plan.createdAt) ?? '—' },
       { label: 'Người tạo', value: plan.createdByName || '—' },
       ...(approvalMeta?.l1Approver
@@ -188,7 +211,7 @@ export function usePurchasePlanDetailController() {
         : []),
       { label: 'Ghi chú', value: plan.note || '—' },
     ];
-  }, [plan]);
+  }, [plan, isFactory]);
 
   const totals = useMemo(() => {
     if (!plan) return [] as Array<{ label: string; value: string; tone: PlanTotalTone }>;
@@ -208,7 +231,9 @@ export function usePurchasePlanDetailController() {
     error: planQuery.error,
     refetch: planQuery.refetch,
     isAdhoc,
+    isFactory,
     listPath,
+    detailBase,
     back,
     canSubmit,
     canApproveL1,
@@ -216,6 +241,7 @@ export function usePurchasePlanDetailController() {
     canReject,
     canRemake,
     canUpdate,
+    isAdmin,
     lines,
     warnRisks,
     headerMeta,
@@ -223,6 +249,9 @@ export function usePurchasePlanDetailController() {
     actionBusy,
     confirmClose,
     setConfirmClose,
+    unapproveOpen,
+    setUnapproveOpen,
+    unapprovePending: unapproveMutation.isPending,
     editOpen,
     setEditOpen,
     rejectOpen,
@@ -245,6 +274,7 @@ export function usePurchasePlanDetailController() {
     },
     setPlanStatus,
     confirmReject,
+    confirmUnapprove,
     handleRemake,
     handleRevise,
   };

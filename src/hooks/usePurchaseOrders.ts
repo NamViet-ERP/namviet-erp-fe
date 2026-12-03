@@ -5,6 +5,7 @@ import {
 } from '../services/purchaseOrdersService';
 import { queryKeys } from '../services/queryKeys';
 import type {
+  AcceptServicesRequest,
   CreatePurchaseOrderRequest,
   UpdatePurchaseOrderRequest,
 } from '../types/api/purchasingApi';
@@ -32,6 +33,8 @@ export function usePurchaseOrder(code: string | undefined) {
 function invalidatePurchaseOrders(qc: ReturnType<typeof useQueryClient>, code?: string) {
   qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
   qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
+  qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
+  qc.invalidateQueries({ queryKey: queryKeys.projects.all });
   qc.invalidateQueries({ queryKey: queryKeys.supplierSpend.all });
   qc.invalidateQueries({ queryKey: queryKeys.supplierPriceHistory.all });
   if (code) qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.detail(code) });
@@ -85,6 +88,15 @@ export function useCancelPurchaseOrder() {
   return useMutation({
     mutationFn: ({ code, reason }: { code: string; reason?: string }) =>
       purchaseOrdersService.cancel(code, reason),
+    onSuccess: order => invalidatePurchaseOrders(qc, order.code),
+  });
+}
+
+export function useAcceptPoServices() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, body }: { code: string; body: AcceptServicesRequest }) =>
+      purchaseOrdersService.acceptServices(code, body),
     onSuccess: order => invalidatePurchaseOrders(qc, order.code),
   });
 }

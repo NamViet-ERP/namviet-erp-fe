@@ -9,6 +9,7 @@ export * from '../purchasePaymentPlansService';
 export * from '../purchasePriceBookService';
 export * from '../purchaseWarrantiesService';
 export * from '../purchasingDashboardService';
+export * from '../factoryPurchasingService';
 export * from '../arrivalPlansService';
 export * from '../suppliersService';
 export * from '../supplierDirectoryService';

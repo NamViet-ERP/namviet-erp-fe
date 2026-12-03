@@ -21,6 +21,7 @@ import {
 } from '../../lib/wms/stockMatrixUtils';
 import {
   COMBINED_AVAILABLE_LABEL,
+  FACTORY_WAREHOUSE_LABEL,
   GENERAL_WAREHOUSE_LABEL,
   GENERAL_WAREHOUSE_LABEL_LOWER,
   PROJECT_STOCK_LABEL,
@@ -38,7 +39,7 @@ export default function ApiStockMatrixView() {
     Boolean(user?.role && (user.role.toLowerCase().includes('giam_doc') || user.role.toLowerCase().includes('director')));
   /** Thủ kho không bao giờ thấy giá bình quân (BE PriceVisibility cũng mask). */
   const canViewPrices = useCanViewWmsPrices();
-  const colSpan = canViewPrices ? 12 : 11;
+  const colSpan = canViewPrices ? 14 : 12;
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedMaterialCode = searchParams.get('material') || null;
   const selectedRow = useMemo(
@@ -76,6 +77,7 @@ export default function ApiStockMatrixView() {
     if (!matchesSearch) return false;
     if (projectFilter === 'all') return true;
     if (projectFilter === 'general') return row.generalActualQty > 0 || row.generalReservedQty > 0;
+    if (projectFilter === 'factory') return (row.factoryQty ?? 0) > 0;
     const col = row.projects.find(p => p.projectCode === projectFilter);
     return (col?.actualQty ?? 0) !== 0 || (col?.plannedImportQty ?? 0) !== 0 || (col?.plannedExportQty ?? 0) !== 0 || (col?.pendingDefectQty ?? 0) !== 0;
   });
@@ -96,6 +98,7 @@ export default function ApiStockMatrixView() {
             >
               <option value="all">Tất cả vật tư</option>
               <option value="general">Chỉ còn tại {GENERAL_WAREHOUSE_LABEL_LOWER}</option>
+              <option value="factory">Chỉ còn tại {FACTORY_WAREHOUSE_LABEL}</option>
               {projects.map(p => (
                 <option key={p.projectCode} value={p.projectCode}>{p.projectName}</option>
               ))}
@@ -161,6 +164,12 @@ export default function ApiStockMatrixView() {
             </th>
             <th
               className="table-header-cell text-right stock-col-qty"
+              title="Tồn thực tế tại Kho Nhà máy (Vật tư phụ)"
+            >
+              {FACTORY_WAREHOUSE_LABEL}
+            </th>
+            <th
+              className="table-header-cell text-right stock-col-qty"
               title="Tổng tồn các kho dự án. Cộng khi xác nhận nhập thực tế vào dự án. Không gồm kho trung tâm."
             >
               {PROJECT_STOCK_LABEL}
@@ -181,7 +190,10 @@ export default function ApiStockMatrixView() {
             </th>
             <th className="table-header-cell text-right stock-col-qty" title="Tồn kho dự án + nhập/hoàn trả/chuyển kho dự kiến">Tồn DK dự án</th>
             {canViewPrices ? (
-              <th className="table-header-cell text-right stock-col-price" title="WAC từ phiếu nhập đã duyệt trong 12 tháng (ngày duyệt)">Giá bình quân</th>
+              <>
+                <th className="table-header-cell text-right stock-col-price" title="WAC từ phiếu nhập đã duyệt trong 12 tháng (ngày duyệt)">Giá bình quân</th>
+                <th className="table-header-cell text-right stock-col-price" title="Giá vốn bình quân gia quyền 3 lô nhập gần nhất tại Kho Nhà máy">Giá vốn NM (WAC 3 lô)</th>
+              </>
             ) : null}
             <th className="table-header-cell text-center stock-col-projects">Dự án</th>
           </tr>
@@ -219,6 +231,9 @@ export default function ApiStockMatrixView() {
                 {row.generalActualQty}
               </td>
               <td className="table-cell text-right font-bold tabular-nums stock-col-qty">
+                {row.factoryQty ?? 0}
+              </td>
+              <td className="table-cell text-right font-bold tabular-nums stock-col-qty">
                 {projectActual}
               </td>
               <td className="table-cell text-right font-bold tabular-nums stock-col-qty text-[var(--md-success)]">
@@ -237,11 +252,18 @@ export default function ApiStockMatrixView() {
                 {fmtPlannedStock(projectActual, plannedImport)}
               </td>
               {canViewPrices ? (
-                <td className="table-cell text-right tabular-nums stock-col-price text-[var(--md-on-surface)]">
-                  {row.weightedAverageUnitCost > 0
-                    ? formatCurrencyFull(row.weightedAverageUnitCost)
-                    : '—'}
-                </td>
+                <>
+                  <td className="table-cell text-right tabular-nums stock-col-price text-[var(--md-on-surface)]">
+                    {row.weightedAverageUnitCost > 0
+                      ? formatCurrencyFull(row.weightedAverageUnitCost)
+                      : '—'}
+                  </td>
+                  <td className="table-cell text-right tabular-nums stock-col-price text-[var(--md-on-surface)]">
+                    {(row.factoryWac3Price ?? 0) > 0
+                      ? formatCurrencyFull(row.factoryWac3Price!)
+                      : '—'}
+                  </td>
+                </>
               ) : null}
               <td className="table-cell text-center stock-col-projects">
                 {activeCount > 0 ? (

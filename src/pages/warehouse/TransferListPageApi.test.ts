@@ -9,6 +9,7 @@ import { transfersService } from '../../services/transfersService';
 import { materialsService } from '../../services/materialsService';
 import { projectsService } from '../../services/projectsService';
 import { stocktakesService } from '../../services/stocktakesService';
+import { factoryPurchasingService } from '../../services/factoryPurchasingService';
 import { apiClient, saveBlob } from '../../lib/apiClient';
 import { showToast } from '../../components/ui/Toast';
 import TransferListPageRoute from './TransferListPageApi';
@@ -41,6 +42,18 @@ vi.mock('../../services/stocktakesService', () => ({
   stocktakesService: {
     list: vi.fn(),
   },
+}));
+
+vi.mock('../../services/factoryPurchasingService', () => ({
+  factoryPurchasingService: {
+    getSummary: vi.fn(),
+    getStock: vi.fn(),
+    getProjectPlanLines: vi.fn(),
+  },
+}));
+
+vi.mock('../../lib/wms/priceVisibility', () => ({
+  useCanViewWmsPrices: () => true,
 }));
 
 vi.mock('../../lib/apiClient', async importOriginal => {
@@ -179,6 +192,42 @@ describe('TransferListPageApi characterization', () => {
     });
     vi.mocked(projectsService.getInventory).mockResolvedValue([]);
     vi.mocked(stocktakesService.list).mockResolvedValue([]);
+    vi.mocked(factoryPurchasingService.getStock).mockResolvedValue([
+      {
+        materialCode: 'VT-BULONG-M16',
+        materialName: 'Bu lông neo M16',
+        unit: 'Bộ',
+        actualQty: 100,
+        availableQty: 80,
+        wac3Price: 45_000,
+        totalValue: 4_500_000,
+      },
+      {
+        materialCode: 'VT-QUEHAN-32',
+        materialName: 'Que hàn 3.2mm',
+        unit: 'Kg',
+        actualQty: 50,
+        availableQty: 50,
+        wac3Price: 35_000,
+        totalValue: 1_750_000,
+      },
+    ]);
+    vi.mocked(factoryPurchasingService.getProjectPlanLines).mockResolvedValue([
+      {
+        planLineId: 901,
+        planCode: 'KHMH-2026-001',
+        lineNo: 1,
+        materialCode: 'VT-BULONG-M16',
+        productName: 'Bu lông neo M16',
+        unit: 'Bộ',
+        plannedQty: 30,
+        orderedQty: 0,
+        factoryIssuedQty: 5,
+        remainingOrderableQty: 25,
+        factoryAvailableQty: 80,
+        factoryWac3Price: 45_000,
+      },
+    ]);
     vi.mocked(apiClient.getBlob).mockResolvedValue(new Blob(['xlsx'], { type: 'application/octet-stream' }));
     vi.mocked(saveBlob).mockResolvedValue(true);
 
@@ -305,5 +354,95 @@ describe('TransferListPageApi characterization', () => {
       await new Promise(resolve => setTimeout(resolve, 10));
     });
     expect(showToast).not.toHaveBeenCalledWith('success', expect.anything());
+  });
+
+  it('supports factory-issue mode with KHMH line picker, 2-pill direct issue toggle, and wh-factory payload', async () => {
+    vi.mocked(transfersService.create).mockResolvedValue({
+      ...sampleTransfers[0],
+      id: 'tf-factory-1',
+      voucherCode: 'CK-2026-099',
+      fromWarehouseId: 'wh-factory',
+      fromWarehouseName: 'Kho Nhà máy (Vật tư phụ)',
+      toProject: 'DA-CRM2',
+      toProjectName: 'Cầu Rạch Miễu 2',
+      isFactoryDirectIssue: true,
+      totalAmount: 1_125_000,
+    });
+
+    await renderPage();
+
+    const createBtn = [...container.querySelectorAll('button')].find(b =>
+      b.textContent?.includes('Tạo phiếu chuyển'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      createBtn.click();
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    const factoryModeBtn = [...dialog.querySelectorAll('[role="radio"]')].find(b =>
+      b.textContent?.includes('Xuất từ Kho Nhà máy'),
+    ) as HTMLButtonElement;
+    expect(factoryModeBtn).toBeDefined();
+
+    await act(async () => {
+      factoryModeBtn.click();
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+
+    expect(dialog.textContent).toContain('Xuất vật tư Kho Nhà máy → Dự án');
+    expect(dialog.textContent).toContain('Nhập vào Kho Dự án');
+    expect(dialog.textContent).toContain('Xuất thẳng Công trường');
+
+    // Toggle to Xuất thẳng Công trường
+    const directToggle = [...dialog.querySelectorAll('[role="radio"]')].find(b =>
+      b.textContent?.includes('Xuất thẳng Công trường'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      directToggle.click();
+    });
+
+    // Select target project DA-CRM2
+    const targetProjectSelect = dialog.querySelector('select') as HTMLSelectElement;
+    expect(targetProjectSelect).not.toBeNull();
+    await act(async () => {
+      targetProjectSelect.value = 'DA-CRM2';
+      targetProjectSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+
+    // Check KHMH line picker appears & pick VT-BULONG-M16
+    expect(dialog.textContent).toContain('Chọn nhanh từ KHMH đã duyệt của dự án');
+    const khmhCheckbox = dialog.querySelector('input[aria-label="Chọn dòng KHMH VT-BULONG-M16"]') as HTMLInputElement;
+    expect(khmhCheckbox).not.toBeNull();
+    await act(async () => {
+      khmhCheckbox.click();
+    });
+
+    const submitPendingBtn = [...dialog.querySelectorAll('button')].find(b =>
+      b.textContent?.trim() === 'Chốt dự kiến',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      submitPendingBtn.click();
+    });
+
+    expect(transfersService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fromWarehouseId: 'wh-factory',
+        project: '',
+        toProject: 'DA-CRM2',
+        isFactoryDirectIssue: true,
+        items: expect.arrayContaining([
+          expect.objectContaining({
+            productId: 'VT-BULONG-M16',
+            purchasePlanLineId: 901,
+            qty: 25,
+          }),
+        ]),
+      }),
+    );
   });
 });

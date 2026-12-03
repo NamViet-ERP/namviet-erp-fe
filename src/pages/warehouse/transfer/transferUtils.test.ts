@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import type { Transfer } from '../../../types';
-import { isCrossProjectTransfer, destinationLabel } from './transferUtils';
+import {
+  isCrossProjectTransfer,
+  isFactoryIssueTransfer,
+  isReturnToFactoryTransfer,
+  transferModeBadge,
+  destinationLabel,
+} from './transferUtils';
 
 function createMockTransfer(overrides: Partial<Transfer> = {}): Transfer {
   return {
@@ -69,6 +75,38 @@ describe('transferUtils', () => {
         toWarehouseName: 'Kho trung tâm',
       });
       expect(destinationLabel(tf)).toBe('Kho trung tâm');
+    });
+
+    it('identifies factory-issue and return-factory transfers and returns accurate badges', () => {
+      const factoryToProject = createMockTransfer({
+        fromWarehouseId: 'wh-factory',
+        fromWarehouseName: 'Kho Nhà máy (Vật tư phụ)',
+        toProject: 'DA-VSIP3',
+        toProjectName: 'VSIP III',
+        isFactoryDirectIssue: false,
+      });
+      expect(isFactoryIssueTransfer(factoryToProject)).toBe(true);
+      expect(isCrossProjectTransfer(factoryToProject)).toBe(false);
+      expect(transferModeBadge(factoryToProject).label).toBe('Kho Nhà máy → Kho Dự án');
+      expect(destinationLabel(factoryToProject)).toBe('VSIP III');
+
+      const factoryDirect = createMockTransfer({
+        fromWarehouseId: 'wh-factory',
+        fromWarehouseName: 'Kho Nhà máy (Vật tư phụ)',
+        toProject: 'DA-VSIP3',
+        toProjectName: 'VSIP III',
+        isFactoryDirectIssue: true,
+      });
+      expect(transferModeBadge(factoryDirect).label).toBe('Nhà máy → Công trường');
+      expect(destinationLabel(factoryDirect)).toBe('VSIP III (Xuất thẳng)');
+
+      const returnFactory = createMockTransfer({
+        project: 'DA-VSIP3',
+        toWarehouseId: 'wh-factory',
+        toWarehouseName: 'Kho Nhà máy (Vật tư phụ)',
+      });
+      expect(isReturnToFactoryTransfer(returnFactory)).toBe(true);
+      expect(transferModeBadge(returnFactory).label).toBe('Hoàn trả Nhà máy');
     });
   });
 });

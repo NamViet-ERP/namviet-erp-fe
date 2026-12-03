@@ -14,6 +14,7 @@ import {
   useDeleteSupplier,
   useRejectSupplier,
   useSuppliers,
+  useUnapproveSupplier,
   useUpdateSupplier,
 } from '../../hooks/useSuppliers';
 import {
@@ -63,6 +64,7 @@ vi.mock('../../hooks/useSuppliers', () => ({
   useUpdateSupplier: vi.fn(),
   useDeleteSupplier: vi.fn(),
   useApproveSupplier: vi.fn(),
+  useUnapproveSupplier: vi.fn(),
   useRejectSupplier: vi.fn(),
 }));
 
@@ -265,6 +267,11 @@ beforeEach(() => {
     mutateAsync: approveMutateAsync,
     isPending: false,
   } as unknown as ReturnType<typeof useApproveSupplier>);
+
+  vi.mocked(useUnapproveSupplier).mockReturnValue({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  } as unknown as ReturnType<typeof useUnapproveSupplier>);
 
   vi.mocked(useRejectSupplier).mockReturnValue({
     mutateAsync: rejectMutateAsync,

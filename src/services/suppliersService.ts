@@ -213,6 +213,10 @@ export const suppliersService = {
     return apiClient.post<SupplierApiDto>(`${ENDPOINT}/${id}/approve`);
   },
 
+  async unapprove(id: number) {
+    return apiClient.post<SupplierApiDto>(`${ENDPOINT}/${id}/unapprove`);
+  },
+
   async reject(id: number) {
     return apiClient.post<SupplierApiDto>(`${ENDPOINT}/${id}/reject`);
   },

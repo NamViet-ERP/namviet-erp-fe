@@ -26,6 +26,7 @@ export interface PurchasePlanRelatedPoApiDto {
 }
 
 export type PurchasePlanKind = 'plan' | 'adhoc';
+export type PurchaseTargetScope = 'project' | 'factory';
 export type PurchasePlanStatus =
   | 'draft'
   | 'pending_l1'
@@ -48,7 +49,10 @@ export interface PurchasePlanRevisionSummaryApiDto {
   supersededByPlanCode?: string | null;
   rejectReason?: string | null;
 }
-export type PurchasePlanApiDto = Schemas['PurchasePlanDto'] & {
+export type PurchasePlanApiDto = Omit<Schemas['PurchasePlanDto'], 'projectCode'> & {
+  projectCode?: string | null;
+  targetScope?: PurchaseTargetScope | string;
+  targetWarehouseId?: string | null;
   revisionNumber?: number;
   rootPlanCode?: string | null;
   supersedesPlanCode?: string | null;
@@ -66,8 +70,12 @@ export type PurchasePlanLineApiDto = Omit<Schemas['PurchasePlanLineDto'], 'mater
   description?: string | null;
   sourcePlanLineId?: number | null;
   selectedKgPerUnit?: number | null;
+  factoryIssuedQty?: number;
 };
-export type PurchasePlanDetailApiDto = Omit<Schemas['PurchasePlanDetailDto'], 'lines'> & {
+export type PurchasePlanDetailApiDto = Omit<Schemas['PurchasePlanDetailDto'], 'lines' | 'projectCode'> & {
+  projectCode?: string | null;
+  targetScope?: PurchaseTargetScope | string;
+  targetWarehouseId?: string | null;
   lines: PurchasePlanLineApiDto[];
   relatedOrders?: PurchasePlanRelatedPoApiDto[] | null;
   revisionNumber?: number;
@@ -77,7 +85,9 @@ export type PurchasePlanDetailApiDto = Omit<Schemas['PurchasePlanDetailDto'], 'l
   isLatestRevision?: boolean;
   revisions?: PurchasePlanRevisionSummaryApiDto[] | null;
 };
-export type PurchasePlanPagedApiDto = Schemas['PurchasePlanPagedResponse'];
+export type PurchasePlanPagedApiDto = Omit<Schemas['PurchasePlanPagedResponse'], 'items'> & {
+  items: PurchasePlanApiDto[];
+};
 export type PurchasePlanImportColumnMapApiDto = Schemas['PurchasePlanImportColumnMapDto'];
 export type PurchasePlanImportQuotePreviewApiDto = Schemas['PurchasePlanImportQuotePreviewDto'];
 export type PurchasePlanImportLinePreviewApiDto = Omit<Schemas['PurchasePlanImportLinePreviewDto'], 'materialCode' | 'lineType'> & {
@@ -91,7 +101,10 @@ export type PurchasePlanImportPreviewApiDto = Omit<Schemas['PurchasePlanImportPr
   lines: PurchasePlanImportLinePreviewApiDto[];
 };
 /** BE name: ConfirmPurchasePlanImportRequest */
-export type PurchasePlanImportConfirmRequest = Schemas['ConfirmPurchasePlanImportRequest'];
+export type PurchasePlanImportConfirmRequest = Omit<Schemas['ConfirmPurchasePlanImportRequest'], 'projectCode'> & {
+  projectCode?: string | null;
+  targetScope?: PurchaseTargetScope | string;
+};
 export type CreatePurchasePlanLineQuoteRequest = Schemas['CreatePurchasePlanLineQuoteRequest'];
 export type CreatePurchasePlanLineRequest = Omit<Schemas['CreatePurchasePlanLineRequest'], 'materialCode' | 'lineType'> & {
   materialCode?: string | null;
@@ -100,7 +113,9 @@ export type CreatePurchasePlanLineRequest = Omit<Schemas['CreatePurchasePlanLine
   sourcePlanLineId?: number | null;
   selectedKgPerUnit?: number | null;
 };
-export type CreatePurchasePlanRequest = Omit<Schemas['CreatePurchasePlanRequest'], 'lines'> & {
+export type CreatePurchasePlanRequest = Omit<Schemas['CreatePurchasePlanRequest'], 'lines' | 'projectCode'> & {
+  projectCode?: string | null;
+  targetScope?: PurchaseTargetScope | string;
   lines?: CreatePurchasePlanLineRequest[] | null;
 };
 export type UpdatePurchasePlanRequest = Omit<Schemas['UpdatePurchasePlanRequest'], 'lines'> & {
@@ -109,10 +124,67 @@ export type UpdatePurchasePlanRequest = Omit<Schemas['UpdatePurchasePlanRequest'
 export type RejectPurchasePlanRequest = Schemas['RejectPurchasePlanRequest'];
 
 /** OpenAPI aliases — Purchase Orders */
-export type PurchaseOrderApiDto = Schemas['PurchaseOrderDto'];
-export type PurchaseOrderLineApiDto = Schemas['PurchaseOrderLineDto'];
-export type PurchaseOrderDetailApiDto = Schemas['PurchaseOrderDetailDto'] & { supplierTaxCode?: string | null };
-export type PurchaseOrderPagedApiDto = Schemas['PurchaseOrderPagedResponse'];
+export type PurchaseOrderApiDto = Schemas['PurchaseOrderDto'] & {
+  targetScope?: PurchaseTargetScope | string;
+  targetWarehouseId?: string | null;
+};
+export type PurchaseOrderLineApiDto = Schemas['PurchaseOrderLineDto'] & {
+  lineType?: PurchasePlanLineType | string;
+  acceptedServiceQty?: number;
+  serviceAcceptanceNote?: string | null;
+  serviceAcceptedAt?: string | null;
+  serviceAcceptedByName?: string | null;
+};
+export type PurchaseOrderDetailApiDto = Omit<Schemas['PurchaseOrderDetailDto'], 'lines'> & {
+  supplierTaxCode?: string | null;
+  targetScope?: PurchaseTargetScope | string;
+  targetWarehouseId?: string | null;
+  lines: PurchaseOrderLineApiDto[];
+};
+export interface AcceptServiceLineRequest {
+  poItemId: number;
+  acceptedQty: number;
+}
+export interface AcceptServicesRequest {
+  items: AcceptServiceLineRequest[];
+  note?: string | null;
+}
+
+/** Factory Purchasing DTOs */
+export interface FactoryPurchasingSummaryApiDto {
+  totalPoAmount: number;
+  totalImportedValue: number;
+  totalPaidAmount: number;
+  currentStockQty: number;
+  currentStockValue: number;
+  totalAllocatedToProjectsValue: number;
+}
+export interface FactoryStockItemApiDto {
+  materialCode: string;
+  materialName: string;
+  unit: string;
+  actualQty: number;
+  availableQty: number;
+  wac3Price: number;
+  totalValue: number;
+}
+export interface FactoryProjectPlanLineApiDto {
+  planLineId: number;
+  planCode: string;
+  lineNo: number;
+  materialCode: string;
+  productName: string;
+  unit: string;
+  plannedQty: number;
+  orderedQty: number;
+  factoryIssuedQty: number;
+  remainingOrderableQty: number;
+  factoryAvailableQty: number;
+  factoryWac3Price: number;
+}
+export type PurchaseOrderPagedApiDto = Omit<Schemas['PurchaseOrderPagedResponse'], 'items'> & {
+  items: PurchaseOrderApiDto[];
+};
 export type CreatePurchaseOrderLineRequest = Schemas['CreatePurchaseOrderLineRequest'];
 export type CreatePurchaseOrderRequest = Schemas['CreatePurchaseOrderRequest'];
 export type UpdatePurchaseOrderRequest = Schemas['UpdatePurchaseOrderRequest'] & {

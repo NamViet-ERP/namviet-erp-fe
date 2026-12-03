@@ -93,6 +93,23 @@ export function useApproveDefect() {
   });
 }
 
+export function useUnapproveDefect() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => defectsService.unapprove(id),
+    onSuccess: dto => {
+      void qc.invalidateQueries({ queryKey: queryKeys.defects.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.defects.detail(dto.ticketCode) });
+      void qc.invalidateQueries({ queryKey: queryKeys.defects.eligiblePos });
+      void qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
+      void qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
+    },
+  });
+}
+
 export function useUpdateDefectProcessing() {
   const qc = useQueryClient();
   return useMutation({

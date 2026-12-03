@@ -14,6 +14,7 @@ import {
   useReturnableExports,
   useReturnableLines,
   useSubmitExportReturn,
+  useUnapproveExportReturn,
   useUpdateExportReturn,
 } from '../../../hooks/useExportReturns';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../../constants/pagination';
@@ -72,6 +73,7 @@ export function useMaterialReturnController(initialProjectCode?: string) {
   const createMutation = useCreateExportReturn();
   const updateMutation = useUpdateExportReturn();
   const approveMutation = useApproveExportReturn();
+  const unapproveMutation = useUnapproveExportReturn();
   const submitMutation = useSubmitExportReturn();
 
   useEffect(() => {
@@ -241,6 +243,17 @@ export function useMaterialReturnController(initialProjectCode?: string) {
     }
   };
 
+  const handleUnapprove = async (row: ExportReturn) => {
+    try {
+      await unapproveMutation.mutateAsync(row.id);
+      showToast('success', `Đã hủy duyệt phiếu hoàn trả ${row.voucherCode}.`);
+      setShowDetail(false);
+      setSelected(null);
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, `Không hủy duyệt được phiếu ${row.voucherCode}.`));
+    }
+  };
+
   const handleProjectCodeChange = (code: string) => {
     setProjectCode(code);
     setCreateErrors(e => ({ ...e, projectCode: getFrozenProjectError(frozenByProjectCode, code) }));
@@ -268,9 +281,9 @@ export function useMaterialReturnController(initialProjectCode?: string) {
     projects, frozenByProjectCode,
     returnableExports, exportsLoading, linesLoading,
     returnsLoading, returnsError, returnsQueryError,
-    createMutation, updateMutation, approveMutation, submitMutation,
+    createMutation, updateMutation, approveMutation, unapproveMutation, submitMutation,
     tabs, filtered, totalPages, paginated,
     resetForm, handleCreate, handleUpdate, openDetail, openEdit,
-    handleSubmit, handleApprove, handleProjectCodeChange, reloadSelected,
+    handleSubmit, handleApprove, handleUnapprove, handleProjectCodeChange, reloadSelected,
   };
 }

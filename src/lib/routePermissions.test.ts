@@ -41,6 +41,10 @@ describe('routePermissions', () => {
         kind: 'permissions',
         permissions: ['purchasing.pricebook.view'],
       });
+      expect(getRouteAccess('/purchasing/factory')).toEqual({
+        kind: 'permissions',
+        permissions: ['purchasing.plans.view'],
+      });
     });
 
     it('returns correct permissions for basic operations routes', () => {

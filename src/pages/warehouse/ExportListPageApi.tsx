@@ -160,8 +160,10 @@ function ExportListPageApi({ initialProjectCode, openVoucherCode }: ExportListPa
         selected={vm.selected}
         isSubmitPending={vm.submitMutation.isPending}
         isApprovePending={vm.approveMutation.isPending}
+        isUnapprovePending={vm.unapproveMutation.isPending}
         onSubmit={vm.handleSubmit}
         onApprove={vm.handleApprove}
+        onUnapprove={vm.handleUnapprove}
       />
 
       <ImportDetailModal
@@ -174,6 +176,8 @@ function ExportListPageApi({ initialProjectCode, openVoucherCode }: ExportListPa
         projectName={vm.projectName}
         onApprove={vm.canApproveImport ? (imp, settlement) => { void vm.handleDirectApprove(imp, settlement); } : undefined}
         isApproving={vm.approveImportMutation.isPending}
+        onUnapprove={vm.handleDirectUnapprove}
+        isUnapproving={vm.unapproveImportMutation.isPending}
         onDownloadAttachment={vm.handleDirectDownload}
         canUpdateEvidence={vm.canApproveImport}
         isEvidencePending={vm.isEvidencePending}

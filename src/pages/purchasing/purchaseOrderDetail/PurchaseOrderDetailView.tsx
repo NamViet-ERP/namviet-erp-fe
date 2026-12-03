@@ -14,6 +14,7 @@ import { PoDetailLinesTable } from './PoDetailLinesTable';
 import { PoDetailSummaryCard } from './PoDetailSummaryCard';
 import { PoInstallmentsSection } from './PoInstallmentsSection';
 import { PoRelatedImportsSection } from './PoRelatedImportsSection';
+import { PoServiceAcceptanceSection } from './PoServiceAcceptanceSection';
 import { usePurchaseOrderDetail } from './usePurchaseOrderDetail';
 
 export function PurchaseOrderDetailView({ code }: { code: string }) {
@@ -27,7 +28,10 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
           onBack={d.requestBack}
           breadcrumbs={[
             { label: 'Mua hàng', to: '/purchasing/dashboard' },
-            { label: 'Đơn hàng', to: '/purchasing/orders' },
+            {
+              label: d.isFactoryOrder ? 'Mua hàng Nhà máy' : 'Đơn hàng',
+              to: d.ordersListPath,
+            },
             { label: code.trim() },
           ]}
           title={/^po([\s_-]|$)/i.test(code.trim()) ? code.trim() : `PO ${code.trim()}`}
@@ -41,6 +45,7 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
               canUpdate={d.canUpdate}
               canApprove={d.canApprove}
               canUnapprove={d.canUnapprove}
+              isAdmin={d.isAdmin}
               canPlace={d.canPlace}
               canCancelOrder={d.canCancelOrder}
               isDraft={d.isDraft}
@@ -98,16 +103,24 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
               onEditLinesChange={d.setEditLines}
             />
 
-            <PoRelatedImportsSection
+            <PoServiceAcceptanceSection
               poCode={code}
               order={d.order}
+              canUpdate={d.canUpdate}
             />
 
             <PoRelatedImportsSection
               poCode={code}
               order={d.order}
-              directDispatch
             />
+
+            {!d.isFactoryOrder ? (
+              <PoRelatedImportsSection
+                poCode={code}
+                order={d.order}
+                directDispatch
+              />
+            ) : null}
 
             <PoDeliveryEvaluationsSection poCode={code} />
 
@@ -169,6 +182,18 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
         cancelLabel="Đóng"
         variant="danger"
         isLoading={d.cancelPending}
+      />
+
+      <ConfirmDialog
+        isOpen={d.unapproveDialogOpen}
+        onClose={() => d.setUnapproveDialogOpen(false)}
+        onConfirm={() => { void d.confirmUnapprove(); }}
+        title={`Hủy duyệt ${d.order?.code ?? code}?`}
+        message="Đơn hàng đã đặt — hủy duyệt sẽ đưa đơn về Nháp và bỏ trạng thái Đã đặt nếu chưa nhập kho/thanh toán"
+        confirmLabel="Xác nhận hủy duyệt"
+        cancelLabel="Đóng"
+        variant="danger"
+        isLoading={d.unapprovePending}
       />
 
       {d.printModel ? (

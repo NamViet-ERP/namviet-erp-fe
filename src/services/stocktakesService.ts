@@ -35,6 +35,10 @@ export const stocktakesService = {
     return apiClient.post<Stocktake>(`${ENDPOINT}/${id}/approve`);
   },
 
+  async unapprove(id: string): Promise<Stocktake> {
+    return apiClient.post<Stocktake>(`${ENDPOINT}/${id}/unapprove`);
+  },
+
   async clearAll(): Promise<ClearAllResultDto> {
     return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },

@@ -37,6 +37,7 @@ export const WarehouseReportsPage = lazy(() => import('../pages/warehouse/Wareho
 
 export const PurchasePlansPage = lazy(() => import('../pages/purchasing/PurchasePlansPage'));
 export const PurchaseAdhocPlansPage = lazy(() => import('../pages/purchasing/PurchaseAdhocPlansPage'));
+export const FactoryPurchasingPage = lazy(() => import('../pages/purchasing/FactoryPurchasingPage'));
 export const PurchasePlanDetailPage = lazy(() => import('../pages/purchasing/PurchasePlanDetailPage'));
 export const PurchaseOrdersPage = lazy(() => import('../pages/purchasing/PurchaseOrdersPage'));
 export const PurchaseOrderDetailPage = lazy(() => import('../pages/purchasing/PurchaseOrderDetailPage'));

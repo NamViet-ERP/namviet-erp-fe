@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Plus, Trash2, XCircle } from 'lucide-react';
+import { Check, Plus, Trash2, Undo2, XCircle } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FilterToolbar from '../../components/ui/FilterToolbar';
@@ -17,7 +17,9 @@ import {
   useCancelDefect,
   useDefects,
   useDeleteDefect,
+  useUnapproveDefect,
 } from '../../hooks/useDefects';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
 import { usePermission } from '../../hooks/usePermission';
 import { defectsService } from '../../services/defectsService';
 import type { PurchaseDefectApiDto } from '../../types/api/poDefectApi';
@@ -58,13 +60,16 @@ export default function DefectsPage() {
   const [selected, setSelected] = useState<PurchaseDefectApiDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PurchaseDefectApiDto | null>(null);
   const [cancelTarget, setCancelTarget] = useState<PurchaseDefectApiDto | null>(null);
+  const [unapproveTarget, setUnapproveTarget] = useState<PurchaseDefectApiDto | null>(null);
 
   const { has } = usePermission();
+  const isAdmin = useIsAdmin();
   const canCreate = has('wms.defects.create');
   const canApprove = has('wms.defects.approve');
 
   const listQuery = useDefects();
   const approveMutation = useApproveDefect();
+  const unapproveMutation = useUnapproveDefect();
   const deleteMutation = useDeleteDefect();
   const cancelMutation = useCancelDefect();
 
@@ -195,10 +200,27 @@ export default function DefectsPage() {
     }
   };
 
+  const handleConfirmUnapprove = async () => {
+    if (!unapproveTarget) return;
+    try {
+      const updated = await unapproveMutation.mutateAsync(unapproveTarget.ticketCode);
+      showToast('success', `Đã hủy duyệt ${unapproveTarget.ticketCode}.`);
+      if (selected?.ticketCode === unapproveTarget.ticketCode) {
+        setSelected(updated);
+      }
+      setUnapproveTarget(null);
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, `Không hủy duyệt được ${unapproveTarget.ticketCode}`));
+    }
+  };
+
   const buildRowActions = (row: PurchaseDefectApiDto): DropdownItem[] => {
     const items: DropdownItem[] = [];
     if (canApprove && row.status === 'pending') {
       items.push({ label: 'Duyệt', icon: Check, onClick: () => void handleApproveRow(row) });
+    }
+    if (isAdmin && row.status === 'approved') {
+      items.push({ label: 'Hủy duyệt', icon: Undo2, onClick: () => setUnapproveTarget(row), danger: true });
     }
     if (canCreate && row.status === 'pending') {
       items.push({ label: 'Hủy phiếu', icon: XCircle, onClick: () => setCancelTarget(row), danger: true });
@@ -299,6 +321,22 @@ export default function DefectsPage() {
         confirmLabel="Xóa phiếu"
         variant="danger"
         isLoading={deleteMutation.isPending}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(unapproveTarget)}
+        onClose={() => setUnapproveTarget(null)}
+        onConfirm={() => void handleConfirmUnapprove()}
+        title={`Hủy duyệt ${unapproveTarget?.ticketCode ?? ''}?`}
+        message={
+          unapproveTarget
+            ? `Xác nhận hủy duyệt ${unapproveTarget.ticketCode}? Tồn kho và số lượng trên PO/KHMH sẽ được hoàn tác về trạng thái trước khi duyệt.`
+            : ''
+        }
+        confirmLabel="Xác nhận hủy duyệt"
+        cancelLabel="Đóng"
+        variant="danger"
+        isLoading={unapproveMutation.isPending}
       />
 
       <ConfirmDialog

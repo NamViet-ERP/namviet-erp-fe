@@ -4,6 +4,11 @@
 export const GENERAL_WAREHOUSE_LABEL = 'Kho trung tâm';
 export const GENERAL_WAREHOUSE_LABEL_LOWER = 'kho trung tâm';
 
+/** Kho Nhà máy (vật tư phụ) — sổ riêng tách biệt Kho trung tâm và Kho dự án. */
+export const FACTORY_WAREHOUSE_ID = 'wh-factory';
+export const FACTORY_WAREHOUSE_LABEL = 'Kho Nhà máy';
+export const FACTORY_WAREHOUSE_FULL_LABEL = 'Kho Nhà máy (Vật tư phụ)';
+
 /** Cột ma trận: Σ tồn các kho dự án. Không gồm kho trung tâm. */
 export const PROJECT_STOCK_LABEL = 'Kho dự án';
 

@@ -1,4 +1,4 @@
-import { Ban, Check, Pencil, Printer, X } from 'lucide-react';
+import { Ban, Check, Pencil, Printer, Undo2, X } from 'lucide-react';
 import Button from '../../../components/ui/Button';
 import type { PurchaseOrderDetailApiDto } from '../../../types/api/purchasingApi';
 
@@ -10,6 +10,7 @@ type Props = {
   canUpdate: boolean;
   canApprove: boolean;
   canUnapprove: boolean;
+  isAdmin?: boolean;
   canPlace: boolean;
   canCancelOrder: boolean;
   isDraft: boolean;
@@ -31,6 +32,7 @@ export function PoDetailHeaderActions({
   canUpdate,
   canApprove,
   canUnapprove,
+  isAdmin = false,
   canPlace,
   canCancelOrder,
   isDraft,
@@ -94,15 +96,17 @@ export function PoDetailHeaderActions({
           Phê duyệt
         </button>
       ) : null}
-      {order && canUnapprove && isApproved && !isPlaced ? (
-        <button
+      {order && isApproved && ((canUnapprove && !isPlaced) || isAdmin) ? (
+        <Button
           type="button"
-          className="btn btn-outline btn-sm"
+          variant={isPlaced ? 'danger' : 'outlined'}
+          size="sm"
+          leftIcon={Undo2}
           disabled={actionBusy}
           onClick={() => { onAction('unapprove'); }}
         >
-          Hủy phê duyệt
-        </button>
+          Hủy duyệt
+        </Button>
       ) : null}
       {order && canPlace && isApproved && !isPlaced ? (
         <button

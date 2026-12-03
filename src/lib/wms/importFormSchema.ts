@@ -77,23 +77,31 @@ export function isImportLineComplete(
 export function validateImportCreate(
   projectCode: string,
   items: ImportCreateFormValues['items'],
-  options: { requireUnitPrice?: boolean } = {},
+  options: { requireUnitPrice?: boolean; allowEmptyProject?: boolean } = {},
 ) {
   const requireUnitPrice = options.requireUnitPrice !== false;
-  if (requireUnitPrice) return importCreateSchema.safeParse({ projectCode, items });
-  const qtyOnlySchema = z.object({
-    projectCode: z.string().min(1, 'Vui lòng chọn kho dự án'),
+  const allowEmptyProject = options.allowEmptyProject === true;
+  if (requireUnitPrice && !allowEmptyProject) {
+    return importCreateSchema.safeParse({ projectCode, items });
+  }
+  const projectRule = allowEmptyProject
+    ? z.string()
+    : z.string().min(1, 'Vui lòng chọn kho dự án');
+  const dynamicSchema = z.object({
+    projectCode: projectRule,
     items: z
       .array(
         z.object({
           materialCode: z.string().min(1, 'Vui lòng chọn vật tư'),
           qty: z.string().refine(v => Number(v) > 0, 'Vui lòng nhập số lượng lớn hơn 0'),
-          unitPrice: z.string().optional(),
+          unitPrice: requireUnitPrice
+            ? z.string().refine(v => parseCurrencyInput(v) > 0, 'Vui lòng nhập đơn giá lớn hơn 0')
+            : z.string().optional(),
         }),
       )
       .min(1, 'Vui lòng thêm ít nhất một dòng vật tư hợp lệ'),
   });
-  return qtyOnlySchema.safeParse({ projectCode, items });
+  return dynamicSchema.safeParse({ projectCode, items });
 }
 
 export function getImportFormFieldErrors(
@@ -103,12 +111,13 @@ export function getImportFormFieldErrors(
   supplierValid: boolean,
   items: { materialCode: string; qty: string; unitPrice: string }[],
   frozenByProjectCode?: FrozenProjectMap,
-  options: { requireUnitPrice?: boolean } = {},
+  options: { requireUnitPrice?: boolean; allowEmptyProject?: boolean } = {},
 ): ImportFormFieldErrors {
   const requireUnitPrice = options.requireUnitPrice !== false;
+  const allowEmptyProject = options.allowEmptyProject === true;
   const errors: ImportFormFieldErrors = {};
   const projectFreezeError = getFrozenProjectError(frozenByProjectCode, projectCode);
-  if (!projectCode.trim()) errors.projectCode = 'Vui lòng chọn kho dự án';
+  if (!allowEmptyProject && !projectCode.trim()) errors.projectCode = 'Vui lòng chọn kho dự án';
   else if (projectFreezeError) errors.projectCode = projectFreezeError;
   if (!referenceCode.trim()) errors.referenceCode = 'Vui lòng nhập mã đơn hàng';
   if (!defaultSupplier.trim() || !supplierValid) {

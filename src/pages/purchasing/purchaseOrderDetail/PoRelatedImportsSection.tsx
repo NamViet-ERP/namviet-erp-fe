@@ -13,6 +13,7 @@ import type { PurchaseOrderApiDto } from '../../../types/api/purchasingApi';
 import ImportCreateModal from '../../warehouse/import/ImportCreateModal';
 import ImportDetailModal from '../../warehouse/import/ImportDetailModal';
 import { DUPLICATE_MATERIAL_MESSAGE } from '../../../lib/wms/voucherDuplicateMaterial';
+import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../../lib/wms/stockTerminology';
 import { usePoStockInFlow } from './usePoStockInFlow';
 import { isIssueFromGeneralWarehouse } from '../../warehouse/import/importUtils';
 
@@ -110,7 +111,7 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
             <thead>
               <tr>
                 <th className="pur-detail__th">{voucherColLabel}</th>
-                <th className="pur-detail__th">Kho dự án</th>
+                <th className="pur-detail__th">{order?.targetScope === 'factory' ? 'Kho nhận' : 'Kho dự án'}</th>
                 <th className="pur-detail__th">Trạng thái</th>
                 <th className="pur-detail__th">{dateColLabel}</th>
                 {flow.canViewPrices ? (
@@ -140,7 +141,9 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
                         </span>
                       ) : null}
                     </td>
-                    <td className="table-cell">{imp.project || '—'}</td>
+                    <td className="table-cell">
+                      {imp.project || (order?.targetScope === 'factory' ? FACTORY_WAREHOUSE_FULL_LABEL : '—')}
+                    </td>
                     <td className="table-cell">
                       <VoucherStatusCell
                         voucherKind={isDirect ? 'export' : 'import'}
@@ -253,7 +256,7 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
             : undefined
         }
         onConvertToDirect={
-          !isDirect && flow.canUpdate
+          !isDirect && flow.canUpdate && order?.targetScope !== 'factory'
             ? imp => {
               flow.setShowDetail(false);
               flow.setConvertTarget(imp);

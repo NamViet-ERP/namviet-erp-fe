@@ -79,6 +79,10 @@ export const purchaseEstimatesService = {
     return apiClient.post<PurchaseEstimateDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(id)}/reject`, body);
   },
 
+  unapprove(id: string) {
+    return apiClient.post<PurchaseEstimateDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(id)}/unapprove`);
+  },
+
   convertPlan(id: string) {
     return apiClient.post<ConvertPurchaseEstimateResult>(`${ENDPOINT}/${encodeURIComponent(id)}/convert-plan`);
   },

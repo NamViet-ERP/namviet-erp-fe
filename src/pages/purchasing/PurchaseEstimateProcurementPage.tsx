@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Plus } from 'lucide-react';
 import ProjectAutocomplete from '../../components/purchasing/ProjectAutocomplete';
 import Button from '../../components/ui/Button';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FilterToolbar from '../../components/ui/FilterToolbar';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
@@ -114,6 +115,18 @@ export default function PurchaseEstimateProcurementPage() {
           isPending={vm.createPending}
           onClose={() => vm.setCreating(false)}
           onSubmit={vm.handleCreateSubmit}
+        />
+
+        <ConfirmDialog
+          isOpen={Boolean(vm.unapproveTarget)}
+          onClose={() => vm.setUnapproveTarget(null)}
+          onConfirm={() => { void vm.confirmUnapprove(); }}
+          title={`Hủy duyệt dự toán ${vm.unapproveTarget?.code ?? ''}?`}
+          message={`Xác nhận hủy duyệt ${vm.unapproveTarget?.code ?? ''}? Dự toán sẽ quay về trạng thái Nháp (chỉ thực hiện được khi chưa chuyển thành KHMH).`}
+          confirmLabel="Xác nhận hủy duyệt"
+          cancelLabel="Đóng"
+          variant="danger"
+          isLoading={vm.unapproving}
         />
       </SectionCard>
     </PageShell>

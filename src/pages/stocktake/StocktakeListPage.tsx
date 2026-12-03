@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, Download, Eye, FileText, Lock, Plus, Unlock, XCircle } from 'lucide-react';
+import { Check, Download, Eye, FileText, Lock, Plus, Undo2, Unlock, XCircle } from 'lucide-react';
 import PermissionGate from '../../components/auth/PermissionGate';
 import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Badge from '../../components/ui/Badge';
@@ -15,11 +15,13 @@ import SectionCard from '../../components/ui/SectionCard';
 import StatusBadge from '../../components/ui/StatusBadge';
 import TableShell from '../../components/ui/TableShell';
 import { showToast } from '../../components/ui/Toast';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
 import { useMaterials } from '../../hooks/useMaterials';
 import { useProjects } from '../../hooks/useProjects';
 import {
   useApproveStocktake,
   useStocktakes,
+  useUnapproveStocktake,
   useUpdateStocktake,
 } from '../../hooks/useStocktakes';
 import { getInteractiveRowProps } from '../../lib/a11y/interactiveRow';
@@ -46,6 +48,8 @@ export default function StocktakeListPage() {
   const { data: materialsPage } = useMaterials({ pageSize: 500 });
   const updateMutation = useUpdateStocktake();
   const approveMutation = useApproveStocktake();
+  const unapproveMutation = useUnapproveStocktake();
+  const isAdmin = useIsAdmin();
 
   const [activeTab, setActiveTab] = useState('all');
   const [search, setSearch] = useState('');
@@ -55,6 +59,7 @@ export default function StocktakeListPage() {
   const [showDetail, setShowDetail] = useState(false);
   const [selectedItem, setSelectedItem] = useState<Stocktake | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Stocktake | null>(null);
+  const [unapproveTarget, setUnapproveTarget] = useState<Stocktake | null>(null);
 
   const projects = useMemo(() => projectsPage?.items ?? [], [projectsPage?.items]);
   const materials = useMemo(() => materialsPage?.items ?? [], [materialsPage?.items]);
@@ -76,6 +81,20 @@ export default function StocktakeListPage() {
       showToast('success', `Đã duyệt phiếu ${item.voucherCode}. Tồn dự án đã được điều chỉnh theo chênh lệch.`);
     } catch (err) {
       showToast('error', getApiErrorMessage(err, 'Không thể duyệt phiếu kiểm kê'));
+    }
+  };
+
+  const handleUnapprove = async (item: Stocktake) => {
+    try {
+      await unapproveMutation.mutateAsync(item.id);
+      showToast('success', `Đã hủy duyệt phiếu ${item.voucherCode}. Tồn kho đã được hoàn tác.`);
+      if (selectedItem?.id === item.id) {
+        setShowDetail(false);
+        setSelectedItem(null);
+      }
+      setUnapproveTarget(null);
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, `Không thể hủy duyệt phiếu ${item.voucherCode}`));
     }
   };
 
@@ -138,6 +157,9 @@ export default function StocktakeListPage() {
       });
       actions.push({ divider: true });
       actions.push({ label: 'Hủy phiếu', icon: XCircle, onClick: () => handleRequestCancel(item), danger: true });
+    }
+    if (isAdmin && item.status === 'approved') {
+      actions.push({ label: 'Hủy duyệt', icon: Undo2, onClick: () => setUnapproveTarget(item), danger: true });
     }
     actions.push({ label: 'In phiếu', icon: FileText, onClick: () => printVoucherWithFeedback(buildStocktakePrintPayload(item)) });
     return actions;
@@ -262,7 +284,29 @@ export default function StocktakeListPage() {
       </SectionCard>
 
       <StocktakeCreateModal isOpen={showCreate} onClose={() => setShowCreate(false)} projects={projects} materials={materials} />
-      <StocktakeDetailModal isOpen={showDetail} stocktake={selectedItem} onClose={() => setShowDetail(false)} />
+      <StocktakeDetailModal
+        isOpen={showDetail}
+        stocktake={selectedItem}
+        onClose={() => setShowDetail(false)}
+        onUnapprove={handleUnapprove}
+        isUnapproving={unapproveMutation.isPending}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(unapproveTarget)}
+        onClose={() => setUnapproveTarget(null)}
+        onConfirm={() => { if (unapproveTarget) void handleUnapprove(unapproveTarget); }}
+        title={`Hủy duyệt ${unapproveTarget?.voucherCode ?? ''}?`}
+        message={
+          unapproveTarget
+            ? `Xác nhận hủy duyệt ${unapproveTarget.voucherCode} (${unapproveTarget.warehouseName})? Tồn kho dự án đã điều chỉnh theo chênh lệch kiểm kê sẽ được hoàn tác về trước khi duyệt.`
+            : ''
+        }
+        confirmLabel="Xác nhận hủy duyệt"
+        cancelLabel="Đóng"
+        variant="danger"
+        isLoading={unapproveMutation.isPending}
+      />
 
       <ConfirmDialog
         isOpen={Boolean(cancelTarget)}

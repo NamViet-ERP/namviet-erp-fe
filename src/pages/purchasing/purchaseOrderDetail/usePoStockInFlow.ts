@@ -20,6 +20,7 @@ import {
   validateImportCreate,
 } from '../../../lib/wms/importFormSchema';
 import { useCanViewWmsPrices } from '../../../lib/wms/priceVisibility';
+import { FACTORY_WAREHOUSE_FULL_LABEL, FACTORY_WAREHOUSE_ID } from '../../../lib/wms/stockTerminology';
 import { importToFormLines } from '../../../lib/wms/voucherFormPopulate';
 import { findSupplierByName } from '../../../services/suppliersService';
 import { importsService, type CreateImportDto } from '../../../services/importsService';
@@ -118,8 +119,9 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
   const [defaultSupplier, setDefaultSupplier] = useState('');
   const [referenceCode, setReferenceCode] = useState(poCode);
   const [selectedPoCode, setSelectedPoCode] = useState(poCode);
+  const isFactoryPo = order?.targetScope === 'factory';
   /** Luôn lấy từ PO — không cho đổi kho dự án khi tạo/sửa NK gắn PO. */
-  const projectCode = order?.projectCode ?? '';
+  const projectCode = isFactoryPo ? '' : (order?.projectCode ?? '');
   const [note, setNote] = useState('');
   const [items, setItems] = useState<MaterialQtyPriceLine[]>([{ ...emptyQtyPriceLine }]);
   const [createErrors, setCreateErrors] = useState<ImportFormFieldErrors>({});
@@ -189,8 +191,10 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
     };
   }, [directDispatch, issueFromGeneralWarehouse]);
 
-  const projectName = (code?: string) =>
-    projects.find(p => p.projectCode === code)?.projectName ?? code ?? '—';
+  const projectName = (code?: string) => {
+    if (!code && isFactoryPo) return FACTORY_WAREHOUSE_FULL_LABEL;
+    return projects.find(p => p.projectCode === code)?.projectName ?? code ?? '—';
+  };
 
   const materialUnit = (code: string) =>
     materials.find(m => m.materialCode === code)?.unit ?? '—';
@@ -272,11 +276,14 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
 
   const buildDto = (status: 'draft' | 'pending'): CreateImportDto | null => {
     const lockedProject = projectCode.trim();
-    if (!lockedProject) {
+    if (!lockedProject && !isFactoryPo) {
       setCreateErrors(e => ({ ...e, projectCode: 'PO thiếu mã dự án — không thể lưu phiếu nhập.' }));
       return null;
     }
-    const priceOpts = { requireUnitPrice: canViewPrices && !issueFromGeneralWarehouse };
+    const priceOpts = {
+      requireUnitPrice: canViewPrices && !issueFromGeneralWarehouse,
+      allowEmptyProject: isFactoryPo,
+    };
     const validItems = items.filter(line => isImportLineComplete(line, priceOpts));
     const supplierValid = Boolean(findSupplierByName(suppliers, defaultSupplier));
     const fieldErrors = getImportFormFieldErrors(
@@ -327,7 +334,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       items: mappedItems,
       createdBy: '',
       note,
-      warehouseId: '',
+      warehouseId: isFactoryPo ? (order?.targetWarehouseId || FACTORY_WAREHOUSE_ID) : '',
       isDirectProcurement: directDispatch,
       issueFromGeneralWarehouse: directDispatch && issueFromGeneralWarehouse,
       project: lockedProject,

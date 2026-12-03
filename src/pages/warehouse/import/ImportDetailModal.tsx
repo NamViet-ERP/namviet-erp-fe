@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRightLeft, FileText, Pencil, Trash2 } from 'lucide-react';
 import type { Import } from '../../../types';
+import AdminUnapproveAction from '../../../components/shared/AdminUnapproveAction';
 import Button from '../../../components/ui/Button';
 import VoucherDetailModal from '../../../components/warehouse/VoucherDetailModal';
 import { printVoucherWithFeedback } from '../../../lib/wms/printVoucher';
@@ -33,6 +34,7 @@ interface ImportDetailModalProps {
   onDeleteDraft?: (imp: Import) => void;
   onConvertToDirect?: (imp: Import) => void;
   onApprove?: (imp: Import, payload: ImportApproveSettlementPayload) => void;
+  onUnapprove?: (imp: Import) => Promise<void> | void;
   onDownloadAttachment?: (imp: Import, attachmentId: string, fileName: string) => Promise<void>;
   canUpdateEvidence?: boolean;
   isEvidencePending?: boolean;
@@ -45,6 +47,7 @@ interface ImportDetailModalProps {
   onSaveEvaluation?: (imp: Import, evaluation: string) => Promise<void>;
   showPrices?: boolean;
   isApproving?: boolean;
+  isUnapproving?: boolean;
 }
 
 export default function ImportDetailModal({
@@ -56,6 +59,7 @@ export default function ImportDetailModal({
   onDeleteDraft,
   onConvertToDirect,
   onApprove,
+  onUnapprove,
   onDownloadAttachment,
   canUpdateEvidence = false,
   isEvidencePending = false,
@@ -64,6 +68,7 @@ export default function ImportDetailModal({
   onSaveEvaluation,
   showPrices = true,
   isApproving = false,
+  isUnapproving = false,
 }: ImportDetailModalProps) {
   const [evaluationDraft, setEvaluationDraft] = useState('');
   const [shortageReport, setShortageReport] = useState('');
@@ -216,6 +221,16 @@ export default function ImportDetailModal({
                 Duyệt thực tế
               </Button>
             )}
+            {onUnapprove ? (
+              <AdminUnapproveAction
+                visible={selected.status === 'approved'}
+                title={`Hủy duyệt ${selected.voucherCode}?`}
+                message={`Xác nhận hủy duyệt ${selected.voucherCode}? Tồn kho sẽ được hoàn tác (giảm lại số lượng đã nhập) và cập nhật lại số lượng đã nhận trên PO/KHMH.`}
+                disabled={isApproving || isEvidencePending}
+                isLoading={isUnapproving}
+                onConfirm={() => onUnapprove(selected)}
+              />
+            ) : null}
           </div>
         </div>
       }

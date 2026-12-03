@@ -1,5 +1,6 @@
 import type { Export } from '../../../types';
 import { FileText } from 'lucide-react';
+import AdminUnapproveAction from '../../../components/shared/AdminUnapproveAction';
 import VoucherDetailModal from '../../../components/warehouse/VoucherDetailModal';
 import VoucherDetailFooter from '../../../components/warehouse/VoucherDetailFooter';
 import { displayValue } from '../../../components/warehouse/voucherDetailUtils';
@@ -15,8 +16,10 @@ interface ExportDetailModalProps {
   selected: Export | null;
   isSubmitPending: boolean;
   isApprovePending: boolean;
+  isUnapprovePending?: boolean;
   onSubmit: (exp: Export) => void;
   onApprove: (exp: Export) => void;
+  onUnapprove?: (exp: Export) => Promise<void> | void;
 }
 
 export default function ExportDetailModal({
@@ -25,8 +28,10 @@ export default function ExportDetailModal({
   selected,
   isSubmitPending,
   isApprovePending,
+  isUnapprovePending = false,
   onSubmit,
   onApprove,
+  onUnapprove,
 }: ExportDetailModalProps) {
   if (!selected) return null;
 
@@ -68,6 +73,15 @@ export default function ExportDetailModal({
               onSubmit={selected.isDirectProcurement ? undefined : () => onSubmit(selected)}
               onApprove={() => onApprove(selected)}
             />
+            {onUnapprove ? (
+              <AdminUnapproveAction
+                visible={selected.status === 'approved' && !selected.isDirectProcurement}
+                title={`Hủy duyệt ${selected.voucherCode}?`}
+                message={`Xác nhận hủy duyệt ${selected.voucherCode}? Tồn kho dự án sẽ được hoàn trả lại (cộng ngược số lượng đã xuất vào kho).`}
+                isLoading={isUnapprovePending}
+                onConfirm={() => onUnapprove(selected)}
+              />
+            ) : null}
           </div>
         </div>
       }

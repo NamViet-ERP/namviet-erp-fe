@@ -12,10 +12,12 @@ import {
   useUpdatePurchaseOrder,
 } from '../../../hooks/usePurchaseOrders';
 import { useSuppliers } from '../../../hooks/useSuppliers';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { usePermission } from '../../../hooks/usePermission';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { printPoSheet } from '../../../lib/purchasing/printPoSheet';
+import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../../lib/wms/stockTerminology';
 import {
   poApprovalStatus,
   poDeliveryStatus,
@@ -43,6 +45,7 @@ export function usePurchaseOrderDetail(code: string) {
   const cancelMutation = useCancelPurchaseOrder();
   const updateMutation = useUpdatePurchaseOrder();
   const { has } = usePermission();
+  const isAdmin = useIsAdmin();
   const canApprove = has('purchasing.orders.approve');
   const canUnapprove = has('purchasing.orders.unapprove');
   const canPlace = has('purchasing.orders.place');
@@ -62,6 +65,7 @@ export function usePurchaseOrderDetail(code: string) {
   const [attachDirty, setAttachDirty] = useState(false);
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [unapproveDialogOpen, setUnapproveDialogOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [editNote, setEditNote] = useState('');
   const [editOrderDate, setEditOrderDate] = useState('');
@@ -93,9 +97,11 @@ export function usePurchaseOrderDetail(code: string) {
       supplierName: order.supplierName || '',
       supplierTaxOrContact: order.supplierTaxCode || undefined,
       projectLabel:
-        order.projectCode || order.projectName
-          ? formatProjectNameWithCode(order.projectCode, order.projectName)
-          : undefined,
+        order.targetScope === 'factory'
+          ? FACTORY_WAREHOUSE_FULL_LABEL
+          : order.projectCode || order.projectName
+            ? formatProjectNameWithCode(order.projectCode, order.projectName)
+            : undefined,
       planCode: order.planCode,
       orderDateLabel: formatDateCell(order.orderDate) ?? '',
       procurementStaff: order.createdByName ?? undefined,
@@ -200,6 +206,10 @@ export function usePurchaseOrderDetail(code: string) {
         await approveMutation.mutateAsync(code);
         showToast('success', `Đã duyệt ${code}.`);
       } else if (kind === 'unapprove') {
+        if (isPlaced) {
+          setUnapproveDialogOpen(true);
+          return;
+        }
         await unapproveMutation.mutateAsync(code);
         showToast('success', `Đã hủy duyệt ${code}.`);
       } else {
@@ -220,6 +230,16 @@ export function usePurchaseOrderDetail(code: string) {
     }
   };
 
+  const confirmUnapprove = async () => {
+    try {
+      await unapproveMutation.mutateAsync(code);
+      showToast('success', `Đã hủy duyệt ${code}.`);
+      setUnapproveDialogOpen(false);
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, `Không hủy duyệt được ${code}.`));
+    }
+  };
+
   const confirmCancelOrder = async () => {
     if (!order) return;
     try {
@@ -235,7 +255,9 @@ export function usePurchaseOrderDetail(code: string) {
     }
   };
 
-  const goBackToOrders = () => navigate('/purchasing/orders');
+  const isFactoryOrder = order?.targetScope === 'factory';
+  const ordersListPath = isFactoryOrder ? '/purchasing/factory?tab=orders' : '/purchasing/orders';
+  const goBackToOrders = () => navigate(ordersListPath);
 
   const requestBack = () => {
     if (attachDirty) {
@@ -284,9 +306,14 @@ export function usePurchaseOrderDetail(code: string) {
     cancelPending: cancelMutation.isPending,
     canApprove,
     canUnapprove,
+    isAdmin,
     canPlace,
     canUpdate,
     canCancelOrder,
+    unapproveDialogOpen,
+    setUnapproveDialogOpen,
+    unapprovePending: unapproveMutation.isPending,
+    confirmUnapprove,
     cancelDialogOpen,
     setCancelDialogOpen,
     cancelReason,
@@ -301,6 +328,8 @@ export function usePurchaseOrderDetail(code: string) {
     setLeaveConfirmOpen,
     requestBack,
     confirmLeave,
+    isFactoryOrder,
+    ordersListPath,
     navigate,
   };
 }

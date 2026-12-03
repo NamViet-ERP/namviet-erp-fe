@@ -57,6 +57,10 @@ export const defectsService = {
     return apiClient.post<PurchaseDefectApiDto>(`${ENDPOINT}/${encodeURIComponent(id)}/approve`);
   },
 
+  unapprove(id: string): Promise<PurchaseDefectApiDto> {
+    return apiClient.post<PurchaseDefectApiDto>(`${ENDPOINT}/${encodeURIComponent(id)}/unapprove`);
+  },
+
   updateReason(id: string, reason: string): Promise<PurchaseDefectApiDto> {
     return apiClient.put<PurchaseDefectApiDto>(`${ENDPOINT}/${encodeURIComponent(id)}/reason`, {
       reason,

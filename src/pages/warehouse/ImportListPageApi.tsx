@@ -110,6 +110,8 @@ function ImportListPageApi({ initialProjectCode }: ImportListPageApiProps) {
         projectName={vm.projectName}
         onApprove={vm.canApproveImport ? (imp, settlement) => { void vm.handleApprove(imp, settlement); } : undefined}
         isApproving={vm.approveMutation.isPending}
+        onUnapprove={vm.handleUnapprove}
+        isUnapproving={vm.unapproveMutation.isPending}
         onDownloadAttachment={vm.handleDownloadAttachment}
         canUpdateEvidence={vm.canApproveImport}
         isEvidencePending={vm.isEvidencePending}

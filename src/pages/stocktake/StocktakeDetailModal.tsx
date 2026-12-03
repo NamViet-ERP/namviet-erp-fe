@@ -1,4 +1,5 @@
 import { FileText, Lock, Unlock } from 'lucide-react';
+import AdminUnapproveAction from '../../components/shared/AdminUnapproveAction';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -14,12 +15,16 @@ interface StocktakeDetailModalProps {
   isOpen: boolean;
   stocktake: Stocktake | null;
   onClose: () => void;
+  onUnapprove?: (st: Stocktake) => Promise<void> | void;
+  isUnapproving?: boolean;
 }
 
 export default function StocktakeDetailModal({
   isOpen,
   stocktake,
   onClose,
+  onUnapprove,
+  isUnapproving = false,
 }: StocktakeDetailModalProps) {
   return (
     <Modal
@@ -39,9 +44,20 @@ export default function StocktakeDetailModal({
             >
               In phiếu
             </Button>
-            <Button type="button" variant="outlined" onClick={onClose}>
-              Đóng
-            </Button>
+            <div className="flex items-center gap-2">
+              {onUnapprove ? (
+                <AdminUnapproveAction
+                  visible={stocktake.status === 'approved'}
+                  title={`Hủy duyệt ${stocktake.voucherCode}?`}
+                  message={`Xác nhận hủy duyệt ${stocktake.voucherCode}? Tồn kho dự án đã điều chỉnh theo chênh lệch kiểm kê sẽ được hoàn tác về trước khi duyệt.`}
+                  isLoading={isUnapproving}
+                  onConfirm={() => onUnapprove(stocktake)}
+                />
+              ) : null}
+              <Button type="button" variant="outlined" onClick={onClose}>
+                Đóng
+              </Button>
+            </div>
           </div>
         ) : (
           <Button type="button" variant="outlined" onClick={onClose}>

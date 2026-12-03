@@ -7,7 +7,7 @@ import {
   Layers, FolderKanban, ArrowLeftRight, Building2, BarChart3, RotateCcw, AlertTriangle,
   Target, CalendarDays, DollarSign, ShoppingCart, ShoppingBag, Star, Truck, WalletCards, Ban,
   History, PieChart, Activity, Warehouse, ShieldCheck, FolderOpen, ScrollText,
-  Calculator, BookOpen, Headphones, Briefcase, MapPin,
+  Calculator, BookOpen, Headphones, Briefcase, MapPin, Factory,
 } from 'lucide-react';
 
 function toSidebarChildren(items: SidebarMenuItem[]): SidebarChildItem[] {
@@ -296,6 +296,13 @@ export const purchasingMenu: SidebarMenuItem[] = [
     icon: ShoppingCart,
     path: '/purchasing/orders',
     permission: 'purchasing.orders.view',
+  },
+  {
+    id: 'pur-factory',
+    label: 'Mua hàng Nhà máy',
+    icon: Factory,
+    path: '/purchasing/factory',
+    permission: 'purchasing.plans.view',
   },
   {
     id: 'pur-contracts',

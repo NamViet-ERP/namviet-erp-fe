@@ -131,12 +131,14 @@ export default function PurchasePlansPage({ kind = 'plan' }: Props) {
           canApproveL2={vm.canApproveL2}
           canReject={vm.canReject}
           canRemake={vm.canRemake}
+          isAdmin={vm.isAdmin}
           onNavigateDetail={vm.navigateDetail}
           onOpenCreate={() => { vm.setEditCode(null); vm.setCreateOpen(true); }}
           onOpenEdit={code => { vm.setEditCode(code); vm.setCreateOpen(true); }}
           onRequestDelete={vm.setDeleteCode}
           onRequestClose={vm.setCloseCode}
           onRequestReject={code => { vm.setRejectCode(code); vm.setRejectReason(''); }}
+          onRequestUnapprove={vm.setUnapproveCode}
           onReopen={code => { void vm.setPlanStatus(code, 'approved'); }}
           onSubmitPlan={code => {
             void vm.runAction(`Đã gửi duyệt ${code}.`, () => vm.submitMutation.mutateAsync(code));
@@ -181,6 +183,18 @@ export default function PurchasePlansPage({ kind = 'plan' }: Props) {
         isLoading={vm.updateMutation.isPending}
         onConfirm={() => { if (vm.closeCode) void vm.setPlanStatus(vm.closeCode, 'closed'); }}
         onClose={() => vm.setCloseCode(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(vm.unapproveCode)}
+        title="Hủy duyệt kế hoạch mua hàng?"
+        message={`Hủy duyệt ${vm.unapproveCode}? Phiếu sẽ quay về trạng thái Nháp (chỉ thực hiện được khi chưa tạo đơn mua hàng PO).`}
+        confirmLabel="Xác nhận hủy duyệt"
+        cancelLabel="Đóng"
+        variant="danger"
+        isLoading={vm.unapproveMutation.isPending}
+        onConfirm={() => { void vm.confirmUnapprove(); }}
+        onClose={() => vm.setUnapproveCode(null)}
       />
 
       <ConfirmDialog

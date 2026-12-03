@@ -51,6 +51,7 @@ interface PurchaseOrdersFilterBarProps {
   onPaymentWarningChange: (v: string) => void;
   hasActiveFilters: boolean;
   onReset: () => void;
+  hideProjectFilter?: boolean;
 }
 
 export default function PurchaseOrdersFilterBar({
@@ -73,6 +74,7 @@ export default function PurchaseOrdersFilterBar({
   onPaymentWarningChange,
   hasActiveFilters,
   onReset,
+  hideProjectFilter = false,
 }: PurchaseOrdersFilterBarProps) {
   return (
     <div className="pur-erp__filter-card pur-erp__filter-card--po">
@@ -98,31 +100,33 @@ export default function PurchaseOrdersFilterBar({
               aria-label="Lọc mã KHMH"
             />
           </label>
-          <label className="pur-erp__field">
-            <span>Dự án</span>
-            <ProjectAutocomplete
-              value={projectCode}
-              onChange={onProjectCodeChange}
-              projects={projects}
-              placeholder="Mã / tên dự án"
-              compact
-            />
-            {selectedProject ? (
-              <span
-                className="text-xs text-[var(--md-on-surface-variant)] mt-1 whitespace-nowrap block"
-                title={`Ngân sách VT: ${formatCurrencyFull(selectedProject.materialBudget)} | Còn lại: ${formatCurrencyFull(projectBudgetRemaining)}`}
-              >
-                Ngân sách:{' '}
-                <strong className="font-mono text-[var(--md-primary)]">
-                  {formatCurrencyFull(selectedProject.materialBudget)}
-                </strong>{' '}
-                (còn{' '}
-                <strong className={`font-mono ${projectBudgetRemaining < 0 ? 'text-[var(--md-error)]' : ''}`}>
-                  {formatCurrencyFull(projectBudgetRemaining)}
-                </strong>)
-              </span>
-            ) : null}
-          </label>
+          {!hideProjectFilter ? (
+            <label className="pur-erp__field">
+              <span>Dự án</span>
+              <ProjectAutocomplete
+                value={projectCode}
+                onChange={onProjectCodeChange}
+                projects={projects}
+                placeholder="Mã / tên dự án"
+                compact
+              />
+              {selectedProject ? (
+                <span
+                  className="text-xs text-[var(--md-on-surface-variant)] mt-1 whitespace-nowrap block"
+                  title={`Ngân sách VT: ${formatCurrencyFull(selectedProject.materialBudget)} | Còn lại: ${formatCurrencyFull(projectBudgetRemaining)}`}
+                >
+                  Ngân sách:{' '}
+                  <strong className="font-mono text-[var(--md-primary)]">
+                    {formatCurrencyFull(selectedProject.materialBudget)}
+                  </strong>{' '}
+                  (còn{' '}
+                  <strong className={`font-mono ${projectBudgetRemaining < 0 ? 'text-[var(--md-error)]' : ''}`}>
+                    {formatCurrencyFull(projectBudgetRemaining)}
+                  </strong>)
+                </span>
+              ) : null}
+            </label>
+          ) : null}
           <label className="pur-erp__field">
             <span>Trạng thái đặt</span>
             <SelectField

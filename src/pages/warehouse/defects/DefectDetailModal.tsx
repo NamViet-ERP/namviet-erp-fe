@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import PermissionGate from '../../../components/auth/PermissionGate';
+import AdminUnapproveAction from '../../../components/shared/AdminUnapproveAction';
 import QtyStepper from '../../../components/ui/QtyStepper';
 import { showToast } from '../../../components/ui/Toast';
 import VoucherDetailModal from '../../../components/warehouse/VoucherDetailModal';
@@ -9,6 +10,7 @@ import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import {
   useApproveDefect,
   useSubmitDefect,
+  useUnapproveDefect,
   useUpdateDefectItems,
   useUpdateDefectProcessing,
 } from '../../../hooks/useDefects';
@@ -59,6 +61,7 @@ export default function DefectDetailModal({
 
   const submitMutation = useSubmitDefect();
   const approveMutation = useApproveDefect();
+  const unapproveMutation = useUnapproveDefect();
   const updateProcessingMutation = useUpdateDefectProcessing();
   const updateItemsMutation = useUpdateDefectItems();
 
@@ -251,6 +254,21 @@ export default function DefectDetailModal({
                 </button>
               </PermissionGate>
             ) : null}
+            <AdminUnapproveAction
+              visible={selected.status === 'approved'}
+              title={`Hủy duyệt ${selected.ticketCode}?`}
+              message={`Xác nhận hủy duyệt ${selected.ticketCode}? Tồn kho và số lượng trên PO/KHMH sẽ được hoàn tác về trạng thái trước khi duyệt.`}
+              isLoading={unapproveMutation.isPending}
+              onConfirm={async () => {
+                try {
+                  const updated = await unapproveMutation.mutateAsync(selected.ticketCode);
+                  onSelectedChange(updated);
+                  showToast('success', `Đã hủy duyệt ${selected.ticketCode}.`);
+                } catch (err) {
+                  showToast('error', getApiErrorMessage(err, `Không hủy duyệt được ${selected.ticketCode}`));
+                }
+              }}
+            />
           </div>
         </div>
       }

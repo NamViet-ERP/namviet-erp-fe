@@ -73,6 +73,20 @@ export function useApproveSupplier() {
   });
 }
 
+export function useUnapproveSupplier() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => suppliersService.unapprove(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.suppliers.all });
+      qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
+      qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
+    },
+  });
+}
+
 export function useRejectSupplier() {
   const qc = useQueryClient();
   return useMutation({

@@ -18,6 +18,7 @@ export function useCreateTransfer() {
       qc.invalidateQueries({ queryKey: queryKeys.transfers.all });
       qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
       qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+      qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
     },
   });
 }
@@ -31,6 +32,7 @@ export function useUpdateTransfer() {
       qc.invalidateQueries({ queryKey: queryKeys.transfers.detail(id) });
       qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
       qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+      qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
     },
   });
 }
@@ -44,6 +46,24 @@ export function useApproveTransfer() {
       qc.invalidateQueries({ queryKey: queryKeys.transfers.detail(id) });
       qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
       qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+      qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
+    },
+  });
+}
+
+export function useUnapproveTransfer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => transfersService.unapprove(id),
+    onSuccess: (_data, id) => {
+      qc.invalidateQueries({ queryKey: queryKeys.transfers.all });
+      qc.invalidateQueries({ queryKey: queryKeys.transfers.detail(id) });
+      qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
+      qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
     },
   });
 }
