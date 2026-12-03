@@ -14,6 +14,7 @@ import {
   useUnapprovePurchaseOrder,
 } from '../../../hooks/usePurchaseOrders';
 import { getApiErrorMessage } from '../../../lib/apiClient';
+import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import type { DropdownItem } from '../../../types';
 import type { PurchaseOrderApiDto, PurchaseTargetScope } from '../../../types/api/purchasingApi';
 
@@ -93,7 +94,7 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
       await approveMutation.mutateAsync(code);
       showToast('success', `Đã duyệt ${code}.`);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không duyệt được ${code}`));
+      showApiErrorToast(err, `Không duyệt được ${code}`);
     }
   };
 
@@ -103,7 +104,7 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
       showToast('success', `Đã hủy duyệt ${code}.`);
       setUnapproveTarget(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không hủy duyệt được ${code}`));
+      showApiErrorToast(err, `Không hủy duyệt được ${code}`);
     }
   };
 
@@ -125,7 +126,7 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
       await placeMutation.mutateAsync(code);
       showToast('success', `Đã đặt NCC cho ${code}.`);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không thể đặt NCC cho ${code}`));
+      showApiErrorToast(err, `Không thể đặt NCC cho ${code}`);
     }
   };
 

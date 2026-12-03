@@ -26,6 +26,7 @@ import {
 } from '../../hooks/useStocktakes';
 import { getInteractiveRowProps } from '../../lib/a11y/interactiveRow';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { showApiErrorToast } from '../../lib/apiErrorToast';
 import { UI_ERROR } from '../../lib/uiMessages';
 import { printVoucherWithFeedback } from '../../lib/wms/printVoucher';
 import { buildStocktakePrintPayload } from '../../lib/wms/voucherPrintBuilders';
@@ -80,7 +81,7 @@ export default function StocktakeListPage() {
       await approveMutation.mutateAsync(item.id);
       showToast('success', `Đã duyệt phiếu ${item.voucherCode}. Tồn dự án đã được điều chỉnh theo chênh lệch.`);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể duyệt phiếu kiểm kê'));
+      showApiErrorToast(err, 'Không thể duyệt phiếu kiểm kê');
     }
   };
 
@@ -94,7 +95,7 @@ export default function StocktakeListPage() {
       }
       setUnapproveTarget(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không thể hủy duyệt phiếu ${item.voucherCode}`));
+      showApiErrorToast(err, `Không thể hủy duyệt phiếu ${item.voucherCode}`);
     }
   };
 
@@ -112,7 +113,7 @@ export default function StocktakeListPage() {
           : `Vật tư phiếu ${item.voucherCode} đã mở băng.`,
       );
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể cập nhật trạng thái đóng băng'));
+      showApiErrorToast(err, 'Không thể cập nhật trạng thái đóng băng');
     }
   };
 
@@ -140,7 +141,7 @@ export default function StocktakeListPage() {
       setCancelTarget(null);
       showToast('warning', `Đã hủy phiếu ${target.voucherCode} — vẫn tra cứu được ở tab Đã hủy.`);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể hủy phiếu kiểm kê'));
+      showApiErrorToast(err, 'Không thể hủy phiếu kiểm kê');
     }
   };
 

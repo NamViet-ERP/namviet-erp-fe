@@ -7,7 +7,7 @@ import {
   Layers, FolderKanban, ArrowLeftRight, Building2, BarChart3, RotateCcw, AlertTriangle,
   Target, CalendarDays, DollarSign, ShoppingCart, ShoppingBag, Star, Truck, WalletCards, Ban,
   History, PieChart, Activity, Warehouse, ShieldCheck, FolderOpen, ScrollText,
-  Calculator, BookOpen, Headphones, Briefcase, MapPin, Factory,
+  Calculator, BookOpen, Headphones, Briefcase, MapPin, Factory, FileWarning,
 } from 'lucide-react';
 
 function toSidebarChildren(items: SidebarMenuItem[]): SidebarChildItem[] {
@@ -246,6 +246,13 @@ export const adminMenu: SidebarMenuItem[] = [
     icon: Settings,
     path: '/admin/settings',
     permission: 'admin.roles.view:all',
+  },
+  {
+    id: 'admin-error-logs',
+    label: 'Nhật ký lỗi',
+    icon: FileWarning,
+    path: '/admin/error-logs',
+    permission: 'admin.users.view:all',
   },
 ];
 

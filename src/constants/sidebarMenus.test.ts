@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  adminMenu,
   operationsMenu,
   purchasingMenu,
   suppliersMenu,
@@ -115,5 +116,13 @@ describe('sidebarMenus navigation structure', () => {
     } else {
       expect(ids).toContain('mod-hrm');
     }
+  });
+
+  it('adminMenu includes Nhật ký lỗi pointing to /admin/error-logs with admin.users.view:all permission', () => {
+    const item = adminMenu.find(m => m.id === 'admin-error-logs');
+    expect(item).toBeDefined();
+    expect(item?.label).toBe('Nhật ký lỗi');
+    expect(item?.path).toBe('/admin/error-logs');
+    expect(item?.permission).toBe('admin.users.view:all');
   });
 });

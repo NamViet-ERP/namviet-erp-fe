@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { showToast } from '../../../components/ui/Toast';
-import { getApiErrorMessage } from '../../../lib/apiClient';
+import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { getVoucherTabLabels } from '../../../lib/wms/voucherStatusLabels';
 import { getExportReturnFormFieldErrors } from '../../../lib/wms/exportReturnFormSchema';
@@ -183,7 +183,7 @@ export function useMaterialReturnController(initialProjectCode?: string) {
       setShowCreate(false);
       resetForm();
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không tạo được phiếu hoàn trả.'));
+      showApiErrorToast(err, 'Không tạo được phiếu hoàn trả.');
     }
   };
 
@@ -198,7 +198,7 @@ export function useMaterialReturnController(initialProjectCode?: string) {
       setShowCreate(false);
       resetForm();
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không cập nhật được phiếu hoàn trả.'));
+      showApiErrorToast(err, 'Không cập nhật được phiếu hoàn trả.');
     }
   };
 
@@ -229,7 +229,7 @@ export function useMaterialReturnController(initialProjectCode?: string) {
       showToast('success', 'Đã chốt dự kiến phiếu hoàn trả.');
       setShowDetail(false);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không chốt được phiếu hoàn trả.'));
+      showApiErrorToast(err, 'Không chốt được phiếu hoàn trả.');
     }
   };
 
@@ -239,7 +239,7 @@ export function useMaterialReturnController(initialProjectCode?: string) {
       showToast('success', 'Đã duyệt phiếu hoàn trả — vật tư đã về kho dự án.');
       setShowDetail(false);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không duyệt được phiếu hoàn trả.'));
+      showApiErrorToast(err, 'Không duyệt được phiếu hoàn trả.');
     }
   };
 
@@ -250,7 +250,7 @@ export function useMaterialReturnController(initialProjectCode?: string) {
       setShowDetail(false);
       setSelected(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không hủy duyệt được phiếu ${row.voucherCode}.`));
+      showApiErrorToast(err, `Không hủy duyệt được phiếu ${row.voucherCode}.`);
     }
   };
 

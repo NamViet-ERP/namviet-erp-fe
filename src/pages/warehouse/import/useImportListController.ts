@@ -3,7 +3,8 @@ import type { ImportBudgetExceededApiDto } from '../../../types/api/importBudget
 import type { Import } from '../../../types';
 import { usePermission } from '../../../hooks/usePermission';
 import { showToast } from '../../../components/ui/Toast';
-import { getApiErrorMessage, saveBlob } from '../../../lib/apiClient';
+import { saveBlob } from '../../../lib/apiClient';
+import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { parseImportBudgetExceeded } from '../../../lib/wms/projectBudget';
 import { downloadVoucherExport } from '../../../lib/wms/voucherExportDownload';
@@ -117,7 +118,7 @@ export function useImportListController(initialProjectCode?: string) {
         setPendingSettlement(settlement ?? null);
         return;
       }
-      showToast('error', getApiErrorMessage(err, 'Không thể duyệt phiếu'));
+      showApiErrorToast(err, 'Không thể duyệt phiếu');
     }
   };
 
@@ -146,7 +147,7 @@ export function useImportListController(initialProjectCode?: string) {
       }
       await runApprove(imp, false, settlement);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể duyệt phiếu'));
+      showApiErrorToast(err, 'Không thể duyệt phiếu');
     } finally {
       setIsEvidencePending(false);
     }
@@ -165,7 +166,7 @@ export function useImportListController(initialProjectCode?: string) {
       );
       if (ok) showToast('success', 'Đã xuất file Excel.');
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể xuất file Excel'));
+      showApiErrorToast(err, 'Không thể xuất file Excel');
     } finally {
       setIsExporting(false);
     }
@@ -187,7 +188,7 @@ export function useImportListController(initialProjectCode?: string) {
       await reloadImport(imp.id);
       showToast('success', 'Đã tải file lên phiếu nhập.');
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không tải được file.'));
+      showApiErrorToast(err, 'Không tải được file.');
     } finally {
       setIsEvidencePending(false);
     }
@@ -200,7 +201,7 @@ export function useImportListController(initialProjectCode?: string) {
       await reloadImport(imp.id);
       showToast('success', 'Đã xóa file đính kèm.');
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể xóa file.'));
+      showApiErrorToast(err, 'Không thể xóa file.');
     } finally {
       setIsEvidencePending(false);
     }
@@ -211,7 +212,7 @@ export function useImportListController(initialProjectCode?: string) {
       const blob = await importsService.downloadAttachment(imp.id, attachmentId);
       await saveBlob(blob, fileName);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể tải file'));
+      showApiErrorToast(err, 'Không thể tải file');
     }
   };
 
@@ -222,7 +223,7 @@ export function useImportListController(initialProjectCode?: string) {
       await reloadImport(imp.id);
       showToast('success', 'Đã lưu đánh giá nhận hàng.');
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể lưu đánh giá'));
+      showApiErrorToast(err, 'Không thể lưu đánh giá');
     } finally {
       setIsEvidencePending(false);
     }
@@ -235,7 +236,7 @@ export function useImportListController(initialProjectCode?: string) {
       setShowDetail(false);
       setSelected(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không thể hủy duyệt phiếu ${imp.voucherCode}`));
+      showApiErrorToast(err, `Không thể hủy duyệt phiếu ${imp.voucherCode}`);
     }
   };
 

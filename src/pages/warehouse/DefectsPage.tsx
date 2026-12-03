@@ -9,7 +9,7 @@ import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
 import PermissionGate from '../../components/auth/PermissionGate';
 import { showToast } from '../../components/ui/Toast';
-import { getApiErrorMessage } from '../../lib/apiClient';
+import { showApiErrorToast } from '../../lib/apiErrorToast';
 import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../constants/pagination';
 import {
@@ -123,7 +123,7 @@ export default function DefectsPage() {
       setShowDetail(true);
     }).catch(err => {
       if (cancelled) return;
-      showToast('error', getApiErrorMessage(err, 'Không tải được phiếu'));
+      showApiErrorToast(err, 'Không tải được phiếu');
       setSearchParams(prev => {
         const next = new URLSearchParams(prev);
         next.delete('id');
@@ -145,7 +145,7 @@ export default function DefectsPage() {
         return next;
       });
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không tải được phiếu'));
+      showApiErrorToast(err, 'Không tải được phiếu');
     }
   };
 
@@ -168,7 +168,7 @@ export default function DefectsPage() {
         setSelected(fresh);
       }
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không duyệt được'));
+      showApiErrorToast(err, 'Không duyệt được');
     }
   };
 
@@ -182,7 +182,7 @@ export default function DefectsPage() {
       }
       setDeleteTarget(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không xóa được phiếu'));
+      showApiErrorToast(err, 'Không xóa được phiếu');
     }
   };
 
@@ -196,7 +196,7 @@ export default function DefectsPage() {
       }
       setCancelTarget(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không hủy được phiếu'));
+      showApiErrorToast(err, 'Không hủy được phiếu');
     }
   };
 
@@ -210,7 +210,7 @@ export default function DefectsPage() {
       }
       setUnapproveTarget(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không hủy duyệt được ${unapproveTarget.ticketCode}`));
+      showApiErrorToast(err, `Không hủy duyệt được ${unapproveTarget.ticketCode}`);
     }
   };
 

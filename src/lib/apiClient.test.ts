@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { apiClient, ApiError, parseApiError, setAuthTokenProvider } from './apiClient';
+import { apiClient, ApiError, getApiErrorMeta, parseApiError, setAuthTokenProvider } from './apiClient';
 import { isSessionExpired, resolveSessionExpired } from './sessionExpiry';
 
 describe('parseApiError', () => {
@@ -259,5 +259,76 @@ describe('AbortSignal composition in apiClient.get and apiClient.getBlob', () =>
 
     expect(capturedSignal?.aborted).toBe(true);
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});
+
+describe('ApiError diagnostic metadata & getApiErrorMeta', () => {
+  afterEach(() => {
+    setAuthTokenProvider(() => null);
+    resolveSessionExpired();
+    vi.restoreAllMocks();
+  });
+
+  it('extracts errorCode, traceId, hint, and instance path from ProblemDetails payload', () => {
+    const err = new ApiError('Không đủ tồn kho', 409, {
+      detail: 'Không đủ tồn kho',
+      errorCode: 'WMS_INSUFFICIENT_STOCK',
+      traceId: 'ERR-2026-0042',
+      hint: 'Kiểm tra lại số lượng khả dụng của dự án.',
+      instance: '/api/exports/15/approve',
+    });
+
+    expect(getApiErrorMeta(err)).toEqual({
+      message: 'Không đủ tồn kho',
+      errorCode: 'WMS_INSUFFICIENT_STOCK',
+      traceId: 'ERR-2026-0042',
+      hint: 'Kiểm tra lại số lượng khả dụng của dự án.',
+      path: '/api/exports/15/approve',
+    });
+  });
+
+  it('falls back to requestPath when ProblemDetails omits instance and omits empty fields for plain Error', () => {
+    const apiErr = new ApiError('Lỗi máy chủ', 500, { traceId: 'ERR-2026-0099' }, '/api/imports');
+    expect(getApiErrorMeta(apiErr)).toEqual({
+      message: 'Lỗi máy chủ',
+      traceId: 'ERR-2026-0099',
+      path: '/api/imports',
+    });
+
+    expect(getApiErrorMeta(new Error('Something exploded'), 'Fallback lỗi')).toEqual({
+      message: 'Something exploded',
+    });
+  });
+
+  it('attaches ProblemDetails metadata to ApiError thrown by apiClient', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          title: 'Conflict',
+          detail: 'Phiếu đã được duyệt trước đó.',
+          errorCode: 'WMS_ALREADY_APPROVED',
+          traceId: 'ERR-2026-0108',
+          hint: 'Tải lại trang để xem trạng thái mới nhất.',
+          instance: '/api/transfers/7/approve',
+        }),
+        { status: 409, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    let caught: unknown;
+    try {
+      await apiClient.post('/api/transfers/7/approve');
+    } catch (e) {
+      caught = e;
+    }
+
+    expect(caught).toBeInstanceOf(ApiError);
+    expect(getApiErrorMeta(caught)).toEqual({
+      message: 'Phiếu đã được duyệt trước đó.',
+      errorCode: 'WMS_ALREADY_APPROVED',
+      traceId: 'ERR-2026-0108',
+      hint: 'Tải lại trang để xem trạng thái mới nhất.',
+      path: '/api/transfers/7/approve',
+    });
   });
 });

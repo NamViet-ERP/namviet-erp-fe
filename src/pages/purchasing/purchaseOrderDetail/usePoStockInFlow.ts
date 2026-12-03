@@ -14,6 +14,7 @@ import { useProjects } from '../../../hooks/useProjects';
 import { useFrozenProjects } from '../../../hooks/useFrozenProjects';
 import { useSuppliers } from '../../../hooks/useSuppliers';
 import { getApiErrorMessage, saveBlob } from '../../../lib/apiClient';
+import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import {
   getImportFormFieldErrors,
   isImportLineComplete,
@@ -404,7 +405,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       setShowCreate(false);
       resetForm();
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể tạo phiếu nhập từ PO'));
+      showApiErrorToast(err, 'Không thể tạo phiếu nhập từ PO');
     }
   };
 
@@ -423,7 +424,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       setShowCreate(false);
       resetForm();
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể cập nhật phiếu nhập'));
+      showApiErrorToast(err, 'Không thể cập nhật phiếu nhập');
     }
   };
 
@@ -437,7 +438,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
           : `Đã chốt dự kiến phiếu ${imp.voucherCode}`,
       );
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể chốt phiếu'));
+      showApiErrorToast(err, 'Không thể chốt phiếu');
     }
   };
 
@@ -461,7 +462,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       }
       setDeleteTarget(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không xóa được phiếu nhập.'));
+      showApiErrorToast(err, 'Không xóa được phiếu nhập.');
     }
   };
 
@@ -483,7 +484,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       await reloadImport(imp.id);
       showToast('success', 'Đã tải file lên phiếu nhập.');
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không tải được file.'));
+      showApiErrorToast(err, 'Không tải được file.');
     } finally {
       setIsEvidencePending(false);
     }
@@ -496,7 +497,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       await reloadImport(imp.id);
       showToast('success', 'Đã xóa file.');
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không xóa được file.'));
+      showApiErrorToast(err, 'Không xóa được file.');
     } finally {
       setIsEvidencePending(false);
     }
@@ -511,7 +512,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       const blob = await importsService.downloadAttachment(imp.id, attachmentId);
       await saveBlob(blob, fileName);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không tải được file.'));
+      showApiErrorToast(err, 'Không tải được file.');
     }
   };
 
@@ -529,7 +530,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       showToast('success', `Đã chuyển ${convertTarget.voucherCode} sang xuất thẳng công trường.`);
       setConvertTarget(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không chuyển được phiếu sang xuất thẳng.'));
+      showApiErrorToast(err, 'Không chuyển được phiếu sang xuất thẳng.');
     }
   };
 

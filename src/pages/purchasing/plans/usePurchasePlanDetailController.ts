@@ -15,7 +15,7 @@ import {
   useUnapprovePurchasePlan,
   useUpdatePurchasePlan,
 } from '../../../hooks/usePurchasePlans';
-import { getApiErrorMessage } from '../../../lib/apiClient';
+import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../../lib/wms/stockTerminology';
 import type { SupplierMaterialRiskPairRequest } from '../../../types/api/purchasingApi';
@@ -91,7 +91,7 @@ export function usePurchasePlanDetailController() {
       showToast('success', okMsg);
       await planQuery.refetch();
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Thao tác thất bại.'));
+      showApiErrorToast(err, 'Thao tác thất bại.');
     }
   };
 
@@ -132,7 +132,7 @@ export function usePurchasePlanDetailController() {
       );
       setConfirmClose(false);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không đổi được trạng thái KHMH.'));
+      showApiErrorToast(err, 'Không đổi được trạng thái KHMH.');
     }
   };
 
@@ -164,7 +164,7 @@ export function usePurchasePlanDetailController() {
         showToast('success', `Đã lập phiếu nháp ${created.code}.`);
         navigate(`${detailBase}/${encodeURIComponent(created.code)}`);
       } catch (err) {
-        showToast('error', getApiErrorMessage(err, 'Không lập được phiếu mới.'));
+        showApiErrorToast(err, 'Không lập được phiếu mới.');
       }
     })();
   };
@@ -177,7 +177,7 @@ export function usePurchasePlanDetailController() {
         showToast('success', `Đã tạo phiên bản điều chỉnh ${revised.code}.`);
         navigate(`${detailBase}/${encodeURIComponent(revised.code)}`);
       } catch (err) {
-        showToast('error', getApiErrorMessage(err, 'Không tạo được phiên bản điều chỉnh.'));
+        showApiErrorToast(err, 'Không tạo được phiên bản điều chỉnh.');
       }
     })();
   };

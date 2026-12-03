@@ -967,6 +967,13 @@
   }
   .nv-snackbar--in { animation: mdSlideInRight 250ms var(--md-easing) forwards; }
   .nv-snackbar--out { animation: mdSlideOutRight 280ms var(--md-easing) forwards; }
+  .nv-snackbar--diagnostic {
+    align-items: flex-start;
+    max-width: 480px;
+  }
+  .nv-snackbar--diagnostic .nv-snackbar__icon {
+    margin-top: 2px;
+  }
   .nv-snackbar__icon { flex-shrink: 0; }
   .nv-snackbar__icon--success { color: var(--status-success-on-inverse); }
   .nv-snackbar__icon--error { color: var(--status-error-on-inverse); }
@@ -986,6 +993,75 @@
     font-size: var(--fs-sm);
     color: color-mix(in srgb, var(--md-inverse-on-surface) 82%, transparent);
     line-height: 1.4;
+  }
+  .nv-snackbar__diag {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, var(--md-inverse-on-surface) 14%, transparent);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .nv-snackbar__diag-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .nv-snackbar__diag-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .nv-snackbar__trace {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--fs-micro);
+    color: color-mix(in srgb, var(--md-inverse-on-surface) 78%, transparent);
+  }
+  .nv-snackbar__trace-code,
+  .nv-snackbar__error-code {
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--md-inverse-on-surface) 12%, transparent);
+    color: var(--md-inverse-on-surface);
+  }
+  .nv-snackbar__error-code {
+    color: var(--status-error-on-inverse);
+  }
+  .nv-snackbar__hint {
+    font-size: var(--fs-micro);
+    color: color-mix(in srgb, var(--md-inverse-on-surface) 68%, transparent);
+    line-height: 1.35;
+  }
+  .nv-snackbar__copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: var(--radius-xs);
+    border: 1px solid color-mix(in srgb, var(--md-inverse-on-surface) 22%, transparent);
+    background: color-mix(in srgb, var(--md-inverse-on-surface) 10%, transparent);
+    color: var(--md-inverse-on-surface);
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background var(--md-duration-fast) var(--md-easing),
+      border-color var(--md-duration-fast) var(--md-easing);
+  }
+  .nv-snackbar__copy:hover {
+    background: color-mix(in srgb, var(--md-inverse-on-surface) 18%, transparent);
+    border-color: color-mix(in srgb, var(--md-inverse-on-surface) 36%, transparent);
   }
   .nv-snackbar__close {
     display: flex;
@@ -1012,6 +1088,9 @@
     background: color-mix(in srgb, var(--md-inverse-on-surface) 35%, transparent);
     animation: toastProgress linear forwards;
     animation-duration: var(--toast-duration, 2500ms);
+  }
+  .nv-snackbar--paused .nv-snackbar__progress {
+    animation-play-state: paused;
   }
 
   .nv-snackbar__progress--success { background: var(--status-success-on-inverse); }

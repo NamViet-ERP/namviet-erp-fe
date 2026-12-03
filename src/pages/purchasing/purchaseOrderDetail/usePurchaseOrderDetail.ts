@@ -14,7 +14,7 @@ import {
 import { useSuppliers } from '../../../hooks/useSuppliers';
 import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { usePermission } from '../../../hooks/usePermission';
-import { getApiErrorMessage } from '../../../lib/apiClient';
+import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { printPoSheet } from '../../../lib/purchasing/printPoSheet';
 import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../../lib/wms/stockTerminology';
@@ -194,7 +194,7 @@ export function usePurchaseOrderDetail(code: string) {
       showToast('success', `Đã cập nhật ${code}.`);
       setEditing(false);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không cập nhật được PO.'));
+      showApiErrorToast(err, 'Không cập nhật được PO.');
     }
   };
 
@@ -226,7 +226,7 @@ export function usePurchaseOrderDetail(code: string) {
         });
       }
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Thao tác thất bại.'));
+      showApiErrorToast(err, 'Thao tác thất bại.');
     }
   };
 
@@ -236,7 +236,7 @@ export function usePurchaseOrderDetail(code: string) {
       showToast('success', `Đã hủy duyệt ${code}.`);
       setUnapproveDialogOpen(false);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không hủy duyệt được ${code}.`));
+      showApiErrorToast(err, `Không hủy duyệt được ${code}.`);
     }
   };
 
@@ -251,7 +251,7 @@ export function usePurchaseOrderDetail(code: string) {
       setCancelDialogOpen(false);
       setCancelReason('');
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không hủy được PO.'));
+      showApiErrorToast(err, 'Không hủy được PO.');
     }
   };
 

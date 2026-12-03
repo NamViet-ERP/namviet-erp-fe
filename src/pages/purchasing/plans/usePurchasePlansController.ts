@@ -16,6 +16,7 @@ import {
   useUpdatePurchasePlan,
 } from '../../../hooks/usePurchasePlans';
 import { getApiErrorMessage } from '../../../lib/apiClient';
+import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import type { PurchasePlanKind, PurchaseTargetScope } from '../../../types/api/purchasingApi';
 
 const VALID_PLAN_TABS = new Set(['all', 'draft', 'pending_l1', 'pending_l2', 'approved', 'rejected', 'closed', 'superseded']);
@@ -138,7 +139,7 @@ export function usePurchasePlansController(
       showToast('success', next === 'approved' ? `Đã mở lại ${code}.` : `Đã đóng ${code}.`);
       setCloseCode(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không đổi được trạng thái.'));
+      showApiErrorToast(err, 'Không đổi được trạng thái.');
     }
   };
 
@@ -149,7 +150,7 @@ export function usePurchasePlansController(
       showToast('success', `Đã xóa ${deleteCode}.`);
       setDeleteCode(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không xóa được phiếu.'));
+      showApiErrorToast(err, 'Không xóa được phiếu.');
     }
   };
 
@@ -160,7 +161,7 @@ export function usePurchasePlansController(
       showToast('success', `Đã hủy duyệt ${unapproveCode}.`);
       setUnapproveCode(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không hủy duyệt được ${unapproveCode}.`));
+      showApiErrorToast(err, `Không hủy duyệt được ${unapproveCode}.`);
     }
   };
 
@@ -169,7 +170,7 @@ export function usePurchasePlansController(
       await fn();
       showToast('success', label);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Thao tác thất bại.'));
+      showApiErrorToast(err, 'Thao tác thất bại.');
     }
   };
 
@@ -192,7 +193,7 @@ export function usePurchasePlansController(
       showToast('success', `Đã lập phiếu nháp ${created.code}.`);
       navigateDetail(created.code);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không lập được phiếu mới.'));
+      showApiErrorToast(err, 'Không lập được phiếu mới.');
     }
   };
 

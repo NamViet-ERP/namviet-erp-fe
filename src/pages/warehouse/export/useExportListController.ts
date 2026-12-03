@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Export, Import } from '../../../types';
 import { showToast } from '../../../components/ui/Toast';
-import { getApiErrorMessage, saveBlob } from '../../../lib/apiClient';
+import { saveBlob } from '../../../lib/apiClient';
+import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { downloadVoucherExport } from '../../../lib/wms/voucherExportDownload';
 import {
@@ -208,7 +209,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
       setShowCreate(false);
       resetForm();
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể tạo phiếu xuất'));
+      showApiErrorToast(err, 'Không thể tạo phiếu xuất');
     }
   };
 
@@ -223,7 +224,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
       setShowCreate(false);
       resetForm();
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể cập nhật phiếu xuất'));
+      showApiErrorToast(err, 'Không thể cập nhật phiếu xuất');
     }
   };
 
@@ -241,7 +242,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
       await submitMutation.mutateAsync(exp.id);
       showToast('success', `Đã duyệt dự kiến phiếu ${exp.voucherCode}`);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể chốt phiếu'));
+      showApiErrorToast(err, 'Không thể chốt phiếu');
     }
   };
 
@@ -260,7 +261,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
         setShowDetail(false);
         setSelected(null);
       } catch (err) {
-        showToast('error', getApiErrorMessage(err, 'Không tải được phiếu xuất thẳng'));
+        showApiErrorToast(err, 'Không tải được phiếu xuất thẳng');
       }
       return;
     }
@@ -279,7 +280,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
       setShowDetail(false);
       setSelected(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể duyệt phiếu'));
+      showApiErrorToast(err, 'Không thể duyệt phiếu');
     }
   };
 
@@ -290,7 +291,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
       setShowDetail(false);
       setSelected(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không thể hủy duyệt phiếu ${exp.voucherCode}`));
+      showApiErrorToast(err, `Không thể hủy duyệt phiếu ${exp.voucherCode}`);
     }
   };
 
@@ -301,7 +302,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
       setShowDirectDetail(false);
       setDirectImport(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không thể hủy duyệt xuất thẳng ${imp.voucherCode}`));
+      showApiErrorToast(err, `Không thể hủy duyệt xuất thẳng ${imp.voucherCode}`);
     }
   };
 
@@ -345,7 +346,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
       setDirectImport(null);
       showToast('success', `Đã duyệt xuất thẳng ${imp.voucherCode}`);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể duyệt xuất thẳng'));
+      showApiErrorToast(err, 'Không thể duyệt xuất thẳng');
     } finally {
       setIsEvidencePending(false);
     }
@@ -361,7 +362,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
       await importsService.uploadAttachment(imp.id, file, kind);
       await reloadDirectImport(imp.id);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không tải được file.'));
+      showApiErrorToast(err, 'Không tải được file.');
     } finally {
       setIsEvidencePending(false);
     }
@@ -373,7 +374,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
       await importsService.deleteAttachment(imp.id, attachmentId);
       await reloadDirectImport(imp.id);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không xóa được file.'));
+      showApiErrorToast(err, 'Không xóa được file.');
     } finally {
       setIsEvidencePending(false);
     }
@@ -420,7 +421,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
       );
       if (ok) showToast('success', 'Đã xuất danh sách phiếu xuất');
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể xuất Excel'));
+      showApiErrorToast(err, 'Không thể xuất Excel');
     } finally {
       setIsExporting(false);
     }

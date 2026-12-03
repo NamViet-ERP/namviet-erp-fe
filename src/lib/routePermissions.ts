@@ -92,6 +92,7 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   { match: p => p === '/recruitment/settings', permissions: ['hrm.recruitment.positions.view'] },
 
   { match: p => p === '/admin/users' || p.startsWith('/admin/users/'), permissions: ['admin.users.view:all'] },
+  { match: p => p === '/admin/error-logs' || p.startsWith('/admin/error-logs/'), permissions: ['admin.users.view:all'] },
   { match: p => p === '/admin/settings', permissions: ['admin.roles.view:all'] },
   {
     match: p => /^\/admin\/settings\/roles\/[^/]+\/permissions$/.test(p),

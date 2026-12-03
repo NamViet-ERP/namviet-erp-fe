@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Material, Transfer } from '../../../types';
 import { showToast } from '../../../components/ui/Toast';
-import { getApiErrorMessage } from '../../../lib/apiClient';
+import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { downloadVoucherExport } from '../../../lib/wms/voucherExportDownload';
 import {
@@ -334,7 +334,7 @@ export function useTransferListController(initialProjectCode?: string) {
       setShowCreate(false);
       resetForm();
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể tạo phiếu chuyển kho'));
+      showApiErrorToast(err, 'Không thể tạo phiếu chuyển kho');
     }
   };
 
@@ -349,7 +349,7 @@ export function useTransferListController(initialProjectCode?: string) {
       setShowCreate(false);
       resetForm();
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể cập nhật phiếu chuyển kho'));
+      showApiErrorToast(err, 'Không thể cập nhật phiếu chuyển kho');
     }
   };
 
@@ -387,7 +387,7 @@ export function useTransferListController(initialProjectCode?: string) {
       await submitMutation.mutateAsync(tf.id);
       showToast('success', `Đã duyệt dự kiến phiếu ${tf.voucherCode}`);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể chốt phiếu'));
+      showApiErrorToast(err, 'Không thể chốt phiếu');
     }
   };
 
@@ -396,7 +396,7 @@ export function useTransferListController(initialProjectCode?: string) {
       await approveMutation.mutateAsync(tf.id);
       showToast('success', `Thủ kho đã duyệt kho phiếu ${tf.voucherCode}.`);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể duyệt phiếu'));
+      showApiErrorToast(err, 'Không thể duyệt phiếu');
     }
   };
 
@@ -407,7 +407,7 @@ export function useTransferListController(initialProjectCode?: string) {
       setShowDetail(false);
       setSelected(null);
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, `Không thể hủy duyệt phiếu ${tf.voucherCode}`));
+      showApiErrorToast(err, `Không thể hủy duyệt phiếu ${tf.voucherCode}`);
     }
   };
 
@@ -431,7 +431,7 @@ export function useTransferListController(initialProjectCode?: string) {
       );
       if (ok) showToast('success', 'Đã xuất danh sách phiếu chuyển');
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể xuất Excel'));
+      showApiErrorToast(err, 'Không thể xuất Excel');
     } finally {
       setIsExporting(false);
     }

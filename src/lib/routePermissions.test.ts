@@ -59,6 +59,13 @@ describe('routePermissions', () => {
       });
     });
 
+    it('returns admin.users.view:all for /admin/error-logs', () => {
+      expect(getRouteAccess('/admin/error-logs')).toEqual({
+        kind: 'permissions',
+        permissions: ['admin.users.view:all'],
+      });
+    });
+
     it('returns authenticated kind for root path', () => {
       expect(getRouteAccess('/')).toEqual({ kind: 'authenticated' });
     });

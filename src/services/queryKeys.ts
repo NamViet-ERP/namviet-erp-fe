@@ -68,6 +68,11 @@ export const queryKeys = {
     all: ['adminUsers'] as const,
     detail: (id: string, source: string) => ['adminUsers', 'detail', id, source] as const,
   },
+  adminErrorLogs: {
+    all: ['adminErrorLogs'] as const,
+    list: (params: object) => ['adminErrorLogs', 'list', params] as const,
+    detail: (id: number | string) => ['adminErrorLogs', 'detail', String(id)] as const,
+  },
   onboardingInvites: {
     all: ['onboardingInvites'] as const,
     validate: (token: string) => ['onboardingInvites', 'validate', token] as const,

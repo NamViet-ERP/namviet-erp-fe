@@ -42,24 +42,83 @@ function composeRequestSignal(timeoutMs: number, external?: AbortSignal | null):
   return controller.signal;
 }
 
-/** Normalized API failure. Carries the HTTP status and any server payload. */
-export class ApiError extends Error {
-  readonly status: number;
-  readonly payload: unknown;
-
-  constructor(message: string, status: number, payload?: unknown) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.payload = payload;
-  }
+/** Diagnostic metadata attached to an `ApiError` from server ProblemDetails. */
+export interface ApiErrorMeta {
+  message: string;
+  errorCode?: string;
+  traceId?: string;
+  hint?: string;
+  path?: string;
 }
 
 interface ProblemDetailsLike {
   title?: string;
   detail?: string;
   message?: string;
+  errorCode?: string;
+  traceId?: string;
+  hint?: string;
+  instance?: string;
   errors?: Record<string, string[]> | string[];
+}
+
+function readOptionalTrimmed(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed || undefined;
+}
+
+function extractProblemDetailsMeta(payload: unknown): Omit<ApiErrorMeta, 'message'> {
+  if (payload == null) return {};
+  let obj: ProblemDetailsLike | null = null;
+  if (typeof payload === 'string') {
+    const trimmed = payload.trim();
+    if (trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed) as unknown;
+        if (parsed && typeof parsed === 'object') obj = parsed as ProblemDetailsLike;
+      } catch {
+        return {};
+      }
+    }
+  } else if (typeof payload === 'object') {
+    obj = payload as ProblemDetailsLike;
+  }
+  if (!obj) return {};
+
+  const errorCode = readOptionalTrimmed(obj.errorCode);
+  const traceId = readOptionalTrimmed(obj.traceId);
+  const hint = readOptionalTrimmed(obj.hint);
+  const path = readOptionalTrimmed(obj.instance);
+
+  return {
+    ...(errorCode ? { errorCode } : {}),
+    ...(traceId ? { traceId } : {}),
+    ...(hint ? { hint } : {}),
+    ...(path ? { path } : {}),
+  };
+}
+
+/** Normalized API failure. Carries the HTTP status, server payload, and diagnostic metadata. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly payload: unknown;
+  readonly errorCode?: string;
+  readonly traceId?: string;
+  readonly hint?: string;
+  readonly path?: string;
+
+  constructor(message: string, status: number, payload?: unknown, requestPath?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.payload = payload;
+    const meta = extractProblemDetailsMeta(payload);
+    this.errorCode = meta.errorCode;
+    this.traceId = meta.traceId;
+    this.hint = meta.hint;
+    this.path = meta.path ?? readOptionalTrimmed(requestPath);
+  }
 }
 
 /** User-facing message from any caught error (never raw JSON or technical jargon). */
@@ -74,6 +133,21 @@ export function getApiErrorMessage(err: unknown, fallback: string = UI_ERROR.gen
     return fallback;
   }
   return msg;
+}
+
+/** User-facing message plus diagnostic metadata (`traceId`, `errorCode`, `hint`, `path`) when available. */
+export function getApiErrorMeta(err: unknown, fallback: string = UI_ERROR.generic): ApiErrorMeta {
+  const message = getApiErrorMessage(err, fallback);
+  if (err instanceof ApiError) {
+    return {
+      message,
+      ...(err.errorCode ? { errorCode: err.errorCode } : {}),
+      ...(err.traceId ? { traceId: err.traceId } : {}),
+      ...(err.hint ? { hint: err.hint } : {}),
+      ...(err.path ? { path: err.path } : {}),
+    };
+  }
+  return { message };
 }
 
 function normalizeErrorField(key: string): string | null {
@@ -229,11 +303,15 @@ function fallbackForStatus(status: number): string {
   return 'Yêu cầu không thành công. Vui lòng thử lại.';
 }
 
-function throwResponseError(response: Response, data: unknown, options?: { forceLogout?: boolean }): never {
+function throwResponseError(
+  response: Response,
+  data: unknown,
+  options?: { forceLogout?: boolean; path?: string },
+): never {
   const message = parseApiError(data, fallbackForStatus(response.status));
   // Chỉ 401 (hết phiên) mới mở dialog đăng nhập lại; 403 (thiếu quyền) chỉ báo lỗi thường.
   if (response.status === 401 && options?.forceLogout !== false) promptSessionExpired();
-  throw new ApiError(message, response.status, data);
+  throw new ApiError(message, response.status, data, options?.path);
 }
 
 async function handleUnauthorizedRetry<T>(
@@ -283,14 +361,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       () => request<T>(path, { ...options, _retried: true }),
       () => {
         const allowLogout = !path.includes('/api/auth/me');
-        throwResponseError(response, data, { forceLogout: allowLogout });
+        throwResponseError(response, data, { forceLogout: allowLogout, path });
       },
     );
   }
 
   if (!response.ok) {
     const forceLogout = response.status === 401 && !path.includes('/api/auth/me') && !skipRefresh;
-    throwResponseError(response, data, { forceLogout });
+    throwResponseError(response, data, { forceLogout, path });
   }
 
   return data as T;
@@ -318,7 +396,7 @@ function requestForm<T>(path: string, formData: FormData, method: 'POST' | 'PUT'
       return handleUnauthorizedRetry(
         () => run(true),
         () => {
-          throwResponseError(response, data);
+          throwResponseError(response, data, { path });
         },
       );
     }
@@ -326,6 +404,7 @@ function requestForm<T>(path: string, formData: FormData, method: 'POST' | 'PUT'
     if (!response.ok) {
       throwResponseError(response, data, {
         forceLogout: response.status === 401 && !publicApi,
+        path,
       });
     }
     return data as T;
@@ -378,7 +457,7 @@ export const apiClient = {
         return handleUnauthorizedRetry(
           () => run(true),
           () => {
-            throwResponseError(response, data);
+            throwResponseError(response, data, { path });
           },
         );
       }
@@ -386,6 +465,7 @@ export const apiClient = {
       if (!response.ok) {
         throwResponseError(response, await readResponseBody(response), {
           forceLogout: response.status === 401 && !publicApi,
+          path,
         });
       }
       return response.blob();

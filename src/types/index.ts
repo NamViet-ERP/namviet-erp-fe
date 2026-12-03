@@ -384,6 +384,13 @@ export interface SidebarMenuItem {
 // Toast Notification
 // ─────────────────────────────────────────────────────────────────────────────
 
+export interface ToastDiagnosticMeta {
+  errorCode?: string;
+  traceId?: string;
+  hint?: string;
+  path?: string;
+}
+
 export interface Toast {
   id: number;
   type: ToastType;
@@ -392,6 +399,7 @@ export interface Toast {
   duration: number;
   /** Bumped to reset auto-dismiss timer without stacking toasts. */
   revision: number;
+  meta?: ToastDiagnosticMeta;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

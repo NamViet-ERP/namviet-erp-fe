@@ -1659,6 +1659,106 @@
     }
   }
 
+  /* ── Admin Error Logs ── */
+  .admin-error-logs-page {
+    padding-top: 24px;
+  }
+  .admin-error-logs-mono {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+  }
+  .admin-error-logs-trace-pill {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    white-space: nowrap;
+  }
+  .admin-error-logs-code-pill {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    padding: 2px 7px;
+    border-radius: var(--radius-xs);
+    background: var(--md-error-container);
+    color: var(--md-on-error-container);
+    white-space: nowrap;
+  }
+  .admin-error-logs-path {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--md-on-surface);
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .admin-error-logs-message {
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .admin-error-logs-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .admin-error-logs-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .admin-error-logs-block__label {
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    color: var(--md-on-surface-variant);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .admin-error-logs-block__surface {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--md-outline-variant02);
+    background: var(--md-surface-container-low);
+    color: var(--md-on-surface);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .admin-error-logs-stack {
+    margin: 0;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--md-outline-variant02);
+    background: var(--md-surface-container-low);
+    color: var(--md-on-surface);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    max-height: 240px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .admin-error-logs-resolve-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--md-outline-variant);
+  }
+  .admin-error-logs-resolve-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
   /* Phân trang — footer bảng */
   .pagination-bar {
     display: flex;
