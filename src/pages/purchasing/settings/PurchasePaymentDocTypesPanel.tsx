@@ -62,7 +62,7 @@ export default function PurchasePaymentDocTypesPanel() {
 
   const nextSortOrder = useMemo(() => {
     const maxSort = docTypes.reduce((max, item) => Math.max(max, item.sortOrder), 0);
-    return maxSort + 10;
+    return maxSort + 1;
   }, [docTypes]);
 
   const activeCount = useMemo(
@@ -180,7 +180,7 @@ export default function PurchasePaymentDocTypesPanel() {
         noPadding
       >
         <div className="erp-filter-toolbar">
-          <div className="erp-filter-toolbar__bar">
+          <div className="erp-filter-toolbar__bar px-5">
             <div className="erp-filter-toolbar__controls">
               <SearchBar
                 value={searchTerm}

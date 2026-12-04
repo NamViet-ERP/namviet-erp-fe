@@ -281,7 +281,7 @@ describe('PurchasingSettingsPage', () => {
       code: 'BAO_LANH_TAM_UNG',
       name: 'Bảo lãnh tạm ứng',
       description: 'Thư bảo lãnh hoàn trả tạm ứng ngân hàng',
-      sortOrder: 40,
+      sortOrder: 31,
       isActive: true,
     });
   });
@@ -345,5 +345,41 @@ describe('PurchasingSettingsPage', () => {
     await flush();
 
     expect(purchasePaymentDocTypesService.remove).toHaveBeenCalledWith(2);
+  });
+
+  it('optimistically toggles active state immediately and rolls back on error', async () => {
+    let rejectUpdate!: (err: Error) => void;
+    vi.mocked(purchasePaymentDocTypesService.update).mockImplementation(
+      () => new Promise<PurchasePaymentDocTypeDto>((_resolve, reject) => {
+        rejectUpdate = reject;
+      }),
+    );
+
+    await renderPage();
+
+    const toggleBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Ngừng dùng Bảo lãnh bảo hành"]',
+    )!;
+    expect(toggleBtn).toBeTruthy();
+
+    await act(async () => {
+      toggleBtn.click();
+    });
+    await flush();
+
+    // Optimistic UI: button immediately flips to "Kích hoạt" before server responds
+    expect(
+      container.querySelector<HTMLButtonElement>('button[aria-label="Kích hoạt Bảo lãnh bảo hành"]'),
+    ).toBeTruthy();
+
+    await act(async () => {
+      rejectUpdate(new Error('Network error'));
+    });
+    await flush();
+
+    // Rolled back to "Ngừng dùng" after server error
+    expect(
+      container.querySelector<HTMLButtonElement>('button[aria-label="Ngừng dùng Bảo lãnh bảo hành"]'),
+    ).toBeTruthy();
   });
 });
