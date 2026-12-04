@@ -13,6 +13,7 @@ import type { WarehouseProjectApiDto } from '../../../types/wms';
 import {
   WARRANTY_STATUS_OPTIONS,
   anchorLabel,
+  formatWarrantyCountdown,
   statusLabel,
   statusTone,
 } from './warrantyLabels';
@@ -140,7 +141,9 @@ export default function WarrantyRegistryPanel({
           </tr>
         )}
       >
-        {pageRows.map(row => (
+        {pageRows.map(row => {
+          const countdown = formatWarrantyCountdown(row.warrantyEndDate, row.daysRemaining, row.status);
+          return (
           <tr
             key={row.id}
             className="table-row wms-inventory-row--interactive"
@@ -177,12 +180,36 @@ export default function WarrantyRegistryPanel({
               {row.quantity} {row.unit}
             </td>
             <td className="table-cell tabular-nums">
-              {row.warrantyMonths} tháng · {anchorLabel(row.anchorType)}
+              <div>{row.warrantyMonths} tháng · {anchorLabel(row.anchorType)}</div>
+              {row.warrantyEndDate ? (
+                <div className="text-xs text-[var(--md-on-surface-variant)]">
+                  Hạn BH: {formatDateCell(row.warrantyEndDate)}
+                </div>
+              ) : null}
             </td>
             <td className="table-cell">
-              <span className={`pur-erp__pill pur-erp__pill--${statusTone(row.status)}`}>
-                {statusLabel(row.status)}
-              </span>
+              {countdown?.tone === 'warn' ? (
+                <span className="pur-erp__pill pur-erp__pill--warn whitespace-nowrap">
+                  {countdown.text}
+                </span>
+              ) : (
+                <div className="flex flex-col items-start gap-1">
+                  <span className={`pur-erp__pill pur-erp__pill--${statusTone(row.status)} whitespace-nowrap`}>
+                    {statusLabel(row.status)}
+                  </span>
+                  {countdown ? (
+                    <span
+                      className={`text-xs tabular-nums ${
+                        countdown.tone === 'danger'
+                          ? 'text-[var(--md-error)] font-medium'
+                          : 'text-[var(--md-on-surface-variant)]'
+                      }`}
+                    >
+                      {countdown.text}
+                    </span>
+                  ) : null}
+                </div>
+              )}
             </td>
             <td className="table-cell text-center tabular-nums">{row.claimCount}</td>
             <td className="table-cell warranty-col-actions" onClick={e => e.stopPropagation()}>
@@ -199,7 +226,8 @@ export default function WarrantyRegistryPanel({
               ) : null}
             </td>
           </tr>
-        ))}
+          );
+        })}
       </TableShell>
     </>
   );

@@ -235,13 +235,60 @@ export type UpdatePurchaseContractRequest = Schemas['UpdatePurchaseContractReque
 export type ImportPurchaseContractsFromPoResult = Schemas['ImportPurchaseContractsFromPoResult'];
 
 /** OpenAPI aliases — Purchase Warranties */
-export type PurchaseWarrantyApiDto = Schemas['PurchaseWarrantyDto'];
-export type PurchaseWarrantyDetailApiDto = Schemas['PurchaseWarrantyDetailDto'];
-export type PurchaseWarrantyClaimApiDto = Schemas['PurchaseWarrantyClaimDto'];
+export interface PurchaseWarrantyClaimAttachmentApiDto {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedByName: string;
+  uploadedAt: string;
+}
+
+export interface PurchaseWarrantyPhase1Fields {
+  daysRemaining?: number | null;
+  isExpiringSoon?: boolean;
+}
+
+export interface PurchaseWarrantyClaimPhase2Fields {
+  affectedQuantity?: number | null;
+  serialNumber?: string | null;
+  sentToSupplierDate?: string | null;
+  supplierContact?: string | null;
+  expectedReturnDate?: string | null;
+  resolution?: 'repair' | 'replace' | 'refund' | 'reject' | string | null;
+  resolutionNote?: string | null;
+  isOverdueReturn?: boolean;
+  attachments?: PurchaseWarrantyClaimAttachmentApiDto[];
+}
+
+export type PurchaseWarrantyApiDto = Schemas['PurchaseWarrantyDto'] & PurchaseWarrantyPhase1Fields;
+export type PurchaseWarrantyClaimApiDto = Schemas['PurchaseWarrantyClaimDto'] &
+  PurchaseWarrantyClaimPhase2Fields;
+export type PurchaseWarrantyDetailApiDto = Omit<Schemas['PurchaseWarrantyDetailDto'], 'claims'> &
+  PurchaseWarrantyPhase1Fields & {
+    claims: PurchaseWarrantyClaimApiDto[];
+  };
 export type UpdatePurchaseWarrantyRequest = Schemas['UpdatePurchaseWarrantyRequest'];
-export type CreatePurchaseWarrantyClaimRequest = Schemas['CreatePurchaseWarrantyClaimRequest'];
+export type CreatePurchaseWarrantyClaimRequest = Schemas['CreatePurchaseWarrantyClaimRequest'] & {
+  affectedQuantity?: number | null;
+  serialNumber?: string | null;
+  sentToSupplierDate?: string | null;
+  supplierContact?: string | null;
+  expectedReturnDate?: string | null;
+};
+export interface UpdatePurchaseWarrantyClaimProgressRequest {
+  status?: string | null;
+  resolution?: string | null;
+  resolutionNote?: string | null;
+  expectedReturnDate?: string | null;
+  sentToSupplierDate?: string | null;
+  supplierContact?: string | null;
+  affectedQuantity?: number | null;
+  serialNumber?: string | null;
+}
 export type ClosePurchaseWarrantyClaimRequest = Schemas['ClosePurchaseWarrantyClaimRequest'];
-export type PurchaseWarrantyClaimListApiDto = Schemas['PurchaseWarrantyClaimListDto'];
+export type PurchaseWarrantyClaimListApiDto = Schemas['PurchaseWarrantyClaimListDto'] &
+  PurchaseWarrantyClaimPhase2Fields;
 
 /** OpenAPI aliases — Công nợ NCC (AP) */
 export type SupplierPayableReportApiDto = Schemas['SupplierPayableReportDto'];

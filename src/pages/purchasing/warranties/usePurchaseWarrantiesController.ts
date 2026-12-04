@@ -12,7 +12,7 @@ import {
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import type { TabItem } from '../../../types';
-import { WARRANTY_PAGE_TABS, type WarrantyPageTab } from './warrantyLabels';
+import { WARRANTY_PAGE_TABS, isWarrantyExpiringSoon, type WarrantyPageTab } from './warrantyLabels';
 
 function tabFromParam(value: string | null): WarrantyPageTab {
   if (value === 'complaints' || value === 'create-complaint') return 'complaints';
@@ -64,7 +64,7 @@ export function usePurchaseWarrantiesController() {
     }),
     [search, projectCode, materialCode, status],
   );
-  const claimParams = useMemo(() => ({ kind: 'complaint' as const }), []);
+  const claimParams = useMemo(() => ({}), []);
 
   const warrantiesQuery = usePurchaseWarranties(listParams);
   const lotsQuery = usePurchaseWarranties({});
@@ -93,6 +93,7 @@ export function usePurchaseWarrantiesController() {
 
   const totalLots = lots.length;
   const activeLots = lots.filter(r => r.status === 'active').length;
+  const expiringSoonLots = lots.filter(r => isWarrantyExpiringSoon(r)).length;
   const expiredLots = lots.filter(r => r.status === 'expired').length;
   const openComplaints = (claimsQuery.data ?? []).filter(
     c => c.status !== 'closed' && c.status !== 'cancelled',
@@ -197,6 +198,7 @@ export function usePurchaseWarrantiesController() {
     claimsErrorObj: claimsQuery.error,
     totalLots,
     activeLots,
+    expiringSoonLots,
     expiredLots,
     openComplaints,
     highOpen,

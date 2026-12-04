@@ -1,4 +1,4 @@
-import { Package, RefreshCw, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Clock, Package, RefreshCw, ShieldCheck, TriangleAlert } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import KpiCard from '../../components/ui/KpiCard';
 import MetricsStrip from '../../components/ui/MetricsStrip';
@@ -45,10 +45,11 @@ export default function PurchaseWarrantiesPage() {
       </div>
 
       {vm.tab === 'registry' ? (
-        <MetricsStrip columns={3}>
+        <MetricsStrip columns={4}>
           <KpiCard label="Tổng số lô hàng có bảo hành" value={vm.totalLots} icon={Package} tone="primary" />
           <KpiCard label="Còn bảo hành" value={vm.activeLots} icon={ShieldCheck} tone="success" />
-          <KpiCard label="Đã hết bảo hành" value={vm.expiredLots} icon={TriangleAlert} tone="warning" />
+          <KpiCard label="Sắp hết hạn (≤ 30 ngày)" value={vm.expiringSoonLots} icon={Clock} tone="warning" />
+          <KpiCard label="Đã hết bảo hành" value={vm.expiredLots} icon={TriangleAlert} tone="danger" />
         </MetricsStrip>
       ) : null}
       {vm.tab === 'complaints' ? (

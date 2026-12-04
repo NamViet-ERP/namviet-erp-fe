@@ -66,6 +66,9 @@ beforeEach(() => {
       projectCode: 'DA-NHONTRACH-03',
       poCode: 'PO-2026-041',
       deliveryDate: '2026-10-15',
+      warrantyEndDate: '2026-12-20',
+      daysRemaining: 16,
+      isExpiringSoon: true,
       quantity: 4,
       unit: 'Bộ',
       warrantyMonths: 24,
@@ -87,7 +90,11 @@ beforeEach(() => {
       defectType: 'functional',
       severity: 'high',
       warrantyStatus: 'active',
-      status: 'submitted',
+      status: 'in_progress',
+      affectedQuantity: 2,
+      resolution: 'repair',
+      expectedReturnDate: '2026-11-20',
+      isOverdueReturn: true,
       reason: 'Rò rỉ phớt cơ khí khi chạy tải',
     } as never,
   ]);
@@ -126,9 +133,11 @@ describe('PurchaseWarrantiesPage characterization', () => {
     await flushQueries();
 
     expect(container.textContent).toContain('Quản lý bảo hành');
+    expect(container.textContent).toContain('Sắp hết hạn (≤ 30 ngày)');
     expect(container.textContent).toContain('Máy bơm ly tâm trục ngang 15kW');
     expect(container.textContent).toContain('Công ty Cơ điện Ebara');
     expect(container.textContent).toContain('24 tháng · Giao hàng');
+    expect(container.textContent).toContain('Sắp hết hạn · còn 16 ngày');
 
     const syncBtn = Array.from(container.querySelectorAll('button')).find(b =>
       b.textContent?.includes('Đồng bộ từ PO đã nhận'),
@@ -150,6 +159,10 @@ describe('PurchaseWarrantiesPage characterization', () => {
     await flushQueries();
 
     expect(container.textContent).toContain('KNBH-2026-003');
+    expect(container.textContent).toContain('NCC đang xử lý');
+    expect(container.textContent).toContain('SL lỗi: 2');
+    expect(container.textContent).toContain('Sửa chữa');
+    expect(container.textContent).toContain('Quá hạn');
     expect(container.textContent).toContain('Khiếu nại đang xử lý');
     expect(container.textContent).toContain('Tạo khiếu nại mới');
   });

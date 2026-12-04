@@ -36,8 +36,29 @@ export function useUpdatePoInstallmentSettings() {
   return useMutation({
     mutationFn: (maxInstallments: number) =>
       poInstallmentSettingsService.update({ maxInstallments }),
+    onMutate: async maxInstallments => {
+      await qc.cancelQueries({ queryKey: queryKeys.purchasingInstallmentSettings.all });
+      const previous = qc.getQueryData<PoInstallmentSettingsDto>(
+        queryKeys.purchasingInstallmentSettings.all,
+      );
+
+      qc.setQueryData<PoInstallmentSettingsDto>(queryKeys.purchasingInstallmentSettings.all, {
+        ...(previous ?? DEFAULT_PO_INSTALLMENT_SETTINGS),
+        maxInstallments,
+        updatedAt: new Date().toISOString(),
+      });
+
+      return { previous };
+    },
+    onError: (_err, _maxInstallments, context) => {
+      if (context?.previous !== undefined) {
+        qc.setQueryData(queryKeys.purchasingInstallmentSettings.all, context.previous);
+      }
+    },
     onSuccess: updated => {
       qc.setQueryData(queryKeys.purchasingInstallmentSettings.all, updated);
+    },
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.purchasingInstallmentSettings.all });
     },
   });

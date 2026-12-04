@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ClosePurchaseWarrantyClaimRequest,
   CreatePurchaseWarrantyClaimRequest,
+  UpdatePurchaseWarrantyClaimProgressRequest,
 } from '../types/api/purchasingApi';
 import {
   purchaseWarrantiesService,
@@ -77,6 +78,44 @@ export function useCloseWarrantyClaim() {
       claimId: string;
       body: ClosePurchaseWarrantyClaimRequest;
     }) => purchaseWarrantiesService.closeClaim(claimId, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: LIST_KEY });
+    },
+  });
+}
+
+export function useUpdateWarrantyClaimProgress() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      claimId,
+      body,
+    }: {
+      claimId: string;
+      body: UpdatePurchaseWarrantyClaimProgressRequest;
+    }) => purchaseWarrantiesService.updateClaimProgress(claimId, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: LIST_KEY });
+    },
+  });
+}
+
+export function useUploadWarrantyClaimAttachment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ claimId, file }: { claimId: string; file: File }) =>
+      purchaseWarrantiesService.uploadClaimAttachment(claimId, file),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: LIST_KEY });
+    },
+  });
+}
+
+export function useDeleteWarrantyClaimAttachment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ claimId, attachmentId }: { claimId: string; attachmentId: string }) =>
+      purchaseWarrantiesService.deleteClaimAttachment(claimId, attachmentId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: LIST_KEY });
     },

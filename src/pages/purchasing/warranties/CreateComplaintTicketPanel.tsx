@@ -1,15 +1,22 @@
-import { useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { useState, type ChangeEvent } from 'react';
+import { Paperclip, Plus, TriangleAlert, X } from 'lucide-react';
 import FormField from '../../../components/ui/FormField';
 import EmptyState from '../../../components/ui/EmptyState';
 import Modal from '../../../components/ui/Modal';
 import { showToast } from '../../../components/ui/Toast';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { formatDateCell } from '../../../lib/hrm/formatters';
-import { useCreateWarrantyClaim } from '../../../hooks/usePurchaseWarranties';
+import {
+  useCreateWarrantyClaim,
+  useUploadWarrantyClaimAttachment,
+} from '../../../hooks/usePurchaseWarranties';
 import type { PurchaseWarrantyApiDto } from '../../../services/purchaseWarrantiesService';
 import WarrantyLotSelect from './WarrantyLotSelect';
-import { DEFECT_TYPE_OPTIONS, SEVERITY_OPTIONS } from './warrantyLabels';
+import {
+  CLAIM_KIND_OPTIONS,
+  DEFECT_TYPE_OPTIONS,
+  SEVERITY_OPTIONS,
+} from './warrantyLabels';
 
 interface SpecLine {
   parameter: string;
@@ -48,21 +55,41 @@ export default function CreateComplaintTicketPanel({
   onCreated,
 }: CreateComplaintTicketPanelProps) {
   const [warrantyId, setWarrantyId] = useState(preselectedId);
+  const [kind, setKind] = useState<'complaint' | 'warranty'>('complaint');
   const [defectType, setDefectType] = useState('physical');
   const [severity, setSeverity] = useState('medium');
+  const [affectedQuantity, setAffectedQuantity] = useState('');
+  const [serialNumber, setSerialNumber] = useState('');
+  const [sentToSupplierDate, setSentToSupplierDate] = useState('');
+  const [supplierContact, setSupplierContact] = useState('');
+  const [expectedReturnDate, setExpectedReturnDate] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [specs, setSpecs] = useState<SpecLine[]>([emptySpec()]);
   const [lotError, setLotError] = useState('');
   const [reasonError, setReasonError] = useState('');
+  const [qtyError, setQtyError] = useState('');
+  const [uploading, setUploading] = useState(false);
   const createMutation = useCreateWarrantyClaim();
+  const uploadMutation = useUploadWarrantyClaimAttachment();
 
   const selected = lots.find(l => l.id === warrantyId);
-  const canSubmit = canCreate && lots.length > 0 && !createMutation.isPending;
+  const isSubmitting = createMutation.isPending || uploading;
+  const canSubmit = canCreate && lots.length > 0 && !isSubmitting;
+
+  const onFilesSelected = (e: ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(e.target.files ?? []);
+    if (picked.length > 0) {
+      setFiles(prev => [...prev, ...picked]);
+    }
+    e.target.value = '';
+  };
 
   const onSubmit = async () => {
     setLotError('');
     setReasonError('');
+    setQtyError('');
     if (!warrantyId) {
       setLotError('Chọn lô hàng liên quan.');
       return;
@@ -71,6 +98,19 @@ export default function CreateComplaintTicketPanel({
       setReasonError('Nhập mô tả lỗi (tối thiểu 3 ký tự).');
       return;
     }
+    let parsedQty: number | undefined;
+    if (affectedQuantity.trim() !== '') {
+      const n = Number(affectedQuantity);
+      if (!Number.isFinite(n) || n <= 0) {
+        setQtyError('Số lượng lỗi phải lớn hơn 0.');
+        return;
+      }
+      if (selected && n > selected.quantity) {
+        setQtyError(`Không vượt quá số lượng lô (${selected.quantity}).`);
+        return;
+      }
+      parsedQty = n;
+    }
     try {
       const created = await createMutation.mutateAsync({
         id: warrantyId,
@@ -78,14 +118,43 @@ export default function CreateComplaintTicketPanel({
           reason: buildReason(reason, defectType, specs),
           note: note.trim() || undefined,
           submit: true,
-          kind: 'complaint',
+          kind,
           defectType,
           severity,
+          affectedQuantity: parsedQty,
+          serialNumber: serialNumber.trim() || undefined,
+          sentToSupplierDate: sentToSupplierDate || undefined,
+          supplierContact: supplierContact.trim() || undefined,
+          expectedReturnDate: expectedReturnDate || undefined,
         },
       });
-      showToast('success', `Đã tạo khiếu nại ${created.ticketCode}.`);
+      if (files.length > 0) {
+        setUploading(true);
+        let failedCount = 0;
+        for (const file of files) {
+          try {
+            await uploadMutation.mutateAsync({ claimId: created.id, file });
+          } catch {
+            failedCount += 1;
+          }
+        }
+        setUploading(false);
+        if (failedCount > 0) {
+          showToast(
+            'warning',
+            `Đã tạo phiếu ${created.ticketCode}, nhưng ${failedCount}/${files.length} tệp đính kèm tải lên không thành công.`,
+          );
+          onCreated();
+          return;
+        }
+      }
+      showToast(
+        'success',
+        `Đã tạo ${kind === 'warranty' ? 'phiếu bảo hành' : 'khiếu nại'} ${created.ticketCode}.`,
+      );
       onCreated();
     } catch (err) {
+      setUploading(false);
       showToast('error', getApiErrorMessage(err, 'Không tạo được khiếu nại bảo hành'));
     }
   };
@@ -109,7 +178,7 @@ export default function CreateComplaintTicketPanel({
                 void onSubmit();
               }}
             >
-              {createMutation.isPending ? 'Đang lưu…' : 'Lưu khiếu nại'}
+              {isSubmitting ? 'Đang lưu…' : kind === 'warranty' ? 'Lưu phiếu bảo hành' : 'Lưu khiếu nại'}
             </button>
           ) : null}
         </>
@@ -128,9 +197,54 @@ export default function CreateComplaintTicketPanel({
               onChange={id => {
                 setWarrantyId(id);
                 setLotError('');
+                setQtyError('');
               }}
               error={lotError}
             />
+          </div>
+          {selected?.status === 'expired' ? (
+            <div
+              role="alert"
+              className="md:col-span-2 flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              <TriangleAlert size={18} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+              <span>
+                Lô hàng này đã hết hạn bảo hành từ ngày{' '}
+                <strong className="tabular-nums">
+                  {formatDateCell(selected.warrantyEndDate ?? undefined)}
+                </strong>
+                . Bạn vẫn có thể tạo phiếu khiếu nại chất lượng hoặc sửa chữa ngoài bảo hành.
+              </span>
+            </div>
+          ) : null}
+          <div className="md:col-span-2">
+            <FormField label="Loại phiếu" required>
+              <div
+                className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] p-1"
+                role="radiogroup"
+                aria-label="Loại phiếu"
+              >
+                {CLAIM_KIND_OPTIONS.map(option => {
+                  const active = kind === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setKind(option.value)}
+                      className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                        active
+                          ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)] shadow-xs'
+                          : 'text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container)]'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </FormField>
           </div>
           <FormField label="Nhà cung cấp">
             <input className="form-input" readOnly value={selected?.supplierName || ''} />
@@ -186,6 +300,58 @@ export default function CreateComplaintTicketPanel({
               ))}
             </select>
           </FormField>
+          <FormField
+            label={selected ? `Số lượng lỗi / gửi BH (tối đa ${selected.quantity} ${selected.unit})` : 'Số lượng lỗi / gửi BH'}
+            error={qtyError}
+          >
+            <input
+              className="form-input tabular-nums"
+              type="number"
+              min={0}
+              step="any"
+              max={selected?.quantity}
+              value={affectedQuantity}
+              onChange={e => {
+                setAffectedQuantity(e.target.value);
+                setQtyError('');
+              }}
+              placeholder="VD: 1"
+            />
+          </FormField>
+          <FormField label="Số Serial / Mã thiết bị">
+            <input
+              className="form-input font-mono"
+              value={serialNumber}
+              onChange={e => setSerialNumber(e.target.value)}
+              placeholder="VD: SN-2026-00142"
+            />
+          </FormField>
+          <FormField label="Ngày gửi NCC">
+            <input
+              className="form-input"
+              type="date"
+              value={sentToSupplierDate}
+              onChange={e => setSentToSupplierDate(e.target.value)}
+            />
+          </FormField>
+          <FormField label="Ngày NCC hẹn trả">
+            <input
+              className="form-input"
+              type="date"
+              value={expectedReturnDate}
+              onChange={e => setExpectedReturnDate(e.target.value)}
+            />
+          </FormField>
+          <div className="md:col-span-2">
+            <FormField label="Đầu mối NCC">
+              <input
+                className="form-input"
+                value={supplierContact}
+                onChange={e => setSupplierContact(e.target.value)}
+                placeholder="Tên / SĐT người tiếp nhận bảo hành phía NCC"
+              />
+            </FormField>
+          </div>
           <div className="md:col-span-2">
             <FormField label="Mô tả chi tiết lỗi" required error={reasonError}>
               <textarea
@@ -276,6 +442,43 @@ export default function CreateComplaintTicketPanel({
               </button>
             </div>
           ) : null}
+          <div className="md:col-span-2">
+            <FormField label="Ảnh / biên bản lỗi đính kèm">
+              <div className="space-y-2">
+                <label className="btn btn-secondary btn-sm inline-flex cursor-pointer items-center gap-1.5">
+                  <Paperclip size={14} aria-hidden />
+                  Chọn tệp đính kèm
+                  <input
+                    type="file"
+                    multiple
+                    className="sr-only"
+                    accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+                    onChange={onFilesSelected}
+                  />
+                </label>
+                {files.length > 0 ? (
+                  <ul className="space-y-1">
+                    {files.map((file, idx) => (
+                      <li
+                        key={`${file.name}-${file.size}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded-md border border-[var(--md-outline-variant)] px-2.5 py-1.5 text-xs"
+                      >
+                        <span className="truncate font-medium">{file.name}</span>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm shrink-0"
+                          aria-label={`Bỏ tệp ${file.name}`}
+                          onClick={() => setFiles(prev => prev.filter((_, i) => i !== idx))}
+                        >
+                          <X size={13} aria-hidden />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            </FormField>
+          </div>
           <div className="md:col-span-2">
             <FormField label="Ghi chú thêm">
               <textarea

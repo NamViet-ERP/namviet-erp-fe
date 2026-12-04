@@ -10,13 +10,14 @@ import {
   CLAIM_STATUS_OPTIONS,
   claimStatusLabel,
   defectTypeLabel,
+  resolutionLabel,
   severityLabel,
   severityTone,
   statusLabel,
   statusTone,
 } from './warrantyLabels';
 
-const COL_COUNT = 9;
+const COL_COUNT = 10;
 
 interface WarrantyComplaintsPanelProps {
   rows: PurchaseWarrantyClaimListApiDto[];
@@ -115,6 +116,7 @@ export default function WarrantyComplaintsPanel({
             <th className="table-header-cell">Loại lỗi</th>
             <th className="table-header-cell">Mức độ</th>
             <th className="table-header-cell">Bảo hành</th>
+            <th className="table-header-cell">Tiến độ NCC</th>
             <th className="table-header-cell">Trạng thái</th>
             <th className="table-header-cell warranty-col-actions" />
           </tr>
@@ -129,8 +131,9 @@ export default function WarrantyComplaintsPanel({
             <td className="table-cell">{row.supplierName || '-'}</td>
             <td className="table-cell">
               <div className="font-semibold">{row.materialName}</div>
-              <div className="font-mono text-[var(--md-on-surface-variant)]">
+              <div className="font-mono text-xs text-[var(--md-on-surface-variant)]">
                 {row.materialCode || row.poCode}
+                {row.affectedQuantity != null ? ` · SL lỗi: ${row.affectedQuantity}` : ''}
               </div>
             </td>
             <td className="table-cell">{defectTypeLabel(row.defectType)}</td>
@@ -144,8 +147,31 @@ export default function WarrantyComplaintsPanel({
                 {statusLabel(row.warrantyStatus)}
               </span>
             </td>
+            <td className="table-cell text-xs">
+              {row.resolution || row.expectedReturnDate ? (
+                <div className="space-y-0.5">
+                  {row.resolution ? (
+                    <div className="font-medium">{resolutionLabel(row.resolution)}</div>
+                  ) : null}
+                  {row.expectedReturnDate ? (
+                    <div
+                      className={`tabular-nums ${
+                        row.isOverdueReturn
+                          ? 'font-semibold text-[var(--md-error)]'
+                          : 'text-[var(--md-on-surface-variant)]'
+                      }`}
+                    >
+                      Hẹn trả: {formatDateCell(row.expectedReturnDate)}
+                      {row.isOverdueReturn ? ' · Quá hạn' : ''}
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <span className="text-[var(--md-on-surface-variant)]">-</span>
+              )}
+            </td>
             <td className="table-cell">
-              <span className={`pur-erp__pill pur-erp__pill--${statusTone(row.status)}`}>
+              <span className={`pur-erp__pill pur-erp__pill--${statusTone(row.status)} whitespace-nowrap`}>
                 {claimStatusLabel(row.status)}
               </span>
             </td>

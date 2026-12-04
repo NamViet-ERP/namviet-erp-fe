@@ -4,7 +4,7 @@ import { NAMVIET_GROUP_LOGO_URL } from '../../constants/branding';
 import {
   BarChart3, Bell, ChevronDown,
   User, LogOut, X, PackagePlus, PackageMinus, ArrowLeftRight, ClipboardCheck, FileSpreadsheet,
-  ClipboardList, ShoppingCart, WalletCards,
+  ClipboardList, ShoppingCart, WalletCards, ShieldAlert,
   Menu,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -20,7 +20,7 @@ import { isOwnWmsBellToastSuppressed } from '../../lib/wms/ownWmsBellToast';
 import type { WmsNotificationItemApiDto } from '../../services/notificationsService';
 
 type Module = 'warehouse' | 'stocktake' | 'members' | 'recruitment' | 'admin' | 'technical' | 'cskh' | 'purchasing' | 'suppliers' | 'operations' | 'executive';
-type NotifType = 'warning' | 'import' | 'export' | 'info' | 'transfer' | 'stocktake' | 'estimate' | 'plan' | 'order' | 'payment';
+type NotifType = 'warning' | 'import' | 'export' | 'info' | 'transfer' | 'stocktake' | 'estimate' | 'plan' | 'order' | 'payment' | 'warranty_expiring';
 
 const NOTIF_READ_KEY = 'nv-wms-notif-read';
 const BELL_TOAST_MS = 4000;
@@ -57,7 +57,8 @@ function mapNotifType(kind: string): NotifType {
     kind === 'estimate' ||
     kind === 'plan' ||
     kind === 'order' ||
-    kind === 'payment'
+    kind === 'payment' ||
+    kind === 'warranty_expiring'
   ) {
     return kind;
   }
@@ -73,11 +74,13 @@ function mapNotifIcon(kind: string): LucideIcon {
   if (kind === 'plan') return ClipboardList;
   if (kind === 'order') return ShoppingCart;
   if (kind === 'payment') return WalletCards;
+  if (kind === 'warranty_expiring') return ShieldAlert;
   return Bell;
 }
 
 function mapApiNotification(item: WmsNotificationItemApiDto, readIds: Set<string>): Notification {
-  const type = mapNotifType(item.kind);
+  const rawKind = item.kind || (item as { type?: string }).type || '';
+  const type = mapNotifType(rawKind);
   const contextLabel = item.contextLabel?.trim() ?? '';
   const createdByName = item.createdByName?.trim() ?? '';
   const fallbackActor = (item.message ?? '')
@@ -94,7 +97,7 @@ function mapApiNotification(item: WmsNotificationItemApiDto, readIds: Set<string
     createdByName: createdByName || (!contextLabel ? fallbackActor : ''),
     time: item.timeLabel,
     read: readIds.has(item.id),
-    icon: mapNotifIcon(item.kind),
+    icon: mapNotifIcon(rawKind),
     route: item.route,
   };
 }
@@ -132,6 +135,7 @@ const notifIconClass: Record<NotifType, string> = {
   plan: 'notif-icon--info',
   order: 'notif-icon--import',
   payment: 'notif-icon--warning',
+  warranty_expiring: 'notif-icon--warning',
 };
 
 /* ── Shared Icon Button ── */
