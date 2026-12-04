@@ -339,6 +339,7 @@
   .nv-notif-panel__list {
     max-height: 340px;
     overflow-y: auto;
+    overflow-x: hidden;
   }
   .nv-notif-panel__list:last-child {
     border-radius: 0 0 var(--radius-lg) var(--radius-lg);
@@ -402,6 +403,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
+    width: 100%;
     margin-top: 6px;
     min-width: 0;
   }
@@ -411,9 +413,8 @@
     font-weight: var(--fw-medium);
     color: var(--md-on-surface-variant);
     line-height: 1.4;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
     max-width: 100%;
   }
   .nv-notif-panel__item-time {
@@ -941,21 +942,26 @@
 
   .nv-snackbar-stack {
     position: fixed;
-    top: 80px;
+    top: 16px;
     right: 16px;
     z-index: var(--z-toast);
     display: flex;
     flex-direction: column;
     gap: 10px;
+    max-width: calc(100vw - 32px);
     pointer-events: none;
+  }
+  body:has(.nv-header) .nv-snackbar-stack {
+    top: calc(var(--nv-app-chrome-top, 72px) + 8px);
   }
   .nv-snackbar {
     display: flex;
     align-items: center;
     gap: 12px;
     padding: 12px 16px 14px;
-    min-width: 320px;
-    max-width: 440px;
+    min-width: min(320px, calc(100vw - 32px));
+    max-width: min(440px, calc(100vw - 32px));
+    max-height: 260px;
     border-radius: 8px;
     background: var(--md-inverse-surface);
     color: var(--md-inverse-on-surface);
@@ -966,10 +972,25 @@
     border: 1px solid color-mix(in srgb, var(--md-inverse-on-surface) 8%, transparent);
   }
   .nv-snackbar--in { animation: mdSlideInRight 250ms var(--md-easing) forwards; }
-  .nv-snackbar--out { animation: mdSlideOutRight 280ms var(--md-easing) forwards; }
+  .nv-snackbar--out {
+    pointer-events: none;
+    animation: mdSlideOutRight 180ms var(--md-easing) forwards;
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    margin-bottom: -10px;
+    transition:
+      max-height 180ms var(--md-easing),
+      padding-top 180ms var(--md-easing),
+      padding-bottom 180ms var(--md-easing),
+      margin-bottom 180ms var(--md-easing),
+      border-width 180ms var(--md-easing);
+  }
   .nv-snackbar--diagnostic {
     align-items: flex-start;
-    max-width: 480px;
+    max-width: min(480px, calc(100vw - 32px));
   }
   .nv-snackbar--diagnostic .nv-snackbar__icon {
     margin-top: 2px;

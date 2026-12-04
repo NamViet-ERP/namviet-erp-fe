@@ -1008,7 +1008,7 @@
 
 @media print {
   @page {
-    size: A4;
+    size: A4 portrait;
     margin: 12mm;
   }
 
@@ -1017,15 +1017,16 @@
     margin: 0;
     padding: 0;
     width: 100%;
-    background: var(--md-surface-container-high);
+    background: white !important;
     overflow: visible;
   }
 
   /* Sidebar / chrome vẫn chiếm layout khi chỉ visibility:hidden → lệch phải trên giấy. */
   .app-sidebar,
   .app-header,
+  .nv-header,
   .no-print {
-    display: none;
+    display: none !important;
   }
 
   .app-shell,
@@ -1045,39 +1046,41 @@
     overflow: visible;
   }
 
-  body:has(.pur-dntt__preview-sheet, .po-voucher-print-sheet) * {
+  :where(body:has(.pur-dntt__preview-sheet, .po-voucher-print-sheet)) * {
     visibility: hidden;
   }
   .pur-dntt__preview-sheet,
   .pur-dntt__preview-sheet *,
   .po-voucher-print-sheet,
   .po-voucher-print-sheet * {
-    visibility: visible;
+    visibility: visible !important;
   }
 
   .po-voucher-print-sheet,
   .pur-dntt__preview-sheet {
     display: block;
-    position: fixed;
-    left: 0;
-    top: 0;
-    right: 0;
+    position: static;
     width: 100%;
     max-width: none;
     margin: 0;
     padding: 0;
     border: none;
     box-shadow: none;
-    background: var(--md-surface-container-high);
+    background: white !important;
   }
 
+  .pur-dntt__workspace,
   .pur-dntt__desk,
   .pur-dntt__preview {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
     background: transparent;
     border: none;
     padding: 0;
     max-height: none;
-    overflow: visible;
+    overflow: visible !important;
   }
   .dntt05 {
     padding: 0;

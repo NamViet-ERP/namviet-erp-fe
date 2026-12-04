@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { showToast } from '../../../components/ui/Toast';
 import {
   useCreateImportFromPo,
@@ -6,8 +7,10 @@ import {
   useImports,
   usePoImportPreview,
   useSubmitImport,
+  useUnapproveImport,
   useUpdateImport,
 } from '../../../hooks/useImports';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { useMaterials } from '../../../hooks/useMaterials';
 import { usePermission } from '../../../hooks/usePermission';
 import { useProjects } from '../../../hooks/useProjects';
@@ -25,6 +28,7 @@ import { FACTORY_WAREHOUSE_FULL_LABEL, FACTORY_WAREHOUSE_ID } from '../../../lib
 import { importToFormLines } from '../../../lib/wms/voucherFormPopulate';
 import { findSupplierByName } from '../../../services/suppliersService';
 import { importsService, type CreateImportDto } from '../../../services/importsService';
+import { queryKeys } from '../../../services/queryKeys';
 import type { Import } from '../../../types';
 import type { PurchaseOrderApiDto } from '../../../types/api/purchasingApi';
 import type { ImportFormFieldErrors } from '../../../lib/wms/importFormSchema';
@@ -82,7 +86,9 @@ type Props = {
  * Tạo / sửa / chốt dự kiến / xóa phiếu nhập gắn PO — luồng cung ứng trên chi tiết PO.
  */
 export function usePoStockInFlow({ poCode, order, directDispatch = false }: Props) {
+  const queryClient = useQueryClient();
   const { has } = usePermission();
+  const isAdmin = useIsAdmin();
   const canCreate = has('wms.imports.create');
   const canUpdate = has('wms.imports.update');
   const canViewPrices = useCanViewWmsPrices();
@@ -140,6 +146,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
   const updateMutation = useUpdateImport();
   const submitMutation = useSubmitImport();
   const deleteMutation = useDeleteImport();
+  const unapproveMutation = useUnapproveImport();
 
   const previewEnabled = Boolean(order && order.orderPlacementStatus === 'placed');
   const poPreviewQuery = usePoImportPreview(
@@ -444,14 +451,24 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
-    if (deleteTarget.status !== 'draft') {
+    const isPendingTarget = deleteTarget.status === 'pending';
+    if (deleteTarget.status !== 'draft' && !(isPendingTarget && isAdmin)) {
       showToast('error', 'Chỉ phiếu nháp mới được xóa.');
       setDeleteTarget(null);
       return;
     }
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      showToast('success', `Đã xóa ${deleteTarget.voucherCode}.`);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchaseOrders.detail(poCode) }),
+        queryClient.invalidateQueries({ queryKey: [...queryKeys.imports.all, 'from-po-preview', poCode] }),
+      ]);
+      showToast(
+        'success',
+        isPendingTarget
+          ? `Đã hủy phiếu dự kiến ${deleteTarget.voucherCode}.`
+          : `Đã xóa ${deleteTarget.voucherCode}.`,
+      );
       if (selected?.id === deleteTarget.id) {
         setShowDetail(false);
         setSelected(null);
@@ -462,7 +479,27 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       }
       setDeleteTarget(null);
     } catch (err) {
-      showApiErrorToast(err, 'Không xóa được phiếu nhập.');
+      showApiErrorToast(
+        err,
+        isPendingTarget
+          ? `Không hủy được phiếu dự kiến ${deleteTarget.voucherCode}.`
+          : 'Không xóa được phiếu nhập.',
+      );
+    }
+  };
+
+  const handleUnapprove = async (imp: Import) => {
+    try {
+      await unapproveMutation.mutateAsync(imp.id);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchaseOrders.detail(poCode) }),
+        queryClient.invalidateQueries({ queryKey: [...queryKeys.imports.all, 'from-po-preview', poCode] }),
+      ]);
+      showToast('success', `Đã hủy duyệt phiếu ${imp.voucherCode}.`);
+      setShowDetail(false);
+      setSelected(null);
+    } catch (err) {
+      showApiErrorToast(err, `Không thể hủy duyệt phiếu ${imp.voucherCode}`);
     }
   };
 
@@ -541,10 +578,11 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
     canCreate,
     canUpdate,
     canViewPrices,
+    isAdmin,
     canPlaceImport,
     placeImportBlockedReason,
     canSubmit: canCreate,
-    canDelete: canCreate,
+    canDelete: canCreate || isAdmin,
     showCreate,
     setShowCreate,
     showDetail,
@@ -590,6 +628,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
     handleUpdate,
     handleSubmit,
     handleConfirmDelete,
+    handleUnapprove,
     handleConfirmConvert,
     handleUploadAttachment,
     handleDeleteAttachment,
@@ -600,6 +639,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       || updateMutation.isPending
       || submitMutation.isPending,
     deletePending: deleteMutation.isPending,
+    unapprovePending: unapproveMutation.isPending,
     convertPending: updateMutation.isPending && convertTarget != null,
   };
 }

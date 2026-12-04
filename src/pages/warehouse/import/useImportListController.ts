@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ImportBudgetExceededApiDto } from '../../../types/api/importBudgetApi';
 import type { Import } from '../../../types';
 import { usePermission } from '../../../hooks/usePermission';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { showToast } from '../../../components/ui/Toast';
 import { saveBlob } from '../../../lib/apiClient';
 import { showApiErrorToast } from '../../../lib/apiErrorToast';
@@ -11,7 +12,7 @@ import { downloadVoucherExport } from '../../../lib/wms/voucherExportDownload';
 import type { ImportApproveSettlementPayload } from './importReceiveSettlement';
 import { useCanViewWmsPrices } from '../../../lib/wms/priceVisibility';
 import { getVoucherTabLabels } from '../../../lib/wms/voucherStatusLabels';
-import { useImports, useApproveImport, useUnapproveImport } from '../../../hooks/useImports';
+import { useImports, useApproveImport, useUnapproveImport, useDeleteImport } from '../../../hooks/useImports';
 import { useProjects } from '../../../hooks/useProjects';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../../constants/pagination';
 import { importsService } from '../../../services/importsService';
@@ -31,6 +32,7 @@ export function useImportListController(initialProjectCode?: string) {
   const [budgetConfirmImport, setBudgetConfirmImport] = useState<Import | null>(null);
   const [budgetExceeded, setBudgetExceeded] = useState<ImportBudgetExceededApiDto | null>(null);
   const [pendingSettlement, setPendingSettlement] = useState<ImportApproveSettlementPayload | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Import | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
   const { data: imports = [], isLoading, isError, error } = useImports({
@@ -40,9 +42,12 @@ export function useImportListController(initialProjectCode?: string) {
   const { data: projectsPage } = useProjects({ pageSize: 100, status: 'Active' });
   const approveMutation = useApproveImport();
   const unapproveMutation = useUnapproveImport();
+  const deleteMutation = useDeleteImport();
 
   const { has } = usePermission();
+  const isAdmin = useIsAdmin();
   const canApproveImport = has('wms.imports.approve');
+  const canDeleteImport = has('wms.imports.create') || isAdmin;
   const canViewPrices = useCanViewWmsPrices();
 
   const projects = useMemo(() => projectsPage?.items ?? [], [projectsPage?.items]);
@@ -240,6 +245,37 @@ export function useImportListController(initialProjectCode?: string) {
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    const isPendingTarget = deleteTarget.status === 'pending';
+    if (deleteTarget.status !== 'draft' && !(isPendingTarget && isAdmin)) {
+      showToast('error', 'Chỉ phiếu nháp mới được xóa.');
+      setDeleteTarget(null);
+      return;
+    }
+    try {
+      await deleteMutation.mutateAsync(deleteTarget.id);
+      showToast(
+        'success',
+        isPendingTarget
+          ? `Đã hủy phiếu dự kiến ${deleteTarget.voucherCode}.`
+          : `Đã xóa ${deleteTarget.voucherCode}.`,
+      );
+      if (selected?.id === deleteTarget.id) {
+        setShowDetail(false);
+        setSelected(null);
+      }
+      setDeleteTarget(null);
+    } catch (err) {
+      showApiErrorToast(
+        err,
+        isPendingTarget
+          ? `Không hủy được phiếu dự kiến ${deleteTarget.voucherCode}.`
+          : 'Không xóa được phiếu nhập.',
+      );
+    }
+  };
+
   return {
     activeTab, setActiveTab,
     search, setSearch,
@@ -253,17 +289,21 @@ export function useImportListController(initialProjectCode?: string) {
     budgetConfirmImport, setBudgetConfirmImport,
     budgetExceeded, setBudgetExceeded,
     pendingSettlement,
+    deleteTarget, setDeleteTarget,
     isExporting,
     isLoading, isError, error,
     approveMutation,
     unapproveMutation,
+    deleteMutation,
     canApproveImport,
+    canDeleteImport,
     canViewPrices,
     tabs, filtered, totalPages, paginated,
     projectName,
     runApprove,
     handleApprove,
     handleUnapprove,
+    handleConfirmDelete,
     handleExportExcel,
     openDetail,
     handleUploadAttachment,

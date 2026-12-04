@@ -12,7 +12,7 @@ import VoucherDateFilter from '../../components/warehouse/VoucherDateFilter';
 import { importsService } from '../../services/importsService';
 import { queryKeys } from '../../services/queryKeys';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
-import { isIssueFromGeneralWarehouse } from './import/importUtils';
+import { getImportDeleteConfirmCopy, isIssueFromGeneralWarehouse } from './import/importUtils';
 import ImportTable from './import/ImportTable';
 import ImportDetailModal from './import/ImportDetailModal';
 import { useImportListController } from './import/useImportListController';
@@ -30,6 +30,7 @@ interface ImportListPageApiProps {
 function ImportListPageApi({ initialProjectCode }: ImportListPageApiProps) {
   const queryClient = useQueryClient();
   const vm = useImportListController(initialProjectCode);
+  const deleteCopy = getImportDeleteConfirmCopy(vm.deleteTarget);
 
   return (
     <PageShell>
@@ -108,6 +109,14 @@ function ImportListPageApi({ initialProjectCode }: ImportListPageApiProps) {
         onClose={() => vm.setShowDetail(false)}
         selected={vm.selected}
         projectName={vm.projectName}
+        onDeleteDraft={
+          vm.canDeleteImport
+            ? imp => {
+              vm.setShowDetail(false);
+              vm.setDeleteTarget(imp);
+            }
+            : undefined
+        }
         onApprove={vm.canApproveImport ? (imp, settlement) => { void vm.handleApprove(imp, settlement); } : undefined}
         isApproving={vm.approveMutation.isPending}
         onUnapprove={vm.handleUnapprove}
@@ -119,6 +128,17 @@ function ImportListPageApi({ initialProjectCode }: ImportListPageApiProps) {
         onDeleteAttachment={vm.handleDeleteAttachment}
         onSaveEvaluation={vm.handleSaveEvaluation}
         showPrices={vm.canViewPrices && !isIssueFromGeneralWarehouse(vm.selected)}
+      />
+
+      <ConfirmDialog
+        isOpen={vm.deleteTarget != null}
+        onClose={() => vm.setDeleteTarget(null)}
+        onConfirm={() => { void vm.handleConfirmDelete(); }}
+        title={deleteCopy.title}
+        variant="danger"
+        confirmLabel={deleteCopy.confirmLabel}
+        isLoading={vm.deleteMutation.isPending}
+        message={deleteCopy.message}
       />
 
       <ConfirmDialog

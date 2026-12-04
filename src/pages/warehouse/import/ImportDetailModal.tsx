@@ -4,6 +4,7 @@ import type { Import } from '../../../types';
 import AdminUnapproveAction from '../../../components/shared/AdminUnapproveAction';
 import Button from '../../../components/ui/Button';
 import VoucherDetailModal from '../../../components/warehouse/VoucherDetailModal';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { printVoucherWithFeedback } from '../../../lib/wms/printVoucher';
 import { buildImportPrintPayload } from '../../../lib/wms/voucherPrintBuilders';
 import {
@@ -103,6 +104,7 @@ export default function ImportDetailModal({
   }, [isOpen, selectedId]);
 
   const totals = useMemo(() => settlementTotals(lineDrafts), [lineDrafts]);
+  const isAdmin = useIsAdmin();
 
   if (!selected) return null;
 
@@ -110,6 +112,8 @@ export default function ImportDetailModal({
   const displayPrices = showPrices && !isIssueFromGeneralWarehouse(selected);
   const canEditDraft = Boolean(onEdit) && selected.status === 'draft';
   const canDeleteDraft = Boolean(onDeleteDraft) && selected.status === 'draft';
+  const canCancelPendingAsAdmin = Boolean(onDeleteDraft) && isAdmin && selected.status === 'pending';
+  const showDeleteAction = canDeleteDraft || canCancelPendingAsAdmin;
   const canConvertToDirect =
     Boolean(onConvertToDirect)
     && !isDirect
@@ -201,9 +205,9 @@ export default function ImportDetailModal({
             In phiếu
           </Button>
           <div className="flex items-center gap-2 flex-wrap">
-            {canDeleteDraft && (
+            {showDeleteAction && (
               <Button type="button" variant="danger" size="sm" leftIcon={Trash2} onClick={() => onDeleteDraft?.(selected)}>
-                Xóa nháp
+                {selected.status === 'pending' ? 'Hủy phiếu dự kiến' : 'Xóa nháp'}
               </Button>
             )}
             {canConvertToDirect && (

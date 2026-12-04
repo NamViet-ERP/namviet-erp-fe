@@ -163,6 +163,15 @@ export function useDeleteImport() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => importsService.remove(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.imports.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.imports.all });
+      qc.invalidateQueries({ queryKey: queryKeys.wmsNotifications.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
+      qc.invalidateQueries({ queryKey: queryKeys.exports.all });
+      qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+      qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
+      qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
+    },
   });
 }

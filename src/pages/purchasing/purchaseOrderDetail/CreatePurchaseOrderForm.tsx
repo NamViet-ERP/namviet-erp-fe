@@ -75,6 +75,7 @@ export function CreatePurchaseOrderForm({ onCreated }: { onCreated: (code: strin
 
       <PoInstallmentCreatePanels
         installmentCount={f.installmentCount}
+        maxInstallments={f.maxInstallments}
         installments={f.installments}
         onCountChange={f.changeInstallmentCount}
         onPercentChange={f.changeInstallmentPercent}

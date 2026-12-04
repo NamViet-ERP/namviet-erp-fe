@@ -85,7 +85,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   const dismiss = useCallback(() => {
     setExiting(true);
     if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
-    exitTimerRef.current = setTimeout(() => onDismiss(toast.id), 280);
+    exitTimerRef.current = setTimeout(() => onDismiss(toast.id), 180);
   }, [onDismiss, toast.id]);
 
   useEffect(() => {

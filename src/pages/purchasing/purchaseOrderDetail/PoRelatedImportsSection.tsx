@@ -15,7 +15,7 @@ import ImportDetailModal from '../../warehouse/import/ImportDetailModal';
 import { DUPLICATE_MATERIAL_MESSAGE } from '../../../lib/wms/voucherDuplicateMaterial';
 import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../../lib/wms/stockTerminology';
 import { usePoStockInFlow } from './usePoStockInFlow';
-import { isIssueFromGeneralWarehouse } from '../../warehouse/import/importUtils';
+import { getImportDeleteConfirmCopy, isIssueFromGeneralWarehouse } from '../../warehouse/import/importUtils';
 
 function receiptDateLabel(imp: Import): string {
   if (imp.status === 'approved' && imp.approvedAt) {
@@ -47,7 +47,7 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
     : 'Chưa có phiếu NK gắn PO này.';
   const voucherColLabel = isDirect ? 'Mã phiếu' : 'Mã phiếu NK';
   const dateColLabel = isDirect ? 'Ngày xuất' : 'Ngày nhận';
-  const deleteTitle = isDirect ? 'Xóa phiếu xuất thẳng' : 'Xóa phiếu nhập kho';
+  const deleteCopy = getImportDeleteConfirmCopy(flow.deleteTarget, isDirect);
   const createModalTitle = isDirect ? 'Tạo phiếu xuất thẳng công trường' : undefined;
 
   return (
@@ -263,6 +263,8 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
             }
             : undefined
         }
+        onUnapprove={flow.handleUnapprove}
+        isUnapproving={flow.unapprovePending}
         onDownloadAttachment={flow.handleDownloadAttachment}
         showPrices={flow.canViewPrices && !isIssueFromGeneralWarehouse(flow.selected)}
       />
@@ -271,15 +273,11 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
         isOpen={flow.deleteTarget != null}
         onClose={() => flow.setDeleteTarget(null)}
         onConfirm={() => { void flow.handleConfirmDelete(); }}
-        title={deleteTitle}
+        title={deleteCopy.title}
         variant="danger"
-        confirmLabel="Xóa phiếu"
+        confirmLabel={deleteCopy.confirmLabel}
         isLoading={flow.deletePending}
-        message={
-          flow.deleteTarget
-            ? `Xóa phiếu nháp ${flow.deleteTarget.voucherCode}? Thao tác không hoàn tác.`
-            : ''
-        }
+        message={deleteCopy.message}
       />
       <ConfirmDialog
         isOpen={flow.convertTarget != null}

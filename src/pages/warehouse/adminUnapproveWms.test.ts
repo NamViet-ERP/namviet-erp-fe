@@ -14,6 +14,7 @@ import type { Export, ExportReturn, Import, Stocktake, Transfer } from '../../ty
 import type { PurchaseDefectApiDto } from '../../types/api/poDefectApi';
 import type { SupplierRow } from './suppliers/SupplierShared';
 import ImportDetailModal from './import/ImportDetailModal';
+import { getImportDeleteConfirmCopy } from './import/importUtils';
 import ExportDetailModal from './export/ExportDetailModal';
 import TransferDetailModal from './transfer/TransferDetailModal';
 import ExportReturnDetailModal from './materialReturn/ExportReturnDetailModal';
@@ -454,5 +455,54 @@ describe('Admin Unapprove UI across WMS (Import, Export, Transfer, ExportReturn,
       onUnapprove,
       approvedSupplier,
     );
+  });
+
+  it('ImportDetailModal: Admin sees & triggers "Hủy phiếu dự kiến" on pending import; non-admin does not', async () => {
+    const pendingImport: Import = {
+      ...approvedImport,
+      id: 'imp-pending-1',
+      voucherCode: 'NK-0001',
+      status: 'pending',
+    };
+    const onDeleteDraft = vi.fn();
+
+    vi.mocked(useSession).mockReturnValue(nonAdminSession as never);
+    await renderNode(
+      createElement(ImportDetailModal, {
+        isOpen: true,
+        onClose: vi.fn(),
+        selected: pendingImport,
+        projectName: () => 'Dự án 1',
+        onDeleteDraft,
+      }),
+    );
+    expect(findVisibleButton(document.body, 'Hủy phiếu dự kiến')).toBeUndefined();
+    expect(findVisibleButton(document.body, 'Xóa nháp')).toBeUndefined();
+
+    vi.mocked(useSession).mockReturnValue(adminSession as never);
+    await renderNode(
+      createElement(ImportDetailModal, {
+        isOpen: true,
+        onClose: vi.fn(),
+        selected: pendingImport,
+        projectName: () => 'Dự án 1',
+        onDeleteDraft,
+      }),
+    );
+    const cancelBtn = findVisibleButton(document.body, 'Hủy phiếu dự kiến');
+    expect(cancelBtn).toBeTruthy();
+    await act(async () => { cancelBtn!.click(); });
+    expect(onDeleteDraft).toHaveBeenCalledWith(pendingImport);
+
+    expect(getImportDeleteConfirmCopy(pendingImport)).toEqual({
+      title: 'Hủy phiếu dự kiến',
+      confirmLabel: 'Hủy phiếu',
+      message: 'Hủy phiếu dự kiến NK-0001? Số lượng khả dụng sẽ được trả lại cho PO.',
+    });
+    expect(getImportDeleteConfirmCopy({ ...pendingImport, status: 'draft' })).toEqual({
+      title: 'Xóa phiếu nhập kho',
+      confirmLabel: 'Xóa phiếu',
+      message: 'Xóa phiếu nháp NK-0001? Thao tác không hoàn tác.',
+    });
   });
 });

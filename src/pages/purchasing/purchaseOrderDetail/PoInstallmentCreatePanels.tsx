@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import FormField from '../../../components/ui/FormField';
 import SelectField from '../../../components/ui/SelectField';
 import { usePermission } from '../../../hooks/usePermission';
+import { usePoInstallmentSettings } from '../../../hooks/usePoInstallmentSettings';
 import { usePurchasePaymentDocTypes } from '../../../hooks/usePurchasePaymentDocTypes';
 import { STANDARD_PAYMENT_DOC_TYPE_FALLBACK } from '../../../services/purchasePaymentDocTypesService';
 
@@ -19,6 +20,7 @@ export type DocTypeOption = {
 
 type Props = {
   installmentCount: number;
+  maxInstallments?: number;
   installments: PoInstallmentDraft[];
   docTypeOptions?: DocTypeOption[];
   onCountChange: (count: number) => void;
@@ -30,6 +32,7 @@ type Props = {
 
 export function PoInstallmentCreatePanels({
   installmentCount,
+  maxInstallments,
   installments,
   docTypeOptions,
   onCountChange,
@@ -40,6 +43,12 @@ export function PoInstallmentCreatePanels({
 }: Props) {
   const { hasAny } = usePermission();
   const canManageDocTypes = hasAny(['purchasing.settings.view', 'purchasing.settings.update']);
+  const { maxInstallments: configuredMaxInstallments } = usePoInstallmentSettings();
+  const resolvedMaxInstallments = Math.max(1, maxInstallments ?? configuredMaxInstallments);
+  const installmentCountOptions = useMemo(
+    () => Array.from({ length: resolvedMaxInstallments }, (_, i) => i + 1),
+    [resolvedMaxInstallments],
+  );
   const { data: activeDocTypes } = usePurchasePaymentDocTypes({
     activeOnly: true,
     enabled: !docTypeOptions,
@@ -81,7 +90,7 @@ export function PoInstallmentCreatePanels({
             onChange={event => onCountChange(Number(event.target.value))}
             aria-label="Số đợt thanh toán"
           >
-            {[1, 2, 3, 4].map(count => (
+            {installmentCountOptions.map(count => (
               <option key={count} value={count}>{count} đợt</option>
             ))}
           </select>

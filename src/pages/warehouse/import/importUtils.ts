@@ -70,3 +70,23 @@ export function buildImportDetailFields(
     { label: 'Ghi chú', value: displayValue(selected.note), wide: true },
   ];
 }
+
+export function getImportDeleteConfirmCopy(
+  target: Import | null,
+  isDirect = false,
+): { title: string; confirmLabel: string; message: string } {
+  if (target?.status === 'pending') {
+    return {
+      title: 'Hủy phiếu dự kiến',
+      confirmLabel: 'Hủy phiếu',
+      message: `Hủy phiếu dự kiến ${target.voucherCode}? Số lượng khả dụng sẽ được trả lại cho PO.`,
+    };
+  }
+  return {
+    title: isDirect ? 'Xóa phiếu xuất thẳng' : 'Xóa phiếu nhập kho',
+    confirmLabel: 'Xóa phiếu',
+    message: target
+      ? `Xóa phiếu nháp ${target.voucherCode}? Thao tác không hoàn tác.`
+      : '',
+  };
+}

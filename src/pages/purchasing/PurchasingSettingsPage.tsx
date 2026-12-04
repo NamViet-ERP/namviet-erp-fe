@@ -4,6 +4,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import PurchaseMarkupSettingsPanel from './settings/PurchaseMarkupSettingsPanel';
 import PurchasePaymentDocTypesPanel from './settings/PurchasePaymentDocTypesPanel';
+import PoInstallmentSettingsCard from './settings/PoInstallmentSettingsCard';
 
 type PurchasingSettingsTab = 'doc-types' | 'markup';
 
@@ -82,7 +83,10 @@ export default function PurchasingSettingsPage() {
       {activeTab === 'markup' ? (
         <PurchaseMarkupSettingsPanel />
       ) : (
-        <PurchasePaymentDocTypesPanel />
+        <>
+          <PoInstallmentSettingsCard />
+          <PurchasePaymentDocTypesPanel />
+        </>
       )}
     </PageShell>
   );

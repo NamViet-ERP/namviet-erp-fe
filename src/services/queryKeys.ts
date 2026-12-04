@@ -240,6 +240,9 @@ export const queryKeys = {
     list: (activeOnly?: boolean, search?: string) =>
       ['purchasing', 'doc-types', activeOnly ?? false, search ?? ''] as const,
   },
+  purchasingInstallmentSettings: {
+    all: ['purchasing', 'settings', 'installments'] as const,
+  },
   purchaseRfq: {
     all: ['purchasing', 'rfq'] as const,
   },

@@ -1551,7 +1551,7 @@
 }
 
 @media print {
-  @page {
+  @page cskh-landscape {
     size: A4 landscape;
     margin: 8mm;
   }
@@ -1584,6 +1584,7 @@
   }
 
   .cskh-desk {
+    page: cskh-landscape;
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;

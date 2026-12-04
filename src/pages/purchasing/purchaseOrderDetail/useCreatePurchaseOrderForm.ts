@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { showToast } from '../../../components/ui/Toast';
 import { usePurchasePlan, usePurchasePlans } from '../../../hooks/usePurchasePlans';
 import { useCreatePurchaseOrder } from '../../../hooks/usePurchaseOrders';
+import { usePoInstallmentSettings } from '../../../hooks/usePoInstallmentSettings';
 import { usePurchasePaymentDocTypes } from '../../../hooks/usePurchasePaymentDocTypes';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
@@ -53,6 +54,7 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
     queryFn: () => suppliersService.list({ page: 1, pageSize: 200 }),
   });
   const { data: activeDocTypes } = usePurchasePaymentDocTypes({ activeOnly: true });
+  const { maxInstallments } = usePoInstallmentSettings();
 
   const activeDocTypeCodes = useMemo(() => {
     if (activeDocTypes !== undefined) {
@@ -189,8 +191,9 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
   };
 
   const changeInstallmentCount = (count: number) => {
-    setInstallmentCount(count);
-    setInstallments(createInstallmentDrafts(count));
+    const nextCount = Math.max(1, Math.min(maxInstallments, Math.trunc(count) || 1));
+    setInstallmentCount(nextCount);
+    setInstallments(createInstallmentDrafts(nextCount));
   };
 
   const changeInstallmentPercent = (index: number, value: string) => {
@@ -381,6 +384,7 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
     warrantyAnchorByLine,
     setWarrantyAnchorByLine,
     installmentCount,
+    maxInstallments,
     installments,
     supplierLines,
     visibleSupplierLines,

@@ -1,10 +1,14 @@
-import { Fragment } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import Button from '../ui/Button';
 import CurrencyInput from '../ui/CurrencyInput';
+import Pagination from '../ui/Pagination';
 import QtyStepper from '../ui/QtyStepper';
+import SearchBar from '../ui/SearchBar';
 import PurchaseItemAutocomplete from './PurchaseItemAutocomplete';
 import PurchasePlanLineDetailRow from './PurchasePlanLineDetailRow';
+import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../constants/pagination';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import type { MaterialApiDto } from '../../services/materialsService';
 import type { SupplierApiDto } from '../../services/suppliersService';
 import type { ServiceExpenseItemApiDto } from '../../types/api/serviceExpenseItem';
@@ -69,6 +73,49 @@ export default function PurchasePlanCreateLinesTable({
   onRemoveLine,
   onToggleExpand,
 }: PurchasePlanCreateLinesTableProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
+
+  const indexedLines = useMemo(
+    () => lines.map((line, idx) => ({ line, lineIndex: idx + 1 })),
+    [lines],
+  );
+
+  const filteredLines = useMemo(() => {
+    if (!searchQuery.trim()) return indexedLines;
+    return indexedLines.filter(({ line }) =>
+      matchesVietnameseSearch(
+        searchQuery,
+        line.materialCode,
+        line.productName,
+        line.unit,
+        line.lineNote,
+      ),
+    );
+  }, [indexedLines, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredLines.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const pagedLines = useMemo(
+    () => filteredLines.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filteredLines, safePage, pageSize],
+  );
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  };
+
+  const handleAddLine = () => {
+    onAddLine('material');
+    if (searchQuery) {
+      setSearchQuery('');
+    }
+    const nextLastPage = Math.max(1, Math.ceil((lines.length + 1) / pageSize));
+    setCurrentPage(nextLastPage);
+  };
+
   return (
     <section className="pur-create-plan__section" aria-label="Dòng hàng nhập tay">
       <div className="pur-create-plan__section-head">
@@ -78,36 +125,60 @@ export default function PurchasePlanCreateLinesTable({
             Tìm kiếm theo mã hoặc tên để chọn Vật tư kho, Dịch vụ hoặc Chi phí ngoài từ danh mục chuẩn.
           </p>
         </div>
-        <Button type="button" variant="tonal" size="sm" leftIcon={Plus} disabled={linesLocked} onClick={() => onAddLine('material')}>
+        <Button type="button" variant="tonal" size="sm" leftIcon={Plus} disabled={linesLocked} onClick={handleAddLine}>
           Thêm dòng
         </Button>
       </div>
 
+      <div className="pur-create-plan__toolbar">
+        <SearchBar
+          value={searchQuery}
+          onChange={handleSearchChange}
+          placeholder="Tìm dòng hàng theo mã, tên, ĐVT…"
+        />
+        {searchQuery.trim() ? (
+          <span className="pur-create-plan__search-meta tabular-nums">
+            Khớp {filteredLines.length} / {lines.length} dòng
+          </span>
+        ) : null}
+      </div>
+
       <div className="pur-create-plan__table-shell my-3">
-        <table className="form-table import-items-table pur-create-plan__table">
-          <thead>
-            <tr>
-              <th className="table-header-cell text-center w-12">#</th>
-              <th className="table-header-cell text-left">Mặt hàng (Vật tư / Dịch vụ / Chi phí) *</th>
-              <th className="table-header-cell text-center w-24">ĐVT *</th>
-              <th className="table-header-cell text-center w-28">SL *</th>
-              <th className="table-header-cell text-right w-48">Đơn giá dự toán</th>
-              <th className="table-header-cell text-right w-44">Thành tiền dự toán</th>
-              <th className="table-header-cell text-center w-12" aria-label="Chi tiết" />
-              <th className="table-header-cell text-center w-12" aria-label="Xóa" />
-            </tr>
-          </thead>
-          <tbody>
-            {lines.length === 0 ? (
+        <div className="pur-create-plan__table-scroll">
+          <table className="form-table import-items-table pur-create-plan__table">
+            <thead>
               <tr>
-                <td colSpan={8} className="table-cell text-center py-8 text-[var(--md-on-surface-variant)]">
-                  Chưa có dòng hàng nào. Bấm &ldquo;Thêm dòng&rdquo; để bắt đầu.
-                </td>
+                <th className="table-header-cell text-center w-12">#</th>
+                <th className="table-header-cell text-left">Mặt hàng (Vật tư / Dịch vụ / Chi phí) *</th>
+                <th className="table-header-cell text-center w-24">ĐVT *</th>
+                <th className="table-header-cell text-center w-28">SL *</th>
+                <th className="table-header-cell text-right w-48">Đơn giá dự toán</th>
+                <th className="table-header-cell text-right w-44">Thành tiền dự toán</th>
+                <th className="table-header-cell text-center w-12" aria-label="Chi tiết" />
+                <th className="table-header-cell text-center w-12" aria-label="Xóa" />
               </tr>
-            ) : (
-              lines.map((line, idx) => {
-                const lineIndex = idx + 1;
-                const openDetail = Boolean(expanded[line.key]);
+            </thead>
+            <tbody>
+              {lines.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="table-cell text-center py-8 text-[var(--md-on-surface-variant)]">
+                    Chưa có dòng hàng nào. Bấm &ldquo;Thêm dòng&rdquo; để bắt đầu.
+                  </td>
+                </tr>
+              ) : filteredLines.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="table-cell text-center py-8 text-[var(--md-on-surface-variant)]">
+                    <div className="flex flex-col items-center gap-2">
+                      <span>Không tìm thấy dòng hàng nào khớp với từ khóa.</span>
+                      <Button type="button" variant="text" size="sm" onClick={() => handleSearchChange('')}>
+                        Xóa tìm kiếm
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                pagedLines.map(({ line, lineIndex }) => {
+                  const openDetail = Boolean(expanded[line.key]);
                 const resolvedType: PurchasePlanLineType = line.lineType || 'material';
                 const isMaterial = resolvedType === 'material';
                 const badge = LINE_TYPE_BADGE[resolvedType] ?? LINE_TYPE_BADGE.material;
@@ -209,22 +280,37 @@ export default function PurchasePlanCreateLinesTable({
               })
             )}
           </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={5} className="table-cell text-right font-semibold text-[var(--md-on-surface-variant)]">
-                {totals.filled} dòng · Tổng dự toán
-              </td>
-              <td className="table-cell text-right font-bold tabular-nums text-[var(--md-primary)] pr-2">
-                {totals.budget > 0 ? formatCurrencyFull(totals.budget) : '—'}
-              </td>
-              <td colSpan={2} />
-            </tr>
-          </tfoot>
-        </table>
+            <tfoot>
+              <tr>
+                <td colSpan={5} className="table-cell text-right font-semibold text-[var(--md-on-surface-variant)]">
+                  {totals.filled} dòng · Tổng dự toán
+                </td>
+                <td className="table-cell text-right font-bold tabular-nums text-[var(--md-primary)] pr-2">
+                  {totals.budget > 0 ? formatCurrencyFull(totals.budget) : '—'}
+                </td>
+                <td colSpan={2} />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <Pagination
+          embedded
+          currentPage={safePage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          pageSize={pageSize}
+          onPageSizeChange={size => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+          totalItems={filteredLines.length}
+          itemLabel="dòng"
+        />
       </div>
 
       <div className="flex items-center justify-between gap-4 flex-wrap pt-2">
-        <Button type="button" variant="outlined" size="sm" leftIcon={Plus} disabled={linesLocked} onClick={() => onAddLine('material')}>
+        <Button type="button" variant="outlined" size="sm" leftIcon={Plus} disabled={linesLocked} onClick={handleAddLine}>
           Thêm dòng mới
         </Button>
 
