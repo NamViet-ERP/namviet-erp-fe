@@ -243,4 +243,37 @@ describe('TableShell stickyPageHeader', () => {
     await renderSupplierSampleTable({ error: 'Không tải được dữ liệu nhà cung cấp.' });
     expect(document.body.querySelector('.erp-table-shell__sticky-float')).toBeNull();
   });
+
+  it('syncs main table and sticky clone scrollLeft when scrolling .erp-table-shell__top-scroll without snapping back', async () => {
+    theadTop = 24;
+    tbodyBottom = 720;
+    await renderSupplierSampleTable();
+
+    const topScroll = container.querySelector<HTMLDivElement>('.erp-table-shell__top-scroll')!;
+    const realScroll = container.querySelector<HTMLDivElement>('.erp-table-shell__scroll')!;
+    const cloneScroll = document.body.querySelector<HTMLDivElement>('.erp-table-shell__sticky-scroll')!;
+
+    expect(topScroll).not.toBeNull();
+    expect(realScroll.scrollLeft).toBe(0);
+    expect(cloneScroll.scrollLeft).toBe(0);
+
+    // Simulate user dragging the top scrollbar horizontally; capture-phase window scroll listener fires first
+    topScroll.scrollLeft = 220;
+    await act(async () => {
+      topScroll.dispatchEvent(new Event('scroll', { bubbles: false }));
+    });
+
+    expect(topScroll.scrollLeft).toBe(220);
+    expect(realScroll.scrollLeft).toBe(220);
+    expect(cloneScroll.scrollLeft).toBe(220);
+
+    // Subsequent main table scroll still syncs back to topScroll and cloneScroll
+    realScroll.scrollLeft = 95;
+    await act(async () => {
+      realScroll.dispatchEvent(new Event('scroll', { bubbles: false }));
+    });
+
+    expect(topScroll.scrollLeft).toBe(95);
+    expect(cloneScroll.scrollLeft).toBe(95);
+  });
 });

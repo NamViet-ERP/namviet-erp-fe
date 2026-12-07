@@ -87,12 +87,15 @@ export default function TableShell({
   children,
 }: TableShellProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const topScrollRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const theadRef = useRef<HTMLTableSectionElement>(null);
   const tbodyRef = useRef<HTMLTableSectionElement>(null);
   const cloneScrollRef = useRef<HTMLDivElement>(null);
   const cloneTheadRef = useRef<HTMLTableSectionElement>(null);
+  const syncingScrollRef = useRef(false);
   const [stickyMetrics, setStickyMetrics] = useState<StickyHeaderMetrics | null>(null);
+  const [topScrollWidth, setTopScrollWidth] = useState(0);
 
   const scrollCls = [
     'erp-table-shell__scroll',
@@ -115,8 +118,16 @@ export default function TableShell({
     const theadEl = theadRef.current;
     if (!scrollEl || !tableEl || !theadEl) {
       setStickyMetrics(prev => (prev === null ? prev : null));
+      setTopScrollWidth(prev => (prev === 0 ? prev : 0));
       return;
     }
+
+    const wrapRect = scrollEl.getBoundingClientRect();
+    const tableWidth = Math.max(tableEl.getBoundingClientRect().width, scrollEl.scrollWidth);
+    const nextOverflowWidth = wrapRect.width > 0 && tableWidth > wrapRect.width + 1
+      ? Math.ceil(tableWidth)
+      : 0;
+    setTopScrollWidth(prev => (Math.abs(prev - nextOverflowWidth) <= 1 ? prev : nextOverflowWidth));
 
     const headerEl = document.querySelector('.nv-header');
     const chromeTop =
@@ -138,8 +149,6 @@ export default function TableShell({
       return;
     }
 
-    const wrapRect = scrollEl.getBoundingClientRect();
-    const tableWidth = tableEl.getBoundingClientRect().width;
     const firstRowThs = theadEl.querySelectorAll('tr:first-child > th');
     const thNodes = firstRowThs.length > 0 ? firstRowThs : theadEl.querySelectorAll('th');
     const colWidths = Array.from(thNodes, th => th.getBoundingClientRect().width);
@@ -163,6 +172,7 @@ export default function TableShell({
   useEffect(() => {
     if (!activeSticky) {
       setStickyMetrics(prev => (prev === null ? prev : null));
+      setTopScrollWidth(prev => (prev === 0 ? prev : 0));
       return;
     }
 
@@ -172,20 +182,29 @@ export default function TableShell({
     const tableEl = tableRef.current;
     const appMainEl = document.querySelector('.app-main');
 
-    const syncHorizontalScroll = () => {
-      if (cloneScrollRef.current && scrollEl) {
-        cloneScrollRef.current.scrollLeft = scrollEl.scrollLeft;
+    const syncFromTableScroll = () => {
+      if (syncingScrollRef.current || !scrollEl) return;
+      syncingScrollRef.current = true;
+      const left = scrollEl.scrollLeft;
+      if (cloneScrollRef.current && cloneScrollRef.current.scrollLeft !== left) {
+        cloneScrollRef.current.scrollLeft = left;
       }
+      if (topScrollRef.current && topScrollRef.current.scrollLeft !== left) {
+        topScrollRef.current.scrollLeft = left;
+      }
+      syncingScrollRef.current = false;
     };
 
-    const handleScroll = () => {
-      syncHorizontalScroll();
+    const handleScroll = (event: Event) => {
+      if (event.target === topScrollRef.current || event.target === cloneScrollRef.current) {
+        return;
+      }
       measureStickyHeader();
     };
 
     window.addEventListener('scroll', handleScroll, { capture: true, passive: true });
     window.addEventListener('resize', measureStickyHeader, { passive: true });
-    scrollEl?.addEventListener('scroll', syncHorizontalScroll, { passive: true });
+    scrollEl?.addEventListener('scroll', syncFromTableScroll, { passive: true });
 
     let resizeObserver: ResizeObserver | undefined;
     if (typeof ResizeObserver !== 'undefined') {
@@ -227,7 +246,7 @@ export default function TableShell({
     return () => {
       window.removeEventListener('scroll', handleScroll, true);
       window.removeEventListener('resize', measureStickyHeader);
-      scrollEl?.removeEventListener('scroll', syncHorizontalScroll);
+      scrollEl?.removeEventListener('scroll', syncFromTableScroll);
       resizeObserver?.disconnect();
       if (appMainEl) {
         appMainEl.removeEventListener('transitionrun', startTransitionSync);
@@ -367,6 +386,31 @@ export default function TableShell({
             document.body,
           )
         : null}
+
+      {activeSticky && topScrollWidth > 0 ? (
+        <div
+          ref={topScrollRef}
+          className="erp-table-shell__top-scroll"
+          aria-hidden="true"
+          onScroll={e => {
+            if (syncingScrollRef.current) return;
+            syncingScrollRef.current = true;
+            const left = e.currentTarget.scrollLeft;
+            if (scrollRef.current && scrollRef.current.scrollLeft !== left) {
+              scrollRef.current.scrollLeft = left;
+            }
+            if (cloneScrollRef.current && cloneScrollRef.current.scrollLeft !== left) {
+              cloneScrollRef.current.scrollLeft = left;
+            }
+            syncingScrollRef.current = false;
+          }}
+        >
+          <div
+            className="erp-table-shell__top-scroll-inner"
+            style={{ width: `${topScrollWidth}px` }}
+          />
+        </div>
+      ) : null}
 
       <div ref={scrollRef} className={scrollCls}>
         {hasStructuredHeader ? (

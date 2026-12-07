@@ -20926,6 +20926,46 @@
         }
       }
     },
+    "/api/warehouse/notifications/history": {
+      "get": {
+        "tags": [
+          "WmsNotifications"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/WmsNotificationHistoryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WmsNotificationHistoryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WmsNotificationHistoryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/warehouse/reports/movement-summary": {
       "get": {
         "tags": [
@@ -37333,6 +37373,21 @@
           "transferCount": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WmsNotificationHistoryDto": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WmsNotificationItemDto"
+            }
           }
         },
         "additionalProperties": false

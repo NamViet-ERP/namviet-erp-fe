@@ -919,6 +919,29 @@
   .erp-table-shell--empty {
     container-type: inline-size;
   }
+  .erp-table-shell__top-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    width: 100%;
+    height: 12px;
+    background: var(--md-surface-container-low);
+    border-bottom: 1px solid var(--md-outline-variant02);
+    scrollbar-width: thin;
+    scrollbar-color: var(--md-outline) transparent;
+  }
+  .erp-table-shell__top-scroll::-webkit-scrollbar {
+    height: 8px;
+  }
+  .erp-table-shell__top-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .erp-table-shell__top-scroll::-webkit-scrollbar-thumb {
+    background: var(--md-outline);
+    border-radius: 999px;
+  }
+  .erp-table-shell__top-scroll-inner {
+    height: 1px;
+  }
   .erp-table-shell__scroll {
     overflow-x: auto;
     width: 100%;

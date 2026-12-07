@@ -17254,6 +17254,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/warehouse/notifications/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["WmsNotificationHistoryDto"];
+                        "application/json": components["schemas"]["WmsNotificationHistoryDto"];
+                        "text/json": components["schemas"]["WmsNotificationHistoryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/warehouse/reports/movement-summary": {
         parameters: {
             query?: never;
@@ -22251,6 +22290,9 @@ export interface components {
             exportValue: number;
             /** Format: int32 */
             transferCount: number;
+        };
+        WmsNotificationHistoryDto: {
+            items: components["schemas"]["WmsNotificationItemDto"][];
         };
         WmsNotificationItemDto: {
             id: string;

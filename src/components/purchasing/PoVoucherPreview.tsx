@@ -96,79 +96,95 @@ export default function PoVoucherPreview({ model }: { model: PoVoucherModel }) {
         <div className="po-sheet__brand-text">
           <p className="po-sheet__company">{COMPANY_LEGAL_NAME}</p>
           <p className="po-sheet__addr">
-            <strong>Add:</strong> {COMPANY_ADDRESS}
+            <strong>Địa chỉ:</strong> {COMPANY_ADDRESS}
           </p>
           <p className="po-sheet__web">
             <strong>Website:</strong> {COMPANY_WEBSITE}
           </p>
         </div>
       </header>
+      <div className="po-sheet__brand-rule" aria-hidden />
 
-      <h1 className="po-sheet__title">PURCHASE ORDER</h1>
+      <div className="po-sheet__title-block">
+        <h1 className="po-sheet__title">PURCHASE ORDER</h1>
+        <p className="po-sheet__subtitle">ĐƠN ĐẶT HÀNG</p>
+        <div className="po-sheet__meta-strip">
+          <span>
+            <strong>Mã đơn hàng:</strong> {val(model.code)}
+          </span>
+          <span className="po-sheet__meta-sep" aria-hidden>|</span>
+          <span>
+            <strong>Ngày lập:</strong> {val(model.orderDateLabel)}
+          </span>
+          {model.planCode ? (
+            <>
+              <span className="po-sheet__meta-sep" aria-hidden>|</span>
+              <span>
+                <strong>KHMH:</strong> {val(model.planCode)}
+              </span>
+            </>
+          ) : null}
+        </div>
+      </div>
 
       <div className="po-sheet__parties">
-        <div className="po-sheet__party">
-          <div className="po-sheet__row">
-            <span className="po-sheet__label">Buyer</span>
-            <span className="po-sheet__colon">:</span>
-            <strong className="po-sheet__value">{BUYER_NAME}</strong>
+        <section className="po-sheet__party-card">
+          <div className="po-sheet__party-head">BÊN MUA / BUYER</div>
+          <div className="po-sheet__party-body">
+            <div className="po-sheet__field">
+              <span className="po-sheet__label">Đơn vị mua</span>
+              <strong className="po-sheet__value">{BUYER_NAME}</strong>
+            </div>
+            <div className="po-sheet__field">
+              <span className="po-sheet__label">Mã số thuế</span>
+              <span className="po-sheet__value">{BUYER_TAX_CODE}</span>
+            </div>
+            {model.projectLabel ? (
+              <div className="po-sheet__field">
+                <span className="po-sheet__label">Dự án / Kho</span>
+                <span className="po-sheet__value">{val(model.projectLabel)}</span>
+              </div>
+            ) : null}
+            <div className="po-sheet__field">
+              <span className="po-sheet__label">Phụ trách mua</span>
+              <span className="po-sheet__value">{val(model.procurementStaff)}</span>
+            </div>
           </div>
-          <div className="po-sheet__row">
-            <span className="po-sheet__label">Tax Code</span>
-            <span className="po-sheet__colon">:</span>
-            <span className="po-sheet__value">{BUYER_TAX_CODE}</span>
-          </div>
-          <div className="po-sheet__row">
-            <span className="po-sheet__label">PO No.</span>
-            <span className="po-sheet__colon">:</span>
-            <span className="po-sheet__value">{val(model.code)}</span>
-          </div>
-          <div className="po-sheet__row">
-            <span className="po-sheet__label">Date</span>
-            <span className="po-sheet__colon">:</span>
-            <span className="po-sheet__value">{val(model.orderDateLabel)}</span>
-          </div>
-          <div className="po-sheet__row">
-            <span className="po-sheet__label">Procurement Staff</span>
-            <span className="po-sheet__colon">:</span>
-            <span className="po-sheet__value">{val(model.procurementStaff)}</span>
-          </div>
-        </div>
+        </section>
 
-        <div className="po-sheet__party">
-          <div className="po-sheet__row">
-            <span className="po-sheet__label">Supplier</span>
-            <span className="po-sheet__colon">:</span>
-            <strong className="po-sheet__value">{val(model.supplierName)}</strong>
+        <section className="po-sheet__party-card">
+          <div className="po-sheet__party-head">BÊN BÁN / SUPPLIER</div>
+          <div className="po-sheet__party-body">
+            <div className="po-sheet__field">
+              <span className="po-sheet__label">Nhà cung cấp</span>
+              <strong className="po-sheet__value">{val(model.supplierName)}</strong>
+            </div>
+            <div className="po-sheet__field">
+              <span className="po-sheet__label">Mã số thuế</span>
+              <span className="po-sheet__value">{val(model.supplierTaxOrContact)}</span>
+            </div>
+            <div className="po-sheet__field">
+              <span className="po-sheet__label">Kinh doanh</span>
+              <span className="po-sheet__value">{val(model.salesPerson)}</span>
+            </div>
+            <div className="po-sheet__field">
+              <span className="po-sheet__label">Kỹ thuật</span>
+              <span className="po-sheet__value">{val(model.technician)}</span>
+            </div>
           </div>
-          <div className="po-sheet__row">
-            <span className="po-sheet__label">Tax Code</span>
-            <span className="po-sheet__colon">:</span>
-            <span className="po-sheet__value">{val(model.supplierTaxOrContact)}</span>
-          </div>
-          <div className="po-sheet__row">
-            <span className="po-sheet__label">Sales Person</span>
-            <span className="po-sheet__colon">:</span>
-            <span className="po-sheet__value">{val(model.salesPerson)}</span>
-          </div>
-          <div className="po-sheet__row">
-            <span className="po-sheet__label">Technician</span>
-            <span className="po-sheet__colon">:</span>
-            <span className="po-sheet__value">{val(model.technician)}</span>
-          </div>
-        </div>
+        </section>
       </div>
 
       <table className="po-sheet__table">
         <thead>
           <tr>
-            <th className="po-sheet__col-no">No.</th>
-            <th className="po-sheet__col-desc">Description</th>
-            <th className="po-sheet__col-model">Model</th>
-            <th className="po-sheet__col-unit">Unit</th>
-            <th className="po-sheet__col-qty">Quantity</th>
-            <th className="po-sheet__col-price">Unit Price</th>
-            <th className="po-sheet__col-amt">Amount</th>
+            <th className="po-sheet__col-no">STT</th>
+            <th className="po-sheet__col-desc">Tên hàng hóa / Dịch vụ</th>
+            <th className="po-sheet__col-model">Quy cách / Model</th>
+            <th className="po-sheet__col-unit">ĐVT</th>
+            <th className="po-sheet__col-qty">Số lượng</th>
+            <th className="po-sheet__col-price">Đơn giá</th>
+            <th className="po-sheet__col-amt">Thành tiền</th>
           </tr>
         </thead>
         <tbody>
@@ -177,9 +193,9 @@ export default function PoVoucherPreview({ model }: { model: PoVoucherModel }) {
               <tr key={`${line.name}-${i}`}>
                 <td className="po-sheet__center">{i + 1}</td>
                 <td className="po-sheet__desc">{line.name}</td>
-                <td className="po-sheet__center">{val(line.model, '')}</td>
+                <td className="po-sheet__center">{val(line.model, '—')}</td>
                 <td className="po-sheet__center">{val(line.unit)}</td>
-                <td className="po-sheet__center">{formatCurrency(line.qty)}</td>
+                <td className="po-sheet__num po-sheet__center">{formatCurrency(line.qty)}</td>
                 <td className="po-sheet__num">{formatCurrencyFull(line.unitPrice)}</td>
                 <td className="po-sheet__num">{formatCurrencyFull(line.amount)}</td>
               </tr>
@@ -194,54 +210,59 @@ export default function PoVoucherPreview({ model }: { model: PoVoucherModel }) {
         </tbody>
       </table>
 
-      <table className="po-sheet__sum">
-        <tbody>
-          <tr>
-            <th scope="row">Subtotal:</th>
-            <td>{formatCurrencyFull(subtotal)}</td>
-          </tr>
-          <tr>
-            <th scope="row">VAT {(vatRate * 100).toFixed(0)}%:</th>
-            <td>{formatCurrencyFull(vat)}</td>
-          </tr>
-          <tr className="po-sheet__sum-grand">
-            <th scope="row">Grand Total:</th>
-            <td>{formatCurrencyFull(grandTotal)}</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div className="po-sheet__terms">
-        <div className="po-sheet__row">
-          <span className="po-sheet__label po-sheet__label--term">Thời gian giao hàng</span>
-          <span className="po-sheet__colon">:</span>
-          <span className="po-sheet__value">{val(delivery, '')}</span>
-        </div>
-        <div className="po-sheet__row">
-          <span className="po-sheet__label po-sheet__label--term">Điều khoản thanh toán</span>
-          <span className="po-sheet__colon">:</span>
-          <span className="po-sheet__value">{val(paymentTerms, '')}</span>
-        </div>
-        <div className="po-sheet__row">
-          <span className="po-sheet__label po-sheet__label--term">Bảo hành</span>
-          <span className="po-sheet__colon">:</span>
-          <span className="po-sheet__value">{warranty}</span>
-        </div>
-        <div className="po-sheet__row">
-          <span className="po-sheet__label po-sheet__label--term">Lưu ý</span>
-          <span className="po-sheet__colon">:</span>
-          <span className="po-sheet__value">{note}</span>
-        </div>
+      <div className="po-sheet__sum-wrap">
+        <table className="po-sheet__sum">
+          <tbody>
+            <tr>
+              <th scope="row">Subtotal (Cộng tiền hàng)</th>
+              <td>{formatCurrencyFull(subtotal)}</td>
+            </tr>
+            <tr>
+              <th scope="row">VAT {(vatRate * 100).toFixed(0)}%</th>
+              <td>{formatCurrencyFull(vat)}</td>
+            </tr>
+            <tr className="po-sheet__sum-grand">
+              <th scope="row">Grand Total (Tổng cộng)</th>
+              <td>{formatCurrencyFull(grandTotal)}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
+
+      <section className="po-sheet__terms">
+        <div className="po-sheet__terms-title">Điều khoản &amp; Lưu ý</div>
+        <div className="po-sheet__terms-list">
+          <div className="po-sheet__term-row">
+            <span className="po-sheet__term-label">Thời gian giao hàng</span>
+            <span className="po-sheet__value">{val(delivery, 'Theo thỏa thuận giữa hai bên')}</span>
+          </div>
+          <div className="po-sheet__term-row">
+            <span className="po-sheet__term-label">Điều khoản thanh toán</span>
+            <span className="po-sheet__value">{val(paymentTerms, 'Theo hợp đồng / thỏa thuận')}</span>
+          </div>
+          <div className="po-sheet__term-row">
+            <span className="po-sheet__term-label">Bảo hành</span>
+            <span className="po-sheet__value">{warranty}</span>
+          </div>
+          <div className="po-sheet__term-row">
+            <span className="po-sheet__term-label">Lưu ý</span>
+            <span className="po-sheet__value">{note}</span>
+          </div>
+        </div>
+      </section>
 
       <div className="po-sheet__signs">
         <div className="po-sheet__sign">
           <strong>BÊN MUA</strong>
+          <span className="po-sheet__sign-hint">(Ký, ghi rõ họ tên và đóng dấu)</span>
           <span className="po-sheet__sign-space" aria-hidden />
+          <span className="po-sheet__sign-line" aria-hidden />
         </div>
         <div className="po-sheet__sign">
           <strong>BÊN BÁN</strong>
+          <span className="po-sheet__sign-hint">(Ký, ghi rõ họ tên và đóng dấu)</span>
           <span className="po-sheet__sign-space" aria-hidden />
+          <span className="po-sheet__sign-line" aria-hidden />
         </div>
       </div>
     </article>

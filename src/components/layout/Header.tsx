@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { NAMVIET_GROUP_LOGO_URL } from '../../constants/branding';
 import {
-  BarChart3, Bell, ChevronDown,
+  BarChart3, Bell, ChevronDown, History,
   User, LogOut, X, PackagePlus, PackageMinus, ArrowLeftRight, ClipboardCheck, FileSpreadsheet,
   ClipboardList, ShoppingCart, WalletCards, ShieldAlert,
   Menu,
@@ -13,7 +13,7 @@ import { clearSessionUser } from '../../constants/systemUsers';
 import { useSession } from '../../auth/AuthProvider';
 import { authService } from '../../services/authService';
 import { WMS_REPORTS_ENABLED } from '../../constants/sidebarMenus';
-import { useWmsNotifications } from '../../hooks/useWmsNotifications';
+import { useWmsNotificationHistory, useWmsNotifications } from '../../hooks/useWmsNotifications';
 import { useActivityRealtime } from '../../hooks/useActivityRealtime';
 import { useDarkMode } from '../../hooks/useDarkMode';
 import { isOwnWmsBellToastSuppressed } from '../../lib/wms/ownWmsBellToast';
@@ -21,6 +21,7 @@ import type { WmsNotificationItemApiDto } from '../../services/notificationsServ
 
 type Module = 'warehouse' | 'stocktake' | 'members' | 'recruitment' | 'admin' | 'technical' | 'cskh' | 'purchasing' | 'suppliers' | 'operations' | 'executive';
 type NotifType = 'warning' | 'import' | 'export' | 'info' | 'transfer' | 'stocktake' | 'estimate' | 'plan' | 'order' | 'payment' | 'warranty_expiring';
+type NotifTab = 'pending' | 'history';
 
 const NOTIF_READ_KEY = 'nv-wms-notif-read';
 const BELL_TOAST_MS = 4000;
@@ -123,6 +124,35 @@ interface Notification {
   route: string;
 }
 
+interface HistoryNotification {
+  id: string;
+  type: NotifType;
+  title: string;
+  voucherCode: string;
+  message: string;
+  contextLabel: string;
+  createdByName: string;
+  time: string;
+  icon: LucideIcon;
+  route: string;
+}
+
+function mapHistoryNotification(item: WmsNotificationItemApiDto): HistoryNotification {
+  const rawKind = item.kind || '';
+  return {
+    id: item.id,
+    type: mapNotifType(rawKind),
+    title: item.title,
+    voucherCode: item.voucherCode?.trim() ?? '',
+    message: item.message?.trim() ?? '',
+    contextLabel: item.contextLabel?.trim() ?? '',
+    createdByName: item.createdByName?.trim() ?? '',
+    time: item.timeLabel,
+    icon: mapNotifIcon(rawKind),
+    route: item.route?.trim() ?? '',
+  };
+}
+
 /* MD3 tonal containers for notification types — use CSS classes notif-icon--* */
 const notifIconClass: Record<NotifType, string> = {
   warning: 'notif-icon--warning',
@@ -201,12 +231,17 @@ export default function Header({
   const currentUser = sessionUser ?? { name: 'User', initials: 'U', roleLabel: '', email: '' };
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [activeNotifTab, setActiveNotifTab] = useState<NotifTab>('pending');
   const [readNotificationIds, setReadNotificationIds] = useState(readStoredNotifIds);
   const [bellToast, setBellToast] = useState<BellToast | null>(null);
   const [toastPaused, setToastPaused] = useState(false);
   useDarkMode();
   useActivityRealtime('wms');
   const { data: pendingNotifications } = useWmsNotifications();
+  const {
+    data: historyNotifications,
+    isLoading: isLoadingHistory,
+  } = useWmsNotificationHistory(showNotifications && activeNotifTab === 'history');
 
   const userMenuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -219,6 +254,10 @@ export default function Header({
   const notifications = useMemo(
     () => pendingNotifications?.items?.map(item => mapApiNotification(item, readNotificationIds)) ?? [],
     [pendingNotifications, readNotificationIds],
+  );
+  const historyItems = useMemo(
+    () => historyNotifications?.items?.map(mapHistoryNotification) ?? [],
+    [historyNotifications],
   );
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -385,6 +424,7 @@ export default function Header({
                     type="button"
                     className="nv-notif-toast__hit"
                     onClick={() => {
+                      setActiveNotifTab('pending');
                       setShowNotifications(true);
                       setBellToast(null);
                       setShowUserMenu(false);
@@ -451,7 +491,7 @@ export default function Header({
                       )}
                     </div>
                     <div className="nv-notif-panel__actions">
-                      {unreadCount > 0 && (
+                      {activeNotifTab === 'pending' && unreadCount > 0 && (
                         <button
                           type="button"
                           onClick={markAllRead}
@@ -471,45 +511,133 @@ export default function Header({
                     </div>
                   </div>
 
-                  <div className="nv-notif-panel__list">
-                    {notifications.length === 0 ? (
+                  <div className="nv-notif-panel__tabs" role="tablist" aria-label="Phân loại thông báo">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeNotifTab === 'pending'}
+                      onClick={() => setActiveNotifTab('pending')}
+                      className={`nv-notif-panel__tab${activeNotifTab === 'pending' ? ' nv-notif-panel__tab--active' : ''}`}
+                    >
+                      <span>Chờ xử lý</span>
+                      {notifications.length > 0 && (
+                        <span className="nv-notif-panel__tab-count">{notifications.length}</span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeNotifTab === 'history'}
+                      onClick={() => setActiveNotifTab('history')}
+                      className={`nv-notif-panel__tab${activeNotifTab === 'history' ? ' nv-notif-panel__tab--active' : ''}`}
+                    >
+                      <span>Lịch sử</span>
+                    </button>
+                  </div>
+
+                  <div className="nv-notif-panel__list" role="tabpanel">
+                    {activeNotifTab === 'pending' ? (
+                      notifications.length === 0 ? (
+                        <div className="nv-notif-panel__empty">
+                          <Bell size={22} aria-hidden />
+                          <p>Chưa có thông báo</p>
+                        </div>
+                      ) : (
+                        notifications.map(n => {
+                          const NIcon = n.icon;
+                          const label = [n.title, n.voucherCode, n.contextLabel, n.createdByName, n.time]
+                            .filter(Boolean)
+                            .join('. ');
+                          return (
+                            <button
+                              key={n.id}
+                              type="button"
+                              aria-label={label}
+                              onClick={() => markAsRead(n.id, n.route)}
+                              className={`nv-notif-panel__item${n.read ? '' : ' nv-notif-panel__item--unread'}`}
+                            >
+                              <span className={`notif-icon ${notifIconClass[n.type] || notifIconClass.info}`} aria-hidden>
+                                <NIcon size={16} />
+                              </span>
+                              <span className="nv-notif-panel__item-body">
+                                <span className="nv-notif-panel__item-title">{n.title}</span>
+                                {(n.voucherCode || n.contextLabel || n.createdByName) && (
+                                  <span className="nv-notif-panel__item-meta">
+                                    {n.voucherCode && (
+                                      <span className="nv-notif-code">{n.voucherCode}</span>
+                                    )}
+                                    {n.contextLabel && (
+                                      <span className="nv-notif-panel__place">{n.contextLabel}</span>
+                                    )}
+                                    {n.createdByName && (
+                                      <span className="nv-notif-panel__actor">{n.createdByName}</span>
+                                    )}
+                                  </span>
+                                )}
+                                <span className="nv-notif-panel__item-time">{n.time}</span>
+                              </span>
+                            </button>
+                          );
+                        })
+                      )
+                    ) : isLoadingHistory ? (
+                      <div className="nv-notif-panel__skeleton" aria-label="Đang tải lịch sử hoạt động">
+                        {[0, 1, 2].map(idx => (
+                          <div key={idx} className="nv-notif-panel__skeleton-row">
+                            <span className="nv-notif-panel__skeleton-icon" aria-hidden />
+                            <span className="nv-notif-panel__skeleton-lines">
+                              <span className="nv-notif-panel__skeleton-bar" />
+                              <span className="nv-notif-panel__skeleton-bar nv-notif-panel__skeleton-bar--short" />
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : historyItems.length === 0 ? (
                       <div className="nv-notif-panel__empty">
-                        <Bell size={22} aria-hidden />
-                        <p>Chưa có thông báo</p>
+                        <History size={22} aria-hidden />
+                        <p>Chưa có lịch sử hoạt động.</p>
                       </div>
                     ) : (
-                      notifications.map(n => {
-                        const NIcon = n.icon;
-                        const label = [n.title, n.voucherCode, n.contextLabel, n.createdByName, n.time]
+                      historyItems.map(item => {
+                        const HIcon = item.icon;
+                        const showMessage = Boolean(item.message && item.message !== item.title);
+                        const label = [item.title, item.voucherCode, item.message, item.contextLabel, item.createdByName, item.time]
                           .filter(Boolean)
                           .join('. ');
                         return (
                           <button
-                            key={n.id}
+                            key={item.id}
                             type="button"
                             aria-label={label}
-                            onClick={() => markAsRead(n.id, n.route)}
-                            className={`nv-notif-panel__item${n.read ? '' : ' nv-notif-panel__item--unread'}`}
+                            onClick={() => {
+                              if (!item.route) return;
+                              navigate(item.route);
+                              setShowNotifications(false);
+                            }}
+                            className="nv-notif-panel__item"
                           >
-                            <span className={`notif-icon ${notifIconClass[n.type] || notifIconClass.info}`} aria-hidden>
-                              <NIcon size={16} />
+                            <span className={`notif-icon ${notifIconClass[item.type] || notifIconClass.info}`} aria-hidden>
+                              <HIcon size={16} />
                             </span>
                             <span className="nv-notif-panel__item-body">
-                              <span className="nv-notif-panel__item-title">{n.title}</span>
-                              {(n.voucherCode || n.contextLabel || n.createdByName) && (
+                              <span className="nv-notif-panel__item-title">{item.title}</span>
+                              {showMessage && (
+                                <span className="nv-notif-panel__item-message">{item.message}</span>
+                              )}
+                              {(item.voucherCode || item.contextLabel || item.createdByName) && (
                                 <span className="nv-notif-panel__item-meta">
-                                  {n.voucherCode && (
-                                    <span className="nv-notif-code">{n.voucherCode}</span>
+                                  {item.voucherCode && (
+                                    <span className="nv-notif-code">{item.voucherCode}</span>
                                   )}
-                                  {n.contextLabel && (
-                                    <span className="nv-notif-panel__place">{n.contextLabel}</span>
+                                  {item.contextLabel && (
+                                    <span className="nv-notif-panel__place">{item.contextLabel}</span>
                                   )}
-                                  {n.createdByName && (
-                                    <span className="nv-notif-panel__actor">{n.createdByName}</span>
+                                  {item.createdByName && (
+                                    <span className="nv-notif-panel__actor">{item.createdByName}</span>
                                   )}
                                 </span>
                               )}
-                              <span className="nv-notif-panel__item-time">{n.time}</span>
+                              <span className="nv-notif-panel__item-time">{item.time}</span>
                             </span>
                           </button>
                         );
@@ -517,7 +645,7 @@ export default function Header({
                     )}
                   </div>
 
-                  {WMS_REPORTS_ENABLED && notifications.length > 0 && (
+                  {activeNotifTab === 'pending' && WMS_REPORTS_ENABLED && notifications.length > 0 && (
                     <div className="nv-notif-panel__footer">
                       <button
                         type="button"

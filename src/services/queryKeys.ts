@@ -211,6 +211,7 @@ export const queryKeys = {
   wmsNotifications: {
     all: ['wms-notifications'] as const,
     pending: ['wms-notifications', 'pending'] as const,
+    history: (limit = 30) => ['wms-notifications', 'history', limit] as const,
   },
   purchasingDashboard: {
     all: ['purchasingDashboard'] as const,

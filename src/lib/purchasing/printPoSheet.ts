@@ -46,10 +46,32 @@ export function printPoSheet(root: HTMLElement, documentTitle = 'Purchase Order'
   });
 
   headParts.push(`<style>
+    :root {
+      --po-navy: #0f2c59;
+      --po-gold: #c89b3c;
+      --po-border: #cbd5e1;
+      --po-divider: #e2e8f0;
+      --po-head-bg: #f1f5f9;
+      --po-zebra: #f8fafc;
+      --po-grand-bg: #eef2f7;
+      --po-ink: #0f172a;
+      --po-body: #1e293b;
+      --po-muted: #475569;
+      --po-subtle: #64748b;
+      --po-sep: #94a3b8;
+      --po-white: #ffffff;
+    }
+    *, *::before, *::after {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      box-sizing: border-box;
+    }
     html, body {
       margin: 0 !important;
       padding: 0 !important;
       background: #fff !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
     .po-voucher-print-sheet {
       display: block !important;
@@ -61,7 +83,7 @@ export function printPoSheet(root: HTMLElement, documentTitle = 'Purchase Order'
       box-shadow: none !important;
       background: #fff !important;
     }
-    @page { size: A4; margin: 12mm; }
+    @page { size: A4; margin: 10mm 12mm; }
     @media print {
       html, body { margin: 0 !important; padding: 0 !important; }
     }

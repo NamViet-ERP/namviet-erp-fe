@@ -1984,16 +1984,22 @@
       position: sticky;
       right: 0;
       z-index: 2;
+      background-clip: padding-box;
     }
     thead .table-sticky-col-end,
-    .erp-table-shell__sticky-float .table-sticky-col-end {
+    .erp-table-shell__sticky-float .table-sticky-col-end,
+    .erp-table-shell__sticky-table .table-sticky-col-end {
       z-index: 4;
       background: var(--nv-table-header-bg);
-      box-shadow: -1px 0 0 var(--table-header-border, color-mix(in srgb, var(--nv-table-header-text) 16%, transparent));
+      box-shadow:
+        -1px 0 0 var(--table-header-border, color-mix(in srgb, var(--nv-table-header-text) 16%, transparent)),
+        -6px 0 12px -6px color-mix(in srgb, var(--nv-navy) 22%, transparent);
     }
     tbody td.table-sticky-col-end {
       background: var(--md-surface-container, var(--md-surface));
-      box-shadow: -1px 0 0 var(--table-border, var(--md-outline-variant02));
+      box-shadow:
+        -1px 0 0 var(--table-border, var(--md-outline-variant02)),
+        -6px 0 12px -6px color-mix(in srgb, var(--nv-navy) 18%, transparent);
     }
     tbody tr:nth-child(even) > td.table-sticky-col-end {
       background: color-mix(in srgb, var(--md-primary) 4%, var(--md-surface-container, var(--md-surface)));

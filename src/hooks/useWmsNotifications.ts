@@ -10,3 +10,12 @@ export function useWmsNotifications() {
     staleTime: 10_000,
   });
 }
+
+export function useWmsNotificationHistory(enabled: boolean, limit = 30) {
+  return useQuery({
+    queryKey: queryKeys.wmsNotifications.history(limit),
+    queryFn: () => notificationsService.history(limit),
+    enabled,
+    staleTime: 10_000,
+  });
+}

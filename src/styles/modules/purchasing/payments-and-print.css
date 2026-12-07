@@ -475,31 +475,45 @@
   display: none;
 }
 
-/* ===== PO sheet — layout theo mẫu Excel Mayzer Purchase Order ===== */
+/* ===== PO sheet — Executive Mayzer A4 Purchase Order ===== */
 .po-sheet {
-  color: var(--md-on-surface);
-  font-family: Calibri, 'Calibri Light', Arial, 'Segoe UI', sans-serif;
-  font-size: 10pt;
-  line-height: 1.35;
-  padding: 8mm 10mm 12mm;
-  background: var(--md-surface-container-high);
+  color: var(--po-body, var(--md-on-surface));
+  font-family: 'Segoe UI', Inter, Arial, Helvetica, sans-serif;
+  font-size: 9.5pt;
+  line-height: 1.45;
+  padding: 2mm 0 4mm;
+  background: var(--po-white, var(--md-surface));
   box-sizing: border-box;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
-/* Hình 1: logo trái — thông tin công ty phải, căn giữa theo chiều dọc */
 .po-sheet__brand {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 8px;
+  gap: 20px;
+  padding-bottom: 10px;
+}
+
+.po-sheet__brand-rule {
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--po-navy, var(--nv-navy)) 0%,
+    var(--po-navy, var(--nv-navy)) 72%,
+    var(--po-gold, var(--nv-gold, var(--md-warning))) 72%,
+    var(--po-gold, var(--nv-gold, var(--md-warning))) 100%
+  );
+  border-radius: 2px;
+  margin-bottom: 14px;
 }
 
 .po-sheet__logo {
   display: block;
-  height: 120px;
+  height: 64px;
   width: auto;
-  max-width: 320px;
+  max-width: 210px;
   object-fit: contain;
   object-position: left center;
   flex-shrink: 0;
@@ -508,177 +522,317 @@
 }
 
 .po-sheet__brand-text {
-  flex: 0 1 auto;
-  max-width: 58%;
+  flex: 1 1 auto;
+  max-width: 66%;
   min-width: 0;
-  text-align: left;
-  padding-top: 0;
-  line-height: 1.35;
+  text-align: right;
+  line-height: 1.4;
 }
 
 .po-sheet__company {
   margin: 0;
-  font-size: 12pt;
+  font-size: 12.5pt;
   font-weight: var(--fw-bold);
-  color: var(--nv-navy-2);
-  letter-spacing: 0.02em;
+  color: var(--po-navy, var(--nv-navy));
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .po-sheet__addr,
 .po-sheet__web {
   margin: 2px 0 0;
-  font-size: 9pt;
-  font-style: italic;
-  color: var(--nv-navy-2);
+  font-size: 8.5pt;
+  color: var(--po-muted, var(--md-on-surface-variant));
   line-height: 1.35;
 }
 
 .po-sheet__addr strong,
 .po-sheet__web strong {
-  font-style: italic;
-  font-weight: var(--fw-bold);
+  font-weight: var(--fw-semibold);
+  color: var(--po-navy, var(--nv-navy));
 }
 
-/* Hình 2: tiêu đề to, căn giữa */
-.po-sheet__title {
-  margin: 16px 0 18px;
+.po-sheet__title-block {
   text-align: center;
-  font-size: 22pt;
+  margin: 0 0 14px;
+}
+
+.po-sheet__title {
+  margin: 0;
+  font-size: 19pt;
   font-weight: var(--fw-bold);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--md-on-surface);
+  color: var(--po-navy, var(--nv-navy));
+  line-height: 1.15;
+}
+
+.po-sheet__subtitle {
+  margin: 3px 0 8px;
+  font-size: 9.5pt;
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--po-gold, var(--nv-gold, var(--md-warning)));
+}
+
+.po-sheet__meta-strip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--po-head-bg, var(--md-surface-container-low));
+  border: 1px solid var(--po-border, var(--md-outline-variant));
+  font-size: 8.8pt;
+  color: var(--po-body, var(--md-on-surface));
+}
+
+.po-sheet__meta-strip strong {
+  color: var(--po-navy, var(--nv-navy));
+  font-weight: var(--fw-semibold);
+}
+
+.po-sheet__meta-sep {
+  color: var(--po-sep, var(--md-outline));
 }
 
 .po-sheet__parties {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 32px;
+  gap: 12px;
   margin-bottom: 14px;
 }
 
-.po-sheet__row {
+.po-sheet__party-card {
+  border: 1px solid var(--po-border, var(--md-outline-variant));
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--po-white, var(--md-surface));
+}
+
+.po-sheet__party-head {
+  background: var(--po-head-bg, var(--md-surface-container-low));
+  border-bottom: 1px solid var(--po-border, var(--md-outline-variant));
+  padding: 5px 10px;
+  font-size: 8.5pt;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.05em;
+  color: var(--po-navy, var(--nv-navy));
+  text-transform: uppercase;
+}
+
+.po-sheet__party-body {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.po-sheet__field {
   display: grid;
-  grid-template-columns: 9.2rem 0.55rem 1fr;
+  grid-template-columns: 112px 1fr;
+  gap: 4px 10px;
   align-items: baseline;
-  gap: 0 4px;
-  margin: 0 0 2px;
-  min-height: 1.2em;
+  font-size: 8.8pt;
 }
 
 .po-sheet__label {
+  color: var(--po-subtle, var(--md-on-surface-variant));
+  font-weight: var(--fw-medium);
   white-space: nowrap;
 }
 
-.po-sheet__colon {
-  text-align: center;
-}
-
 .po-sheet__value {
+  color: var(--po-ink, var(--md-on-surface));
   font-weight: var(--fw-regular);
   word-break: break-word;
 }
 
-.po-sheet__row strong.po-sheet__value {
+.po-sheet__field strong.po-sheet__value {
   font-weight: var(--fw-bold);
+  color: var(--po-navy, var(--nv-navy));
 }
 
 .po-sheet__table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  margin: 0 0 10px;
-  font-size: 9.5pt;
+  margin: 0 0 12px;
+  font-size: 8.8pt;
 }
 
 .po-sheet__table th,
 .po-sheet__table td {
-  border: 1px solid var(--md-on-surface);
-  padding: 3px 4px;
+  border: 1px solid var(--po-border, var(--md-outline-variant));
+  padding: 7px 8px;
   vertical-align: middle;
 }
 
 .po-sheet__table th {
-  font-weight: var(--fw-bold);
+  background: var(--po-navy, var(--nv-navy));
+  color: var(--po-white, var(--md-on-primary));
+  font-weight: var(--fw-semibold);
+  font-size: 8.2pt;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   text-align: center;
-  background: var(--md-surface-container-high);
+  border-color: var(--po-navy, var(--nv-navy));
 }
 
-.po-sheet__col-no { width: 5%; }
-.po-sheet__col-desc { width: 24%; }
-.po-sheet__col-model { width: 20%; }
+.po-sheet__table tbody tr:nth-child(even) {
+  background: var(--po-zebra, var(--md-surface-container-low));
+}
+
+.po-sheet__col-no { width: 6%; }
+.po-sheet__col-desc { width: 27%; }
+.po-sheet__col-model { width: 19%; }
 .po-sheet__col-unit { width: 8%; }
-.po-sheet__col-qty { width: 10%; }
-.po-sheet__col-price { width: 16%; }
-.po-sheet__col-amt { width: 17%; }
+.po-sheet__col-qty { width: 9%; }
+.po-sheet__col-price { width: 15%; }
+.po-sheet__col-amt { width: 16%; }
 
 .po-sheet__center { text-align: center; }
 .po-sheet__num { text-align: right; font-variant-numeric: tabular-nums; }
-.po-sheet__desc { text-align: left; white-space: pre-line; }
+.po-sheet__desc {
+  text-align: left;
+  white-space: pre-line;
+  font-weight: var(--fw-medium);
+  color: var(--po-ink, var(--md-on-surface));
+}
+
+.po-sheet__sum-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 14px;
+}
 
 .po-sheet__sum {
-  width: auto;
-  margin: 0 0 14px auto;
-  border-collapse: collapse;
-  font-size: 10pt;
+  width: 310px;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--po-border, var(--md-outline-variant));
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 9pt;
 }
 
 .po-sheet__sum th,
 .po-sheet__sum td {
-  border: 1px solid var(--md-on-surface);
-  padding: 3px 8px;
+  padding: 6px 10px;
   vertical-align: middle;
+  border-bottom: 1px solid var(--po-divider, var(--md-outline-variant02));
+}
+
+.po-sheet__sum tr:last-child th,
+.po-sheet__sum tr:last-child td {
+  border-bottom: 0;
 }
 
 .po-sheet__sum th {
-  text-align: right;
-  font-weight: var(--fw-bold);
+  text-align: left;
+  font-weight: var(--fw-medium);
+  color: var(--po-muted, var(--md-on-surface-variant));
   white-space: nowrap;
-  min-width: 6.5rem;
 }
 
 .po-sheet__sum td {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  min-width: 7.5rem;
+  font-weight: var(--fw-semibold);
+  color: var(--po-ink, var(--md-on-surface));
 }
 
 .po-sheet__sum-grand th,
 .po-sheet__sum-grand td {
+  background: var(--po-grand-bg, color-mix(in srgb, var(--nv-navy) 8%, var(--md-surface)));
+  color: var(--po-navy, var(--nv-navy));
   font-weight: var(--fw-bold);
+  font-size: 9.8pt;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
 .po-sheet__terms {
+  border: 1px solid var(--po-border, var(--md-outline-variant));
+  border-left: 3px solid var(--po-navy, var(--nv-navy));
+  border-radius: 6px;
+  padding: 9px 12px;
   margin: 0 0 22px;
+  background: var(--po-zebra, var(--md-surface-container-low));
+  page-break-inside: avoid;
 }
 
-.po-sheet__terms .po-sheet__row {
-  grid-template-columns: 10.5rem 0.55rem 1fr;
-  margin-bottom: 4px;
+.po-sheet__terms-title {
+  font-size: 8.6pt;
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--po-navy, var(--nv-navy));
+  margin-bottom: 6px;
+}
+
+.po-sheet__terms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.po-sheet__term-row {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  gap: 4px 10px;
+  align-items: baseline;
+  font-size: 8.8pt;
+}
+
+.po-sheet__term-label {
+  color: var(--po-muted, var(--md-on-surface-variant));
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
 }
 
 .po-sheet__signs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  margin-top: 8px;
+  gap: 32px;
+  margin-top: 12px;
   page-break-inside: avoid;
 }
 
 .po-sheet__sign {
   text-align: center;
+  padding: 4px 16px;
 }
 
 .po-sheet__sign strong {
   display: block;
-  font-size: 10.5pt;
-  letter-spacing: 0.02em;
+  font-size: 10pt;
+  font-weight: var(--fw-bold);
+  color: var(--po-navy, var(--nv-navy));
+  letter-spacing: 0.04em;
+}
+
+.po-sheet__sign-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 8.2pt;
+  font-style: italic;
+  color: var(--po-subtle, var(--md-on-surface-variant));
 }
 
 .po-sheet__sign-space {
   display: block;
-  height: 64px;
+  height: 70px;
+}
+
+.po-sheet__sign-line {
+  display: block;
+  width: 68%;
+  margin: 0 auto;
+  border-top: 1px dashed var(--po-border, var(--md-outline-variant));
 }
 
 
