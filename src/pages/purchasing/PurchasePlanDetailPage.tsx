@@ -106,12 +106,14 @@ export default function PurchasePlanDetailPage() {
             canRemake={vm.canRemake}
             canRevise={vm.canUpdate}
             isAdmin={vm.isAdmin}
+            isUsed={plan.isUsed}
             onEdit={() => vm.setEditOpen(true)}
             onSubmit={vm.submitPlan}
             onApproveL1={vm.approveL1}
             onApproveL2={vm.approveL2}
             onOpenReject={() => { vm.setRejectReason(''); vm.setRejectOpen(true); }}
             onOpenUnapprove={() => vm.setUnapproveOpen(true)}
+            onOpenDelete={() => vm.setDeleteOpen(true)}
             onRemake={vm.handleRemake}
             onRevise={vm.handleRevise}
             onReopen={() => { void vm.setPlanStatus('approved'); }}
@@ -209,6 +211,17 @@ export default function PurchasePlanDetailPage() {
         confirmLabel="Đóng"
         variant="danger"
         isLoading={vm.updatePending}
+      />
+
+      <ConfirmDialog
+        isOpen={vm.deleteOpen}
+        onClose={() => vm.setDeleteOpen(false)}
+        onConfirm={() => { void vm.confirmDelete(); }}
+        title="Xóa phiếu?"
+        message={`Xóa ${plan.code}? Chỉ xóa được khi phiếu chưa sử dụng (chưa phát sinh đơn mua hàng, phiếu kho hay phiên bản kế thừa).`}
+        confirmLabel="Xóa"
+        variant="danger"
+        isLoading={vm.deletePending}
       />
 
       <ConfirmDialog

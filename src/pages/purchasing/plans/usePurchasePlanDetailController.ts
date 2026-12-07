@@ -6,6 +6,7 @@ import { usePermission } from '../../../hooks/usePermission';
 import {
   useApprovePurchasePlanL1,
   useApprovePurchasePlanL2,
+  useDeletePurchasePlan,
   usePurchasePlan,
   useRejectPurchasePlan,
   useRemakePurchasePlan,
@@ -39,6 +40,7 @@ export function usePurchasePlanDetailController() {
   const plan = planQuery.data;
 
   const updateMutation = useUpdatePurchasePlan();
+  const deleteMutation = useDeletePurchasePlan();
   const submitMutation = useSubmitPurchasePlan();
   const approveL1Mutation = useApprovePurchasePlanL1();
   const approveL2Mutation = useApprovePurchasePlanL2();
@@ -48,6 +50,7 @@ export function usePurchasePlanDetailController() {
   const reviseMutation = useRevisePurchasePlan();
 
   const [confirmClose, setConfirmClose] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [unapproveOpen, setUnapproveOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -77,6 +80,7 @@ export function usePurchasePlanDetailController() {
 
   const actionBusy =
     updateMutation.isPending
+    || deleteMutation.isPending
     || submitMutation.isPending
     || approveL1Mutation.isPending
     || approveL2Mutation.isPending
@@ -154,6 +158,18 @@ export function usePurchasePlanDetailController() {
       await unapproveMutation.mutateAsync(plan.code);
       setUnapproveOpen(false);
     });
+  };
+
+  const confirmDelete = async () => {
+    if (!plan) return;
+    try {
+      await deleteMutation.mutateAsync(plan.code);
+      showToast('success', `Đã xóa ${plan.code}.`);
+      setDeleteOpen(false);
+      navigate(listPath, { replace: true });
+    } catch (err) {
+      showApiErrorToast(err, `Không xóa được ${plan.code}.`);
+    }
   };
 
   const handleRemake = () => {
@@ -249,6 +265,9 @@ export function usePurchasePlanDetailController() {
     actionBusy,
     confirmClose,
     setConfirmClose,
+    deleteOpen,
+    setDeleteOpen,
+    deletePending: deleteMutation.isPending,
     unapproveOpen,
     setUnapproveOpen,
     unapprovePending: unapproveMutation.isPending,
@@ -275,6 +294,7 @@ export function usePurchasePlanDetailController() {
     setPlanStatus,
     confirmReject,
     confirmUnapprove,
+    confirmDelete,
     handleRemake,
     handleRevise,
   };

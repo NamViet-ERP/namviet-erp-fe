@@ -6,6 +6,7 @@ import {
   FolderOpen,
   Pencil,
   Send,
+  Trash2,
   Undo2,
   XCircle,
 } from 'lucide-react';
@@ -25,12 +26,14 @@ interface PurchasePlanDetailActionsProps {
   canRemake: boolean;
   canRevise: boolean;
   isAdmin?: boolean;
+  isUsed?: boolean;
   onEdit: () => void;
   onSubmit: () => void;
   onApproveL1: () => void;
   onApproveL2: () => void;
   onOpenReject: () => void;
   onOpenUnapprove?: () => void;
+  onOpenDelete?: () => void;
   onRemake: () => void;
   onRevise: () => void;
   onReopen: () => void;
@@ -50,12 +53,14 @@ export default function PurchasePlanDetailActions({
   canRemake,
   canRevise,
   isAdmin = false,
+  isUsed = false,
   onEdit,
   onSubmit,
   onApproveL1,
   onApproveL2,
   onOpenReject,
   onOpenUnapprove,
+  onOpenDelete,
   onRemake,
   onRevise,
   onReopen,
@@ -200,6 +205,18 @@ export default function PurchasePlanDetailActions({
           onClick={onOpenUnapprove}
         >
           Hủy duyệt
+        </Button>
+      ) : null}
+      {onOpenDelete && (isDraft || isAdmin) && !isUsed ? (
+        <Button
+          type="button"
+          variant="danger"
+          size="sm"
+          leftIcon={Trash2}
+          disabled={actionBusy}
+          onClick={onOpenDelete}
+        >
+          Xóa
         </Button>
       ) : null}
     </div>

@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSession } from '../../auth/AuthProvider';
 import { purchasePlansService } from '../../services/purchasePlansService';
 import type { PurchasePlanDetailApiDto } from '../../types/api/purchasingApi';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
@@ -17,10 +18,15 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+vi.mock('../../auth/AuthProvider', () => ({
+  useSession: vi.fn(),
+}));
+
 vi.mock('../../services/purchasePlansService', () => ({
   purchasePlansService: {
     getByCode: vi.fn(),
     update: vi.fn(),
+    delete: vi.fn(),
     submit: vi.fn(),
     approveL1: vi.fn(),
     approveL2: vi.fn(),
@@ -164,6 +170,30 @@ function makePlanDetail(overrides: Partial<PurchasePlanDetailApiDto> = {}): Purc
   };
 }
 
+const adminSession = {
+  user: {
+    id: 'usr-admin',
+    username: 'admin',
+    fullName: 'Quản trị hệ thống',
+    role: 'admin',
+    roleLabel: 'Quản trị viên',
+  },
+  permissions: ['purchasing.plans.view'],
+  refresh: vi.fn(),
+};
+
+const nonAdminSession = {
+  user: {
+    id: 'usr-pur',
+    username: 'nv.muahang',
+    fullName: 'Nguyễn Thị Hương',
+    role: 'purchasing',
+    roleLabel: 'Nhân viên mua hàng',
+  },
+  permissions: ['purchasing.plans.view'],
+  refresh: vi.fn(),
+};
+
 let root: Root;
 let container: HTMLDivElement;
 let client: QueryClient;
@@ -171,6 +201,7 @@ let client: QueryClient;
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.resetAllMocks();
+  vi.mocked(useSession).mockReturnValue(nonAdminSession as never);
   vi.mocked(purchasePlansService.lookupSupplierMaterialRisks).mockResolvedValue([
     {
       materialCode: 'VT-THEP-I300',
@@ -783,5 +814,84 @@ describe('PurchasePlanDetailPage characterization', () => {
     await renderPlanDetail();
 
     expect(container.textContent).toContain('Cấp từ Nhà máy: 5');
+  });
+
+  it('allows Admin to delete unused approved plan from detail page and navigates back, while hiding Xóa when isUsed is true or for non-admin', async () => {
+    // Non-admin on approved unused plan -> no Xóa button
+    vi.mocked(useSession).mockReturnValue(nonAdminSession as never);
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(
+      makePlanDetail({ status: 'approved', isUsed: false }),
+    );
+    await renderPlanDetail();
+    expect([...container.querySelectorAll('button')].some(b => b.textContent?.trim() === 'Xóa')).toBe(false);
+
+    // Admin on used approved plan -> no Xóa button
+    client.clear();
+    vi.mocked(useSession).mockReturnValue(adminSession as never);
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(
+      makePlanDetail({ status: 'approved', isUsed: true }),
+    );
+    await renderPlanDetail();
+    await flushQueries();
+    expect([...container.querySelectorAll('button')].some(b => b.textContent?.trim() === 'Xóa')).toBe(false);
+
+    // Admin on unused approved plan -> sees Xóa, confirms, calls delete(code) and navigates back
+    client.clear();
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(
+      makePlanDetail({ status: 'approved', isUsed: false }),
+    );
+    vi.mocked(purchasePlansService.delete).mockResolvedValue(undefined);
+    await renderPlanDetail();
+    await flushQueries();
+
+    const deleteBtn = findButtonByText(container, 'Xóa');
+    act(() => {
+      deleteBtn.click();
+    });
+
+    const dialog = document.body.querySelector('[role="alertdialog"]') as HTMLElement;
+    expect(dialog).toBeTruthy();
+    expect(dialog.textContent).toContain('Xóa phiếu?');
+    expect(dialog.textContent).toContain(
+      'Xóa KHMH-2026-014? Chỉ xóa được khi phiếu chưa sử dụng (chưa phát sinh đơn mua hàng, phiếu kho hay phiên bản kế thừa).',
+    );
+
+    const confirmBtn = findButtonByText(dialog, 'Xóa');
+    await act(async () => {
+      confirmBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePlansService.delete).toHaveBeenCalledWith('KHMH-2026-014');
+    expect(mockNavigate).toHaveBeenCalledWith('/purchasing/plans', { replace: true });
+  });
+
+  it('does not refetch getByCode or supplier-material-risks after deleting a plan from detail page', async () => {
+    vi.mocked(useSession).mockReturnValue(adminSession as never);
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(
+      makePlanDetail({ status: 'approved', isUsed: false }),
+    );
+    vi.mocked(purchasePlansService.delete).mockResolvedValue(undefined);
+
+    await renderPlanDetail();
+    expect(purchasePlansService.getByCode).toHaveBeenCalledTimes(1);
+    expect(purchasePlansService.lookupSupplierMaterialRisks).toHaveBeenCalledTimes(1);
+
+    const deleteBtn = findButtonByText(container, 'Xóa');
+    act(() => {
+      deleteBtn.click();
+    });
+
+    const dialog = document.body.querySelector('[role="alertdialog"]') as HTMLElement;
+    const confirmBtn = findButtonByText(dialog, 'Xóa');
+    await act(async () => {
+      confirmBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePlansService.delete).toHaveBeenCalledWith('KHMH-2026-014');
+    expect(purchasePlansService.getByCode).toHaveBeenCalledTimes(1);
+    expect(purchasePlansService.lookupSupplierMaterialRisks).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith('/purchasing/plans', { replace: true });
   });
 });

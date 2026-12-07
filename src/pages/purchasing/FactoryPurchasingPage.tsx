@@ -442,8 +442,8 @@ export default function FactoryPurchasingPage() {
 
       <ConfirmDialog
         isOpen={Boolean(plansVm.deleteCode)}
-        title="Xóa phiếu nháp?"
-        message={`Xóa ${plansVm.deleteCode}? Chỉ xóa được khi còn nháp và chưa có PO.`}
+        title="Xóa phiếu?"
+        message={`Xóa ${plansVm.deleteCode}? Chỉ xóa được khi phiếu chưa sử dụng (chưa phát sinh đơn mua hàng, phiếu kho hay phiên bản kế thừa).`}
         confirmLabel="Xóa"
         variant="danger"
         isLoading={plansVm.deleteMutation.isPending}

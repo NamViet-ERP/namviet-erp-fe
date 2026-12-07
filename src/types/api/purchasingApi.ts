@@ -49,7 +49,7 @@ export interface PurchasePlanRevisionSummaryApiDto {
   supersededByPlanCode?: string | null;
   rejectReason?: string | null;
 }
-export type PurchasePlanApiDto = Omit<Schemas['PurchasePlanDto'], 'projectCode' | 'targetScope' | 'revisionCount'> & {
+export type PurchasePlanApiDto = Omit<Schemas['PurchasePlanDto'], 'projectCode' | 'targetScope' | 'revisionCount' | 'isUsed'> & {
   projectCode?: string | null;
   targetScope?: PurchaseTargetScope | string;
   targetWarehouseId?: string | null;
@@ -61,6 +61,7 @@ export type PurchasePlanApiDto = Omit<Schemas['PurchasePlanDto'], 'projectCode' 
   revisionCount?: number;
   pendingRevisionCode?: string | null;
   pendingRevisionStatus?: string | null;
+  isUsed?: boolean;
 };
 export type PurchasePlanLineQuoteApiDto = Schemas['PurchasePlanLineQuoteDto'];
 export type PurchasePlanLineApiDto = Omit<
@@ -77,7 +78,7 @@ export type PurchasePlanLineApiDto = Omit<
 };
 export type PurchasePlanDetailApiDto = Omit<
   Schemas['PurchasePlanDetailDto'],
-  'lines' | 'projectCode' | 'targetScope'
+  'lines' | 'projectCode' | 'targetScope' | 'isUsed'
 > & {
   projectCode?: string | null;
   targetScope?: PurchaseTargetScope | string;
@@ -90,6 +91,7 @@ export type PurchasePlanDetailApiDto = Omit<
   supersededByPlanCode?: string | null;
   isLatestRevision?: boolean;
   revisions?: PurchasePlanRevisionSummaryApiDto[] | null;
+  isUsed?: boolean;
 };
 export type PurchasePlanPagedApiDto = Omit<Schemas['PurchasePlanPagedResponse'], 'items'> & {
   items: PurchasePlanApiDto[];

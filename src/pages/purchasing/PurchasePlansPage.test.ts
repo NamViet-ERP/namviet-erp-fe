@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSession } from '../../auth/AuthProvider';
 import { purchasePlansService } from '../../services/purchasePlansService';
 import { formatProjectNameWithCode } from '../../components/purchasing/ProjectAutocomplete';
 import { planApprovalMeta } from './plans/planStatusHelpers';
@@ -27,6 +28,10 @@ vi.mock('../../services/purchasePlansService', () => ({
   },
 }));
 
+vi.mock('../../auth/AuthProvider', () => ({
+  useSession: vi.fn(),
+}));
+
 vi.mock('../../hooks/usePermission', () => ({
   usePermission: () => ({
     has: () => true,
@@ -40,10 +45,6 @@ vi.mock('../../components/purchasing/CreatePurchasePlanModal', () => ({
 }));
 
 vi.mock('../../components/purchasing/PurchasePlanVariancePanel', () => ({
-  default: () => null,
-}));
-
-vi.mock('../../components/ui/ConfirmDialog', () => ({
   default: () => null,
 }));
 
@@ -79,6 +80,30 @@ const mockPlans = [
   },
 ];
 
+const adminSession = {
+  user: {
+    id: 'usr-admin',
+    username: 'admin',
+    fullName: 'Quản trị hệ thống',
+    role: 'admin',
+    roleLabel: 'Quản trị viên',
+  },
+  permissions: ['purchasing.plans.view'],
+  refresh: vi.fn(),
+};
+
+const nonAdminSession = {
+  user: {
+    id: 'usr-pur',
+    username: 'nv.muahang',
+    fullName: 'Nguyễn Thị Hương',
+    role: 'purchasing',
+    roleLabel: 'Nhân viên mua hàng',
+  },
+  permissions: ['purchasing.plans.view'],
+  refresh: vi.fn(),
+};
+
 let root: Root;
 let container: HTMLDivElement;
 let client: QueryClient;
@@ -86,6 +111,7 @@ let client: QueryClient;
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.resetAllMocks();
+  vi.mocked(useSession).mockReturnValue(nonAdminSession as never);
   vi.mocked(purchasePlansService.list).mockResolvedValue({
     items: mockPlans as never,
     totalCount: mockPlans.length,
@@ -404,5 +430,100 @@ describe('PurchasePlansPage UX Polish (toolbar alignment, project deduplication,
     );
     expect(toggleBtn?.className).toContain('min-h-[36px]');
     expect(toggleBtn?.querySelector('svg')).toBeTruthy();
+  });
+});
+
+describe('PurchasePlansPage Admin Delete for Unused Plans', () => {
+  function getRowMenuLabels(rowIndex: number) {
+    const rows = container.querySelectorAll('tbody tr');
+    const trigger = rows[rowIndex]?.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+    expect(trigger).toBeTruthy();
+    act(() => {
+      trigger.click();
+    });
+    const labels = [...document.body.querySelectorAll('[role="menuitem"]')].map(
+      el => el.textContent?.trim() ?? '',
+    );
+    act(() => {
+      trigger.click();
+    });
+    return labels;
+  }
+
+  it('shows Xóa for Admin on unused rejected and approved plans, hides Xóa when isUsed is true, and confirms delete', async () => {
+    vi.mocked(useSession).mockReturnValue(adminSession as never);
+    vi.mocked(purchasePlansService.delete).mockResolvedValue(undefined);
+    vi.mocked(purchasePlansService.list).mockResolvedValue({
+      items: [
+        { ...mockPlans[0], code: 'KHMH-UNUSED-REJ', status: 'rejected', isUsed: false },
+        { ...mockPlans[0], code: 'KHMH-UNUSED-APP', status: 'approved', isUsed: false },
+        { ...mockPlans[0], code: 'KHMH-USED-APP', status: 'approved', isUsed: true },
+        { ...mockPlans[0], code: 'KHMH-USED-REJ', status: 'rejected', isUsed: true },
+      ] as never,
+      totalCount: 4,
+      page: 1,
+      pageSize: 15,
+      totalPages: 1,
+    });
+
+    await renderPage();
+
+    expect(getRowMenuLabels(0)).toContain('Xóa');
+    expect(getRowMenuLabels(1)).toContain('Xóa');
+    expect(getRowMenuLabels(2)).not.toContain('Xóa');
+    expect(getRowMenuLabels(3)).not.toContain('Xóa');
+
+    // Click Xóa on unused approved plan (row 1) and confirm
+    const rows = container.querySelectorAll('tbody tr');
+    const row1Trigger = rows[1]?.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+    act(() => {
+      row1Trigger.click();
+    });
+    const deleteItem = [...document.body.querySelectorAll('[role="menuitem"]')].find(
+      el => el.textContent?.trim() === 'Xóa',
+    ) as HTMLButtonElement;
+    expect(deleteItem).toBeTruthy();
+    act(() => {
+      deleteItem.click();
+    });
+
+    const dialog = document.body.querySelector('[role="alertdialog"]') as HTMLElement;
+    expect(dialog).toBeTruthy();
+    expect(dialog.textContent).toContain('Xóa phiếu?');
+    expect(dialog.textContent).toContain(
+      'Xóa KHMH-UNUSED-APP? Chỉ xóa được khi phiếu chưa sử dụng (chưa phát sinh đơn mua hàng, phiếu kho hay phiên bản kế thừa).',
+    );
+
+    const confirmBtn = [...dialog.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Xóa',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      confirmBtn.click();
+    });
+    await flushQueries();
+    expect(purchasePlansService.delete).toHaveBeenCalledWith('KHMH-UNUSED-APP');
+  });
+
+  it('shows Xóa for Non-Admin ONLY on unused draft plans and NOT on rejected/approved/used plans', async () => {
+    vi.mocked(useSession).mockReturnValue(nonAdminSession as never);
+    vi.mocked(purchasePlansService.list).mockResolvedValue({
+      items: [
+        { ...mockPlans[0], code: 'KHMH-DRAFT-UNUSED', status: 'draft', isUsed: false },
+        { ...mockPlans[0], code: 'KHMH-DRAFT-USED', status: 'draft', isUsed: true },
+        { ...mockPlans[0], code: 'KHMH-REJ-UNUSED', status: 'rejected', isUsed: false },
+        { ...mockPlans[0], code: 'KHMH-APP-UNUSED', status: 'approved', isUsed: false },
+      ] as never,
+      totalCount: 4,
+      page: 1,
+      pageSize: 15,
+      totalPages: 1,
+    });
+
+    await renderPage();
+
+    expect(getRowMenuLabels(0)).toContain('Xóa');
+    expect(getRowMenuLabels(1)).not.toContain('Xóa');
+    expect(getRowMenuLabels(2)).not.toContain('Xóa');
+    expect(getRowMenuLabels(3)).not.toContain('Xóa');
   });
 });

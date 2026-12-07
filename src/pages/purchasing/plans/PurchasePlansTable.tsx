@@ -158,10 +158,10 @@ export default function PurchasePlansTable({
             ? [{ label: 'Đóng', icon: FolderLock, danger: true, onClick: () => onRequestClose(row.code) }]
             : []),
           ...(isDraft
-            ? [
-                { label: 'Sửa', icon: Pencil, onClick: () => onOpenEdit(row.code) },
-                { label: 'Xóa', icon: Trash2, danger: true, onClick: () => onRequestDelete(row.code) },
-              ]
+            ? [{ label: 'Sửa', icon: Pencil, onClick: () => onOpenEdit(row.code) }]
+            : []),
+          ...((isDraft || isAdmin) && !row.isUsed
+            ? [{ label: 'Xóa', icon: Trash2, danger: true, onClick: () => onRequestDelete(row.code) }]
             : []),
         ];
 

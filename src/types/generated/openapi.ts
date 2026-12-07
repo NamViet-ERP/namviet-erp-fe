@@ -20125,6 +20125,7 @@ export interface components {
             revisions?: components["schemas"]["PurchasePlanRevisionSummaryDto"][] | null;
             targetScope: string;
             targetWarehouseId?: string | null;
+            isUsed: boolean;
         };
         PurchasePlanDto: {
             code: string;
@@ -20165,6 +20166,7 @@ export interface components {
             pendingRevisionStatus?: string | null;
             targetScope: string;
             targetWarehouseId?: string | null;
+            isUsed: boolean;
         };
         PurchasePlanImportColumnMapDto: {
             field: string;

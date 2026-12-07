@@ -54,13 +54,42 @@ export function useUpdatePurchasePlan() {
   });
 }
 
+function matchesPlanCode(value: unknown, code: string): boolean {
+  return typeof value === 'string' && value.toLowerCase() === code.toLowerCase();
+}
+
+function isDeletedPurchasePlanQuery(queryKey: readonly unknown[], code: string): boolean {
+  if (queryKey[0] !== 'purchasePlans') return false;
+  if (queryKey[1] === 'variance') {
+    return matchesPlanCode(queryKey[2], code);
+  }
+  return matchesPlanCode(queryKey[1], code);
+}
+
 export function useDeletePurchasePlan() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (code: string) => purchasePlansService.delete(code),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.all });
+    onSuccess: async (_data, code) => {
+      await qc.cancelQueries({
+        predicate: q => isDeletedPurchasePlanQuery(q.queryKey, code),
+      });
+      await qc.invalidateQueries({
+        predicate: q => isDeletedPurchasePlanQuery(q.queryKey, code),
+        refetchType: 'none',
+      });
+      qc.removeQueries({
+        predicate: q => isDeletedPurchasePlanQuery(q.queryKey, code),
+        type: 'inactive',
+      });
+      await qc.invalidateQueries({
+        queryKey: queryKeys.purchasePlans.all,
+        predicate: q =>
+          !isDeletedPurchasePlanQuery(q.queryKey, code) &&
+          q.queryKey[1] !== 'supplier-material-risks',
+      });
       qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchaseEstimates.all });
     },
   });
 }

@@ -29983,6 +29983,7 @@
           "code",
           "createdAt",
           "isLatestRevision",
+          "isUsed",
           "kind",
           "lines",
           "paidTotal",
@@ -30133,6 +30134,9 @@
           "targetWarehouseId": {
             "type": "string",
             "nullable": true
+          },
+          "isUsed": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -30143,6 +30147,7 @@
           "code",
           "createdAt",
           "isLatestRevision",
+          "isUsed",
           "kind",
           "paidTotal",
           "proposalTotal",
@@ -30266,6 +30271,9 @@
           "targetWarehouseId": {
             "type": "string",
             "nullable": true
+          },
+          "isUsed": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

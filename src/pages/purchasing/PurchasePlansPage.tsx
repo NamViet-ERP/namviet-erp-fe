@@ -165,8 +165,8 @@ export default function PurchasePlansPage({ kind = 'plan' }: Props) {
 
       <ConfirmDialog
         isOpen={Boolean(vm.deleteCode)}
-        title="Xóa phiếu nháp?"
-        message={`Xóa ${vm.deleteCode}? Chỉ xóa được khi còn nháp và chưa có PO.`}
+        title="Xóa phiếu?"
+        message={`Xóa ${vm.deleteCode}? Chỉ xóa được khi phiếu chưa sử dụng (chưa phát sinh đơn mua hàng, phiếu kho hay phiên bản kế thừa).`}
         confirmLabel="Xóa"
         variant="danger"
         isLoading={vm.deleteMutation.isPending}
