@@ -102,7 +102,7 @@ export function PoDetailSummaryCard({
     {
       key: 'l2',
       title: 'Duyệt cấp 2',
-      subtitle: l2Text ?? legacyApproverText ?? (isPendingL2 ? 'Đang chờ Trưởng phòng / BGĐ' : 'Chưa duyệt'),
+      subtitle: l2Text ?? legacyApproverText ?? (isPendingL2 ? 'Đang chờ Trưởng phòng / Ban Giám đốc' : 'Chưa duyệt'),
       state: isApproved
         ? 'done'
         : isPendingL2
@@ -134,10 +134,10 @@ export function PoDetailSummaryCard({
       : 'Đúng giá kế hoạch';
 
   const varianceSubtext = variancePercent !== null && (isSaving || isOver)
-    ? `${formatPct(variancePercent)} so với KHMH`
+    ? `${formatPct(variancePercent)} so với kế hoạch`
     : planTotal > 0
       ? '0% chênh lệch'
-      : 'Chưa có đơn giá KHMH tham chiếu';
+      : 'Chưa có đơn giá kế hoạch tham chiếu';
 
   return (
     <section className="pur-detail__card" aria-label="Thông tin đơn hàng">
@@ -360,13 +360,13 @@ export function PoDetailSummaryCard({
       >
         <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] px-4 py-3">
           <div className="text-xs font-medium text-[var(--md-on-surface-variant)]">
-            Giá trị theo KHMH
+            Giá trị theo kế hoạch
           </div>
           <div className="mt-1 text-lg font-bold font-mono tabular-nums text-[var(--md-on-surface)]">
             {formatCurrencyFull(planTotal)}
           </div>
           <div className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
-            Mốc đơn giá chọn NCC trên KHMH
+            Mốc đơn giá chọn nhà cung cấp theo kế hoạch
           </div>
         </div>
 
@@ -378,7 +378,7 @@ export function PoDetailSummaryCard({
             {formatCurrencyFull(actualTotal)}
           </div>
           <div className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
-            Tổng tiền chốt đặt hàng với NCC
+            Tổng tiền chốt đặt hàng với nhà cung cấp
           </div>
         </div>
 
@@ -392,7 +392,7 @@ export function PoDetailSummaryCard({
           }`}
         >
           <div className="text-xs font-medium text-[var(--md-on-surface-variant)]">
-            Chênh lệch (Deal vs KH)
+            Chênh lệch so với kế hoạch
           </div>
           <div
             className={`mt-1 text-lg font-bold font-mono tabular-nums ${

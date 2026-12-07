@@ -249,8 +249,12 @@ describe('PurchaseOrdersPage characterization', () => {
     expect(container.textContent).toContain('-5,4%');
     expect(container.textContent).toContain('PO-2026-042');
     expect(container.textContent).toContain('Trần Văn Minh');
+    expect(container.textContent).toContain('TM');
     expect(container.textContent).toContain('PO-2026-043');
-    expect(container.textContent).toContain('C1: Nguyễn Thị Kiều Anh');
+    expect(container.textContent).toContain('Cấp 1');
+    expect(container.textContent).toContain('Nguyễn Thị Kiều Anh');
+    expect(container.textContent).toContain('NA');
+    expect(container.textContent).toContain('Chờ duyệt cấp 2');
     expect(container.textContent).toContain('+5%');
     expect(container.textContent).toContain('Có cảnh báo');
 
@@ -309,45 +313,35 @@ describe('PurchaseOrdersPage characterization', () => {
     expect(container.textContent).toContain('1.500.000.000');
   });
 
-  it('submits draft PO and approves/rejects pending_l2 PO via Tác vụ dropdown without triggering row navigation', async () => {
+  it('supports direct click-to-submit / click-to-approve on status pill AND Tác vụ dropdown without triggering row navigation', async () => {
     await renderPage();
 
-    const rows = container.querySelectorAll('tbody tr');
-    const draftMenuBtn = rows[0]?.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
-    expect(draftMenuBtn).not.toBeNull();
+    // Direct one-click submit on draft status pill
+    const directSubmitBtn = container.querySelector('button[aria-label="Gửi duyệt PO PO-2026-041"]') as HTMLButtonElement;
+    expect(directSubmitBtn).not.toBeNull();
     await act(async () => {
-      draftMenuBtn.click();
-    });
-
-    const submitItem = [...document.body.querySelectorAll('[role="menuitem"]')].find(el =>
-      el.textContent?.includes('Gửi duyệt'),
-    ) as HTMLButtonElement;
-    expect(submitItem).toBeTruthy();
-    await act(async () => {
-      submitItem.click();
+      directSubmitBtn.click();
     });
     await flush();
-
     expect(purchaseOrdersService.submit).toHaveBeenCalledWith('PO-2026-041');
     expect(mockNavigate).not.toHaveBeenCalled();
 
-    const pendingL2MenuBtn = rows[2]?.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
-    expect(pendingL2MenuBtn).not.toBeNull();
+    // Direct one-click approve L2 on pending_l2 status pill
+    const directApproveL2Btn = container.querySelector('button[aria-label="Duyệt cấp 2 PO PO-2026-043"]') as HTMLButtonElement;
+    expect(directApproveL2Btn).not.toBeNull();
+    expect(directApproveL2Btn.textContent).toContain('Chờ duyệt cấp 2');
     await act(async () => {
-      pendingL2MenuBtn.click();
-    });
-
-    const approveL2Item = [...document.body.querySelectorAll('[role="menuitem"]')].find(el =>
-      el.textContent?.includes('Duyệt cấp 2'),
-    ) as HTMLButtonElement;
-    expect(approveL2Item).toBeTruthy();
-    await act(async () => {
-      approveL2Item.click();
+      directApproveL2Btn.click();
     });
     await flush();
     expect(purchaseOrdersService.approveL2).toHaveBeenCalledWith('PO-2026-043');
+    expect(mockNavigate).not.toHaveBeenCalled();
 
-    // Open menu again to test Reject modal
+    const rows = container.querySelectorAll('tbody tr');
+    const pendingL2MenuBtn = rows[2]?.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+    expect(pendingL2MenuBtn).not.toBeNull();
+
+    // Open menu to test Reject modal
     await act(async () => {
       pendingL2MenuBtn.click();
     });

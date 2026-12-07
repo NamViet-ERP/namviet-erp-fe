@@ -7,8 +7,8 @@ import { formatCurrencyFull } from '../../../utils/formatCurrency';
 const APPROVAL_STATUS_OPTIONS = [
   { value: '', label: 'Tất cả' },
   { value: 'draft', label: 'Nháp' },
-  { value: 'pending_l1', label: 'Chờ duyệt C1' },
-  { value: 'pending_l2', label: 'Chờ duyệt C2' },
+  { value: 'pending_l1', label: 'Chờ duyệt cấp 1' },
+  { value: 'pending_l2', label: 'Chờ duyệt cấp 2' },
   { value: 'approved', label: 'Đã duyệt' },
   { value: 'rejected', label: 'Từ chối' },
   { value: 'cancelled', label: 'Đã hủy' },

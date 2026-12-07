@@ -322,7 +322,14 @@ export default function FactoryPurchasingPage() {
               items={ordersVm.items}
               isLoading={ordersVm.isLoading}
               errorMessage={ordersVm.errorMessage}
+              canSubmit={ordersVm.canSubmit}
+              canApproveL1={ordersVm.canApproveL1}
+              canApproveL2={ordersVm.canApproveL2}
+              actionBusy={ordersVm.actionBusy}
               showActionsCol={ordersVm.showActionsCol}
+              onSubmit={code => { void ordersVm.handleSubmit(code); }}
+              onApproveL1={code => { void ordersVm.handleApproveL1(code); }}
+              onApproveL2={code => { void ordersVm.handleApproveL2(code); }}
               onOpenOrder={ordersVm.openOrder}
               rowActions={ordersVm.rowActions}
               pagination={ordersVm.pagination}

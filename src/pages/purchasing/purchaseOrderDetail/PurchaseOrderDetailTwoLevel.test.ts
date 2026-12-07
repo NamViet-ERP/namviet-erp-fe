@@ -155,13 +155,14 @@ describe('PurchaseOrderDetailView 2-level approval & price comparison', () => {
 
     await renderDetail(order);
 
-    expect(container.textContent).toContain('Giá trị theo KHMH');
+    expect(container.textContent).toContain('Giá trị theo kế hoạch');
     expect(container.textContent).toContain('100.000.000');
     expect(container.textContent).toContain('Giá trị thực tế PO');
     expect(container.textContent).toContain('95.000.000');
     expect(container.textContent).toContain('Tiết kiệm 5.000.000');
-    expect(container.textContent).toContain('-5% so với KHMH');
-    expect(container.textContent).toContain('Đơn giá KH');
+    expect(container.textContent).toContain('-5% so với kế hoạch');
+    expect(container.textContent).toContain('Chênh lệch so với kế hoạch');
+    expect(container.textContent).toContain('Đơn giá kế hoạch');
     expect(container.textContent).toContain('Chênh lệch');
 
     const approveL1Btn = [...container.querySelectorAll('button')].find(b =>

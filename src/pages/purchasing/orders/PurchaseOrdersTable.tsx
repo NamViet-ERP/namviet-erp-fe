@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { Check, Send } from 'lucide-react';
 import Dropdown from '../../../components/ui/Dropdown';
 import EntityCodeLink from '../../../components/ui/EntityCodeLink';
 import Pagination from '../../../components/ui/Pagination';
@@ -21,6 +22,13 @@ import { formatCurrencyFull } from '../../../utils/formatCurrency';
 
 const COL_COUNT_BASE = 12;
 
+function nameInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1]?.[0] ?? ''}`.toUpperCase();
+}
+
 function formatVariancePercent(pct: number): string {
   const rounded = Math.round(pct * 10) / 10;
   const formatted = Math.abs(rounded).toLocaleString('vi-VN', {
@@ -30,79 +38,167 @@ function formatVariancePercent(pct: number): string {
   return `${rounded > 0 ? '+' : '-'}${formatted}%`;
 }
 
-function PoApprovalStatusCell({ row }: { row: PurchaseOrderApiDto }) {
-  const status = poApprovalStatus(row.approvalStatus);
-  const normalized = row.approvalStatus?.trim().toLowerCase();
-  const l1Approver = row.l1ApprovedByName?.trim() || '';
-  const l1Time = formatDateTimeVi(row.l1ApprovedAt ?? undefined);
-  const l2Approver = row.l2ApprovedByName?.trim() || '';
-  const l2Time = formatDateTimeVi(row.l2ApprovedAt ?? undefined);
-  const hasTwoLevelMeta = Boolean(l1Approver || l1Time || l2Approver || l2Time);
-
-  const legacyApprover = !hasTwoLevelMeta && normalized === 'approved' ? (row.approvedByName?.trim() || '') : '';
-  const legacyTime = !hasTwoLevelMeta && normalized === 'approved'
-    ? formatDateTimeVi(row.approvedAt ?? undefined)
-    : undefined;
-
-  const rejectedBy = normalized === 'rejected' ? (row.rejectedByName?.trim() || '') : '';
-  const rejectedTime = normalized === 'rejected' ? formatDateTimeVi(row.rejectedAt ?? undefined) : undefined;
-  const rejectReason = normalized === 'rejected' ? (row.rejectReason?.trim() || '') : '';
+function ApprovalActorBlock({
+  levelLabel,
+  name,
+  at,
+}: {
+  levelLabel?: string;
+  name?: string | null;
+  at?: string | null;
+}) {
+  const approver = name?.trim() || '';
+  const timeText = at ? (formatDateTimeVi(at) ?? at) : '';
+  if (!approver && !timeText) return null;
+  const displayName = approver || '—';
+  const tip = [levelLabel, timeText ? `Vào lúc: ${timeText}` : ''].filter(Boolean).join(' · ');
 
   return (
-    <div className="pur-plan-status-cell">
-      <PoStatusPill label={status.label} tone={status.tone} />
-      {hasTwoLevelMeta ? (
-        <div className="pur-plan-status-meta">
-          {l1Approver || l1Time ? (
-            <div className="pur-plan-status-meta__item">
-              {l1Approver ? (
-                <div className="pur-plan-status-meta__name" title={`C1: ${l1Approver}`}>
-                  {`C1: ${l1Approver}`}
-                </div>
-              ) : null}
-              {l1Time ? <div className="tabular-nums">{l1Time}</div> : null}
-            </div>
-          ) : null}
-          {l2Approver || l2Time ? (
-            <div className="pur-plan-status-meta__item">
-              {l2Approver ? (
-                <div className="pur-plan-status-meta__name" title={`C2: ${l2Approver}`}>
-                  {`C2: ${l2Approver}`}
-                </div>
-              ) : null}
-              {l2Time ? <div className="tabular-nums">{l2Time}</div> : null}
-            </div>
-          ) : null}
-        </div>
+    <div className="flex flex-col items-start gap-0.5">
+      {levelLabel ? (
+        <span className="text-[var(--md-on-surface-variant)] font-medium leading-none">
+          {levelLabel}
+        </span>
       ) : null}
-      {legacyApprover || legacyTime ? (
-        <div className="pur-plan-status-meta">
-          <div className="pur-plan-status-meta__item">
-            {legacyApprover ? (
-              <div className="pur-plan-status-meta__name" title={legacyApprover}>
-                {legacyApprover}
-              </div>
-            ) : null}
-            {legacyTime ? <div className="tabular-nums">{legacyTime}</div> : null}
-          </div>
-        </div>
+      <div className="pur-erp__approve-user">
+        <span
+          className="pur-erp__approve-avatar"
+          data-tip={tip || undefined}
+          tabIndex={tip ? 0 : undefined}
+          role={tip ? 'img' : undefined}
+          aria-label={tip || undefined}
+        >
+          {nameInitials(displayName)}
+        </span>
+        <span className="pur-erp__approve-name" title={displayName}>{displayName}</span>
+      </div>
+      {timeText ? <span className="pur-erp__approve-time">{timeText}</span> : null}
+    </div>
+  );
+}
+
+function PoApprovalStatusCell({
+  row,
+  canSubmit,
+  canApproveL1,
+  canApproveL2,
+  actionBusy,
+  onSubmit,
+  onApproveL1,
+  onApproveL2,
+}: {
+  row: PurchaseOrderApiDto;
+  canSubmit: boolean;
+  canApproveL1: boolean;
+  canApproveL2: boolean;
+  actionBusy: boolean;
+  onSubmit: (code: string) => void;
+  onApproveL1: (code: string) => void;
+  onApproveL2: (code: string) => void;
+}) {
+  const status = poApprovalStatus(row.approvalStatus);
+  const normalized = row.approvalStatus?.trim().toLowerCase();
+  const hasL1 = Boolean(row.l1ApprovedByName?.trim() || row.l1ApprovedAt);
+  const hasL2 = Boolean(row.l2ApprovedByName?.trim() || row.l2ApprovedAt);
+  const hasTwoLevel = hasL1 || hasL2;
+  const hasLegacy = !hasTwoLevel && normalized === 'approved' && Boolean(row.approvedByName?.trim() || row.approvedAt);
+  const isRejected = normalized === 'rejected';
+  const rejectReason = isRejected ? (row.rejectReason?.trim() || '') : '';
+
+  let statusPill = <PoStatusPill label={status.label} tone={status.tone} />;
+
+  if (normalized === 'draft' && canSubmit) {
+    statusPill = (
+      <button
+        type="button"
+        className="pur-erp__pill pur-erp__pill--neutral pur-erp__approve-btn"
+        title="Nhấn để gửi duyệt đơn hàng"
+        aria-label={`Gửi duyệt PO ${row.code}`}
+        disabled={actionBusy}
+        onClick={e => {
+          e.stopPropagation();
+          onSubmit(row.code);
+        }}
+      >
+        Nháp
+        <span className="pur-erp__approve-mark" aria-hidden>
+          <Send size={10} strokeWidth={2.2} />
+        </span>
+      </button>
+    );
+  } else if (normalized === 'pending_l1' && canApproveL1) {
+    statusPill = (
+      <button
+        type="button"
+        className="pur-erp__pill pur-erp__pill--warn pur-erp__approve-btn"
+        title="Nhấn để duyệt cấp 1"
+        aria-label={`Duyệt cấp 1 PO ${row.code}`}
+        disabled={actionBusy}
+        onClick={e => {
+          e.stopPropagation();
+          onApproveL1(row.code);
+        }}
+      >
+        Chờ duyệt cấp 1
+        <span className="pur-erp__approve-mark" aria-hidden>
+          <Check size={10} strokeWidth={2.5} />
+        </span>
+      </button>
+    );
+  } else if (normalized === 'pending_l2' && canApproveL2) {
+    statusPill = (
+      <button
+        type="button"
+        className="pur-erp__pill pur-erp__pill--info pur-erp__approve-btn"
+        title="Nhấn để duyệt cấp 2"
+        aria-label={`Duyệt cấp 2 PO ${row.code}`}
+        disabled={actionBusy}
+        onClick={e => {
+          e.stopPropagation();
+          onApproveL2(row.code);
+        }}
+      >
+        Chờ duyệt cấp 2
+        <span className="pur-erp__approve-mark" aria-hidden>
+          <Check size={10} strokeWidth={2.5} />
+        </span>
+      </button>
+    );
+  }
+
+  return (
+    <div className="pur-erp__approve">
+      {statusPill}
+      {hasL1 ? (
+        <ApprovalActorBlock
+          levelLabel="Cấp 1"
+          name={row.l1ApprovedByName}
+          at={row.l1ApprovedAt}
+        />
       ) : null}
-      {rejectedBy || rejectedTime ? (
-        <div className="pur-plan-status-meta">
-          <div className="pur-plan-status-meta__item">
-            {rejectedBy ? (
-              <div className="pur-plan-status-meta__name" title={`Từ chối: ${rejectedBy}`}>
-                {rejectedBy}
-              </div>
-            ) : null}
-            {rejectedTime ? <div className="tabular-nums">{rejectedTime}</div> : null}
-          </div>
-        </div>
+      {hasL2 ? (
+        <ApprovalActorBlock
+          levelLabel="Cấp 2"
+          name={row.l2ApprovedByName}
+          at={row.l2ApprovedAt}
+        />
+      ) : null}
+      {hasLegacy ? (
+        <ApprovalActorBlock
+          name={row.approvedByName}
+          at={row.approvedAt}
+        />
+      ) : null}
+      {isRejected && (row.rejectedByName?.trim() || row.rejectedAt) ? (
+        <ApprovalActorBlock
+          name={row.rejectedByName}
+          at={row.rejectedAt}
+        />
       ) : null}
       {rejectReason ? (
-        <div className="pur-erp__muted text-xs mt-1" title={rejectReason}>
+        <span className="pur-erp__approve-time" title={rejectReason}>
           {rejectReason}
-        </div>
+        </span>
       ) : null}
     </div>
   );
@@ -112,7 +208,14 @@ interface PurchaseOrdersTableProps {
   items: PurchaseOrderApiDto[];
   isLoading: boolean;
   errorMessage: string | null;
+  canSubmit: boolean;
+  canApproveL1: boolean;
+  canApproveL2: boolean;
+  actionBusy: boolean;
   showActionsCol: boolean;
+  onSubmit: (code: string) => void;
+  onApproveL1: (code: string) => void;
+  onApproveL2: (code: string) => void;
   onOpenOrder: (code: string) => void;
   rowActions: (row: PurchaseOrderApiDto) => DropdownItem[];
   pagination?: ComponentProps<typeof Pagination>;
@@ -122,7 +225,14 @@ export default function PurchaseOrdersTable({
   items,
   isLoading,
   errorMessage,
+  canSubmit,
+  canApproveL1,
+  canApproveL2,
+  actionBusy,
   showActionsCol,
+  onSubmit,
+  onApproveL1,
+  onApproveL2,
   onOpenOrder,
   rowActions,
   pagination,
@@ -174,7 +284,7 @@ export default function PurchaseOrdersTable({
         const varianceLabel = variancePct !== null && Math.abs(variancePct) >= 0.05
           ? formatVariancePercent(variancePct)
           : `${varianceAmount > 0 ? '+' : '-'}${formatCurrencyFull(Math.abs(varianceAmount))}`;
-        const varianceTitle = `Giá trị theo KHMH: ${formatCurrencyFull(planTotal)} (chênh lệch ${varianceAmount > 0 ? '+' : ''}${formatCurrencyFull(varianceAmount)})`;
+        const varianceTitle = `Giá trị theo kế hoạch: ${formatCurrencyFull(planTotal)} (chênh lệch ${varianceAmount > 0 ? '+' : ''}${formatCurrencyFull(varianceAmount)})`;
 
         return (
           <tr
@@ -226,7 +336,16 @@ export default function PurchaseOrdersTable({
               ) : null}
             </td>
             <td className="pur-erp__td-status" onClick={e => e.stopPropagation()}>
-              <PoApprovalStatusCell row={row} />
+              <PoApprovalStatusCell
+                row={row}
+                canSubmit={canSubmit}
+                canApproveL1={canApproveL1}
+                canApproveL2={canApproveL2}
+                actionBusy={actionBusy}
+                onSubmit={onSubmit}
+                onApproveL1={onApproveL1}
+                onApproveL2={onApproveL2}
+              />
             </td>
             <td className="pur-erp__td-status">
               <PoStatusPill label={placement.label} tone={placement.tone} />

@@ -6,9 +6,9 @@ export function poApprovalStatus(v: string | null | undefined): { label: string;
     case 'draft':
       return { label: 'Nháp', tone: 'neutral' };
     case 'pending_l1':
-      return { label: 'Chờ duyệt C1', tone: 'warn' };
+      return { label: 'Chờ duyệt cấp 1', tone: 'warn' };
     case 'pending_l2':
-      return { label: 'Chờ duyệt C2', tone: 'info' };
+      return { label: 'Chờ duyệt cấp 2', tone: 'info' };
     case 'approved':
       return { label: 'Đã duyệt', tone: 'ok' };
     case 'rejected':

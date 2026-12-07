@@ -75,7 +75,14 @@ export default function PurchaseOrdersPage() {
           items={vm.items}
           isLoading={vm.isLoading}
           errorMessage={vm.errorMessage}
+          canSubmit={vm.canSubmit}
+          canApproveL1={vm.canApproveL1}
+          canApproveL2={vm.canApproveL2}
+          actionBusy={vm.actionBusy}
           showActionsCol={vm.showActionsCol}
+          onSubmit={code => { void vm.handleSubmit(code); }}
+          onApproveL1={code => { void vm.handleApproveL1(code); }}
+          onApproveL2={code => { void vm.handleApproveL2(code); }}
           onOpenOrder={vm.openOrder}
           rowActions={vm.rowActions}
           pagination={vm.pagination}

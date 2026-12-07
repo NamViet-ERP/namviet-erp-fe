@@ -128,7 +128,7 @@ export function CreatePoLinePicker({
                 <th>ĐVT</th>
                 <th className="pur-erp__th-num">Còn lại</th>
                 <th className="pur-erp__th-num pur-create-po-lines__col-qty">SL đặt</th>
-                <th className="pur-erp__th-num" title="Đơn giá chọn NCC / đề xuất trên KHMH">Đơn giá KH</th>
+                <th className="pur-erp__th-num" title="Đơn giá chọn nhà cung cấp / đề xuất theo kế hoạch">Đơn giá kế hoạch</th>
                 <th className="pur-erp__th-num pur-create-po-lines__col-price">Đơn giá PO</th>
                 <th
                   className="pur-erp__th-num pur-create-po-lines__col-warranty"
@@ -283,7 +283,7 @@ export function CreatePoLinePicker({
                               ? 'text-[var(--md-success)]'
                               : 'text-[var(--md-error)]'
                           }`}
-                          title={`Chênh lệch so với đơn giá KH: ${priceDiff > 0 ? '+' : ''}${formatCurrencyFull(priceDiff)}`}
+                          title={`Chênh lệch so với đơn giá kế hoạch: ${priceDiff > 0 ? '+' : ''}${formatCurrencyFull(priceDiff)}`}
                         >
                           {formattedDiffPct}
                         </div>

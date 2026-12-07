@@ -50,7 +50,7 @@ export function PoDetailLinesTable({
                 <th className="pur-detail__th pur-detail__th--base">Quy cách</th>
                 <th className="pur-detail__th pur-detail__th--base">ĐVT</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">SL</th>
-                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá KH</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá kế hoạch</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá PO</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Thành tiền</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Chênh lệch</th>

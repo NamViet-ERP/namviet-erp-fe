@@ -320,7 +320,7 @@ describe('CreatePoLinePicker', () => {
     expect(updater?.({ 101: '10100000' })).toEqual({ 101: '10250000' });
   });
 
-  it('displays read-only Đơn giá KH and live variance percentage badge when PO price differs from plan price', () => {
+  it('displays read-only Đơn giá kế hoạch and live variance percentage badge when PO price differs from plan price', () => {
     renderPicker([101], {
       lineOverrides: {
         selectedUnitPrice: 10_000_000,
@@ -330,7 +330,7 @@ describe('CreatePoLinePicker', () => {
       unitPriceByLine: { 101: '9500000' },
     });
 
-    expect(container.textContent).toContain('Đơn giá KH');
+    expect(container.textContent).toContain('Đơn giá kế hoạch');
     expect(container.textContent).toContain('10.000.000');
     expect(container.textContent).toContain('-5%');
 
