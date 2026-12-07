@@ -82,10 +82,21 @@ describe('poDetailHelpers', () => {
     ).toBe(9_800_000);
   });
 
-  it('planUnitPriceOf prioritizes selectedUnitPrice over proposalUnitPrice and budgetUnitPrice', () => {
+  it('planUnitPriceOf prioritizes purchaseUnitPrice over selectedUnitPrice, proposalUnitPrice, and budgetUnitPrice', () => {
     expect(
       planUnitPriceOf(
         makeLine({
+          purchaseUnitPrice: 5_900_000,
+          selectedUnitPrice: 6_000_000,
+          proposalUnitPrice: 6_100_000,
+          budgetUnitPrice: 6_500_000,
+        }),
+      ),
+    ).toBe(5_900_000);
+    expect(
+      planUnitPriceOf(
+        makeLine({
+          purchaseUnitPrice: null,
           selectedUnitPrice: 6_000_000,
           proposalUnitPrice: 6_100_000,
           budgetUnitPrice: 6_500_000,
@@ -95,6 +106,7 @@ describe('poDetailHelpers', () => {
     expect(
       planUnitPriceOf(
         makeLine({
+          purchaseUnitPrice: null,
           selectedUnitPrice: null,
           proposalUnitPrice: 6_100_000,
           budgetUnitPrice: 6_500_000,
@@ -104,6 +116,7 @@ describe('poDetailHelpers', () => {
     expect(
       planUnitPriceOf(
         makeLine({
+          purchaseUnitPrice: null,
           selectedUnitPrice: null,
           proposalUnitPrice: null,
           budgetUnitPrice: 6_500_000,
@@ -320,9 +333,24 @@ describe('CreatePoLinePicker', () => {
     expect(updater?.({ 101: '10100000' })).toEqual({ 101: '10250000' });
   });
 
-  it('displays read-only Đơn giá kế hoạch and live variance percentage badge when PO price differs from plan price', () => {
+  it('displays read-only Đơn giá kế hoạch using purchaseUnitPrice with 0% default variance when proposalUnitPrice differs, and live variance badge when PO price changes', () => {
     renderPicker([101], {
       lineOverrides: {
+        purchaseUnitPrice: 10_000_000,
+        selectedUnitPrice: null,
+        proposalUnitPrice: 10_500_000,
+        budgetUnitPrice: 11_000_000,
+      },
+      unitPriceByLine: {},
+    });
+
+    expect(container.textContent).toContain('Đơn giá kế hoạch');
+    expect(container.textContent).toContain('10.000.000');
+    expect(container.textContent).not.toMatch(/[+-]\d+(\.\d+)?%/);
+
+    renderPicker([101], {
+      lineOverrides: {
+        purchaseUnitPrice: 10_000_000,
         selectedUnitPrice: 10_000_000,
         proposalUnitPrice: 10_200_000,
         budgetUnitPrice: 11_000_000,
@@ -336,6 +364,7 @@ describe('CreatePoLinePicker', () => {
 
     renderPicker([101], {
       lineOverrides: {
+        purchaseUnitPrice: 10_000_000,
         selectedUnitPrice: 10_000_000,
       },
       unitPriceByLine: { 101: '10300000' },
