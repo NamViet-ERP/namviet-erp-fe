@@ -49,7 +49,7 @@ export interface PurchasePlanRevisionSummaryApiDto {
   supersededByPlanCode?: string | null;
   rejectReason?: string | null;
 }
-export type PurchasePlanApiDto = Omit<Schemas['PurchasePlanDto'], 'projectCode'> & {
+export type PurchasePlanApiDto = Omit<Schemas['PurchasePlanDto'], 'projectCode' | 'targetScope' | 'revisionCount'> & {
   projectCode?: string | null;
   targetScope?: PurchaseTargetScope | string;
   targetWarehouseId?: string | null;
@@ -63,7 +63,10 @@ export type PurchasePlanApiDto = Omit<Schemas['PurchasePlanDto'], 'projectCode'>
   pendingRevisionStatus?: string | null;
 };
 export type PurchasePlanLineQuoteApiDto = Schemas['PurchasePlanLineQuoteDto'];
-export type PurchasePlanLineApiDto = Omit<Schemas['PurchasePlanLineDto'], 'materialCode' | 'lineType'> & {
+export type PurchasePlanLineApiDto = Omit<
+  Schemas['PurchasePlanLineDto'],
+  'materialCode' | 'lineType' | 'factoryIssuedQty'
+> & {
   pos?: PurchasePlanLinePoApiDto[] | null;
   materialCode?: string | null;
   lineType?: PurchasePlanLineType;
@@ -72,7 +75,10 @@ export type PurchasePlanLineApiDto = Omit<Schemas['PurchasePlanLineDto'], 'mater
   selectedKgPerUnit?: number | null;
   factoryIssuedQty?: number;
 };
-export type PurchasePlanDetailApiDto = Omit<Schemas['PurchasePlanDetailDto'], 'lines' | 'projectCode'> & {
+export type PurchasePlanDetailApiDto = Omit<
+  Schemas['PurchasePlanDetailDto'],
+  'lines' | 'projectCode' | 'targetScope'
+> & {
   projectCode?: string | null;
   targetScope?: PurchaseTargetScope | string;
   targetWarehouseId?: string | null;
@@ -124,21 +130,45 @@ export type UpdatePurchasePlanRequest = Omit<Schemas['UpdatePurchasePlanRequest'
 export type RejectPurchasePlanRequest = Schemas['RejectPurchasePlanRequest'];
 
 /** OpenAPI aliases — Purchase Orders */
-export type PurchaseOrderApiDto = Schemas['PurchaseOrderDto'] & {
+export type PurchaseOrderApprovalStatus =
+  | 'draft'
+  | 'pending_l1'
+  | 'pending_l2'
+  | 'approved'
+  | 'rejected'
+  | 'cancelled';
+
+export type PurchaseOrderApiDto = Omit<
+  Schemas['PurchaseOrderDto'],
+  'targetScope' | 'planTotalAmount' | 'priceVarianceAmount'
+> & {
   targetScope?: PurchaseTargetScope | string;
   targetWarehouseId?: string | null;
+  planTotalAmount?: number;
+  priceVarianceAmount?: number;
 };
-export type PurchaseOrderLineApiDto = Schemas['PurchaseOrderLineDto'] & {
+export type PurchaseOrderLineApiDto = Omit<
+  Schemas['PurchaseOrderLineDto'],
+  'lineType' | 'acceptedServiceQty' | 'planUnitPrice' | 'planLineAmount' | 'priceVarianceAmount'
+> & {
   lineType?: PurchasePlanLineType | string;
   acceptedServiceQty?: number;
   serviceAcceptanceNote?: string | null;
   serviceAcceptedAt?: string | null;
   serviceAcceptedByName?: string | null;
+  planUnitPrice?: number;
+  planLineAmount?: number;
+  priceVarianceAmount?: number;
 };
-export type PurchaseOrderDetailApiDto = Omit<Schemas['PurchaseOrderDetailDto'], 'lines'> & {
+export type PurchaseOrderDetailApiDto = Omit<
+  Schemas['PurchaseOrderDetailDto'],
+  'lines' | 'targetScope' | 'planTotalAmount' | 'priceVarianceAmount'
+> & {
   supplierTaxCode?: string | null;
   targetScope?: PurchaseTargetScope | string;
   targetWarehouseId?: string | null;
+  planTotalAmount?: number;
+  priceVarianceAmount?: number;
   lines: PurchaseOrderLineApiDto[];
 };
 export interface AcceptServiceLineRequest {
@@ -195,12 +225,17 @@ export type PurchaseOrderInstallmentDocumentApiDto = Schemas['PurchaseOrderInsta
 export type PurchaseOrderInstallmentRequest = Schemas['PurchaseOrderInstallmentRequest'];
 
 /** OpenAPI aliases — Purchase Payments (also re-exported from poPaymentApi) */
-export type PurchasePaymentApiDto = Schemas['PurchasePaymentDto'] & {
+export type PurchasePaymentApiDto = Omit<
+  Schemas['PurchasePaymentDto'],
+  'preVatAmount' | 'vatPercent' | 'vatAmount'
+> & {
   preVatAmount?: number;
   vatPercent?: number | null;
   vatAmount?: number;
 };
-export type PurchasePaymentPagedApiDto = Schemas['PurchasePaymentPagedResponse'];
+export type PurchasePaymentPagedApiDto = Omit<Schemas['PurchasePaymentPagedResponse'], 'items'> & {
+  items: PurchasePaymentApiDto[];
+};
 export type CreatePurchasePaymentRequest = Schemas['CreatePurchasePaymentRequest'] & {
   vatPercent?: number | null;
   vatAmount?: number;
@@ -208,7 +243,10 @@ export type CreatePurchasePaymentRequest = Schemas['CreatePurchasePaymentRequest
 export type PurchasePaymentPlanStageApiDto = Schemas['PurchasePaymentPlanStageDto'];
 export type PurchasePaymentPlanRowApiDto = Schemas['PurchasePaymentPlanRowDto'];
 export type PurchasePaymentPlanPagedApiDto = Schemas['PurchasePaymentPlanPagedResponse'];
-export type PurchasePaymentNextStageApiDto = Schemas['PurchasePaymentNextStageDto'] & {
+export type PurchasePaymentNextStageApiDto = Omit<
+  Schemas['PurchasePaymentNextStageDto'],
+  'stageAmount' | 'preVatAmount' | 'vatPercent' | 'vatAmount'
+> & {
   stageAmount?: number;
   preVatAmount?: number;
   vatPercent?: number | null;

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- formatting helpers colocated with ProjectAutocomplete */
 import { useCallback } from 'react';
 import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import type { WarehouseProjectApiDto } from '../../types/wms';

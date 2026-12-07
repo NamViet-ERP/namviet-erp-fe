@@ -4,6 +4,16 @@ import SelectField from '../../../components/ui/SelectField';
 import type { WarehouseProjectApiDto } from '../../../types/wms';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 
+const APPROVAL_STATUS_OPTIONS = [
+  { value: '', label: 'Tất cả' },
+  { value: 'draft', label: 'Nháp' },
+  { value: 'pending_l1', label: 'Chờ duyệt C1' },
+  { value: 'pending_l2', label: 'Chờ duyệt C2' },
+  { value: 'approved', label: 'Đã duyệt' },
+  { value: 'rejected', label: 'Từ chối' },
+  { value: 'cancelled', label: 'Đã hủy' },
+];
+
 const PLACEMENT_OPTIONS = [
   { value: '', label: 'Tất cả' },
   { value: 'not_placed', label: 'Chưa đặt' },
@@ -41,6 +51,8 @@ interface PurchaseOrdersFilterBarProps {
   projects: WarehouseProjectApiDto[];
   selectedProject?: WarehouseProjectApiDto;
   projectBudgetRemaining: number;
+  approvalStatus: string;
+  onApprovalStatusChange: (v: string) => void;
   orderPlacementStatus: string;
   onOrderPlacementStatusChange: (v: string) => void;
   deliveryStatus: string;
@@ -64,6 +76,8 @@ export default function PurchaseOrdersFilterBar({
   projects,
   selectedProject,
   projectBudgetRemaining,
+  approvalStatus,
+  onApprovalStatusChange,
   orderPlacementStatus,
   onOrderPlacementStatusChange,
   deliveryStatus,
@@ -127,6 +141,16 @@ export default function PurchaseOrdersFilterBar({
               ) : null}
             </label>
           ) : null}
+          <label className="pur-erp__field">
+            <span>Trạng thái duyệt</span>
+            <SelectField
+              selectClassName="pur-erp__select"
+              value={approvalStatus}
+              onChange={onApprovalStatusChange}
+              options={APPROVAL_STATUS_OPTIONS}
+              aria-label="Lọc trạng thái duyệt"
+            />
+          </label>
           <label className="pur-erp__field">
             <span>Trạng thái đặt</span>
             <SelectField

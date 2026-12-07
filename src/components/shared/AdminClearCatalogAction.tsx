@@ -220,6 +220,7 @@ export default function AdminClearCatalogAction({
 }: AdminClearCatalogActionProps) {
   let authUser: ReturnType<typeof useSession>['user'];
   try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- called unconditionally first; try/catch only catches missing AuthProvider context in isolated tests
     authUser = useSession().user;
   } catch {
     authUser = undefined;

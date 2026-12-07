@@ -43,19 +43,29 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
               actionBusy={d.actionBusy}
               updatePending={d.updatePending}
               canUpdate={d.canUpdate}
-              canApprove={d.canApprove}
+              canSubmit={d.canSubmit}
+              canApproveL1={d.canApproveL1}
+              canApproveL2={d.canApproveL2}
+              canReject={d.canReject}
               canUnapprove={d.canUnapprove}
               isAdmin={d.isAdmin}
               canPlace={d.canPlace}
               canCancelOrder={d.canCancelOrder}
               isDraft={d.isDraft}
+              isPendingL1={d.isPendingL1}
+              isPendingL2={d.isPendingL2}
               isApproved={d.isApproved}
+              isRejected={d.isRejected}
               isPlaced={d.isPlaced}
               onPrint={d.printDoc}
               onStartEdit={d.startEdit}
               onCancelEdit={d.cancelEdit}
               onSaveEdit={() => { void d.saveEdit(); }}
               onAction={kind => { void d.runAction(kind); }}
+              onOpenReject={() => {
+                d.setRejectReason('');
+                d.setRejectDialogOpen(true);
+              }}
               onOpenCancelOrder={() => {
                 d.setCancelReason('');
                 d.setCancelDialogOpen(true);
@@ -82,6 +92,8 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
             <PoDetailSummaryCard
               order={d.order}
               editing={d.editing}
+              canEdit={Boolean(d.canUpdate && (d.isDraft || d.isRejected) && !d.editing)}
+              onStartEdit={d.startEdit}
               editOrderDate={d.editOrderDate}
               editNote={d.editNote}
               editSupplierId={d.editSupplierId}
@@ -194,6 +206,34 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
         cancelLabel="Đóng"
         variant="danger"
         isLoading={d.unapprovePending}
+      />
+
+      <ConfirmDialog
+        isOpen={d.rejectDialogOpen}
+        onClose={() => {
+          d.setRejectDialogOpen(false);
+          d.setRejectReason('');
+        }}
+        onConfirm={() => { void d.confirmReject(); }}
+        title={`Từ chối duyệt ${d.order?.code ?? code}?`}
+        message={(
+          <div className="space-y-2">
+            <p>
+              Từ chối đơn hàng <strong>{d.order?.code ?? code}</strong>? Cung ứng có thể chỉnh sửa lại và gửi duyệt lại.
+            </p>
+            <textarea
+              className="form-input w-full text-sm"
+              rows={3}
+              placeholder="Lý do từ chối (khuyến nghị nhập rõ lý do)"
+              value={d.rejectReason}
+              onChange={e => d.setRejectReason(e.target.value)}
+            />
+          </div>
+        )}
+        confirmLabel="Từ chối"
+        cancelLabel="Đóng"
+        variant="danger"
+        isLoading={d.rejectPending}
       />
 
       {d.printModel ? (

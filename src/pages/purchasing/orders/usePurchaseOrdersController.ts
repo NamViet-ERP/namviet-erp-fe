@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Send, Undo2 } from 'lucide-react';
+import { CheckCircle2, Send, Undo2, XCircle } from 'lucide-react';
 import { showToast } from '../../../components/ui/Toast';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
 import { useDebounce } from '../../../hooks/useDebounce';
@@ -8,9 +8,12 @@ import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { usePermission } from '../../../hooks/usePermission';
 import { useProjects } from '../../../hooks/useProjects';
 import {
-  useApprovePurchaseOrder,
+  useApprovePurchaseOrderL1,
+  useApprovePurchaseOrderL2,
   usePlacePurchaseOrder,
   usePurchaseOrders,
+  useRejectPurchaseOrder,
+  useSubmitPurchaseOrder,
   useUnapprovePurchaseOrder,
 } from '../../../hooks/usePurchaseOrders';
 import { getApiErrorMessage } from '../../../lib/apiClient';
@@ -39,20 +42,29 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
 
   const [planCode, setPlanCode] = useState('');
   const [projectCode, setProjectCode] = useState('');
+  const [approvalStatus, setApprovalStatus] = useState('');
   const [orderPlacementStatus, setOrderPlacementStatus] = useState('');
   const [deliveryStatus, setDeliveryStatus] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('');
   const [paymentWarning, setPaymentWarning] = useState('');
 
-  const approveMutation = useApprovePurchaseOrder();
+  const submitMutation = useSubmitPurchaseOrder();
+  const approveL1Mutation = useApprovePurchaseOrderL1();
+  const approveL2Mutation = useApprovePurchaseOrderL2();
+  const rejectMutation = useRejectPurchaseOrder();
   const unapproveMutation = useUnapprovePurchaseOrder();
   const placeMutation = usePlacePurchaseOrder();
   const { has } = usePermission();
   const isAdmin = useIsAdmin();
-  const canApprove = has('purchasing.orders.approve');
+  const canSubmit = has('purchasing.orders.submit');
+  const canApproveL1 = has('purchasing.orders.approve_l1');
+  const canApproveL2 = has('purchasing.orders.approve_l2');
+  const canReject = has('purchasing.orders.reject');
   const canUnapprove = has('purchasing.orders.unapprove');
   const canPlace = has('purchasing.orders.place');
   const [unapproveTarget, setUnapproveTarget] = useState<PurchaseOrderApiDto | null>(null);
+  const [rejectCode, setRejectCode] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
 
   const { data: projectsPage } = useProjects({ page: 1, pageSize: 200, status: 'Active' });
   const projects = useMemo(() => projectsPage?.items ?? [], [projectsPage?.items]);
@@ -74,6 +86,7 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
     search: debouncedSupplierName.trim() || undefined,
     planCode: debouncedPlanCode.trim() || undefined,
     projectCode: projectCode.trim() || undefined,
+    approvalStatus: approvalStatus || undefined,
     orderPlacementStatus: orderPlacementStatus || undefined,
     deliveryStatus: deliveryStatus || undefined,
     paymentStatus: paymentStatus || undefined,
@@ -81,7 +94,7 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
     targetScope,
   }), [
     page, pageSize, debouncedSupplierName, debouncedPlanCode, projectCode,
-    orderPlacementStatus, deliveryStatus, paymentStatus, paymentWarning, targetScope,
+    approvalStatus, orderPlacementStatus, deliveryStatus, paymentStatus, paymentWarning, targetScope,
   ]);
 
   const { data, isLoading, isError, error } = usePurchaseOrders(listParams);
@@ -89,12 +102,47 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
   const totalCount = data?.totalCount ?? 0;
   const totalPages = Math.max(1, data?.totalPages ?? 1);
 
-  const handleApprove = async (code: string) => {
+  const handleSubmit = async (code: string) => {
     try {
-      await approveMutation.mutateAsync(code);
-      showToast('success', `Đã duyệt ${code}.`);
+      await submitMutation.mutateAsync(code);
+      showToast('success', `Đã gửi duyệt ${code}.`);
     } catch (err) {
-      showApiErrorToast(err, `Không duyệt được ${code}`);
+      showApiErrorToast(err, `Không gửi duyệt được ${code}`);
+    }
+  };
+
+  const handleApproveL1 = async (code: string) => {
+    try {
+      await approveL1Mutation.mutateAsync(code);
+      showToast('success', `Đã duyệt cấp 1 cho ${code}.`);
+    } catch (err) {
+      showApiErrorToast(err, `Không duyệt cấp 1 được ${code}`);
+    }
+  };
+
+  const handleApproveL2 = async (code: string) => {
+    try {
+      await approveL2Mutation.mutateAsync(code);
+      showToast('success', `Đã duyệt cấp 2 cho ${code}.`);
+    } catch (err) {
+      showApiErrorToast(err, `Không duyệt cấp 2 được ${code}`);
+    }
+  };
+
+  const requestReject = (code: string) => {
+    setRejectCode(code);
+    setRejectReason('');
+  };
+
+  const confirmReject = async () => {
+    if (!rejectCode) return;
+    try {
+      await rejectMutation.mutateAsync({ code: rejectCode, reason: rejectReason.trim() || undefined });
+      showToast('success', `Đã từ chối ${rejectCode}.`);
+      setRejectCode(null);
+      setRejectReason('');
+    } catch (err) {
+      showApiErrorToast(err, `Không từ chối được ${rejectCode}`);
     }
   };
 
@@ -130,14 +178,36 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
     }
   };
 
-  const rowActions = (row: PurchaseOrderApiDto): DropdownItem[] => [
-    ...(row.approvalStatus === 'approved' && ((canUnapprove && row.orderPlacementStatus !== 'placed') || isAdmin)
-      ? [{ label: 'Hủy duyệt', icon: Undo2, danger: row.orderPlacementStatus === 'placed', onClick: () => { requestUnapprove(row); } }]
-      : []),
-    ...(canPlace && row.approvalStatus === 'approved' && row.orderPlacementStatus !== 'placed'
-      ? [{ label: 'Đã đặt NCC', icon: Send, onClick: () => { void handlePlace(row.code); } }]
-      : []),
-  ];
+  const rowActions = (row: PurchaseOrderApiDto): DropdownItem[] => {
+    const status = row.approvalStatus?.trim().toLowerCase();
+    const isDraft = status === 'draft';
+    const isPendingL1 = status === 'pending_l1';
+    const isPendingL2 = status === 'pending_l2';
+    const isApproved = status === 'approved';
+    const isRejected = status === 'rejected';
+    const isPlaced = row.orderPlacementStatus === 'placed';
+
+    return [
+      ...((isDraft || isRejected) && canSubmit
+        ? [{ label: 'Gửi duyệt', icon: Send, onClick: () => { void handleSubmit(row.code); } }]
+        : []),
+      ...(isPendingL1 && canApproveL1
+        ? [{ label: 'Duyệt cấp 1', icon: CheckCircle2, onClick: () => { void handleApproveL1(row.code); } }]
+        : []),
+      ...(isPendingL2 && canApproveL2
+        ? [{ label: 'Duyệt cấp 2', icon: CheckCircle2, onClick: () => { void handleApproveL2(row.code); } }]
+        : []),
+      ...((isPendingL1 || isPendingL2) && canReject
+        ? [{ label: 'Từ chối', icon: XCircle, danger: true, onClick: () => { requestReject(row.code); } }]
+        : []),
+      ...(canPlace && isApproved && !isPlaced
+        ? [{ label: 'Xác nhận đã đặt NCC', icon: Send, onClick: () => { void handlePlace(row.code); } }]
+        : []),
+      ...((isApproved && canUnapprove && !isPlaced) || ((isPendingL1 || isPendingL2 || isApproved) && isAdmin)
+        ? [{ label: 'Hủy duyệt', icon: Undo2, danger: isPlaced, onClick: () => { requestUnapprove(row); } }]
+        : []),
+    ];
+  };
 
   const showActionsCol = items.some(row => rowActions(row).length > 0);
   const openOrder = (code: string) => navigate(`/purchasing/orders/${encodeURIComponent(code)}`);
@@ -147,6 +217,7 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
     setSupplierName('');
     setPlanCode('');
     setProjectCode('');
+    setApprovalStatus('');
     setOrderPlacementStatus('');
     setDeliveryStatus('');
     setPaymentStatus('');
@@ -158,6 +229,7 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
     supplierName.trim()
     || planCode.trim()
     || projectCode.trim()
+    || approvalStatus
     || orderPlacementStatus
     || deliveryStatus
     || paymentStatus
@@ -186,6 +258,8 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
     setPlanCode: (v: string) => { setPlanCode(v); setPage(1); },
     projectCode,
     setProjectCode: (v: string) => { setProjectCode(v); setPage(1); },
+    approvalStatus,
+    setApprovalStatus: (v: string) => { setApprovalStatus(v); setPage(1); },
     orderPlacementStatus,
     setOrderPlacementStatus: (v: string) => { setOrderPlacementStatus(v); setPage(1); },
     deliveryStatus,
@@ -201,16 +275,19 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
     isLoading,
     errorMessage,
     pagination,
-    canApprove,
-    approving: approveMutation.isPending,
     unapproveTarget,
     setUnapproveTarget,
     unapproving: unapproveMutation.isPending,
     confirmUnapprove,
+    rejectCode,
+    setRejectCode,
+    rejectReason,
+    setRejectReason,
+    rejecting: rejectMutation.isPending,
+    confirmReject,
     showActionsCol,
     hasActiveFilters,
     resetFilters,
-    handleApprove,
     rowActions,
     openOrder,
     navigateNewOrder,

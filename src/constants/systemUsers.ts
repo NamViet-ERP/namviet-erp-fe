@@ -10,6 +10,9 @@ const SESSION_USER_KEY = 'nv-session-user';
 export const AUTH_CHANGED_EVENT = 'nv-auth-changed';
 
 function readStoredSessionUser(): SystemUser | undefined {
+  if (typeof localStorage === 'undefined' || typeof localStorage.getItem !== 'function') {
+    return undefined;
+  }
   const raw = localStorage.getItem(SESSION_USER_KEY);
   if (!raw) return undefined;
   try {

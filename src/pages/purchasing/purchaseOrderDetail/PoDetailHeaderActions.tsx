@@ -1,4 +1,4 @@
-import { Ban, Check, Pencil, Printer, Undo2, X } from 'lucide-react';
+import { Ban, Check, Pencil, Printer, Send, Undo2, X, XCircle } from 'lucide-react';
 import Button from '../../../components/ui/Button';
 import type { PurchaseOrderDetailApiDto } from '../../../types/api/purchasingApi';
 
@@ -8,19 +8,26 @@ type Props = {
   actionBusy: boolean;
   updatePending: boolean;
   canUpdate: boolean;
-  canApprove: boolean;
+  canSubmit: boolean;
+  canApproveL1: boolean;
+  canApproveL2: boolean;
+  canReject: boolean;
   canUnapprove: boolean;
   isAdmin?: boolean;
   canPlace: boolean;
   canCancelOrder: boolean;
   isDraft: boolean;
+  isPendingL1: boolean;
+  isPendingL2: boolean;
   isApproved: boolean;
+  isRejected: boolean;
   isPlaced: boolean;
   onPrint: () => void;
   onStartEdit: () => void;
   onCancelEdit: () => void;
   onSaveEdit: () => void;
-  onAction: (kind: 'approve' | 'unapprove' | 'place') => void;
+  onAction: (kind: 'submit' | 'approveL1' | 'approveL2' | 'unapprove' | 'place') => void;
+  onOpenReject: () => void;
   onOpenCancelOrder: () => void;
 };
 
@@ -30,21 +37,36 @@ export function PoDetailHeaderActions({
   actionBusy,
   updatePending,
   canUpdate,
-  canApprove,
+  canSubmit,
+  canApproveL1,
+  canApproveL2,
+  canReject,
   canUnapprove,
   isAdmin = false,
   canPlace,
   canCancelOrder,
   isDraft,
+  isPendingL1,
+  isPendingL2,
   isApproved,
+  isRejected,
   isPlaced,
   onPrint,
   onStartEdit,
   onCancelEdit,
   onSaveEdit,
   onAction,
+  onOpenReject,
   onOpenCancelOrder,
 }: Props) {
+  const canEdit = Boolean(order && canUpdate && (isDraft || isRejected) && !editing);
+  const canUnapproveNow = Boolean(
+    order
+    && !editing
+    && ((isApproved && canUnapprove && !isPlaced)
+      || ((isPendingL1 || isPendingL2 || isApproved) && isAdmin)),
+  );
+
   return (
     <div className="pur-detail__actions">
       {order ? (
@@ -53,7 +75,7 @@ export function PoDetailHeaderActions({
           In phiếu
         </button>
       ) : null}
-      {order && canUpdate && isDraft && !editing ? (
+      {canEdit ? (
         <button
           type="button"
           className="btn btn-outline btn-sm"
@@ -85,18 +107,52 @@ export function PoDetailHeaderActions({
           </button>
         </>
       ) : null}
-      {order && canApprove && isDraft && !editing ? (
+      {order && canSubmit && (isDraft || isRejected) && !editing ? (
         <button
           type="button"
           className="btn btn-primary btn-sm"
           disabled={actionBusy}
-          onClick={() => { onAction('approve'); }}
+          onClick={() => { onAction('submit'); }}
         >
-          <Check size={15} strokeWidth={1.75} aria-hidden />
-          Phê duyệt
+          <Send size={15} strokeWidth={1.75} aria-hidden />
+          Gửi duyệt
         </button>
       ) : null}
-      {order && isApproved && ((canUnapprove && !isPlaced) || isAdmin) ? (
+      {order && canApproveL1 && isPendingL1 && !editing ? (
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          disabled={actionBusy}
+          onClick={() => { onAction('approveL1'); }}
+        >
+          <Check size={15} strokeWidth={1.75} aria-hidden />
+          Duyệt cấp 1
+        </button>
+      ) : null}
+      {order && canApproveL2 && isPendingL2 && !editing ? (
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          disabled={actionBusy}
+          onClick={() => { onAction('approveL2'); }}
+        >
+          <Check size={15} strokeWidth={1.75} aria-hidden />
+          Duyệt cấp 2
+        </button>
+      ) : null}
+      {order && canReject && (isPendingL1 || isPendingL2) && !editing ? (
+        <Button
+          type="button"
+          variant="danger"
+          size="sm"
+          leftIcon={XCircle}
+          disabled={actionBusy}
+          onClick={onOpenReject}
+        >
+          Từ chối
+        </Button>
+      ) : null}
+      {canUnapproveNow ? (
         <Button
           type="button"
           variant={isPlaced ? 'danger' : 'outlined'}
@@ -108,7 +164,7 @@ export function PoDetailHeaderActions({
           Hủy duyệt
         </Button>
       ) : null}
-      {order && canPlace && isApproved && !isPlaced ? (
+      {order && canPlace && isApproved && !isPlaced && !editing ? (
         <button
           type="button"
           className="btn btn-primary btn-sm"

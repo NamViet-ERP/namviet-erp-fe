@@ -303,6 +303,8 @@ export default function FactoryPurchasingPage() {
               projects={ordersVm.projects}
               selectedProject={ordersVm.selectedProject}
               projectBudgetRemaining={ordersVm.projectBudgetRemaining}
+              approvalStatus={ordersVm.approvalStatus}
+              onApprovalStatusChange={ordersVm.setApprovalStatus}
               orderPlacementStatus={ordersVm.orderPlacementStatus}
               onOrderPlacementStatusChange={ordersVm.setOrderPlacementStatus}
               deliveryStatus={ordersVm.deliveryStatus}
@@ -320,10 +322,7 @@ export default function FactoryPurchasingPage() {
               items={ordersVm.items}
               isLoading={ordersVm.isLoading}
               errorMessage={ordersVm.errorMessage}
-              canApprove={ordersVm.canApprove}
-              approving={ordersVm.approving}
               showActionsCol={ordersVm.showActionsCol}
-              onApprove={code => { void ordersVm.handleApprove(code); }}
               onOpenOrder={ordersVm.openOrder}
               rowActions={ordersVm.rowActions}
               pagination={ordersVm.pagination}
@@ -478,6 +477,28 @@ export default function FactoryPurchasingPage() {
         isLoading={ordersVm.unapproving}
         onConfirm={() => { void ordersVm.confirmUnapprove(); }}
         onClose={() => ordersVm.setUnapproveTarget(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(ordersVm.rejectCode)}
+        title="Từ chối duyệt đơn hàng?"
+        message={(
+          <div className="space-y-2">
+            <p>Từ chối {ordersVm.rejectCode}? Cung ứng có thể chỉnh sửa và gửi duyệt lại.</p>
+            <textarea
+              className="form-input w-full text-sm"
+              rows={3}
+              placeholder="Lý do từ chối (tuỳ chọn)"
+              value={ordersVm.rejectReason}
+              onChange={e => ordersVm.setRejectReason(e.target.value)}
+            />
+          </div>
+        )}
+        confirmLabel="Từ chối"
+        variant="danger"
+        isLoading={ordersVm.rejecting}
+        onConfirm={() => { void ordersVm.confirmReject(); }}
+        onClose={() => { ordersVm.setRejectCode(null); ordersVm.setRejectReason(''); }}
       />
 
       <ConfirmDialog

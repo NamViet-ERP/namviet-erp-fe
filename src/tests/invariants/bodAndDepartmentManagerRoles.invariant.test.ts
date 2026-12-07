@@ -58,7 +58,8 @@ export const BOD_PERMISSIONS = [
   'purchasing.plans.reject',
   'purchasing.estimates.approve_l2',
   'wms.suppliers.approve',
-  'purchasing.orders.approve',
+  'purchasing.orders.approve_l2',
+  'purchasing.orders.reject',
   'purchasing.payments.pay',
   'hrm.leaves.approve',
   'wms.transactions.approve',
@@ -108,6 +109,8 @@ export const DEPARTMENT_MANAGER_PERMISSIONS = [
   // Department Manager Specific Approvals & Project management
   'purchasing.plans.approve_l1',
   'purchasing.plans.reject',
+  'purchasing.orders.approve_l2',
+  'purchasing.orders.reject',
   'purchasing.estimates.approve_l1',
   'wms.projects.create',
   'wms.projects.update',
@@ -216,7 +219,8 @@ describe('Living Invariant: BOD & Department_Manager Role Verification', () => {
       expect(hasPermission(BOD_PERMISSIONS, 'purchasing.plans.reject')).toBe(true);
       expect(hasPermission(BOD_PERMISSIONS, 'purchasing.estimates.approve_l2')).toBe(true);
       expect(hasPermission(BOD_PERMISSIONS, 'wms.suppliers.approve')).toBe(true);
-      expect(hasPermission(BOD_PERMISSIONS, 'purchasing.orders.approve')).toBe(true);
+      expect(hasPermission(BOD_PERMISSIONS, 'purchasing.orders.approve_l2')).toBe(true);
+      expect(hasPermission(BOD_PERMISSIONS, 'purchasing.orders.reject')).toBe(true);
       expect(hasPermission(BOD_PERMISSIONS, 'purchasing.payments.pay')).toBe(true);
       expect(hasPermission(BOD_PERMISSIONS, 'hrm.leaves.approve')).toBe(true);
       expect(hasPermission(BOD_PERMISSIONS, 'wms.transactions.approve')).toBe(true);
@@ -336,6 +340,8 @@ describe('Living Invariant: BOD & Department_Manager Role Verification', () => {
     it('has Level 1 approvals and reject rights', () => {
       expect(hasPermission(DEPARTMENT_MANAGER_PERMISSIONS, 'purchasing.plans.approve_l1')).toBe(true);
       expect(hasPermission(DEPARTMENT_MANAGER_PERMISSIONS, 'purchasing.plans.reject')).toBe(true);
+      expect(hasPermission(DEPARTMENT_MANAGER_PERMISSIONS, 'purchasing.orders.approve_l2')).toBe(true);
+      expect(hasPermission(DEPARTMENT_MANAGER_PERMISSIONS, 'purchasing.orders.reject')).toBe(true);
       expect(hasPermission(DEPARTMENT_MANAGER_PERMISSIONS, 'purchasing.estimates.approve_l1')).toBe(true);
       expect(hasPermission(DEPARTMENT_MANAGER_PERMISSIONS, 'hrm.leaves.approve')).toBe(true);
       expect(hasPermission(DEPARTMENT_MANAGER_PERMISSIONS, 'wms.projects.create')).toBe(true);

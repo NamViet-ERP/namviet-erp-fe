@@ -35,6 +35,8 @@ export function PoDetailLinesTable({
               <col className="pur-po-col pur-po-col--unit" />
               <col className="pur-po-col pur-po-col--qty" />
               <col className="pur-po-col pur-po-col--price" />
+              <col className="pur-po-col pur-po-col--price" />
+              <col className="pur-po-col pur-po-col--amount" />
               <col className="pur-po-col pur-po-col--amount" />
               <col className="pur-po-col pur-po-col--date" />
               <col className="pur-po-col pur-po-col--recv" />
@@ -48,8 +50,10 @@ export function PoDetailLinesTable({
                 <th className="pur-detail__th pur-detail__th--base">Quy cách</th>
                 <th className="pur-detail__th pur-detail__th--base">ĐVT</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">SL</th>
-                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá KH</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá PO</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Thành tiền</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Chênh lệch</th>
                 <th className="pur-detail__th pur-detail__th--track">Ngày DK giao</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--track">Đã nhận</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--track">Tháng BH</th>
@@ -67,6 +71,25 @@ export function PoDetailLinesTable({
                   ? parseCurrencyInput(draft?.unitPrice ?? String(line.poPrice))
                   : line.poPrice;
                 const amount = Number.isFinite(qty * price) ? qty * price : line.lineAmount;
+                const planUnitPrice = line.planUnitPrice ?? line.estPrice ?? 0;
+                const planLineAmount = editing
+                  ? (Number.isFinite(qty * planUnitPrice) ? qty * planUnitPrice : (line.planLineAmount ?? 0))
+                  : (line.planLineAmount ?? qty * planUnitPrice);
+                const variance = editing
+                  ? amount - planLineAmount
+                  : (line.priceVarianceAmount ?? (amount - planLineAmount));
+                const variancePct = planLineAmount > 0 ? (variance / planLineAmount) * 100 : null;
+                const hasVariance = Math.abs(variance) >= 1;
+                const budgetTooltip =
+                  line.budgetUnitPrice != null && Math.abs(line.budgetUnitPrice - planUnitPrice) >= 1
+                    ? `Dự toán: ${formatCurrencyFull(line.budgetUnitPrice)}`
+                    : undefined;
+                const formattedPct = variancePct !== null && Math.abs(variancePct) >= 0.05
+                  ? `${variancePct > 0 ? '+' : '-'}${Math.abs(Math.round(variancePct * 10) / 10).toLocaleString('vi-VN', {
+                      minimumFractionDigits: Number.isInteger(Math.round(variancePct * 10) / 10) ? 0 : 1,
+                      maximumFractionDigits: 1,
+                    })}%`
+                  : null;
                 return (
                   <tr key={line.id}>
                     <td>{line.name}</td>
@@ -88,6 +111,12 @@ export function PoDetailLinesTable({
                         />
                       ) : line.ordered}
                     </td>
+                    <td
+                      className="pur-erp__td-num tabular-nums font-mono text-[var(--md-on-surface-variant)]"
+                      title={budgetTooltip}
+                    >
+                      {planUnitPrice > 0 ? formatCurrencyFull(planUnitPrice) : '—'}
+                    </td>
                     <td className="pur-erp__td-num">
                       {editing ? (
                         <CurrencyInput
@@ -102,6 +131,22 @@ export function PoDetailLinesTable({
                       ) : formatCurrencyFull(line.poPrice)}
                     </td>
                     <td className="pur-erp__td-num">{formatCurrencyFull(amount)}</td>
+                    <td className="pur-erp__td-num tabular-nums font-mono">
+                      {hasVariance ? (
+                        <div
+                          className={
+                            variance < 0
+                              ? 'text-[var(--md-success)] font-medium'
+                              : 'text-[var(--md-error)] font-medium'
+                          }
+                        >
+                          <div>{`${variance > 0 ? '+' : '-'}${formatCurrencyFull(Math.abs(variance))}`}</div>
+                          {formattedPct ? <div className="text-xs">{formattedPct}</div> : null}
+                        </div>
+                      ) : (
+                        <span className="text-[var(--md-on-surface-variant)]">—</span>
+                      )}
+                    </td>
                     <td>
                       {editing ? (
                         <input

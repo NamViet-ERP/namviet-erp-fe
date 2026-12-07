@@ -25,6 +25,7 @@ export interface PurchaseOrderListParams {
   supplierId?: number;
   planCode?: string;
   projectCode?: string;
+  approvalStatus?: string;
   orderPlacementStatus?: string;
   deliveryStatus?: string;
   paymentStatus?: string;
@@ -42,6 +43,7 @@ export const purchaseOrdersService = {
       supplierId: params.supplierId,
       planCode: params.planCode,
       projectCode: params.projectCode,
+      approvalStatus: params.approvalStatus,
       orderPlacementStatus: params.orderPlacementStatus,
       deliveryStatus: params.deliveryStatus,
       paymentStatus: params.paymentStatus,
@@ -56,6 +58,25 @@ export const purchaseOrdersService = {
 
   async create(body: CreatePurchaseOrderRequest): Promise<PurchaseOrderDetailApiDto> {
     return apiClient.post<PurchaseOrderDetailApiDto>(ENDPOINT, body);
+  },
+
+  async submit(code: string): Promise<PurchaseOrderDetailApiDto> {
+    return apiClient.post<PurchaseOrderDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}/submit`);
+  },
+
+  async approveL1(code: string): Promise<PurchaseOrderDetailApiDto> {
+    return apiClient.post<PurchaseOrderDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}/approve-l1`);
+  },
+
+  async approveL2(code: string): Promise<PurchaseOrderDetailApiDto> {
+    return apiClient.post<PurchaseOrderDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}/approve-l2`);
+  },
+
+  async reject(code: string, reason?: string): Promise<PurchaseOrderDetailApiDto> {
+    return apiClient.post<PurchaseOrderDetailApiDto>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/reject`,
+      reason?.trim() ? { reason: reason.trim() } : {},
+    );
   },
 
   async approve(code: string): Promise<PurchaseOrderDetailApiDto> {

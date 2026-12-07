@@ -1,4 +1,4 @@
-import { act, createElement } from 'react';
+import { act, createElement, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -261,7 +261,7 @@ describe('Admin Unapprove UI across Purchasing (PO, KHMH, Dự toán)', () => {
   }
 
   let renderSeq = 0;
-  async function renderNode(node: React.ReactElement, initialEntries = ['/']) {
+  async function renderNode(node: ReactElement, initialEntries = ['/']) {
     renderSeq += 1;
     await act(async () => {
       root.render(

@@ -5,7 +5,9 @@ import SelectField from '../../../components/ui/SelectField';
 import TableSkeletonRows from '../../../components/ui/TableSkeletonRows';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import type { PurchasePlanLineApiDto } from '../../../types/api/purchasingApi';
-import { unitPriceOf } from './poDetailHelpers';
+import { parseCurrencyInput } from '../../../utils/currencyInput';
+import { formatCurrencyFull } from '../../../utils/formatCurrency';
+import { planUnitPriceOf, unitPriceOf } from './poDetailHelpers';
 
 const WARRANTY_ANCHOR_OPTIONS = [
   { value: 'delivery', label: 'Giao hàng' },
@@ -126,7 +128,8 @@ export function CreatePoLinePicker({
                 <th>ĐVT</th>
                 <th className="pur-erp__th-num">Còn lại</th>
                 <th className="pur-erp__th-num pur-create-po-lines__col-qty">SL đặt</th>
-                <th className="pur-erp__th-num pur-create-po-lines__col-price">Đơn giá</th>
+                <th className="pur-erp__th-num" title="Đơn giá chọn NCC / đề xuất trên KHMH">Đơn giá KH</th>
+                <th className="pur-erp__th-num pur-create-po-lines__col-price">Đơn giá PO</th>
                 <th
                   className="pur-erp__th-num pur-create-po-lines__col-warranty"
                   title="Số tháng bảo hành"
@@ -156,6 +159,21 @@ export function CreatePoLinePicker({
                     : line.lineType === 'expense'
                       ? 'Chi phí'
                       : 'Vật tư';
+                const planPrice = planUnitPriceOf(line);
+                const rawPoPrice = unitPriceByLine[line.id] ?? String(unitPriceOf(line));
+                const currentPoPrice = parseCurrencyInput(rawPoPrice);
+                const priceDiff = currentPoPrice - planPrice;
+                const hasPriceDiff = planPrice > 0 && Math.abs(priceDiff) >= 1;
+                const priceDiffPct = planPrice > 0 ? (priceDiff / planPrice) * 100 : 0;
+                const roundedPct = Math.round(priceDiffPct * 10) / 10;
+                const formattedDiffPct = `${roundedPct > 0 ? '+' : '-'}${Math.abs(roundedPct).toLocaleString('vi-VN', {
+                  minimumFractionDigits: Number.isInteger(roundedPct) ? 0 : 1,
+                  maximumFractionDigits: 1,
+                })}%`;
+                const budgetHint =
+                  line.budgetUnitPrice != null && Math.abs(line.budgetUnitPrice - planPrice) >= 1
+                    ? `Dự toán: ${formatCurrencyFull(line.budgetUnitPrice)}`
+                    : undefined;
                 return (
                   <tr
                     key={line.id}
@@ -239,6 +257,12 @@ export function CreatePoLinePicker({
                       />
                     </td>
                     <td
+                      className="pur-erp__td-num tabular-nums font-mono text-[var(--md-on-surface-variant)]"
+                      title={budgetHint}
+                    >
+                      {planPrice > 0 ? formatCurrencyFull(planPrice) : '—'}
+                    </td>
+                    <td
                       className="pur-erp__td-num pur-create-po-lines__col-price"
                       onClick={e => e.stopPropagation()}
                     >
@@ -248,10 +272,22 @@ export function CreatePoLinePicker({
                         min={0}
                         maxDecimals={6}
                         disabled={!checked}
-                        value={unitPriceByLine[line.id] ?? String(unitPriceOf(line))}
+                        value={rawPoPrice}
                         ariaLabel={`Đơn giá ${line.productName}`}
                         onChange={raw => onUnitPriceChange(prev => ({ ...prev, [line.id]: raw }))}
                       />
+                      {hasPriceDiff ? (
+                        <div
+                          className={`mt-1 text-xs font-medium tabular-nums ${
+                            priceDiff < 0
+                              ? 'text-[var(--md-success)]'
+                              : 'text-[var(--md-error)]'
+                          }`}
+                          title={`Chênh lệch so với đơn giá KH: ${priceDiff > 0 ? '+' : ''}${formatCurrencyFull(priceDiff)}`}
+                        >
+                          {formattedDiffPct}
+                        </div>
+                      ) : null}
                     </td>
                     <td
                       className="pur-erp__td-num pur-create-po-lines__col-warranty"

@@ -57,6 +57,8 @@ export default function PurchaseOrdersPage() {
           projects={vm.projects}
           selectedProject={vm.selectedProject}
           projectBudgetRemaining={vm.projectBudgetRemaining}
+          approvalStatus={vm.approvalStatus}
+          onApprovalStatusChange={vm.setApprovalStatus}
           orderPlacementStatus={vm.orderPlacementStatus}
           onOrderPlacementStatusChange={vm.setOrderPlacementStatus}
           deliveryStatus={vm.deliveryStatus}
@@ -73,10 +75,7 @@ export default function PurchaseOrdersPage() {
           items={vm.items}
           isLoading={vm.isLoading}
           errorMessage={vm.errorMessage}
-          canApprove={vm.canApprove}
-          approving={vm.approving}
           showActionsCol={vm.showActionsCol}
-          onApprove={code => { void vm.handleApprove(code); }}
           onOpenOrder={vm.openOrder}
           rowActions={vm.rowActions}
           pagination={vm.pagination}
@@ -93,6 +92,28 @@ export default function PurchaseOrdersPage() {
         cancelLabel="Đóng"
         variant="danger"
         isLoading={vm.unapproving}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(vm.rejectCode)}
+        title="Từ chối duyệt đơn hàng?"
+        message={(
+          <div className="space-y-2">
+            <p>Từ chối {vm.rejectCode}? Cung ứng có thể chỉnh sửa và gửi duyệt lại.</p>
+            <textarea
+              className="form-input w-full text-sm"
+              rows={3}
+              placeholder="Lý do từ chối (tuỳ chọn)"
+              value={vm.rejectReason}
+              onChange={e => vm.setRejectReason(e.target.value)}
+            />
+          </div>
+        )}
+        confirmLabel="Từ chối"
+        variant="danger"
+        isLoading={vm.rejecting}
+        onConfirm={() => { void vm.confirmReject(); }}
+        onClose={() => { vm.setRejectCode(null); vm.setRejectReason(''); }}
       />
     </PageShell>
   );

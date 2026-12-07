@@ -1,5 +1,4 @@
 import type { ComponentProps } from 'react';
-import { Check } from 'lucide-react';
 import Dropdown from '../../../components/ui/Dropdown';
 import EntityCodeLink from '../../../components/ui/EntityCodeLink';
 import Pagination from '../../../components/ui/Pagination';
@@ -10,6 +9,7 @@ import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import { FACTORY_WAREHOUSE_LABEL } from '../../../lib/wms/stockTerminology';
 import {
   PoStatusPill,
+  poApprovalStatus,
   poDeliveryStatus,
   poPaymentStatus,
   poPaymentWarningStatus,
@@ -21,79 +21,88 @@ import { formatCurrencyFull } from '../../../utils/formatCurrency';
 
 const COL_COUNT_BASE = 12;
 
-function nameInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1]?.[0] ?? ''}`.toUpperCase();
+function formatVariancePercent(pct: number): string {
+  const rounded = Math.round(pct * 10) / 10;
+  const formatted = Math.abs(rounded).toLocaleString('vi-VN', {
+    minimumFractionDigits: Number.isInteger(rounded) ? 0 : 1,
+    maximumFractionDigits: 1,
+  });
+  return `${rounded > 0 ? '+' : '-'}${formatted}%`;
 }
 
-function PoApprovalStatusCell({
-  row,
-  canApprove,
-  approving,
-  onApprove,
-}: {
-  row: PurchaseOrderApiDto;
-  canApprove: boolean;
-  approving: boolean;
-  onApprove: (code: string) => void;
-}) {
-  const approved = row.approvalStatus === 'approved';
-  if (!approved) {
-    if (canApprove) {
-      return (
-        <div className="pur-erp__approve">
-          <button
-            type="button"
-            className="pur-erp__pill pur-erp__pill--warn pur-erp__approve-btn"
-            title="Bạn có muốn duyệt phiếu?"
-            aria-label={`Duyệt PO ${row.code}`}
-            disabled={approving}
-            onClick={() => onApprove(row.code)}
-          >
-            Chưa duyệt
-            <span className="pur-erp__approve-mark" aria-hidden>
-              <Check size={10} strokeWidth={2.5} />
-            </span>
-          </button>
-        </div>
-      );
-    }
-    return (
-      <div className="pur-erp__approve">
-        <span className="pur-erp__pill pur-erp__pill--warn pur-erp__approve-btn pur-erp__approve-btn--static">
-          Chưa duyệt
-          <span className="pur-erp__approve-mark" aria-hidden>
-            <Check size={10} strokeWidth={2.5} />
-          </span>
-        </span>
-      </div>
-    );
-  }
+function PoApprovalStatusCell({ row }: { row: PurchaseOrderApiDto }) {
+  const status = poApprovalStatus(row.approvalStatus);
+  const normalized = row.approvalStatus?.trim().toLowerCase();
+  const l1Approver = row.l1ApprovedByName?.trim() || '';
+  const l1Time = formatDateTimeVi(row.l1ApprovedAt ?? undefined);
+  const l2Approver = row.l2ApprovedByName?.trim() || '';
+  const l2Time = formatDateTimeVi(row.l2ApprovedAt ?? undefined);
+  const hasTwoLevelMeta = Boolean(l1Approver || l1Time || l2Approver || l2Time);
 
-  const approver = row.approvedByName?.trim() || '—';
-  const tip = row.approvedAt
-    ? `Vào lúc: ${formatDateTimeVi(row.approvedAt) ?? row.approvedAt}`
-    : '';
+  const legacyApprover = !hasTwoLevelMeta && normalized === 'approved' ? (row.approvedByName?.trim() || '') : '';
+  const legacyTime = !hasTwoLevelMeta && normalized === 'approved'
+    ? formatDateTimeVi(row.approvedAt ?? undefined)
+    : undefined;
+
+  const rejectedBy = normalized === 'rejected' ? (row.rejectedByName?.trim() || '') : '';
+  const rejectedTime = normalized === 'rejected' ? formatDateTimeVi(row.rejectedAt ?? undefined) : undefined;
+  const rejectReason = normalized === 'rejected' ? (row.rejectReason?.trim() || '') : '';
 
   return (
-    <div className="pur-erp__approve">
-      <span className="pur-erp__pill pur-erp__pill--ok">Đã duyệt</span>
-      <div className="pur-erp__approve-user">
-        <span
-          className="pur-erp__approve-avatar"
-          data-tip={tip || undefined}
-          tabIndex={tip ? 0 : undefined}
-          role={tip ? 'img' : undefined}
-          aria-label={tip || undefined}
-        >
-          {nameInitials(approver)}
-        </span>
-        <span className="pur-erp__approve-name" title={approver}>{approver}</span>
-      </div>
-      {row.approvedAt ? (
-        <span className="pur-erp__approve-time">{formatDateTimeVi(row.approvedAt) ?? row.approvedAt}</span>
+    <div className="pur-plan-status-cell">
+      <PoStatusPill label={status.label} tone={status.tone} />
+      {hasTwoLevelMeta ? (
+        <div className="pur-plan-status-meta">
+          {l1Approver || l1Time ? (
+            <div className="pur-plan-status-meta__item">
+              {l1Approver ? (
+                <div className="pur-plan-status-meta__name" title={`C1: ${l1Approver}`}>
+                  {`C1: ${l1Approver}`}
+                </div>
+              ) : null}
+              {l1Time ? <div className="tabular-nums">{l1Time}</div> : null}
+            </div>
+          ) : null}
+          {l2Approver || l2Time ? (
+            <div className="pur-plan-status-meta__item">
+              {l2Approver ? (
+                <div className="pur-plan-status-meta__name" title={`C2: ${l2Approver}`}>
+                  {`C2: ${l2Approver}`}
+                </div>
+              ) : null}
+              {l2Time ? <div className="tabular-nums">{l2Time}</div> : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {legacyApprover || legacyTime ? (
+        <div className="pur-plan-status-meta">
+          <div className="pur-plan-status-meta__item">
+            {legacyApprover ? (
+              <div className="pur-plan-status-meta__name" title={legacyApprover}>
+                {legacyApprover}
+              </div>
+            ) : null}
+            {legacyTime ? <div className="tabular-nums">{legacyTime}</div> : null}
+          </div>
+        </div>
+      ) : null}
+      {rejectedBy || rejectedTime ? (
+        <div className="pur-plan-status-meta">
+          <div className="pur-plan-status-meta__item">
+            {rejectedBy ? (
+              <div className="pur-plan-status-meta__name" title={`Từ chối: ${rejectedBy}`}>
+                {rejectedBy}
+              </div>
+            ) : null}
+            {rejectedTime ? <div className="tabular-nums">{rejectedTime}</div> : null}
+          </div>
+        </div>
+      ) : null}
+      {rejectReason ? (
+        <div className="pur-erp__muted text-xs mt-1" title={rejectReason}>
+          {rejectReason}
+        </div>
       ) : null}
     </div>
   );
@@ -103,10 +112,7 @@ interface PurchaseOrdersTableProps {
   items: PurchaseOrderApiDto[];
   isLoading: boolean;
   errorMessage: string | null;
-  canApprove: boolean;
-  approving: boolean;
   showActionsCol: boolean;
-  onApprove: (code: string) => void;
   onOpenOrder: (code: string) => void;
   rowActions: (row: PurchaseOrderApiDto) => DropdownItem[];
   pagination?: ComponentProps<typeof Pagination>;
@@ -116,10 +122,7 @@ export default function PurchaseOrdersTable({
   items,
   isLoading,
   errorMessage,
-  canApprove,
-  approving,
   showActionsCol,
-  onApprove,
   onOpenOrder,
   rowActions,
   pagination,
@@ -162,10 +165,21 @@ export default function PurchaseOrdersTable({
         const warning = poPaymentWarningStatus(row.paymentWarning);
         const actions = showActionsCol ? rowActions(row) : [];
 
+        const isRejected = row.approvalStatus?.trim().toLowerCase() === 'rejected';
+        const varianceAmount = row.priceVarianceAmount ?? 0;
+        const hasVariance = Math.abs(varianceAmount) >= 1;
+        const planTotal = row.planTotalAmount ?? 0;
+        const variancePct = row.priceVariancePercent
+          ?? (planTotal > 0 ? (varianceAmount / planTotal) * 100 : null);
+        const varianceLabel = variancePct !== null && Math.abs(variancePct) >= 0.05
+          ? formatVariancePercent(variancePct)
+          : `${varianceAmount > 0 ? '+' : '-'}${formatCurrencyFull(Math.abs(varianceAmount))}`;
+        const varianceTitle = `Giá trị theo KHMH: ${formatCurrencyFull(planTotal)} (chênh lệch ${varianceAmount > 0 ? '+' : ''}${formatCurrencyFull(varianceAmount)})`;
+
         return (
           <tr
             key={row.code}
-            className="cursor-pointer"
+            className={isRejected ? 'cursor-pointer pur-erp__row--rejected' : 'cursor-pointer'}
             onClick={() => onOpenOrder(row.code)}
             {...getInteractiveRowProps(() => onOpenOrder(row.code), `Xem đơn hàng ${row.code}`)}
           >
@@ -196,14 +210,23 @@ export default function PurchaseOrdersTable({
                 : formatProjectNameWithCode(row.projectCode, row.projectName)}
             </td>
             <td>{row.supplierName || '—'}</td>
-            <td className="pur-erp__td-num tabular-nums font-mono">{formatCurrencyFull(row.totalAmount)}</td>
+            <td className="pur-erp__td-num tabular-nums font-mono">
+              <div>{formatCurrencyFull(row.totalAmount)}</div>
+              {hasVariance ? (
+                <div
+                  className={`text-xs font-medium mt-0.5 ${
+                    varianceAmount < 0
+                      ? 'text-[var(--md-success)]'
+                      : 'text-[var(--md-error)]'
+                  }`}
+                  title={varianceTitle}
+                >
+                  {varianceLabel}
+                </div>
+              ) : null}
+            </td>
             <td className="pur-erp__td-status" onClick={e => e.stopPropagation()}>
-              <PoApprovalStatusCell
-                row={row}
-                canApprove={canApprove}
-                approving={approving}
-                onApprove={onApprove}
-              />
+              <PoApprovalStatusCell row={row} />
             </td>
             <td className="pur-erp__td-status">
               <PoStatusPill label={placement.label} tone={placement.tone} />

@@ -4,6 +4,133 @@
  */
 
 export interface paths {
+    "/api/admin/error-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                    search?: string;
+                    errorCode?: string;
+                    isResolved?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SystemErrorLogSummaryDtoPagedResult"];
+                        "application/json": components["schemas"]["SystemErrorLogSummaryDtoPagedResult"];
+                        "text/json": components["schemas"]["SystemErrorLogSummaryDtoPagedResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/error-logs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SystemErrorLogDetailDto"];
+                        "application/json": components["schemas"]["SystemErrorLogDetailDto"];
+                        "text/json": components["schemas"]["SystemErrorLogDetailDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/error-logs/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ResolveSystemErrorLogRequest"];
+                    "text/json": components["schemas"]["ResolveSystemErrorLogRequest"];
+                    "application/*+json": components["schemas"]["ResolveSystemErrorLogRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SystemErrorLogDetailDto"];
+                        "application/json": components["schemas"]["SystemErrorLogDetailDto"];
+                        "text/json": components["schemas"]["SystemErrorLogDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/roles/permissions/catalog": {
         parameters: {
             query?: never;
@@ -1486,6 +1613,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/categories/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cskh/master-data": {
         parameters: {
             query?: never;
@@ -2199,6 +2363,84 @@ export interface paths {
         trace?: never;
     };
     "/api/defects/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseDefectDto"];
+                        "application/json": components["schemas"]["PurchaseDefectDto"];
+                        "text/json": components["schemas"]["PurchaseDefectDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/defects/{id}/unapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseDefectDto"];
+                        "application/json": components["schemas"]["PurchaseDefectDto"];
+                        "text/json": components["schemas"]["PurchaseDefectDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/defects/{id}/unapprove": {
         parameters: {
             query?: never;
             header?: never;
@@ -3439,6 +3681,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export-returns/{id}/unapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExportReturnDto"];
+                        "application/json": components["schemas"]["ExportReturnDto"];
+                        "text/json": components["schemas"]["ExportReturnDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export-returns/{id}/submit": {
         parameters: {
             query?: never;
@@ -3828,6 +4109,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exports/{id}/unapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExportDto"];
+                        "application/json": components["schemas"]["ExportDto"];
+                        "text/json": components["schemas"]["ExportDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports/{id}/submit": {
         parameters: {
             query?: never;
@@ -3861,6 +4181,156 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/factory/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FactoryPurchasingSummaryDto"];
+                        "application/json": components["schemas"]["FactoryPurchasingSummaryDto"];
+                        "text/json": components["schemas"]["FactoryPurchasingSummaryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/factory/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FactoryStockItemDto"][];
+                        "application/json": components["schemas"]["FactoryStockItemDto"][];
+                        "text/json": components["schemas"]["FactoryStockItemDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/factory/project-plan-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    projectCode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FactoryProjectPlanLineDto"][];
+                        "application/json": components["schemas"]["FactoryProjectPlanLineDto"][];
+                        "text/json": components["schemas"]["FactoryProjectPlanLineDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4287,6 +4757,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/imports/{id}/unapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ImportDto"];
+                        "application/json": components["schemas"]["ImportDto"];
+                        "text/json": components["schemas"]["ImportDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/imports/{id}/receipt-evaluation": {
         parameters: {
             query?: never;
@@ -4485,6 +4994,43 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -4693,6 +5239,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/material-brands/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/material-origins": {
         parameters: {
             query?: never;
@@ -4811,6 +5394,43 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/material-origins/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
                 };
             };
         };
@@ -5710,6 +6330,43 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/material-units/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
                 };
             };
         };
@@ -7151,6 +7808,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/warehouse/projects/template-excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/projects/preview-excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    sheetName?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProjectImportPreviewResponseDto"];
+                        "application/json": components["schemas"]["ProjectImportPreviewResponseDto"];
+                        "text/json": components["schemas"]["ProjectImportPreviewResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/projects/import-excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    sheetName?: string;
+                    overwriteExisting?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProjectImportResultDto"];
+                        "application/json": components["schemas"]["ProjectImportResultDto"];
+                        "text/json": components["schemas"]["ProjectImportResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/warehouse/projects/personnel": {
         parameters: {
             query?: never;
@@ -7305,6 +8088,84 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/projects/{code}/cost-breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProjectCostBreakdownDto"];
+                        "application/json": components["schemas"]["ProjectCostBreakdownDto"];
+                        "text/json": components["schemas"]["ProjectCostBreakdownDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{code}/cost-breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProjectCostBreakdownDto"];
+                        "application/json": components["schemas"]["ProjectCostBreakdownDto"];
+                        "text/json": components["schemas"]["ProjectCostBreakdownDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7574,6 +8435,43 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/warehouse/projects/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/public/purchase-estimates/{token}": {
@@ -8367,6 +9265,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchasing/estimates/{id}/unapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseEstimateDetailDto"];
+                        "application/json": components["schemas"]["PurchaseEstimateDetailDto"];
+                        "text/json": components["schemas"]["PurchaseEstimateDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchasing/estimates/{id}/reject": {
         parameters: {
             query?: never;
@@ -8471,6 +9408,8 @@ export interface paths {
                     paymentStatus?: string;
                     paymentWarning?: boolean;
                     search?: string;
+                    targetScope?: string;
+                    approvalStatus?: string;
                 };
                 header?: never;
                 path?: never;
@@ -8594,6 +9533,168 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchasing/orders/{code}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderDetailDto"];
+                        "application/json": components["schemas"]["PurchaseOrderDetailDto"];
+                        "text/json": components["schemas"]["PurchaseOrderDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/orders/{code}/approve-l1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderDetailDto"];
+                        "application/json": components["schemas"]["PurchaseOrderDetailDto"];
+                        "text/json": components["schemas"]["PurchaseOrderDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/orders/{code}/approve-l2": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderDetailDto"];
+                        "application/json": components["schemas"]["PurchaseOrderDetailDto"];
+                        "text/json": components["schemas"]["PurchaseOrderDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/orders/{code}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RejectPurchaseOrderRequest"];
+                    "text/json": components["schemas"]["RejectPurchaseOrderRequest"];
+                    "application/*+json": components["schemas"]["RejectPurchaseOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderDetailDto"];
+                        "application/json": components["schemas"]["PurchaseOrderDetailDto"];
+                        "text/json": components["schemas"]["PurchaseOrderDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchasing/orders/{code}/approve": {
         parameters: {
             query?: never;
@@ -8691,6 +9792,96 @@ export interface paths {
                 cookie?: never;
             };
             requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderDetailDto"];
+                        "application/json": components["schemas"]["PurchaseOrderDetailDto"];
+                        "text/json": components["schemas"]["PurchaseOrderDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/orders/{code}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CancelPurchaseOrderRequest"];
+                    "text/json": components["schemas"]["CancelPurchaseOrderRequest"];
+                    "application/*+json": components["schemas"]["CancelPurchaseOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderDetailDto"];
+                        "application/json": components["schemas"]["PurchaseOrderDetailDto"];
+                        "text/json": components["schemas"]["PurchaseOrderDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/orders/{code}/accept-services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AcceptServicesRequest"];
+                    "text/json": components["schemas"]["AcceptServicesRequest"];
+                    "application/*+json": components["schemas"]["AcceptServicesRequest"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -9174,6 +10365,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchasing/orders/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchasing/payment-plans": {
         parameters: {
             query?: never;
@@ -9502,6 +10730,8 @@ export interface paths {
                     dateTo?: string;
                     kind?: string;
                     orderableOnly?: boolean;
+                    groupByRoot?: boolean;
+                    targetScope?: string;
                 };
                 header?: never;
                 path?: never;
@@ -9727,6 +10957,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchasing/plans/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchasing/plans/{code}/submit": {
         parameters: {
             query?: never;
@@ -9806,6 +11073,45 @@ export interface paths {
         trace?: never;
     };
     "/api/purchasing/plans/{code}/approve-l2": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePlanDetailDto"];
+                        "application/json": components["schemas"]["PurchasePlanDetailDto"];
+                        "text/json": components["schemas"]["PurchasePlanDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/plans/{code}/unapprove": {
         parameters: {
             query?: never;
             header?: never;
@@ -10469,6 +11775,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchasing/price-book/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchasing/rfq-quotes": {
         parameters: {
             query?: never;
@@ -10683,6 +12026,224 @@ export interface paths {
                         "text/plain": components["schemas"]["PurchaseRfqQuoteDto"];
                         "application/json": components["schemas"]["PurchaseRfqQuoteDto"];
                         "text/json": components["schemas"]["PurchaseRfqQuoteDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/settings/doc-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    activeOnly?: boolean;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePaymentDocTypeDto"][];
+                        "application/json": components["schemas"]["PurchasePaymentDocTypeDto"][];
+                        "text/json": components["schemas"]["PurchasePaymentDocTypeDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreatePurchasePaymentDocTypeRequest"];
+                    "text/json": components["schemas"]["CreatePurchasePaymentDocTypeRequest"];
+                    "application/*+json": components["schemas"]["CreatePurchasePaymentDocTypeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePaymentDocTypeDto"];
+                        "application/json": components["schemas"]["PurchasePaymentDocTypeDto"];
+                        "text/json": components["schemas"]["PurchasePaymentDocTypeDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/settings/doc-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePaymentDocTypeDto"];
+                        "application/json": components["schemas"]["PurchasePaymentDocTypeDto"];
+                        "text/json": components["schemas"]["PurchasePaymentDocTypeDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePurchasePaymentDocTypeRequest"];
+                    "text/json": components["schemas"]["UpdatePurchasePaymentDocTypeRequest"];
+                    "application/*+json": components["schemas"]["UpdatePurchasePaymentDocTypeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePaymentDocTypeDto"];
+                        "application/json": components["schemas"]["PurchasePaymentDocTypeDto"];
+                        "text/json": components["schemas"]["PurchasePaymentDocTypeDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/settings/installments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PoInstallmentSettingsDto"];
+                        "application/json": components["schemas"]["PoInstallmentSettingsDto"];
+                        "text/json": components["schemas"]["PoInstallmentSettingsDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePoInstallmentSettingsRequest"];
+                    "text/json": components["schemas"]["UpdatePoInstallmentSettingsRequest"];
+                    "application/*+json": components["schemas"]["UpdatePoInstallmentSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PoInstallmentSettingsDto"];
+                        "application/json": components["schemas"]["PoInstallmentSettingsDto"];
+                        "text/json": components["schemas"]["PoInstallmentSettingsDto"];
                     };
                 };
             };
@@ -10930,6 +12491,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchasing/warranties/claims/{claimId}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    claimId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePurchaseWarrantyClaimProgressRequest"];
+                    "text/json": components["schemas"]["UpdatePurchaseWarrantyClaimProgressRequest"];
+                    "application/*+json": components["schemas"]["UpdatePurchaseWarrantyClaimProgressRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseWarrantyClaimDto"];
+                        "application/json": components["schemas"]["PurchaseWarrantyClaimDto"];
+                        "text/json": components["schemas"]["PurchaseWarrantyClaimDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchasing/warranties/claims/{claimId}/close": {
         parameters: {
             query?: never;
@@ -10969,6 +12575,147 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/warranties/claims/{claimId}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    claimId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseWarrantyClaimAttachmentDto"];
+                        "application/json": components["schemas"]["PurchaseWarrantyClaimAttachmentDto"];
+                        "text/json": components["schemas"]["PurchaseWarrantyClaimAttachmentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/warranties/claims/{claimId}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    claimId: string;
+                    attachmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    claimId: string;
+                    attachmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/warranties/supplier-summary/{supplierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    supplierId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierWarrantySummaryDto"];
+                        "application/json": components["schemas"]["SupplierWarrantySummaryDto"];
+                        "text/json": components["schemas"]["SupplierWarrantySummaryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12257,6 +14004,43 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/purchasing/service-items/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchasing/service-items/import-template": {
         parameters: {
             query?: never;
@@ -12789,6 +14573,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stocktakes/{id}/unapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["StocktakeDto"];
+                        "application/json": components["schemas"]["StocktakeDto"];
+                        "text/json": components["schemas"]["StocktakeDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocktakes/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/warehouse/supplier-contacts": {
         parameters: {
             query?: never;
@@ -12914,6 +14774,43 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/supplier-contacts/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
                 };
             };
         };
@@ -13315,6 +15212,43 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/supplier-groups/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
                 };
             };
         };
@@ -14117,6 +16051,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/warehouse/suppliers/{id}/unapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierDto"];
+                        "application/json": components["schemas"]["SupplierDto"];
+                        "text/json": components["schemas"]["SupplierDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/{id}/unapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierDto"];
+                        "application/json": components["schemas"]["SupplierDto"];
+                        "text/json": components["schemas"]["SupplierDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/warehouse/suppliers/{id}/reject": {
         parameters: {
             query?: never;
@@ -14215,6 +16227,43 @@ export interface paths {
                         "text/plain": components["schemas"]["SupplierDto"];
                         "application/json": components["schemas"]["SupplierDto"];
                         "text/json": components["schemas"]["SupplierDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/suppliers/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
                     };
                 };
             };
@@ -14823,6 +16872,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transfers/{id}/unapprove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransferDto"];
+                        "application/json": components["schemas"]["TransferDto"];
+                        "text/json": components["schemas"]["TransferDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transfers/{id}/submit": {
         parameters: {
             query?: never;
@@ -14857,6 +16945,43 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transfers/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -15353,10 +17478,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptServiceLineRequest: {
+            /** Format: int32 */
+            poItemId: number;
+            /** Format: double */
+            acceptedQty: number;
+        };
+        AcceptServicesRequest: {
+            items: components["schemas"]["AcceptServiceLineRequest"][];
+            note?: string | null;
+        };
         AddSupplierAttachmentLinkRequest: {
             url: string;
             docType: string;
             title?: string | null;
+        };
+        AdminClearResultDto: {
+            /** Format: int32 */
+            totalProcessed: number;
+            /** Format: int32 */
+            hardDeletedCount: number;
+            /** Format: int32 */
+            softDeletedCount: number;
+            message: string;
         };
         AdminRoleDto: {
             code: string;
@@ -15495,6 +17639,9 @@ export interface components {
             /** Format: int32 */
             employeeCount: number;
         };
+        CancelPurchaseOrderRequest: {
+            reason?: string | null;
+        };
         CandidateDto: {
             id: string;
             fullName: string;
@@ -15581,9 +17728,10 @@ export interface components {
             note?: string | null;
         };
         ConfirmPurchasePlanImportRequest: {
-            projectCode: string;
+            projectCode?: string | null;
             note?: string | null;
             lines: components["schemas"]["PurchasePlanImportLinePreviewDto"][];
+            targetScope: string;
         };
         ConvertPurchaseEstimateResult: {
             planCode: string;
@@ -15825,6 +17973,14 @@ export interface components {
             installmentCount?: number | null;
             installments?: components["schemas"]["PurchaseOrderInstallmentRequest"][] | null;
         };
+        CreatePurchasePaymentDocTypeRequest: {
+            code?: string | null;
+            name: string;
+            description?: string | null;
+            /** Format: int32 */
+            sortOrder?: number | null;
+            isActive: boolean;
+        };
         CreatePurchasePaymentRequest: {
             poCode: string;
             invoiceNo?: string | null;
@@ -15833,6 +17989,10 @@ export interface components {
             /** Format: date */
             dueDate: string;
             note?: string | null;
+            /** Format: double */
+            vatPercent?: number | null;
+            /** Format: double */
+            vatAmount?: number | null;
         };
         CreatePurchasePlanLineQuoteRequest: {
             /** Format: int32 */
@@ -15906,10 +18066,11 @@ export interface components {
             selectedKgPerUnit?: number | null;
         };
         CreatePurchasePlanRequest: {
-            projectCode: string;
+            projectCode?: string | null;
             note?: string | null;
             kind: string;
             lines?: components["schemas"]["CreatePurchasePlanLineRequest"][] | null;
+            targetScope: string;
         };
         CreatePurchaseWarrantyClaimRequest: {
             reason: string;
@@ -15918,6 +18079,15 @@ export interface components {
             kind: string;
             defectType?: string | null;
             severity?: string | null;
+            /** Format: double */
+            affectedQuantity?: number | null;
+            serialNumber?: string | null;
+            /** Format: date */
+            sentToSupplierDate?: string | null;
+            supplierContact?: string | null;
+            /** Format: date */
+            expectedReturnDate?: string | null;
+            resolution?: string | null;
         };
         CreateRecruitmentCostRequest: {
             source: string;
@@ -16001,6 +18171,7 @@ export interface components {
             note: string;
             project?: string | null;
             toProject?: string | null;
+            isFactoryDirectIssue: boolean;
         };
         CreateWarehouseDto: {
             code: string;
@@ -16215,6 +18386,55 @@ export interface components {
             returnedQty: number;
             /** Format: double */
             remainingQty: number;
+        };
+        FactoryProjectPlanLineDto: {
+            /** Format: int32 */
+            planLineId: number;
+            planCode: string;
+            /** Format: int32 */
+            lineNo: number;
+            materialCode: string;
+            productName: string;
+            unit: string;
+            /** Format: double */
+            plannedQty: number;
+            /** Format: double */
+            orderedQty: number;
+            /** Format: double */
+            factoryIssuedQty: number;
+            /** Format: double */
+            remainingOrderableQty: number;
+            /** Format: double */
+            factoryAvailableQty: number;
+            /** Format: double */
+            factoryWac3Price: number;
+        };
+        FactoryPurchasingSummaryDto: {
+            /** Format: double */
+            totalPoAmount: number;
+            /** Format: double */
+            totalImportedValue: number;
+            /** Format: double */
+            totalPaidAmount: number;
+            /** Format: double */
+            currentStockQty: number;
+            /** Format: double */
+            currentStockValue: number;
+            /** Format: double */
+            totalAllocatedToProjectsValue: number;
+        };
+        FactoryStockItemDto: {
+            materialCode: string;
+            materialName: string;
+            unit: string;
+            /** Format: double */
+            actualQty: number;
+            /** Format: double */
+            availableQty: number;
+            /** Format: double */
+            wac3Price: number;
+            /** Format: double */
+            totalValue: number;
         };
         FileUploadResponse: {
             url: string;
@@ -16644,6 +18864,17 @@ export interface components {
             supplierName: string;
             lines: components["schemas"]["PoImportLinePreviewDto"][];
         };
+        PoInstallmentSettingsDto: {
+            /** Format: int32 */
+            maxInstallments: number;
+            /** Format: int32 */
+            minAllowed: number;
+            /** Format: int32 */
+            maxAllowed: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            updatedBy?: string | null;
+        };
         PriceBookCategoryRowDto: {
             /** Format: int32 */
             categoryId: number;
@@ -16838,6 +19069,23 @@ export interface components {
             statusTone?: string | null;
             notes?: string | null;
         };
+        ProjectCostBreakdownDto: {
+            projectCode: string;
+            /** Format: double */
+            directMaterialImportValue: number;
+            /** Format: double */
+            factoryIssuedValue: number;
+            /** Format: double */
+            factoryReturnedValue: number;
+            /** Format: double */
+            serviceExpenseValue: number;
+            /** Format: double */
+            totalActualCost: number;
+            /** Format: double */
+            materialBudget: number;
+            /** Format: double */
+            remainingBudget: number;
+        };
         ProjectDocumentDto: {
             id: string;
             code: string;
@@ -16927,6 +19175,45 @@ export interface components {
             planPct: number;
             /** Format: double */
             actualPct: number;
+        };
+        ProjectImportPreviewResponseDto: {
+            availableSheets: string[];
+            selectedSheet: string;
+            /** Format: int32 */
+            totalRows: number;
+            /** Format: int32 */
+            validRows: number;
+            /** Format: int32 */
+            existingRows: number;
+            /** Format: int32 */
+            errorRows: number;
+            rows: components["schemas"]["ProjectImportRowPreviewDto"][];
+        };
+        ProjectImportResultDto: {
+            /** Format: int32 */
+            importedCount: number;
+            /** Format: int32 */
+            updatedCount: number;
+            /** Format: int32 */
+            skippedCount: number;
+            errors: string[];
+        };
+        ProjectImportRowPreviewDto: {
+            /** Format: int32 */
+            rowNumber: number;
+            projectCode: string;
+            projectName: string;
+            clientName?: string | null;
+            stage?: string | null;
+            pmName?: string | null;
+            startDate: string;
+            endDate?: string | null;
+            /** Format: double */
+            materialBudget: number;
+            note?: string | null;
+            isValid: boolean;
+            isExisting: boolean;
+            error?: string | null;
         };
         ProjectInventoryDto: {
             projectCode: string;
@@ -17486,6 +19773,27 @@ export interface components {
             lines: components["schemas"]["PurchaseOrderLineDto"][];
             installments: components["schemas"]["PurchaseOrderInstallmentDto"][];
             supplierTaxCode?: string | null;
+            targetScope: string;
+            targetWarehouseId?: string | null;
+            submittedByName?: string | null;
+            /** Format: date-time */
+            submittedAt?: string | null;
+            l1ApprovedByName?: string | null;
+            /** Format: date-time */
+            l1ApprovedAt?: string | null;
+            l2ApprovedByName?: string | null;
+            /** Format: date-time */
+            l2ApprovedAt?: string | null;
+            rejectedByName?: string | null;
+            /** Format: date-time */
+            rejectedAt?: string | null;
+            rejectReason?: string | null;
+            /** Format: double */
+            planTotalAmount: number;
+            /** Format: double */
+            priceVarianceAmount: number;
+            /** Format: double */
+            priceVariancePercent?: number | null;
         };
         PurchaseOrderDto: {
             code: string;
@@ -17518,6 +19826,27 @@ export interface components {
             /** Format: date-time */
             placedAt?: string | null;
             createdByName?: string | null;
+            targetScope: string;
+            targetWarehouseId?: string | null;
+            submittedByName?: string | null;
+            /** Format: date-time */
+            submittedAt?: string | null;
+            l1ApprovedByName?: string | null;
+            /** Format: date-time */
+            l1ApprovedAt?: string | null;
+            l2ApprovedByName?: string | null;
+            /** Format: date-time */
+            l2ApprovedAt?: string | null;
+            rejectedByName?: string | null;
+            /** Format: date-time */
+            rejectedAt?: string | null;
+            rejectReason?: string | null;
+            /** Format: double */
+            planTotalAmount: number;
+            /** Format: double */
+            priceVarianceAmount: number;
+            /** Format: double */
+            priceVariancePercent?: number | null;
         };
         PurchaseOrderInstallmentDocumentDto: {
             /** Format: int32 */
@@ -17576,6 +19905,21 @@ export interface components {
             /** Format: int32 */
             warrantyMonths: number;
             warrantyAnchorType: string;
+            lineType: string;
+            /** Format: double */
+            acceptedServiceQty: number;
+            serviceAcceptanceNote?: string | null;
+            /** Format: date-time */
+            serviceAcceptedAt?: string | null;
+            serviceAcceptedByName?: string | null;
+            /** Format: double */
+            planUnitPrice: number;
+            /** Format: double */
+            planLineAmount: number;
+            /** Format: double */
+            budgetUnitPrice?: number | null;
+            /** Format: double */
+            priceVarianceAmount: number;
         };
         PurchaseOrderPagedResponse: {
             items: components["schemas"]["PurchaseOrderDto"][];
@@ -17587,6 +19931,21 @@ export interface components {
             pageSize: number;
             /** Format: int32 */
             totalPages: number;
+        };
+        PurchasePaymentDocTypeDto: {
+            /** Format: int32 */
+            id: number;
+            code: string;
+            name: string;
+            description?: string | null;
+            /** Format: int32 */
+            sortOrder: number;
+            isActive: boolean;
+            isSystem: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         PurchasePaymentDto: {
             code: string;
@@ -17609,6 +19968,12 @@ export interface components {
             /** Format: date-time */
             paidAt?: string | null;
             paidByName?: string | null;
+            /** Format: double */
+            preVatAmount: number;
+            /** Format: double */
+            vatPercent?: number | null;
+            /** Format: double */
+            vatAmount: number;
         };
         PurchasePaymentNextStageDto: {
             poCode: string;
@@ -17623,6 +19988,12 @@ export interface components {
             /** Format: double */
             poTotalAmount: number;
             missingDocTypes: string[];
+            /** Format: double */
+            preVatAmount: number;
+            /** Format: double */
+            vatPercent?: number | null;
+            /** Format: double */
+            vatAmount: number;
         };
         PurchasePaymentPagedResponse: {
             items: components["schemas"]["PurchasePaymentDto"][];
@@ -17672,7 +20043,7 @@ export interface components {
         };
         PurchasePlanDetailDto: {
             code: string;
-            projectCode: string;
+            projectCode?: string | null;
             projectName?: string | null;
             /** Format: date-time */
             createdAt: string;
@@ -17712,10 +20083,13 @@ export interface components {
             supersedesPlanCode?: string | null;
             supersededByPlanCode?: string | null;
             isLatestRevision: boolean;
+            revisions?: components["schemas"]["PurchasePlanRevisionSummaryDto"][] | null;
+            targetScope: string;
+            targetWarehouseId?: string | null;
         };
         PurchasePlanDto: {
             code: string;
-            projectCode: string;
+            projectCode?: string | null;
             projectName?: string | null;
             /** Format: date-time */
             createdAt: string;
@@ -17746,6 +20120,12 @@ export interface components {
             supersedesPlanCode?: string | null;
             supersededByPlanCode?: string | null;
             isLatestRevision: boolean;
+            /** Format: int32 */
+            revisionCount: number;
+            pendingRevisionCode?: string | null;
+            pendingRevisionStatus?: string | null;
+            targetScope: string;
+            targetWarehouseId?: string | null;
         };
         PurchasePlanImportColumnMapDto: {
             field: string;
@@ -17916,6 +20296,8 @@ export interface components {
             sourcePlanLineId?: number | null;
             /** Format: double */
             selectedKgPerUnit?: number | null;
+            /** Format: double */
+            factoryIssuedQty: number;
         };
         PurchasePlanLinePoDto: {
             poCode: string;
@@ -17964,14 +20346,29 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        PurchasePlanRevisionSummaryDto: {
+            code: string;
+            /** Format: int32 */
+            revisionNumber: number;
+            status: string;
+            isLatestRevision: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName?: string | null;
+            /** Format: double */
+            purchaseTotal: number;
+            supersedesPlanCode?: string | null;
+            supersededByPlanCode?: string | null;
+            rejectReason?: string | null;
+        };
         PurchasePlanVarianceDto: {
             planCode: string;
-            projectCode: string;
+            projectCode?: string | null;
             lines: components["schemas"]["PurchasePlanVarianceLineDto"][];
         };
         PurchasePlanVarianceLineDto: {
             planCode: string;
-            projectCode: string;
+            projectCode?: string | null;
             materialCode?: string | null;
             productName: string;
             /** Format: double */
@@ -18056,6 +20453,19 @@ export interface components {
             createdByName: string;
             note?: string | null;
         };
+        PurchaseWarrantyClaimAttachmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            claimId: string;
+            fileName: string;
+            contentType: string;
+            /** Format: int64 */
+            sizeBytes: number;
+            uploadedByName: string;
+            /** Format: date-time */
+            uploadedAt: string;
+        };
         PurchaseWarrantyClaimDto: {
             /** Format: uuid */
             id: string;
@@ -18080,6 +20490,18 @@ export interface components {
             kind: string;
             defectType?: string | null;
             severity?: string | null;
+            /** Format: double */
+            affectedQuantity?: number | null;
+            serialNumber?: string | null;
+            /** Format: date */
+            sentToSupplierDate?: string | null;
+            supplierContact?: string | null;
+            /** Format: date */
+            expectedReturnDate?: string | null;
+            resolution?: string | null;
+            resolutionNote?: string | null;
+            isOverdueReturn: boolean;
+            attachments?: components["schemas"]["PurchaseWarrantyClaimAttachmentDto"][] | null;
         };
         PurchaseWarrantyClaimListDto: {
             /** Format: uuid */
@@ -18114,6 +20536,18 @@ export interface components {
             /** Format: date */
             warrantyEndDate?: string | null;
             warrantyStatus: string;
+            /** Format: double */
+            affectedQuantity?: number | null;
+            serialNumber?: string | null;
+            /** Format: date */
+            sentToSupplierDate?: string | null;
+            supplierContact?: string | null;
+            /** Format: date */
+            expectedReturnDate?: string | null;
+            resolution?: string | null;
+            resolutionNote?: string | null;
+            isOverdueReturn: boolean;
+            attachments?: components["schemas"]["PurchaseWarrantyClaimAttachmentDto"][] | null;
         };
         PurchaseWarrantyDetailDto: {
             /** Format: uuid */
@@ -18147,6 +20581,9 @@ export interface components {
             createdAt: string;
             claims: components["schemas"]["PurchaseWarrantyClaimDto"][];
             evidence: components["schemas"]["PurchaseWarrantyEvidenceDto"][];
+            /** Format: int32 */
+            daysRemaining?: number | null;
+            isExpiringSoon: boolean;
         };
         PurchaseWarrantyDto: {
             /** Format: uuid */
@@ -18180,6 +20617,9 @@ export interface components {
             claimCount: number;
             /** Format: date-time */
             createdAt: string;
+            /** Format: int32 */
+            daysRemaining?: number | null;
+            isExpiringSoon: boolean;
         };
         PurchaseWarrantyEvidenceDto: {
             /** Format: uuid */
@@ -18405,11 +20845,17 @@ export interface components {
         RejectPurchaseEstimateRequest: {
             note?: string | null;
         };
+        RejectPurchaseOrderRequest: {
+            reason?: string | null;
+        };
         RejectPurchasePlanRequest: {
             reason?: string | null;
         };
         ResetAdminPasswordRequest: {
             password: string;
+        };
+        ResolveSystemErrorLogRequest: {
+            note?: string | null;
         };
         RolePermissionsDto: {
             roleCode: string;
@@ -18574,6 +21020,12 @@ export interface components {
             /** Format: double */
             defectedQty: number;
             projects: components["schemas"]["StockMatrixProjectColumnDto"][];
+            /** Format: double */
+            factoryQty: number;
+            /** Format: double */
+            factoryWac3Price: number;
+            /** Format: double */
+            factoryValue: number;
         };
         StocktakeDto: {
             id: string;
@@ -18761,6 +21213,7 @@ export interface components {
             headquartersAddress?: string | null;
             factoryAddress?: string | null;
             attachmentNote?: string | null;
+            additionalContacts?: components["schemas"]["SupplierPrimaryContactDto"][] | null;
         };
         SupplierDtoPagedResult: {
             items: components["schemas"]["SupplierDto"][];
@@ -19097,6 +21550,24 @@ export interface components {
             /** Format: double */
             payment: number;
         };
+        SupplierWarrantySummaryDto: {
+            /** Format: int32 */
+            supplierId: number;
+            /** Format: int32 */
+            totalWarranties: number;
+            /** Format: int32 */
+            activeWarranties: number;
+            /** Format: int32 */
+            expiringSoonWarranties: number;
+            /** Format: int32 */
+            totalClaims: number;
+            /** Format: int32 */
+            openClaims: number;
+            /** Format: double */
+            avgServiceRating?: number | null;
+            /** Format: int32 */
+            ratedClaimsCount: number;
+        };
         SuppliersDashboardDto: {
             /** Format: int32 */
             supplierCount: number;
@@ -19152,6 +21623,67 @@ export interface components {
             statusTone?: string | null;
             notes?: string | null;
         };
+        SystemErrorLogDetailDto: {
+            /** Format: uuid */
+            id: string;
+            traceId: string;
+            errorCode: string;
+            /** Format: int32 */
+            statusCode: number;
+            title: string;
+            userMessage: string;
+            technicalDetail: string;
+            constraintName?: string | null;
+            httpMethod: string;
+            requestPath: string;
+            /** Format: uuid */
+            userId?: string | null;
+            userName?: string | null;
+            userEmail?: string | null;
+            stackTrace?: string | null;
+            isResolved: boolean;
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            resolvedByName?: string | null;
+            resolutionNote?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        SystemErrorLogSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            traceId: string;
+            errorCode: string;
+            /** Format: int32 */
+            statusCode: number;
+            title: string;
+            userMessage: string;
+            httpMethod: string;
+            requestPath: string;
+            /** Format: uuid */
+            userId?: string | null;
+            userName?: string | null;
+            userEmail?: string | null;
+            isResolved: boolean;
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            resolvedByName?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        SystemErrorLogSummaryDtoPagedResult: {
+            items: components["schemas"]["SystemErrorLogSummaryDto"][];
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            readonly totalPages: number;
+            readonly hasNextPage: boolean;
+            readonly hasPreviousPage: boolean;
+        };
         TopProductDto: {
             sku: string;
             name: string;
@@ -19190,6 +21722,9 @@ export interface components {
             toProject?: string | null;
             toProjectName?: string | null;
             createdAt: string;
+            isFactoryDirectIssue: boolean;
+            /** Format: double */
+            totalAmount: number;
         };
         TransferItemDto: {
             productId: string;
@@ -19199,6 +21734,12 @@ export interface components {
             qty: number;
             unit: string;
             constructionPhase?: string | null;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: double */
+            totalAmount: number;
+            /** Format: int32 */
+            purchasePlanLineId?: number | null;
         };
         UpdateAdminRoleRequest: {
             label: string;
@@ -19244,6 +21785,10 @@ export interface components {
         };
         UpdateImportReceiptEvaluationRequest: {
             evaluation?: string | null;
+        };
+        UpdatePoInstallmentSettingsRequest: {
+            /** Format: int32 */
+            maxInstallments: number;
         };
         UpdatePriceBookMarkupSettingsRequest: {
             /** Format: double */
@@ -19325,6 +21870,7 @@ export interface components {
             stage?: string | null;
             /** Format: date */
             startDate?: string | null;
+            newProjectCode?: string | null;
         };
         UpdateProjectRequestCenterRequest: {
             status: string;
@@ -19378,11 +21924,33 @@ export interface components {
             /** Format: int32 */
             installmentCount?: number | null;
             installments?: components["schemas"]["PurchaseOrderInstallmentRequest"][] | null;
+            /** Format: int32 */
+            supplierId?: number | null;
+        };
+        UpdatePurchasePaymentDocTypeRequest: {
+            name: string;
+            description?: string | null;
+            /** Format: int32 */
+            sortOrder?: number | null;
+            isActive: boolean;
         };
         UpdatePurchasePlanRequest: {
             note?: string | null;
             status?: string | null;
             lines?: components["schemas"]["CreatePurchasePlanLineRequest"][] | null;
+        };
+        UpdatePurchaseWarrantyClaimProgressRequest: {
+            status?: string | null;
+            /** Format: double */
+            affectedQuantity?: number | null;
+            serialNumber?: string | null;
+            /** Format: date */
+            sentToSupplierDate?: string | null;
+            supplierContact?: string | null;
+            /** Format: date */
+            expectedReturnDate?: string | null;
+            resolution?: string | null;
+            resolutionNote?: string | null;
         };
         UpdatePurchaseWarrantyRequest: {
             /** Format: int32 */
@@ -19577,6 +22145,12 @@ export interface components {
             effectiveDate: string;
             note?: string | null;
         };
+        UpsertSupplierAdditionalContactItem: {
+            fullName?: string | null;
+            position?: string | null;
+            phone?: string | null;
+            email?: string | null;
+        };
         UpsertSupplierContactRequest: {
             /** Format: int32 */
             supplierId: number;
@@ -19628,6 +22202,7 @@ export interface components {
             headquartersAddress?: string | null;
             factoryAddress?: string | null;
             attachmentNote?: string | null;
+            additionalContacts?: components["schemas"]["UpsertSupplierAdditionalContactItem"][] | null;
             readonly resolvedContactName?: string | null;
             readonly resolvedContactEmail?: string | null;
             readonly resolvedContactPosition?: string | null;
@@ -19700,6 +22275,16 @@ export interface components {
             /** Format: int32 */
             stocktakeCount: number;
             items: components["schemas"]["WmsNotificationItemDto"][];
+            /** Format: int32 */
+            estimateCount: number;
+            /** Format: int32 */
+            planCount: number;
+            /** Format: int32 */
+            orderCount: number;
+            /** Format: int32 */
+            paymentCount: number;
+            /** Format: int32 */
+            warrantyExpiringCount: number;
         };
         WmsPendingReportDto: {
             /** Format: int32 */

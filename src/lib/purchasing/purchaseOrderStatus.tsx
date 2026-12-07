@@ -3,10 +3,16 @@ export type PoPillTone = 'ok' | 'warn' | 'danger' | 'neutral' | 'info';
 
 export function poApprovalStatus(v: string | null | undefined): { label: string; tone: PoPillTone } {
   switch (v?.trim().toLowerCase()) {
+    case 'draft':
+      return { label: 'Nháp', tone: 'neutral' };
+    case 'pending_l1':
+      return { label: 'Chờ duyệt C1', tone: 'warn' };
+    case 'pending_l2':
+      return { label: 'Chờ duyệt C2', tone: 'info' };
     case 'approved':
       return { label: 'Đã duyệt', tone: 'ok' };
-    case 'draft':
-      return { label: 'Chưa duyệt', tone: 'warn' };
+    case 'rejected':
+      return { label: 'Từ chối', tone: 'danger' };
     case 'cancelled':
       return { label: 'Đã hủy', tone: 'danger' };
     default:

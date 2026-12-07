@@ -4,10 +4,13 @@ import type { PoVoucherModel } from '../../../components/purchasing/PoVoucherPre
 import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { showToast } from '../../../components/ui/Toast';
 import {
-  useApprovePurchaseOrder,
+  useApprovePurchaseOrderL1,
+  useApprovePurchaseOrderL2,
   useCancelPurchaseOrder,
   usePlacePurchaseOrder,
   usePurchaseOrder,
+  useRejectPurchaseOrder,
+  useSubmitPurchaseOrder,
   useUnapprovePurchaseOrder,
   useUpdatePurchaseOrder,
 } from '../../../hooks/usePurchaseOrders';
@@ -39,26 +42,39 @@ export type PoEditLineDraft = {
 export function usePurchaseOrderDetail(code: string) {
   const navigate = useNavigate();
   const { data: order, isLoading, isError, error, refetch } = usePurchaseOrder(code);
-  const approveMutation = useApprovePurchaseOrder();
+  const submitMutation = useSubmitPurchaseOrder();
+  const approveL1Mutation = useApprovePurchaseOrderL1();
+  const approveL2Mutation = useApprovePurchaseOrderL2();
+  const rejectMutation = useRejectPurchaseOrder();
   const unapproveMutation = useUnapprovePurchaseOrder();
   const placeMutation = usePlacePurchaseOrder();
   const cancelMutation = useCancelPurchaseOrder();
   const updateMutation = useUpdatePurchaseOrder();
   const { has } = usePermission();
   const isAdmin = useIsAdmin();
-  const canApprove = has('purchasing.orders.approve');
+  const canSubmit = has('purchasing.orders.submit');
+  const canApproveL1 = has('purchasing.orders.approve_l1');
+  const canApproveL2 = has('purchasing.orders.approve_l2');
+  const canReject = has('purchasing.orders.reject');
   const canUnapprove = has('purchasing.orders.unapprove');
   const canPlace = has('purchasing.orders.place');
   const canUpdate = has('purchasing.orders.update');
   const lines = order?.lines ?? [];
   const actionBusy =
-    approveMutation.isPending
+    submitMutation.isPending
+    || approveL1Mutation.isPending
+    || approveL2Mutation.isPending
+    || rejectMutation.isPending
     || unapproveMutation.isPending
     || placeMutation.isPending
     || cancelMutation.isPending
     || updateMutation.isPending;
-  const isDraft = order?.approvalStatus === 'draft';
-  const isApproved = order?.approvalStatus === 'approved';
+  const normalizedStatus = (order?.approvalStatus ?? '').trim().toLowerCase();
+  const isDraft = normalizedStatus === 'draft';
+  const isPendingL1 = normalizedStatus === 'pending_l1';
+  const isPendingL2 = normalizedStatus === 'pending_l2';
+  const isApproved = normalizedStatus === 'approved';
+  const isRejected = normalizedStatus === 'rejected';
   const isPlaced = order?.orderPlacementStatus === 'placed';
 
   const [editing, setEditing] = useState(false);
@@ -66,6 +82,8 @@ export function usePurchaseOrderDetail(code: string) {
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [unapproveDialogOpen, setUnapproveDialogOpen] = useState(false);
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
   const [cancelReason, setCancelReason] = useState('');
   const [editNote, setEditNote] = useState('');
   const [editOrderDate, setEditOrderDate] = useState('');
@@ -199,12 +217,18 @@ export function usePurchaseOrderDetail(code: string) {
   };
 
   const runAction = async (
-    kind: 'approve' | 'unapprove' | 'place',
+    kind: 'submit' | 'approveL1' | 'approveL2' | 'unapprove' | 'place',
   ) => {
     try {
-      if (kind === 'approve') {
-        await approveMutation.mutateAsync(code);
-        showToast('success', `Đã duyệt ${code}.`);
+      if (kind === 'submit') {
+        await submitMutation.mutateAsync(code);
+        showToast('success', `Đã gửi duyệt ${code}.`);
+      } else if (kind === 'approveL1') {
+        await approveL1Mutation.mutateAsync(code);
+        showToast('success', `Đã duyệt cấp 1 cho ${code}.`);
+      } else if (kind === 'approveL2') {
+        await approveL2Mutation.mutateAsync(code);
+        showToast('success', `Đã duyệt cấp 2 cho ${code}.`);
       } else if (kind === 'unapprove') {
         if (isPlaced) {
           setUnapproveDialogOpen(true);
@@ -227,6 +251,20 @@ export function usePurchaseOrderDetail(code: string) {
       }
     } catch (err) {
       showApiErrorToast(err, 'Thao tác thất bại.');
+    }
+  };
+
+  const confirmReject = async () => {
+    try {
+      await rejectMutation.mutateAsync({
+        code,
+        reason: rejectReason.trim() || undefined,
+      });
+      showToast('success', `Đã từ chối ${code}.`);
+      setRejectDialogOpen(false);
+      setRejectReason('');
+    } catch (err) {
+      showApiErrorToast(err, `Không từ chối được ${code}.`);
     }
   };
 
@@ -304,7 +342,11 @@ export function usePurchaseOrderDetail(code: string) {
     actionBusy,
     updatePending: updateMutation.isPending,
     cancelPending: cancelMutation.isPending,
-    canApprove,
+    rejectPending: rejectMutation.isPending,
+    canSubmit,
+    canApproveL1,
+    canApproveL2,
+    canReject,
     canUnapprove,
     isAdmin,
     canPlace,
@@ -314,13 +356,21 @@ export function usePurchaseOrderDetail(code: string) {
     setUnapproveDialogOpen,
     unapprovePending: unapproveMutation.isPending,
     confirmUnapprove,
+    rejectDialogOpen,
+    setRejectDialogOpen,
+    rejectReason,
+    setRejectReason,
+    confirmReject,
     cancelDialogOpen,
     setCancelDialogOpen,
     cancelReason,
     setCancelReason,
     confirmCancelOrder,
     isDraft,
+    isPendingL1,
+    isPendingL2,
     isApproved,
+    isRejected,
     isPlaced,
     attachDirty,
     setAttachDirty,

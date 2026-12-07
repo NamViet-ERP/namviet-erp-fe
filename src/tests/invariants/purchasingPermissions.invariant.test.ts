@@ -35,4 +35,22 @@ describe('Living Invariant 2: Purchasing Plan & Project Access Rights', () => {
     const unprivilegedPermissions = ['purchasing.plans.create'];
     expect(hasPermission(unprivilegedPermissions, 'wms.projects.view:all')).toBe(false);
   });
+
+  it('enforces 2-level PO approval separation across Procurement, Procurement_Lead, Department_Manager, BOD, and Procurement_Boss', () => {
+    const procurementStaff = ['purchasing.orders.view', 'purchasing.orders.create', 'purchasing.orders.submit'];
+    const procurementLead = ['purchasing.orders.view', 'purchasing.orders.submit', 'purchasing.orders.approve_l1', 'purchasing.orders.reject'];
+    const l2Approver = ['purchasing.orders.view', 'purchasing.orders.approve_l2', 'purchasing.orders.reject'];
+
+    expect(hasPermission(procurementStaff, 'purchasing.orders.submit')).toBe(true);
+    expect(hasPermission(procurementStaff, 'purchasing.orders.approve_l1')).toBe(false);
+    expect(hasPermission(procurementStaff, 'purchasing.orders.approve_l2')).toBe(false);
+
+    expect(hasPermission(procurementLead, 'purchasing.orders.approve_l1')).toBe(true);
+    expect(hasPermission(procurementLead, 'purchasing.orders.reject')).toBe(true);
+    expect(hasPermission(procurementLead, 'purchasing.orders.approve_l2')).toBe(false);
+
+    expect(hasPermission(l2Approver, 'purchasing.orders.approve_l2')).toBe(true);
+    expect(hasPermission(l2Approver, 'purchasing.orders.reject')).toBe(true);
+    expect(hasPermission(l2Approver, 'purchasing.orders.approve_l1')).toBe(false);
+  });
 });

@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PurchasePlanLineApiDto } from '../../../types/api/purchasingApi';
 import { CreatePoLinePicker } from './CreatePoLinePicker';
-import { supplierOf, unitPriceOf } from './poDetailHelpers';
+import { planUnitPriceOf, supplierOf, unitPriceOf } from './poDetailHelpers';
 
 function makeLine(overrides: Partial<PurchasePlanLineApiDto> = {}): PurchasePlanLineApiDto {
   return {
@@ -80,6 +80,36 @@ describe('poDetailHelpers', () => {
         }),
       ),
     ).toBe(9_800_000);
+  });
+
+  it('planUnitPriceOf prioritizes selectedUnitPrice over proposalUnitPrice and budgetUnitPrice', () => {
+    expect(
+      planUnitPriceOf(
+        makeLine({
+          selectedUnitPrice: 6_000_000,
+          proposalUnitPrice: 6_100_000,
+          budgetUnitPrice: 6_500_000,
+        }),
+      ),
+    ).toBe(6_000_000);
+    expect(
+      planUnitPriceOf(
+        makeLine({
+          selectedUnitPrice: null,
+          proposalUnitPrice: 6_100_000,
+          budgetUnitPrice: 6_500_000,
+        }),
+      ),
+    ).toBe(6_100_000);
+    expect(
+      planUnitPriceOf(
+        makeLine({
+          selectedUnitPrice: null,
+          proposalUnitPrice: null,
+          budgetUnitPrice: 6_500_000,
+        }),
+      ),
+    ).toBe(6_500_000);
   });
 
   it('supplierOf prioritizes purchaseSupplierName over selectedSupplierName and proposalSupplierName', () => {
@@ -288,5 +318,28 @@ describe('CreatePoLinePicker', () => {
       | ((prev: Record<number, string>) => Record<number, string>)
       | undefined;
     expect(updater?.({ 101: '10100000' })).toEqual({ 101: '10250000' });
+  });
+
+  it('displays read-only Đơn giá KH and live variance percentage badge when PO price differs from plan price', () => {
+    renderPicker([101], {
+      lineOverrides: {
+        selectedUnitPrice: 10_000_000,
+        proposalUnitPrice: 10_200_000,
+        budgetUnitPrice: 11_000_000,
+      },
+      unitPriceByLine: { 101: '9500000' },
+    });
+
+    expect(container.textContent).toContain('Đơn giá KH');
+    expect(container.textContent).toContain('10.000.000');
+    expect(container.textContent).toContain('-5%');
+
+    renderPicker([101], {
+      lineOverrides: {
+        selectedUnitPrice: 10_000_000,
+      },
+      unitPriceByLine: { 101: '10300000' },
+    });
+    expect(container.textContent).toContain('+3%');
   });
 });

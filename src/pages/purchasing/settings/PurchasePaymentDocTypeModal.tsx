@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import Button from '../../../components/ui/Button';
 import FormField from '../../../components/ui/FormField';
 import Modal from '../../../components/ui/Modal';
@@ -69,7 +69,7 @@ export default function PurchasePaymentDocTypeModal({
     if (sortOrderError) setSortOrderError('');
   };
 
-  const handleSubmit = async (e?: React.FormEvent) => {
+  const handleSubmit = async (e?: FormEvent) => {
     e?.preventDefault();
     const trimmedName = name.trim();
     const trimmedCode = code.trim().toUpperCase();

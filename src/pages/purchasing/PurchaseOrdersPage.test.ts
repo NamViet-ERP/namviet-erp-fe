@@ -21,6 +21,10 @@ vi.mock('react-router-dom', async () => {
 vi.mock('../../services/purchaseOrdersService', () => ({
   purchaseOrdersService: {
     list: vi.fn(),
+    submit: vi.fn(),
+    approveL1: vi.fn(),
+    approveL2: vi.fn(),
+    reject: vi.fn(),
     approve: vi.fn(),
     unapprove: vi.fn(),
     place: vi.fn(),
@@ -80,6 +84,9 @@ const sampleOrders: PurchaseOrderApiDto[] = [
     orderDate: '2026-11-12',
     createdAt: '2026-11-12T08:30:00Z',
     totalAmount: 350_000_000,
+    planTotalAmount: 370_000_000,
+    priceVarianceAmount: -20_000_000,
+    priceVariancePercent: -5.41,
     approvalStatus: 'draft',
     orderPlacementStatus: 'not_placed',
     deliveryStatus: 'none',
@@ -107,6 +114,29 @@ const sampleOrders: PurchaseOrderApiDto[] = [
     supplierPaymentTermsDays: 15,
     approvedByName: 'Trần Văn Minh',
     approvedAt: '2026-11-14T11:00:00Z',
+  },
+  {
+    code: 'PO-2026-043',
+    planCode: 'KHMH-2026-016',
+    projectCode: 'DA-CRM2',
+    projectName: 'Cầu Rạch Miễu 2',
+    supplierId: 3,
+    supplierName: 'Công ty TNHH Cáp Điện Cadivi',
+    orderDate: '2026-11-15',
+    createdAt: '2026-11-15T09:00:00Z',
+    totalAmount: 105_000_000,
+    planTotalAmount: 100_000_000,
+    priceVarianceAmount: 5_000_000,
+    priceVariancePercent: 5,
+    approvalStatus: 'pending_l2',
+    orderPlacementStatus: 'not_placed',
+    deliveryStatus: 'none',
+    paymentStatus: 'unpaid',
+    paymentWarning: false,
+    note: 'Chờ sếp duyệt C2',
+    supplierPaymentTermsDays: 30,
+    l1ApprovedByName: 'Nguyễn Thị Kiều Anh',
+    l1ApprovedAt: '2026-11-15T10:15:00Z',
   },
 ];
 
@@ -159,9 +189,20 @@ describe('PurchaseOrdersPage characterization', () => {
       pageSize: 15,
       totalPages: 1,
     });
-    vi.mocked(purchaseOrdersService.approve).mockResolvedValue({
+    vi.mocked(purchaseOrdersService.submit).mockResolvedValue({
       ...sampleOrders[0],
+      approvalStatus: 'pending_l1',
+      lines: [],
+    } as never);
+    vi.mocked(purchaseOrdersService.approveL2).mockResolvedValue({
+      ...sampleOrders[2],
       approvalStatus: 'approved',
+      lines: [],
+    } as never);
+    vi.mocked(purchaseOrdersService.reject).mockResolvedValue({
+      ...sampleOrders[2],
+      approvalStatus: 'rejected',
+      rejectReason: 'Giá vượt kế hoạch 5%',
       lines: [],
     } as never);
 
@@ -205,8 +246,12 @@ describe('PurchaseOrdersPage characterization', () => {
 
     expect(container.textContent).toContain('PO-2026-041');
     expect(container.textContent).toContain('Công ty Cổ phần Thép Hòa Phát');
+    expect(container.textContent).toContain('-5,4%');
     expect(container.textContent).toContain('PO-2026-042');
     expect(container.textContent).toContain('Trần Văn Minh');
+    expect(container.textContent).toContain('PO-2026-043');
+    expect(container.textContent).toContain('C1: Nguyễn Thị Kiều Anh');
+    expect(container.textContent).toContain('+5%');
     expect(container.textContent).toContain('Có cảnh báo');
 
     const supplierInput = container.querySelector('input[aria-label="Lọc nhà cung cấp"]') as HTMLInputElement;
@@ -217,12 +262,14 @@ describe('PurchaseOrdersPage characterization', () => {
     });
     await flush(420);
 
+    const approvalSelect = container.querySelector('select[aria-label="Lọc trạng thái duyệt"]') as HTMLSelectElement;
     const placementSelect = container.querySelector('select[aria-label="Lọc trạng thái đặt"]') as HTMLSelectElement;
     const deliverySelect = container.querySelector('select[aria-label="Lọc trạng thái giao"]') as HTMLSelectElement;
     const paymentSelect = container.querySelector('select[aria-label="Lọc tình trạng thanh toán"]') as HTMLSelectElement;
     const warningSelect = container.querySelector('select[aria-label="Lọc đơn đang có cảnh báo thanh toán"]') as HTMLSelectElement;
 
     await act(async () => {
+      setSelectValue(approvalSelect, 'pending_l2');
       setSelectValue(placementSelect, 'placed');
       setSelectValue(deliverySelect, 'partial');
       setSelectValue(paymentSelect, 'overdue');
@@ -234,6 +281,7 @@ describe('PurchaseOrdersPage characterization', () => {
       expect.objectContaining({
         search: 'Hòa Phát',
         planCode: 'KHMH-2026-015',
+        approvalStatus: 'pending_l2',
         orderPlacementStatus: 'placed',
         deliveryStatus: 'partial',
         paymentStatus: 'overdue',
@@ -261,20 +309,75 @@ describe('PurchaseOrdersPage characterization', () => {
     expect(container.textContent).toContain('1.500.000.000');
   });
 
-  it('approves PO without triggering row navigation, and navigates when clicking PO row', async () => {
+  it('submits draft PO and approves/rejects pending_l2 PO via Tác vụ dropdown without triggering row navigation', async () => {
     await renderPage();
 
-    const approveBtn = container.querySelector('button[aria-label="Duyệt PO PO-2026-041"]') as HTMLButtonElement;
-    expect(approveBtn).not.toBeNull();
+    const rows = container.querySelectorAll('tbody tr');
+    const draftMenuBtn = rows[0]?.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+    expect(draftMenuBtn).not.toBeNull();
     await act(async () => {
-      approveBtn.click();
+      draftMenuBtn.click();
+    });
+
+    const submitItem = [...document.body.querySelectorAll('[role="menuitem"]')].find(el =>
+      el.textContent?.includes('Gửi duyệt'),
+    ) as HTMLButtonElement;
+    expect(submitItem).toBeTruthy();
+    await act(async () => {
+      submitItem.click();
     });
     await flush();
 
-    expect(purchaseOrdersService.approve).toHaveBeenCalledWith('PO-2026-041');
+    expect(purchaseOrdersService.submit).toHaveBeenCalledWith('PO-2026-041');
     expect(mockNavigate).not.toHaveBeenCalled();
 
-    const firstRow = container.querySelectorAll('tbody tr')[0] as HTMLTableRowElement;
+    const pendingL2MenuBtn = rows[2]?.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+    expect(pendingL2MenuBtn).not.toBeNull();
+    await act(async () => {
+      pendingL2MenuBtn.click();
+    });
+
+    const approveL2Item = [...document.body.querySelectorAll('[role="menuitem"]')].find(el =>
+      el.textContent?.includes('Duyệt cấp 2'),
+    ) as HTMLButtonElement;
+    expect(approveL2Item).toBeTruthy();
+    await act(async () => {
+      approveL2Item.click();
+    });
+    await flush();
+    expect(purchaseOrdersService.approveL2).toHaveBeenCalledWith('PO-2026-043');
+
+    // Open menu again to test Reject modal
+    await act(async () => {
+      pendingL2MenuBtn.click();
+    });
+    const rejectItem = [...document.body.querySelectorAll('[role="menuitem"]')].find(el =>
+      el.textContent?.includes('Từ chối'),
+    ) as HTMLButtonElement;
+    expect(rejectItem).toBeTruthy();
+    await act(async () => {
+      rejectItem.click();
+    });
+
+    const dialog = document.body.querySelector('[role="alertdialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    const textarea = dialog.querySelector('textarea') as HTMLTextAreaElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+      setter?.call(textarea, 'Giá vượt kế hoạch 5%');
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      textarea.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const confirmRejectBtn = [...dialog.querySelectorAll('button')].find(b =>
+      b.textContent?.trim() === 'Từ chối',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      confirmRejectBtn.click();
+    });
+    await flush();
+    expect(purchaseOrdersService.reject).toHaveBeenCalledWith('PO-2026-043', 'Giá vượt kế hoạch 5%');
+
+    const firstRow = rows[0] as HTMLTableRowElement;
     await act(async () => {
       firstRow.click();
     });

@@ -17,6 +17,10 @@ export function supplierOf(line: PurchasePlanLineApiDto): string {
   ).trim();
 }
 
+export function planUnitPriceOf(line: PurchasePlanLineApiDto): number {
+  return line.selectedUnitPrice ?? line.proposalUnitPrice ?? line.budgetUnitPrice ?? 0;
+}
+
 export function unitPriceOf(line: PurchasePlanLineApiDto): number {
-  return line.purchaseUnitPrice ?? line.selectedUnitPrice ?? line.proposalUnitPrice ?? 0;
+  return line.purchaseUnitPrice ?? line.selectedUnitPrice ?? line.proposalUnitPrice ?? line.budgetUnitPrice ?? 0;
 }
