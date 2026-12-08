@@ -3,11 +3,13 @@ import Button from '../../components/ui/Button';
 import EntityCodeLink from '../../components/ui/EntityCodeLink';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
+import SearchBar from '../../components/ui/SearchBar';
 import SectionCard from '../../components/ui/SectionCard';
 import SelectField from '../../components/ui/SelectField';
 import TableShell from '../../components/ui/TableShell';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { formatDateCell } from '../../lib/hrm/formatters';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { useSupplierPriceHistory } from '../../hooks/useSupplierPoAnalytics';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../constants/pagination';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
@@ -27,6 +29,7 @@ function uniqueSorted(values: string[]) {
 
 export default function SupplierPriceHistoryPage() {
   const { data = [], isLoading, isError, error } = useSupplierPriceHistory();
+  const [search, setSearch] = useState('');
   const [materialCode, setMaterialCode] = useState('');
   const [supplierName, setSupplierName] = useState('');
   const [poCode, setPoCode] = useState('');
@@ -63,16 +66,30 @@ export default function SupplierPriceHistoryPage() {
       if (materialCode && materialOptionKey(row) !== materialCode) return false;
       if (supplierName && row.supplierName !== supplierName) return false;
       if (poCode && row.poCode !== poCode) return false;
+      if (
+        search.trim() &&
+        !matchesVietnameseSearch(
+          search,
+          row.materialCode,
+          row.materialName,
+          row.supplierName,
+          row.poCode,
+          row.projectCode,
+        )
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [data, materialCode, supplierName, poCode]);
+  }, [data, materialCode, supplierName, poCode, search]);
 
-  const hasFilters = Boolean(materialCode || supplierName || poCode);
+  const hasFilters = Boolean(search.trim() || materialCode || supplierName || poCode);
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageSafe = Math.min(page, totalPages);
   const paginated = filtered.slice((pageSafe - 1) * pageSize, pageSafe * pageSize);
 
   const resetFilters = () => {
+    setSearch('');
     setMaterialCode('');
     setSupplierName('');
     setPoCode('');
@@ -102,6 +119,14 @@ export default function SupplierPriceHistoryPage() {
 
         <div className="hrm-list-toolbar">
           <div className="hrm-list-toolbar__filters">
+            <SearchBar
+              value={search}
+              onChange={val => {
+                setSearch(val);
+                setPage(1);
+              }}
+              placeholder="Tìm mã hàng, tên hàng, NCC, mã PO, dự án..."
+            />
             <div className="sup-analytics__filters">
               <div className="sup-analytics__filter-field">
                 <label htmlFor={materialSelectId}>Hàng hoá</label>

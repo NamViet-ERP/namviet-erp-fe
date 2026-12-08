@@ -3,11 +3,13 @@ import { Check, RotateCcw, Save, ShieldAlert } from 'lucide-react';
 import { useCategoryTree } from '../../hooks/useCategories';
 import type { CategoryMarkupItem, MarkupSettingsConfig } from '../../hooks/useMarkupSettings';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { childrenOf } from '../../lib/wms/materialCategoryTree';
 import { DEFAULT_MARKUP_CONFIG } from '../../services/markupSettingsService';
 import type { MaterialCategoryApiDto } from '../../types/wms';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
+import SearchBar from '../ui/SearchBar';
 import { showToast } from '../ui/Toast';
 
 interface AdminMarkupSettingModalProps {
@@ -63,12 +65,21 @@ export default function AdminMarkupSettingModal({
   const [categories, setCategories] = useState<CategoryMarkupItem[]>(() =>
     buildEditableCategories(dbLevel1Categories, config.categories, config.globalMarkupPercent),
   );
+  const [search, setSearch] = useState('');
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const filteredCategories = useMemo(() => {
+    if (!search.trim()) return categories;
+    return categories.filter(cat =>
+      matchesVietnameseSearch(search, cat.id, cat.name, cat.note ?? ''),
+    );
+  }, [categories, search]);
 
   useEffect(() => {
     if (!isOpen) {
       setDirty(false);
+      setSearch('');
       return;
     }
     if (!dirty) {
@@ -191,6 +202,19 @@ export default function AdminMarkupSettingModal({
           </Button>
         </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="Tìm mã nhóm, tên nhóm hàng, ghi chú..."
+          />
+          {search.trim() ? (
+            <span className="text-xs text-[var(--md-on-surface-variant)] tabular-nums">
+              Hiển thị {filteredCategories.length}/{categories.length} nhóm hàng
+            </span>
+          ) : null}
+        </div>
+
         <div className="border border-[var(--md-outline-variant02)] rounded-lg overflow-hidden max-h-[360px] overflow-y-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -222,8 +246,14 @@ export default function AdminMarkupSettingModal({
                     Chưa có danh mục nhóm hàng cấp 1 trong hệ thống. Hệ thống sẽ áp dụng Markup chung mặc định ({globalPercent}%).
                   </td>
                 </tr>
+              ) : filteredCategories.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-6 px-3 text-center text-[var(--md-on-surface-variant)]">
+                    Không tìm thấy nhóm hàng phù hợp với &ldquo;{search.trim()}&rdquo;.
+                  </td>
+                </tr>
               ) : (
-                categories.map(cat => {
+                filteredCategories.map(cat => {
                   const multiplier = (1 + cat.percent / 100).toFixed(2);
                   return (
                     <tr key={cat.id} className="hover:bg-[var(--md-surface-container-low)] transition-colors">
