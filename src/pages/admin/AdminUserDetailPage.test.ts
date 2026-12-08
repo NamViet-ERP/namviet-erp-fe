@@ -184,7 +184,7 @@ describe('AdminUserDetailPage Wave 6A', () => {
     const emailInput = container.querySelector('#admin-user-edit-email') as HTMLInputElement;
     await act(async () => {
       setInputValue(nameInput, 'Lê Hoàng Nam Updated');
-      setInputValue(emailInput, 'NAM.LE@MAYZER.VN');
+      setInputValue(emailInput, '  Nguyenvu@namvietts.com  ');
     });
     const saveProfileBtn = [...container.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Lưu') as HTMLButtonElement;
     await act(async () => {
@@ -194,7 +194,7 @@ describe('AdminUserDetailPage Wave 6A', () => {
       toggleId: 'sys-002',
       source: 'manual',
       name: 'Lê Hoàng Nam Updated',
-      email: 'nam.le@mayzer.vn',
+      email: 'Nguyenvu@namvietts.com',
     });
 
     // Role change via HrmSelect without render-phase setState

@@ -112,7 +112,7 @@ export function useAdminUserDetailController() {
   const handleSaveProfile = async () => {
     if (!user) return;
     const name = editName.trim();
-    const email = editEmail.trim().toLowerCase();
+    const email = editEmail.trim();
     const nextErrors: Record<string, string> = {};
     if (!name) nextErrors.name = 'Họ tên là bắt buộc.';
     if (!email || !email.includes('@')) nextErrors.email = 'Email không hợp lệ.';
