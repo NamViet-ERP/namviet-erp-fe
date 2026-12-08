@@ -18,7 +18,7 @@ const WMS_CATEGORIES: PermissionKey[] = ['wms.categories.view:all'];
 const WMS_UNITS: PermissionKey[] = ['wms.material_units.view:all'];
 const WMS_ORIGINS: PermissionKey[] = ['wms.material_origins.view:all', 'wms.materials.view:all'];
 const SUPPLIERS: PermissionKey[] = ['purchasing.suppliers.view', 'wms.suppliers.view:all'];
-const CSKH: PermissionKey[] = ['cskh.dashboard.view', 'wms.projects.view:all'];
+const CSKH: PermissionKey[] = ['cskh.dashboard.view'];
 const PUR_DASH: PermissionKey[] = ['purchasing.dashboard.view'];
 const STOCKTAKE: PermissionKey[] = ['wms.stocktakes.view:all'];
 const CANDIDATES: PermissionKey[] = ['hrm.candidates.view:all'];
@@ -36,7 +36,7 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   { match: p => p === '/warehouse/materials' || p === '/operations/materials', permissions: WMS_MATERIALS },
   {
     match: p => p === '/operations/services' || p.startsWith('/operations/services/') || p.startsWith('/operations/services?'),
-    permissions: ['wms.projects.view:all', 'wms.materials.view:all', 'purchasing.plans.view'],
+    permissions: ['wms.services.view:all'],
   },
   {
     match: p =>
@@ -121,7 +121,7 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   },
   { match: p => p === '/purchasing/plans' || p.startsWith('/purchasing/plans/'), permissions: ['purchasing.plans.view'] },
   { match: p => p === '/purchasing/adhoc' || p.startsWith('/purchasing/adhoc/'), permissions: ['purchasing.plans.view'] },
-  { match: p => p === '/purchasing/factory', permissions: ['purchasing.plans.view'] },
+  { match: p => p === '/purchasing/factory', permissions: ['purchasing.factory.view'] },
   { match: p => p === '/purchasing/orders', permissions: ['purchasing.orders.view'] },
   { match: p => p === '/purchasing/orders/new', permissions: ['purchasing.orders.create', 'purchasing.orders.view'] },
   {

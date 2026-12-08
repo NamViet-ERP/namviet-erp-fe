@@ -8,11 +8,7 @@ import {
 describe('routePermissions', () => {
   describe('getRouteAccess', () => {
     it('returns required permissions for /operations/services and subpaths', () => {
-      const expectedPermissions = [
-        'wms.projects.view:all',
-        'wms.materials.view:all',
-        'purchasing.plans.view',
-      ];
+      const expectedPermissions = ['wms.services.view:all'];
       expect(getRouteAccess('/operations/services')).toEqual({
         kind: 'permissions',
         permissions: expectedPermissions,
@@ -43,7 +39,7 @@ describe('routePermissions', () => {
       });
       expect(getRouteAccess('/purchasing/factory')).toEqual({
         kind: 'permissions',
-        permissions: ['purchasing.plans.view'],
+        permissions: ['purchasing.factory.view'],
       });
     });
 
@@ -79,9 +75,7 @@ describe('routePermissions', () => {
   describe('getRequiredPermissionsForPath', () => {
     it('returns permission array for /operations/services', () => {
       expect(getRequiredPermissionsForPath('/operations/services')).toEqual([
-        'wms.projects.view:all',
-        'wms.materials.view:all',
-        'purchasing.plans.view',
+        'wms.services.view:all',
       ]);
     });
 

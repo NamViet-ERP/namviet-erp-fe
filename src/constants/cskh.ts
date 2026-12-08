@@ -12,10 +12,9 @@ export const CSKH_MODULE_ENABLED = true;
  */
 export const CSKH_MODULE_LOCKED = false;
 
-/** User thấy dự án Vận hành cũng vào được khung CSKH. */
+/** Quyền xem phân hệ CSKH - Sau bán. */
 export const CSKH_VIEW_PERMISSION: PermissionKey[] = [
   'cskh.dashboard.view',
-  'wms.projects.view:all',
 ];
 
 export const CSKH_PROJECT_STORAGE_KEY = 'nv-cskh-project';

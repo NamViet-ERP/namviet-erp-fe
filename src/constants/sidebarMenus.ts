@@ -274,11 +274,11 @@ export const cskhMenu: SidebarMenuItem[] = [
   },
 ];
 
-/** Mua hàng — theo luồng: Dashboard → Kế hoạch → Phát sinh → Đơn hàng → Hợp đồng → Hồ sơ → Kế hoạch thanh toán → Đề nghị thanh toán → Lịch sử giá → Bảo hành → Thiết lập. */
+/** Mua hàng — theo luồng: Tổng quan → Kế hoạch → Phát sinh → Nhà máy → Đơn hàng → Hợp đồng → Hồ sơ → Kế hoạch thanh toán → Đề nghị thanh toán → Lịch sử giá → Bảo hành → Thiết lập. */
 export const purchasingMenu: SidebarMenuItem[] = [
   {
     id: 'pur-dashboard',
-    label: 'Dashboard',
+    label: 'Tổng quan',
     icon: LayoutDashboard,
     path: '/purchasing/dashboard',
     permission: 'purchasing.dashboard.view',
@@ -298,18 +298,18 @@ export const purchasingMenu: SidebarMenuItem[] = [
     permission: 'purchasing.plans.view',
   },
   {
+    id: 'pur-factory',
+    label: 'Mua hàng Nhà máy',
+    icon: Factory,
+    path: '/purchasing/factory',
+    permission: 'purchasing.factory.view',
+  },
+  {
     id: 'pur-orders',
     label: 'Đơn hàng',
     icon: ShoppingCart,
     path: '/purchasing/orders',
     permission: 'purchasing.orders.view',
-  },
-  {
-    id: 'pur-factory',
-    label: 'Mua hàng Nhà máy',
-    icon: Factory,
-    path: '/purchasing/factory',
-    permission: 'purchasing.plans.view',
   },
   {
     id: 'pur-contracts',
@@ -366,7 +366,7 @@ export const purchasingMenu: SidebarMenuItem[] = [
 export const suppliersMenu: SidebarMenuItem[] = [
   {
     id: 'sup-dashboard',
-    label: 'Dashboard',
+    label: 'Tổng quan',
     icon: LayoutDashboard,
     path: '/suppliers/dashboard',
     permission: ['purchasing.suppliers.view', 'wms.suppliers.view:all'],
@@ -482,7 +482,7 @@ export const operationsMenu: SidebarMenuItem[] = [
     label: 'Danh mục Dịch vụ & Chi phí',
     icon: Briefcase,
     path: '/operations/services',
-    permission: ['wms.projects.view:all', 'wms.materials.view:all', 'purchasing.plans.view'],
+    permission: 'wms.services.view:all',
   },
   {
     id: 'ops-settings',

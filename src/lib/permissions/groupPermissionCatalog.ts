@@ -1,3 +1,4 @@
+import { HRM_MODULE_ENABLED } from '../../constants/sidebarMenus';
 import type { PermissionCatalogEntryApiDto } from '../../services/rolePermissionsService';
 import { foldVietnameseText, matchesVietnameseSearch } from '../vietnamese';
 
@@ -42,6 +43,7 @@ const MODULE_LABELS: Record<string, string> = {
   Purchasing: 'Mua hàng',
   Suppliers: 'Nhà cung cấp',
   Warehouse: 'Kho hàng',
+  CSKH: 'CSKH - Sau bán',
   System: 'Hệ thống',
   HRM: 'Nhân sự',
   // Legacy backend module fallbacks
@@ -69,65 +71,83 @@ const SIDEBAR_RESOURCE_META: Record<string, Record<string, ResourceMeta>> = {
       sidebarPath: 'Cá nhân → Hồ sơ cá nhân',
     },
   },
-  Executive: {
-    PriceBook: {
-      label: 'Điều hành → Sổ giá chào thầu',
-      sidebarPath: 'Điều hành → Sổ giá chào thầu',
-      description: 'Dùng chung với Mua hàng → Lịch sử giá; trang Điều hành 360° dùng quyền xem Dự án.',
-    },
-  },
   Operations: {
     Projects: {
       label: 'Dự án → Danh sách dự án & Tiến độ cung ứng',
       sidebarPath: 'Dự án → Danh sách dự án & Tiến độ cung ứng',
-      description: 'Điều khiển Tổng quan Dự án, Kho dự án, Điều hành 360° và Danh mục Dịch vụ & Chi phí.',
+      description: 'Điều khiển Dự án (/operations/...) và Kho dự án (/warehouse/projects).',
     },
     Estimates: {
       label: 'Dự án → Mua theo dự toán (Dự toán & Chào thầu)',
       sidebarPath: 'Dự án → Mua theo dự toán (Dự toán & Chào thầu)',
+      description: 'Điều khiển Mua theo dự toán (/operations/estimate-procurement).',
     },
     Materials: {
       label: 'Dự án → Danh mục vật tư',
       sidebarPath: 'Dự án → Danh mục vật tư',
-      description: 'Cũng áp dụng cho màn Danh mục Dịch vụ & Chi phí.',
+      description: 'Điều khiển Danh mục vật tư (/operations/materials).',
+    },
+    Services: {
+      label: 'Dự án → Danh mục Dịch vụ & Chi phí',
+      sidebarPath: 'Dự án → Danh mục Dịch vụ & Chi phí',
+      description: 'Điều khiển Danh mục Dịch vụ & Chi phí (/operations/services).',
     },
     OpsSettings: {
       label: 'Dự án → Thiết lập (Nhóm VT, ĐVT, Xuất xứ)',
       sidebarPath: 'Dự án → Thiết lập (Nhóm VT, ĐVT, Xuất xứ)',
+      description: 'Điều khiển Thiết lập vật tư (/operations/settings/...).',
     },
   },
   Purchasing: {
     Dashboard: {
-      label: 'Mua hàng → Dashboard',
-      sidebarPath: 'Mua hàng → Dashboard',
+      label: 'Mua hàng → Tổng quan',
+      sidebarPath: 'Mua hàng → Tổng quan',
+      description: 'Điều khiển Tổng quan Mua hàng (/purchasing/dashboard).',
     },
     Plans: {
       label: 'Mua hàng → Kế hoạch mua hàng & Phát sinh',
       sidebarPath: 'Mua hàng → Kế hoạch mua hàng & Phát sinh',
+      description: 'Điều khiển Kế hoạch mua hàng (/purchasing/plans) và Mua hàng phát sinh (/purchasing/adhoc).',
+    },
+    Factory: {
+      label: 'Mua hàng → Mua hàng Nhà máy',
+      sidebarPath: 'Mua hàng → Mua hàng Nhà máy',
+      description: 'Điều khiển Mua hàng Nhà máy (/purchasing/factory).',
     },
     Orders: {
-      label: 'Mua hàng → Đơn hàng & Giao hàng',
-      sidebarPath: 'Mua hàng → Đơn hàng & Giao hàng',
+      label: 'Mua hàng → Đơn hàng',
+      sidebarPath: 'Mua hàng → Đơn hàng',
+      description: 'Điều khiển Đơn hàng (/purchasing/orders).',
     },
     Contracts: {
       label: 'Mua hàng → Hợp đồng',
       sidebarPath: 'Mua hàng → Hợp đồng',
+      description: 'Điều khiển Hợp đồng (/purchasing/contracts).',
     },
     Documents: {
       label: 'Mua hàng → Hồ sơ mua hàng',
       sidebarPath: 'Mua hàng → Hồ sơ mua hàng',
+      description: 'Điều khiển Hồ sơ mua hàng (/purchasing/documents).',
     },
     Payments: {
       label: 'Mua hàng → Kế hoạch & Đề nghị thanh toán',
       sidebarPath: 'Mua hàng → Kế hoạch & Đề nghị thanh toán',
+      description: 'Điều khiển Kế hoạch thanh toán (/purchasing/payment-plans) và Đề nghị thanh toán (/purchasing/payments).',
+    },
+    PriceBook: {
+      label: 'Mua hàng → Lịch sử giá & Sổ giá chào thầu',
+      sidebarPath: 'Mua hàng → Lịch sử giá & Sổ giá chào thầu',
+      description: 'Điều khiển Lịch sử giá (Mua hàng) và Sổ giá chào thầu (Điều hành).',
     },
     Warranties: {
       label: 'Mua hàng → Bảo hành / Khiếu nại',
       sidebarPath: 'Mua hàng → Bảo hành / Khiếu nại',
+      description: 'Điều khiển Bảo hành / Khiếu nại (/purchasing/warranties).',
     },
     Settings: {
       label: 'Mua hàng → Thiết lập Mua hàng',
       sidebarPath: 'Mua hàng → Thiết lập Mua hàng',
+      description: 'Điều khiển Thiết lập Mua hàng (/purchasing/settings).',
     },
   },
   Suppliers: {
@@ -173,19 +193,19 @@ const SIDEBAR_RESOURCE_META: Record<string, Record<string, ResourceMeta>> = {
     Defects: {
       label: 'Kho hàng → Hàng lỗi & Bảo hành',
       sidebarPath: 'Kho hàng → Hàng lỗi & Bảo hành',
-    },
-    LoansConversions: {
-      label: 'Kho hàng → Mượn kho & Chuyển đổi VT',
-      sidebarPath: 'Kho hàng → Mượn kho & Chuyển đổi VT',
+      description: 'Điều khiển Hàng lỗi và Bảo hành (/warehouse/defects).',
     },
     PricesReports: {
-      label: 'Kho hàng → Báo cáo, Giao dịch & Đơn giá',
-      sidebarPath: 'Kho hàng → Báo cáo, Giao dịch & Đơn giá',
-      description: 'Quyền xem đơn giá/thành tiền áp dụng đồng thời trên Kho và Mua hàng.',
+      label: 'Kho hàng → Báo cáo kho & Đơn giá',
+      sidebarPath: 'Kho hàng → Báo cáo kho & Đơn giá',
+      description: 'Điều khiển Báo cáo kho (/warehouse/reports) và quyền xem đơn giá/thành tiền trên Kho & Mua hàng.',
     },
-    Warehouses: {
-      label: 'Kho hàng → Danh sách kho & Thiết lập kho',
-      sidebarPath: 'Kho hàng → Danh sách kho & Thiết lập kho',
+  },
+  CSKH: {
+    Dashboard: {
+      label: 'CSKH - Sau bán → Tổng quan & Thiết lập',
+      sidebarPath: 'CSKH - Sau bán → Tổng quan & Thiết lập',
+      description: 'Điều khiển phân hệ CSKH - Sau bán (/cskh, /cskh/settings).',
     },
   },
   System: {
@@ -237,29 +257,23 @@ const RESOURCE_LABELS: Record<string, string> = {
   Transfers: 'Chuyển kho',
   ExportReturns: 'Hoàn trả',
   Defects: 'Hàng lỗi',
-  Conversions: 'Chuyển đổi',
-  LendingLogs: 'Mượn kho trung tâm',
-  Loans: 'Mượn kho dự án',
   Stocktakes: 'Kiểm kê',
-  Transactions: 'Giao dịch',
   Materials: 'Vật tư',
+  Services: 'Dịch vụ & Chi phí',
   Categories: 'Nhóm vật tư',
   MaterialUnits: 'Đơn vị tính',
   MaterialOrigins: 'Xuất xứ',
   OpsSettings: 'Thiết lập vật tư',
-  LoansConversions: 'Mượn kho & Chuyển đổi VT',
-  PricesReports: 'Báo cáo, Giao dịch & Đơn giá',
+  PricesReports: 'Báo cáo kho & Đơn giá',
   Suppliers: 'Nhà cung cấp',
-  Warehouses: 'Danh sách kho',
   Prices: 'Đơn giá & giá trị tồn',
   Reports: 'Báo cáo',
 
   // Purchasing
   Plans: 'Kế hoạch mua',
+  Factory: 'Mua hàng Nhà máy',
   ArrivalPlans: 'Hàng về',
-  Requests: 'Yêu cầu mua',
   Orders: 'Đơn mua hàng (PO)',
-  Deliveries: 'Giao hàng',
   Estimates: 'Dự toán mua',
   Rfq: 'Chào thầu',
   PriceBook: 'Sổ giá & phân tích',
@@ -271,15 +285,16 @@ const RESOURCE_LABELS: Record<string, string> = {
 
 export const RESOURCE_ORDER_MAP: Record<string, string[]> = {
   Overview: ['Dashboard', 'Profile'],
-  Executive: ['PriceBook'],
-  Operations: ['Projects', 'Estimates', 'Materials', 'OpsSettings'],
+  Operations: ['Projects', 'Estimates', 'Materials', 'Services', 'OpsSettings'],
   Purchasing: [
     'Dashboard',
     'Plans',
+    'Factory',
     'Orders',
     'Contracts',
     'Documents',
     'Payments',
+    'PriceBook',
     'Warranties',
     'Settings',
   ],
@@ -294,10 +309,9 @@ export const RESOURCE_ORDER_MAP: Record<string, string[]> = {
     'ExportReturns',
     'Stocktakes',
     'Defects',
-    'LoansConversions',
     'PricesReports',
-    'Warehouses',
   ],
+  CSKH: ['Dashboard'],
   System: ['Users', 'Roles'],
   HRM: [
     'Employees',
@@ -319,17 +333,15 @@ const MODULE_ORDER = [
   'Purchasing',
   'Suppliers',
   'Warehouse',
+  'CSKH',
   'System',
   'HRM',
 ];
 
 const EXACT_KEY_MAP: Record<string, { module: string; resource: string }> = {
-  'core.dashboard.view': { module: 'Overview', resource: 'Dashboard' },
   'core.profile.view': { module: 'Overview', resource: 'Profile' },
   'purchasing.dashboard.view': { module: 'Purchasing', resource: 'Dashboard' },
   'purchasing.suppliers.view': { module: 'Suppliers', resource: 'Suppliers' },
-  'purchasing.requests.view': { module: 'Purchasing', resource: 'Plans' },
-  'purchasing.deliveries.view': { module: 'Purchasing', resource: 'Orders' },
   'purchasing.documents.view': { module: 'Purchasing', resource: 'Documents' },
   'purchasing.arrival_plans.view': { module: 'Warehouse', resource: 'ArrivalPlans' },
   'wms.dashboard.view': { module: 'Warehouse', resource: 'Dashboard' },
@@ -338,18 +350,18 @@ const EXACT_KEY_MAP: Record<string, { module: string; resource: string }> = {
 };
 
 const PREFIX_MAP: Array<{ prefix: string; module: string; resource: string }> = [
-  { prefix: 'purchasing.pricebook.', module: 'Executive', resource: 'PriceBook' },
+  { prefix: 'purchasing.pricebook.', module: 'Purchasing', resource: 'PriceBook' },
   { prefix: 'wms.projects.', module: 'Operations', resource: 'Projects' },
   { prefix: 'purchasing.estimates.', module: 'Operations', resource: 'Estimates' },
   { prefix: 'purchasing.rfq.', module: 'Operations', resource: 'Estimates' },
   { prefix: 'wms.materials.', module: 'Operations', resource: 'Materials' },
+  { prefix: 'wms.services.', module: 'Operations', resource: 'Services' },
   { prefix: 'wms.categories.', module: 'Operations', resource: 'OpsSettings' },
   { prefix: 'wms.material_units.', module: 'Operations', resource: 'OpsSettings' },
   { prefix: 'wms.material_origins.', module: 'Operations', resource: 'OpsSettings' },
   { prefix: 'purchasing.plans.', module: 'Purchasing', resource: 'Plans' },
-  { prefix: 'purchasing.requests.', module: 'Purchasing', resource: 'Plans' },
+  { prefix: 'purchasing.factory.', module: 'Purchasing', resource: 'Factory' },
   { prefix: 'purchasing.orders.', module: 'Purchasing', resource: 'Orders' },
-  { prefix: 'purchasing.deliveries.', module: 'Purchasing', resource: 'Orders' },
   { prefix: 'purchasing.contracts.', module: 'Purchasing', resource: 'Contracts' },
   { prefix: 'purchasing.documents.', module: 'Purchasing', resource: 'Documents' },
   { prefix: 'purchasing.payments.', module: 'Purchasing', resource: 'Payments' },
@@ -365,14 +377,9 @@ const PREFIX_MAP: Array<{ prefix: string; module: string; resource: string }> = 
   { prefix: 'wms.export_returns.', module: 'Warehouse', resource: 'ExportReturns' },
   { prefix: 'wms.stocktakes.', module: 'Warehouse', resource: 'Stocktakes' },
   { prefix: 'wms.defects.', module: 'Warehouse', resource: 'Defects' },
-  { prefix: 'wms.loans.', module: 'Warehouse', resource: 'LoansConversions' },
-  { prefix: 'wms.lending_logs.', module: 'Warehouse', resource: 'LoansConversions' },
-  { prefix: 'wms.conversions.', module: 'Warehouse', resource: 'LoansConversions' },
   { prefix: 'wms.reports.', module: 'Warehouse', resource: 'PricesReports' },
-  { prefix: 'wms.transactions.', module: 'Warehouse', resource: 'PricesReports' },
   { prefix: 'wms.prices.', module: 'Warehouse', resource: 'PricesReports' },
-  { prefix: 'wms.warehouses.', module: 'Warehouse', resource: 'Warehouses' },
-  { prefix: 'wms.settings.', module: 'Warehouse', resource: 'Warehouses' },
+  { prefix: 'cskh.', module: 'CSKH', resource: 'Dashboard' },
   { prefix: 'admin.users.', module: 'System', resource: 'Users' },
   { prefix: 'admin.roles.', module: 'System', resource: 'Roles' },
 ];
@@ -559,6 +566,7 @@ export function groupPermissionCatalog(
 
   for (const entry of catalog) {
     const target = resolveSidebarTarget(entry);
+    if (!HRM_MODULE_ENABLED && target.module === 'HRM') continue;
     if (!byModule.has(target.module)) byModule.set(target.module, new Map());
     const byResource = byModule.get(target.module)!;
     if (!byResource.has(target.resource)) byResource.set(target.resource, []);

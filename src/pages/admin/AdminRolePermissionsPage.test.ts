@@ -226,9 +226,9 @@ describe('AdminRolePermissionsPage characterization', () => {
     expect(container.textContent).toContain('Xem đơn mua hàng');
 
     await renderPage('hr');
-    expect(container.querySelector('#admin-role-permissions-pane-title')?.textContent).toBe('Nhân sự');
-    expect(container.textContent).toContain('Xem hồ sơ nhân sự');
-    expect(container.textContent).toContain('Đang ẩn trên menu');
+    expect(container.querySelector('#admin-role-permissions-pane-title')?.textContent).not.toBe('Nhân sự');
+    expect(container.querySelector('.admin-role-permissions-rail')?.textContent).not.toContain('Nhân sự');
+    expect(container.textContent).not.toContain('Xem hồ sơ nhân sự');
   });
 
   it('resets filters and loads new baseline synchronously when route role code changes', async () => {

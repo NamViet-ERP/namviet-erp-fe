@@ -11,11 +11,9 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
 describe('Living Invariants: Services and Material Units Excel Import', () => {
   describe('Invariant 1: /operations/services Route & Permission Access', () => {
-    it('allows access to /operations/services and subpaths for EPC Project and Purchasing roles', () => {
+    it('allows access to /operations/services and subpaths for services permission', () => {
       expect(getRequiredPermissionsForPath('/operations/services')).toEqual([
-        'wms.projects.view:all',
-        'wms.materials.view:all',
-        'purchasing.plans.view',
+        'wms.services.view:all',
       ]);
 
       const paths = [
@@ -28,14 +26,8 @@ describe('Living Invariants: Services and Material Units Excel Import', () => {
         const access = getRouteAccess(p);
         expect(access.kind).toBe('permissions');
         if (access.kind === 'permissions') {
-          // Users with only wms.projects.view:all can access
-          expect(hasAnyPermission(['wms.projects.view:all'], access.permissions)).toBe(true);
-
-          // Users with purchasing.plans.view can access
-          expect(hasAnyPermission(['purchasing.plans.view'], access.permissions)).toBe(true);
-
-          // Users with wms.materials.view:all can access
-          expect(hasAnyPermission(['wms.materials.view:all'], access.permissions)).toBe(true);
+          expect(hasAnyPermission(['wms.services.view:all'], access.permissions)).toBe(true);
+          expect(hasAnyPermission(['wms.projects.view:all'], access.permissions)).toBe(false);
         }
       }
     });
@@ -44,11 +36,7 @@ describe('Living Invariants: Services and Material Units Excel Import', () => {
       const serviceItem = operationsMenu.find(item => item.id === 'ops-services');
       expect(serviceItem).toBeDefined();
       expect(serviceItem?.path).toBe('/operations/services');
-      expect(serviceItem?.permission).toEqual([
-        'wms.projects.view:all',
-        'wms.materials.view:all',
-        'purchasing.plans.view',
-      ]);
+      expect(serviceItem?.permission).toBe('wms.services.view:all');
     });
   });
 
