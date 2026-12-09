@@ -9,6 +9,7 @@ import {
   isAccessTokenExpired,
 } from '../lib/authSession';
 import { refreshAccessToken } from '../lib/authRefresh';
+import { clearToasts } from '../components/ui/Toast';
 
 export { clearSession as clearAuthSession, getStoredToken };
 
@@ -187,6 +188,7 @@ export const authService = {
     await logoutRemote();
     clearSession();
     clearSessionUser();
+    clearToasts();
   },
 
   isLoggedIn(): boolean {

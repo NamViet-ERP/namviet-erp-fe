@@ -24,7 +24,7 @@ interface ProjectMemberMultiSelectProps {
 export default function ProjectMemberMultiSelect({
   value,
   onChange,
-  placeholder = 'Chọn thành viên SC từ danh sách…',
+  placeholder = 'Chọn thành viên ban chỉ huy từ danh sách…',
   ariaLabel,
   disabled = false,
   options: overrideOptions,
@@ -182,7 +182,7 @@ export default function ProjectMemberMultiSelect({
 
       {trimmedDraft && isDraftExcluded && (
         <li className="warehouse-keeper-multi__empty text-[var(--md-warning)] font-medium" role="presentation">
-          "{trimmedDraft}" đã được chọn làm PIC / Quản lý của dự án.
+          "{trimmedDraft}" đã được chọn làm Quản lý của dự án.
         </li>
       )}
 
@@ -253,7 +253,7 @@ export default function ProjectMemberMultiSelect({
           className="warehouse-keeper-multi__input"
           value={draft}
           disabled={disabled}
-          placeholder={value.length === 0 ? placeholder : 'Thêm thành viên SC…'}
+          placeholder={value.length === 0 ? placeholder : 'Thêm thành viên ban chỉ huy…'}
           onChange={e => {
             setDraft(e.target.value);
             setOpen(true);

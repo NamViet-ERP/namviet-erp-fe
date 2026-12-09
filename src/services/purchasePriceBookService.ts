@@ -25,9 +25,7 @@ export const purchasePriceBookService = {
   },
 
   item(code: string) {
-    return apiClient.get<PriceBookItemDetailApiDto>(
-      `${ENDPOINT}/items/${encodeURIComponent(code)}`,
-    );
+    return apiClient.get<PriceBookItemDetailApiDto>(`${ENDPOINT}/item`, { code });
   },
 
   matrix(categoryId: number) {

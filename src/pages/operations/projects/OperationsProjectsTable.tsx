@@ -75,11 +75,11 @@ export default function OperationsProjectsTable({
       }
       header={(
         <tr>
-          <th className="table-header-cell whitespace-nowrap project-col-code">Mã DA</th>
+          <th className="table-header-cell whitespace-nowrap project-col-code">Mã dự án</th>
           <th className="table-header-cell project-col-name">Tên dự án</th>
           <th className="table-header-cell project-col-client">Khách hàng</th>
-          <th className="table-header-cell project-col-pm">PIC / Quản lý</th>
-          <th className="table-header-cell project-col-sc">Thành viên SC</th>
+          <th className="table-header-cell project-col-pm">Quản lý</th>
+          <th className="table-header-cell project-col-sc">Thành viên ban chỉ huy</th>
           <th className="table-header-cell project-col-date whitespace-nowrap">Ngày bắt đầu</th>
           <th className="table-header-cell project-col-date whitespace-nowrap">Ngày kết thúc</th>
           <th className="table-header-cell text-center project-col-status">Trạng thái</th>

@@ -257,7 +257,7 @@
     color: var(--kpi-accent);
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .kpi-card__subtitle {
     margin: 0;

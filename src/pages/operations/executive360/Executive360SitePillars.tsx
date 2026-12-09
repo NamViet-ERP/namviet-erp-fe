@@ -43,7 +43,7 @@ export default function Executive360SitePillars({
       >
         <div>
           <span className="text-[var(--md-on-surface-variant)] block mb-0.5">
-            Chỉ huy trưởng (PM / PIC):
+            Chỉ huy trưởng:
           </span>
           <strong className="text-sm text-[var(--md-on-surface)] font-semibold">
             {formatPmDisplayName(project.pmName)}
@@ -51,7 +51,7 @@ export default function Executive360SitePillars({
         </div>
         <div>
           <span className="text-[var(--md-on-surface-variant)] block mb-0.5">
-            Ban chỉ huy & Kỹ sư (SC):
+            Ban chỉ huy & Kỹ sư:
           </span>
           <span className="text-[var(--md-on-surface)] font-medium block" title={project.scMembers ?? undefined}>
             {project.scMembers || '—'}

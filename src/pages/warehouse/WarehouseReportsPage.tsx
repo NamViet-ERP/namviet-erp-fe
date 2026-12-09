@@ -185,7 +185,11 @@ export default function WarehouseReportsPage() {
           {movementQuery.isError ? (
             <p role="alert" className="text-sm text-[var(--md-error)]">{WMS_ERROR.loadDefault}</p>
           ) : movementQuery.isLoading || movement ? (
-            <MetricsStrip columns={5} ariaLabel="Tổng hợp nhập xuất theo kỳ">
+            <MetricsStrip
+              columns={5}
+              className="warehouse-movement-strip"
+              ariaLabel="Tổng hợp nhập xuất theo kỳ"
+            >
               {movementCards.map(tile => (
                 <KpiCard
                   key={tile.label}

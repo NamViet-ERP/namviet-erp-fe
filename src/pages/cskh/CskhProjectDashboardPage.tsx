@@ -359,7 +359,7 @@ export default function CskhProjectDashboardPage() {
           <table className="wms-inventory-table">
             <thead>
               <tr>
-                <th className="table-header-cell" style={{ width: '90px' }}>Mã DA</th>
+                <th className="table-header-cell" style={{ width: '110px' }}>Mã dự án</th>
                 <th className="table-header-cell">Tên dự án & CĐT</th>
                 <th className="table-header-cell" style={{ width: '160px' }}>Loại lò & Công suất</th>
                 <th className="table-header-cell" style={{ width: '110px' }}>Kế hoạch %</th>

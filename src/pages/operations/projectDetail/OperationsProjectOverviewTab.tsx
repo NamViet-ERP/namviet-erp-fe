@@ -63,7 +63,7 @@ export default function OperationsProjectOverviewTab({ project }: OperationsProj
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 rounded-xl border border-[var(--md-outline-variant02)] bg-[var(--md-surface-container-low)] p-4 text-sm">
           <div>
-            <div className="text-xs font-semibold text-[var(--md-on-surface-variant)] mb-1">Mã DA</div>
+            <div className="text-xs font-semibold text-[var(--md-on-surface-variant)] mb-1">Mã dự án</div>
             <div className="font-mono font-semibold text-[var(--md-primary)]">{project.projectCode}</div>
           </div>
 
@@ -85,7 +85,7 @@ export default function OperationsProjectOverviewTab({ project }: OperationsProj
           <div>
             <div className="text-xs font-semibold text-[var(--md-on-surface-variant)] mb-1 flex items-center gap-1.5">
               <HardHat size={13} aria-hidden />
-              <span>PIC / Quản lý</span>
+              <span>Quản lý</span>
             </div>
             <div>
               {pmIsMissing ? (
@@ -99,7 +99,7 @@ export default function OperationsProjectOverviewTab({ project }: OperationsProj
           <div>
             <div className="text-xs font-semibold text-[var(--md-on-surface-variant)] mb-1 flex items-center gap-1.5">
               <Users size={13} aria-hidden />
-              <span>Thành viên SC</span>
+              <span>Thành viên ban chỉ huy</span>
             </div>
             <div className="font-medium text-[var(--md-on-surface)]">
               {project.scMembers?.trim() || <span className="hrm-empty-cell">Chưa phân công</span>}

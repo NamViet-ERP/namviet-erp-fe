@@ -630,4 +630,26 @@
     margin-top: 2px;
   }
 
+  /* ── Warehouse Reports: 5-card movement summary strip ── */
+  .erp-metrics-strip.warehouse-movement-strip {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.55fr) minmax(0, 0.72fr) minmax(0, 1.55fr) minmax(0, 0.72fr);
+    align-items: stretch;
+  }
+  .erp-metrics-strip.warehouse-movement-strip .kpi-card {
+    height: 100%;
+  }
+  .erp-metrics-strip.warehouse-movement-strip .kpi-card__value {
+    font-size: clamp(1.125rem, 1.45vw, 1.5rem);
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  @media (max-width: 1023px) {
+    .erp-metrics-strip.warehouse-movement-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .erp-metrics-strip.warehouse-movement-strip .kpi-card__value {
+      font-size: clamp(1.05rem, 3.2vw, 1.35rem);
+    }
+  }
+
 }

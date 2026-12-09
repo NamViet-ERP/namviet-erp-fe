@@ -4,6 +4,7 @@ import {
   buildOrderNode,
   buildTree,
   collectDates,
+  collectExpandableEntries,
   dayTicks,
   daysBetween,
   flattenVisible,
@@ -183,6 +184,7 @@ describe('purchasingGanttModel', () => {
     const nkNode = poNode.children[0];
     expect(nkNode.kind).toBe('nk');
     expect(nkNode.title).toBe('NK-2026-042');
+    expect(nkNode.subtitle).toBe('Số lượng: 60');
     expect(nkNode.children).toHaveLength(1);
     expect(nkNode.children[0].subtitle).toBe('VT-THEP-D16');
 
@@ -224,8 +226,8 @@ describe('purchasingGanttModel', () => {
 
     const months = monthTicks('2026-10-29', 6);
     expect(months).toEqual([
-      { x: 0, label: 'T10/26' },
-      { x: 3 * PX_PER_DAY, label: 'T11/26' },
+      { x: 0, label: 'T10/2026' },
+      { x: 3 * PX_PER_DAY, label: 'T11/2026' },
     ]);
 
     const days = dayTicks('2026-10-30', 4);
@@ -234,6 +236,16 @@ describe('purchasingGanttModel', () => {
       { x: PX_PER_DAY, label: '31' },
       { x: 2 * PX_PER_DAY, label: '1' },
       { x: 3 * PX_PER_DAY, label: '2' },
+    ]);
+  });
+
+  it('collects all expandable node ids for expand-all / collapse-all controls', () => {
+    const entries = collectExpandableEntries(sampleProgressGroups);
+    expect(entries.map(e => e.id)).toEqual([
+      'DA-RM2-01',
+      'DA-RM2-01:plan:KHMH-2026-001',
+      'DA-RM2-01:PO-2026-015',
+      'DA-RM2-01:PO-2026-015:nk:NK-2026-042',
     ]);
   });
 });

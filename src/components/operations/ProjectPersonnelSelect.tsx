@@ -25,7 +25,7 @@ interface ProjectPersonnelSelectProps {
 export default function ProjectPersonnelSelect({
   value,
   onChange,
-  placeholder = 'Chọn hoặc nhập PIC / Quản lý…',
+  placeholder = 'Chọn hoặc nhập Quản lý…',
   ariaLabel,
   disabled = false,
   options: overrideOptions,

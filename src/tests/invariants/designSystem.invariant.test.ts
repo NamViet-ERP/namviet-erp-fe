@@ -587,7 +587,7 @@ describe('Living Invariant: Design System Tokens, CSS Order & Token-Only Primiti
     expect(idx).toBeGreaterThan(-1);
     const rule = componentsCss.slice(idx, componentsCss.indexOf('}', idx) + 1);
     expect(rule).toMatch(/min-width:\s*0;/);
-    expect(rule).toMatch(/overflow-wrap:\s*anywhere;/);
+    expect(rule).toMatch(/overflow-wrap:\s*break-word;/);
     expect(rule).toMatch(/line-height:\s*var\(--lh-tight\);/);
   });
 

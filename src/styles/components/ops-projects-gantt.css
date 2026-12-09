@@ -9,11 +9,36 @@
   .ops-gantt__guide {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px 16px;
     margin: 0;
     padding: 0 2px;
     border: 0;
     background: transparent;
+  }
+  .ops-gantt__expand-all {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border: 1px solid var(--md-outline-variant02);
+    border-radius: var(--radius-sm);
+    background: var(--md-surface-container);
+    color: var(--md-on-surface);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 150ms var(--md-easing), border-color 150ms var(--md-easing);
+  }
+  .ops-gantt__expand-all:hover {
+    background: var(--md-surface-container-high);
+    border-color: var(--nv-navy);
+  }
+  .ops-gantt__expand-all:focus-visible {
+    outline: 2px solid var(--nv-action);
+    outline-offset: 1px;
   }
   .ops-gantt__guide p {
     display: inline-flex;
@@ -64,7 +89,7 @@
   }
   .ops-gantt__labels {
     z-index: 2;
-    width: 18rem;
+    width: clamp(22rem, 30vw, 27rem);
     flex: none;
     min-width: 0;
     min-height: 0;
@@ -91,6 +116,9 @@
     padding: 0 8px 0 8px;
     border-bottom: 1px solid var(--md-outline-variant02);
   }
+  .ops-gantt__label.is-expandable {
+    cursor: pointer;
+  }
   .ops-gantt__label::before {
     content: "";
     position: absolute;
@@ -114,8 +142,8 @@
     background: var(--md-surface-container);
   }
   .ops-gantt__kids {
-    margin-left: 18px;
-    padding-left: 10px;
+    margin-left: 12px;
+    padding-left: 8px;
     border-left: 1px solid color-mix(in srgb, var(--nv-navy) 28%, var(--md-outline-variant));
     background: var(--md-surface-container);
   }
@@ -162,7 +190,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
+    width: 28px;
     height: 40px;
     padding: 0;
     border: 0;
@@ -317,6 +345,7 @@
   }
   .ops-gantt__month {
     top: 4px;
+    padding-left: 4px;
     color: var(--nv-table-header-text);
   }
   .ops-gantt__day {
@@ -773,5 +802,11 @@
     margin-left: 0;
     width: 100%;
     justify-content: center;
+  }
+  .ops-gantt__labels {
+    width: clamp(12.5rem, 52vw, 18rem);
+  }
+  .ops-gantt__expand-all {
+    margin-left: 0;
   }
 }

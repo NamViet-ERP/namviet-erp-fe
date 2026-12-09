@@ -156,7 +156,7 @@ export function buildOrderNode(
       id: nkKey,
       kind: 'nk' as const,
       title: receipt.ticketCode,
-      subtitle: formatQty(receipt.quantity),
+      subtitle: `Số lượng: ${formatQty(receipt.quantity)}`,
       plannedStart: span.plannedStart,
       plannedEnd: span.plannedEnd,
       actualEnd: span.actualEnd,
@@ -210,7 +210,7 @@ export function monthTicks(minDate: string, totalDays: number): GanttTick[] {
     if (i === 0 || d.getDate() === 1) {
       ticks.push({
         x: i * PX_PER_DAY,
-        label: `T${d.getMonth() + 1}/${String(d.getFullYear()).slice(2)}`,
+        label: `T${d.getMonth() + 1}/${d.getFullYear()}`,
       });
     }
   }
@@ -321,4 +321,56 @@ export function flattenVisible(nodes: GanttNode[], out: GanttNode[] = []): Gantt
     if (node.children.length > 0) flattenVisible(node.children, out);
   }
   return out;
+}
+
+export function collectExpandableEntries(
+  groups: ProjectPurchasingProgressApiDto[],
+): Array<{ id: string; defaultOpen: boolean }> {
+  const entries: Array<{ id: string; defaultOpen: boolean }> = [];
+  const pushOrder = (
+    projectCode: string,
+    order: ProjectPurchasingProgressApiDto['orders'][number],
+  ) => {
+    const receipts = orderReceipts(order);
+    const poNode = buildOrderNode(projectCode, order, {});
+    if (poNode.expandable) {
+      entries.push({ id: poNode.id, defaultOpen: poNode.defaultOpen ?? false });
+    }
+    for (const receipt of receipts) {
+      const items = receiptLines(receipt);
+      if (items.length > 0) {
+        entries.push({
+          id: `${projectCode}:${order.poCode}:nk:${receipt.ticketCode}`,
+          defaultOpen: true,
+        });
+      }
+    }
+  };
+
+  for (const project of groups) {
+    const plans = projectPlans(project);
+    const linked = new Set(plans.map(p => p.planCode.trim().toLowerCase()));
+    const orphanOrders = project.orders.filter(o => {
+      const code = (o.planCode ?? '').trim().toLowerCase();
+      return !code || !linked.has(code);
+    });
+    if (plans.length > 0 || project.orders.length > 0) {
+      entries.push({ id: project.projectCode, defaultOpen: true });
+    }
+    for (const plan of plans) {
+      if (plan.orders.length > 0) {
+        entries.push({
+          id: `${project.projectCode}:plan:${plan.planCode}`,
+          defaultOpen: true,
+        });
+        for (const order of plan.orders) {
+          pushOrder(project.projectCode, order);
+        }
+      }
+    }
+    for (const order of orphanOrders) {
+      pushOrder(project.projectCode, order);
+    }
+  }
+  return entries;
 }

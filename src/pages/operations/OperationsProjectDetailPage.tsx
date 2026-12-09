@@ -110,7 +110,7 @@ export default function OperationsProjectDetailPage() {
           <div className="hrm-table-skeleton h-3.5 w-44 max-w-full" />
         </div>
         <MetricsStrip columns={4} className="project-detail-stat-grid mb-4">
-          <KpiCard label="PIC / Quản lý" tone="primary" loading />
+          <KpiCard label="Quản lý" tone="primary" loading />
           <KpiCard label="Ngân sách vật tư" tone="success" loading />
           <KpiCard label="Ngân sách còn lại" tone="neutral" loading />
           <KpiCard label="Tồn kho công trình" tone="info" loading />
@@ -215,7 +215,7 @@ export default function OperationsProjectDetailPage() {
 
       <MetricsStrip columns={canViewPrices ? 4 : 3} className="project-detail-stat-grid">
         <KpiCard
-          label="PIC / Quản lý"
+          label="Quản lý"
           value={formatPmDisplayName(project.pmName)}
           hint={project.clientName?.trim() ? `CĐT: ${project.clientName}` : 'Chưa cập nhật CĐT'}
           icon={UserRound}

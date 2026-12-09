@@ -82,7 +82,7 @@ export default function OperationsProjectFormModal({
             onChange={e => onChange(f => ({ ...f, projectName: e.target.value }))}
           />
         </FormField>
-        <FormField label="PIC / Quản lý" required error={errors.pmName}>
+        <FormField label="Quản lý" required error={errors.pmName}>
           <ProjectPersonnelSelect
             value={form.pmName}
             onChange={name =>
@@ -97,7 +97,7 @@ export default function OperationsProjectFormModal({
             excludeNames={form.scMembers}
           />
         </FormField>
-        <FormField label="Thành viên SC" error={errors.scMembers}>
+        <FormField label="Thành viên ban chỉ huy" error={errors.scMembers}>
           <ProjectMemberMultiSelect
             value={form.scMembers}
             onChange={members => onChange(f => ({ ...f, scMembers: members }))}

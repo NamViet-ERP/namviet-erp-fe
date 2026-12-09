@@ -63,7 +63,7 @@ export function validateProjectForm(form: ProjectFormState): Record<string, stri
   const e: Record<string, string> = {};
   if (!form.projectCode.trim()) e.projectCode = 'Nhập mã dự án';
   if (!form.projectName.trim()) e.projectName = 'Nhập tên dự án';
-  if (!form.pmName.trim()) e.pmName = 'Nhập PIC / quản lý';
+  if (!form.pmName.trim()) e.pmName = 'Nhập tên quản lý';
   if (!form.startDate) e.startDate = 'Chọn ngày bắt đầu';
   return e;
 }

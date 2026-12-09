@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { formatDateVi } from '../../lib/hrm/formatters';
 import { purchasingProgressMeta, showGanttActualMark } from '../../lib/wms/purchasingProgressStatus';
 import type { ProjectPurchasingProgressApiDto } from '../../types/wms';
@@ -7,6 +7,7 @@ import PurchasingGanttInspectBar from './gantt/PurchasingGanttInspectBar';
 import {
   buildTree,
   collectDates,
+  collectExpandableEntries,
   dayTicks,
   daysBetween,
   flattenVisible,
@@ -48,6 +49,9 @@ export default function ProjectPurchasingGantt({
     });
   };
   const rows = useMemo(() => flattenVisible(tree), [tree]);
+  const expandableEntries = useMemo(() => collectExpandableEntries(groups), [groups]);
+  const allExpanded = expandableEntries.length > 0
+    && expandableEntries.every(entry => isOpen(open, entry.id, entry.defaultOpen));
   const today = todayYmd();
   const timeline = useMemo(() => {
     const dates = collectDates(groups, today);
@@ -80,14 +84,32 @@ export default function ProjectPurchasingGantt({
     setOpen(prev => ({ ...prev, [id]: !(prev[id] ?? fallback) }));
   };
 
+  const toggleAll = () => {
+    const nextValue = !allExpanded;
+    const nextOpen: Record<string, boolean> = {};
+    for (const entry of expandableEntries) {
+      nextOpen[entry.id] = nextValue;
+    }
+    setOpen(nextOpen);
+  };
+
   const renderLabel = (node: GanttNode) => {
     const meta = purchasingProgressMeta(node.status);
     const expanded = isOpen(open, node.id, node.defaultOpen ?? false);
+    const labelTitle = node.subtitle ? `${node.title} — ${node.subtitle}` : node.title;
     return (
       <div
-        className={`ops-gantt__label ops-gantt__label--${node.kind} ops-tone--${meta.tone}${hoverId === node.id ? ' is-hover' : ''}`}
+        className={`ops-gantt__label ops-gantt__label--${node.kind} ops-tone--${meta.tone}${node.expandable ? ' is-expandable' : ''}${hoverId === node.id ? ' is-hover' : ''}`}
         style={{ height: ROW_H }}
         onMouseEnter={() => setHoverId(node.id)}
+        onClick={
+          node.expandable
+            ? e => {
+                if ((e.target as HTMLElement).closest('button')) return;
+                toggle(node.id, node.defaultOpen ?? false);
+              }
+            : undefined
+        }
       >
         {node.expandable ? (
           <button
@@ -103,7 +125,7 @@ export default function ProjectPurchasingGantt({
         ) : (
           <span className="ops-gantt__toggle-spacer" aria-hidden />
         )}
-        <div className="ops-gantt__label-text">
+        <div className="ops-gantt__label-text" title={labelTitle}>
           <strong>
             {titleHasKindPrefix(node.kind, node.title) ? null : (
               <span className={`ops-gantt__kind ops-gantt__kind--${node.kind}`}>{kindLabel(node.kind, node.title)}</span>
@@ -184,6 +206,16 @@ export default function ProjectPurchasingGantt({
         <p><span className="ops-gantt__swatch ops-tone--planned" aria-hidden />Chưa giao / nháp nhập</p>
         <p><span className="ops-gantt__swatch ops-gantt__swatch--today" aria-hidden />Hôm nay</p>
         <p><span className="ops-gantt__swatch ops-gantt__swatch--mark ops-tone--ok" aria-hidden />Chấm xanh = đã nhập thực tế</p>
+        {expandableEntries.length > 0 ? (
+          <button
+            type="button"
+            className="ops-gantt__expand-all"
+            onClick={toggleAll}
+          >
+            {allExpanded ? <ChevronsDownUp size={14} aria-hidden /> : <ChevronsUpDown size={14} aria-hidden />}
+            <span>{allExpanded ? 'Thu gọn' : 'Mở rộng tất cả'}</span>
+          </button>
+        ) : null}
       </div>
 
       <div
@@ -193,7 +225,7 @@ export default function ProjectPurchasingGantt({
       >
         <div ref={labelsRef} className="ops-gantt__labels" onScroll={() => syncPaneScroll('labels')}>
           <div className="ops-gantt__label ops-gantt__label--head" style={{ height: HEADER_H }}>
-            Dự án / phiếu
+            Hạng mục / Chứng từ
           </div>
           {renderLabelTree(tree)}
         </div>

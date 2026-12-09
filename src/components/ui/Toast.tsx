@@ -55,6 +55,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exitingRef = useRef(false);
   const progressRef = useRef<HTMLDivElement>(null);
   const Icon = icons[toast.type] || icons.info;
 
@@ -83,6 +84,8 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   }, []);
 
   const dismiss = useCallback(() => {
+    if (exitingRef.current) return;
+    exitingRef.current = true;
     setExiting(true);
     if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
     exitTimerRef.current = setTimeout(() => onDismiss(toast.id), 180);
@@ -94,9 +97,6 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   }, [toast.revision, duration]);
 
   useEffect(() => {
-    if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
-    exitTimerRef.current = null;
-
     if (dismissTimerRef.current) clearTimeout(dismissTimerRef.current);
     dismissTimerRef.current = null;
 
@@ -213,6 +213,12 @@ function getToastsSnapshot() {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
+export function clearToasts(): void {
+  activeToasts = [];
+  emitToasts();
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
 export function showToast(
   type: ToastType,
   message: string,
@@ -228,6 +234,26 @@ export function showToast(
       : type === 'error'
         ? ERROR_DURATION_MS
         : DEFAULT_DURATION_MS);
+
+  const existingIndex = activeToasts.findIndex(
+    t => t.type === type && t.title === title && t.message === message,
+  );
+  if (existingIndex !== -1) {
+    const existing = activeToasts[existingIndex];
+    const updated: Toast = {
+      ...existing,
+      duration: resolvedDuration,
+      revision: Math.max(Date.now(), existing.revision + 1),
+      ...(meta ? { meta } : {}),
+    };
+    activeToasts = [
+      ...activeToasts.slice(0, existingIndex),
+      ...activeToasts.slice(existingIndex + 1),
+      updated,
+    ];
+    emitToasts();
+    return;
+  }
 
   const toast: Toast = {
     id: nextToastId++,
