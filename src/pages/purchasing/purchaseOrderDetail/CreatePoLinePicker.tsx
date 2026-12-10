@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
 import EmptyState from '../../../components/ui/EmptyState';
+import QtyStepper from '../../../components/ui/QtyStepper';
 import SelectField from '../../../components/ui/SelectField';
 import TableSkeletonRows from '../../../components/ui/TableSkeletonRows';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
@@ -96,13 +97,13 @@ export function CreatePoLinePicker({
         ) : null}
       </div>
       {!planCode ? (
-        <EmptyState message="Chọn mã KHMH để xem mặt hàng." />
+        <EmptyState message="Chọn mã kế hoạch mua hàng để xem mặt hàng." />
       ) : planLoading ? (
         <table className="pur-erp__table"><tbody><TableSkeletonRows rows={5} colSpan={4} /></tbody></table>
       ) : !supplierName ? (
-        <EmptyState message="Chọn nhà cung cấp còn SL đặt được trên kế hoạch này." />
+        <EmptyState message="Chọn nhà cung cấp còn số lượng đặt được trên kế hoạch này." />
       ) : supplierLines.length === 0 ? (
-        <EmptyState message="NCC này không còn SL đặt trên KHMH (đã tạo PO hết hoặc không gắn dòng)." />
+        <EmptyState message="Nhà cung cấp này không còn số lượng đặt trên kế hoạch mua hàng (đã tạo PO hết hoặc không gắn dòng)." />
       ) : visibleSupplierLines.length === 0 ? (
         <EmptyState message="Không có mặt hàng khớp tìm kiếm." />
       ) : (
@@ -125,22 +126,24 @@ export function CreatePoLinePicker({
                 <th>Danh mục</th>
                 <th>Tên hàng</th>
                 <th>Quy cách</th>
-                <th>ĐVT</th>
-                <th className="pur-erp__th-num">Còn lại</th>
-                <th className="pur-erp__th-num pur-create-po-lines__col-qty">SL đặt</th>
-                <th className="pur-erp__th-num" title="Đơn giá chọn nhà cung cấp / đề xuất theo kế hoạch">Đơn giá kế hoạch</th>
-                <th className="pur-erp__th-num pur-create-po-lines__col-price">Đơn giá PO</th>
+                <th className="whitespace-nowrap">Đơn vị tính</th>
+                <th className="pur-erp__th-num whitespace-nowrap">Còn lại</th>
+                <th className="pur-erp__th-num pur-create-po-lines__col-qty whitespace-nowrap">Số lượng đặt</th>
+                <th className="pur-erp__th-num whitespace-nowrap" title="Đơn giá chọn nhà cung cấp / đề xuất theo kế hoạch">Đơn giá kế hoạch</th>
+                <th className="pur-erp__th-num pur-create-po-lines__col-amount whitespace-nowrap">Thành tiền kế hoạch</th>
+                <th className="pur-erp__th-num pur-create-po-lines__col-price whitespace-nowrap">Đơn giá PO</th>
+                <th className="pur-erp__th-num pur-create-po-lines__col-amount whitespace-nowrap">Thành tiền PO</th>
                 <th
-                  className="pur-erp__th-num pur-create-po-lines__col-warranty"
+                  className="pur-erp__th-num pur-create-po-lines__col-warranty whitespace-nowrap"
                   title="Số tháng bảo hành"
                 >
-                  Tháng BH
+                  Tháng bảo hành
                 </th>
                 <th
-                  className="pur-create-po-lines__col-anchor"
+                  className="pur-create-po-lines__col-anchor whitespace-nowrap"
                   title="Thời điểm bắt đầu tính bảo hành: giao hàng hoặc nghiệm thu"
                 >
-                  Mốc BH
+                  Mốc bảo hành
                 </th>
               </tr>
             </thead>
@@ -162,6 +165,9 @@ export function CreatePoLinePicker({
                 const planPrice = planUnitPriceOf(line);
                 const rawPoPrice = unitPriceByLine[line.id] ?? String(unitPriceOf(line));
                 const currentPoPrice = parseCurrencyInput(rawPoPrice);
+                const qty = Number(String(qtyByLine[line.id] ?? '').replace(',', '.'));
+                const planLineAmount = checked && Number.isFinite(qty) && qty >= 0 ? qty * planPrice : null;
+                const poLineAmount = checked && Number.isFinite(qty) && qty >= 0 ? qty * currentPoPrice : null;
                 const priceDiff = currentPoPrice - planPrice;
                 const hasPriceDiff = planPrice > 0 && Math.abs(priceDiff) >= 1;
                 const priceDiffPct = planPrice > 0 ? (priceDiff / planPrice) * 100 : 0;
@@ -243,17 +249,17 @@ export function CreatePoLinePicker({
                       className="pur-erp__td-num pur-create-po-lines__col-qty"
                       onClick={e => e.stopPropagation()}
                     >
-                      <input
-                        className="form-input form-input-sm pur-create-po-lines__input-num"
-                        type="number"
-                        inputMode="decimal"
+                      <QtyStepper
+                        allowDecimal
                         min={0}
                         max={line.remainingOrderableQty}
-                        step="any"
+                        value={checked ? (qtyByLine[line.id] ?? '') : ''}
                         disabled={!checked}
-                        value={qtyByLine[line.id] ?? ''}
-                        onChange={e => onQtyChange(prev => ({ ...prev, [line.id]: e.target.value }))}
-                        aria-label={`Số lượng đặt ${line.productName}`}
+                        className="qty-stepper--compact"
+                        ariaLabel={`Số lượng đặt ${line.productName}`}
+                        decrementLabel={`Giảm số lượng đặt ${line.productName}`}
+                        incrementLabel={`Tăng số lượng đặt ${line.productName}`}
+                        onChange={val => onQtyChange(prev => ({ ...prev, [line.id]: val }))}
                       />
                     </td>
                     <td
@@ -261,6 +267,9 @@ export function CreatePoLinePicker({
                       title={budgetHint}
                     >
                       {planPrice > 0 ? formatCurrencyFull(planPrice) : '—'}
+                    </td>
+                    <td className="pur-erp__td-num pur-create-po-lines__col-amount tabular-nums font-mono text-[var(--md-on-surface-variant)]">
+                      {planLineAmount !== null ? formatCurrencyFull(planLineAmount) : '—'}
                     </td>
                     <td
                       className="pur-erp__td-num pur-create-po-lines__col-price"
@@ -289,24 +298,26 @@ export function CreatePoLinePicker({
                         </div>
                       ) : null}
                     </td>
+                    <td className="pur-erp__td-num pur-create-po-lines__col-amount tabular-nums font-mono font-semibold text-[var(--md-on-surface)]">
+                      {poLineAmount !== null ? formatCurrencyFull(poLineAmount) : '—'}
+                    </td>
                     <td
                       className="pur-erp__td-num pur-create-po-lines__col-warranty"
                       onClick={e => e.stopPropagation()}
                     >
-                      <input
-                        className="form-input form-input-sm pur-create-po-lines__input-warranty"
-                        type="number"
-                        inputMode="numeric"
+                      <QtyStepper
                         min={0}
                         max={120}
-                        step={1}
+                        value={checked ? (warrantyMonthsByLine[line.id] ?? '0') : '0'}
                         disabled={!checked}
-                        value={warrantyMonthsByLine[line.id] ?? '0'}
-                        onChange={e => onWarrantyMonthsChange(prev => ({
+                        className="qty-stepper--compact pur-create-po-lines__stepper-warranty"
+                        ariaLabel={`Tháng bảo hành ${line.productName}`}
+                        decrementLabel={`Giảm tháng bảo hành ${line.productName}`}
+                        incrementLabel={`Tăng tháng bảo hành ${line.productName}`}
+                        onChange={val => onWarrantyMonthsChange(prev => ({
                           ...prev,
-                          [line.id]: e.target.value,
+                          [line.id]: val,
                         }))}
-                        aria-label={`Tháng bảo hành ${line.productName}`}
                       />
                     </td>
                     <td
@@ -334,6 +345,62 @@ export function CreatePoLinePicker({
           </table>
         </div>
       )}
+      {supplierLines.length > 0 && (() => {
+        let totalPlanAmount = 0;
+        let totalPoAmount = 0;
+        for (const line of supplierLines) {
+          if (!selectedLineIds.includes(line.id)) continue;
+          const qty = Number(String(qtyByLine[line.id] ?? '').replace(',', '.'));
+          const validQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
+          const planPrice = planUnitPriceOf(line);
+          const rawPoPrice = unitPriceByLine[line.id] ?? String(unitPriceOf(line));
+          const currentPoPrice = parseCurrencyInput(rawPoPrice);
+          totalPlanAmount += validQty * planPrice;
+          totalPoAmount += validQty * currentPoPrice;
+        }
+        const totalVariance = totalPoAmount - totalPlanAmount;
+        const isSaving = totalVariance < -0.5;
+        const isOver = totalVariance > 0.5;
+        return (
+          <div
+            className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] px-4 py-2.5 text-sm"
+            aria-label="Tổng hợp giá trị dòng hàng đã chọn"
+          >
+            <div className="font-medium text-[var(--md-on-surface)]">
+              Đã chọn: <span className="font-bold tabular-nums">{selectedLineIds.length}</span> dòng
+            </div>
+            <div className="flex flex-wrap items-center gap-5">
+              <div className="text-[var(--md-on-surface-variant)]">
+                Tổng tiền kế hoạch:{' '}
+                <span className="font-mono font-semibold tabular-nums text-[var(--md-on-surface)]">
+                  {formatCurrencyFull(totalPlanAmount)}
+                </span>
+              </div>
+              <div className="text-[var(--md-on-surface-variant)]">
+                Tổng tiền PO:{' '}
+                <span className="font-mono font-bold tabular-nums text-[var(--md-primary)]">
+                  {formatCurrencyFull(totalPoAmount)}
+                </span>
+              </div>
+              <div className="text-[var(--md-on-surface-variant)]">
+                Chênh lệch:{' '}
+                <span
+                  className={`font-mono font-semibold tabular-nums ${
+                    isSaving
+                      ? 'text-[var(--md-success)]'
+                      : isOver
+                        ? 'text-[var(--md-error)]'
+                        : 'text-[var(--md-on-surface-variant)]'
+                  }`}
+                >
+                  {isOver ? '+' : isSaving ? '-' : ''}
+                  {formatCurrencyFull(isSaving || isOver ? Math.abs(totalVariance) : 0)}
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </section>
   );
 }

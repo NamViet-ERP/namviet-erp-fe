@@ -1,4 +1,6 @@
 import { act, createElement } from 'react';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -250,12 +252,17 @@ describe('FactoryPurchasingPage characterization', () => {
     await renderPage();
 
     expect(container.textContent).toContain('Mua hàng Nhà máy');
+    expect(container.textContent).toContain('Tổng giá trị đơn hàng');
+    expect(container.textContent).toContain('Đã nhập kho nhà máy');
+    expect(container.textContent).toContain('Đã thanh toán');
+    expect(container.textContent).toContain('Giá trị tồn kho nhà máy');
+    expect(container.textContent).toContain('Đã phân bổ dự án');
     expect(container.textContent).toContain(formatCurrencyFull(450_000_000));
     expect(container.textContent).toContain(formatCurrencyFull(320_000_000));
     expect(container.textContent).toContain(formatCurrencyFull(210_000_000));
     expect(container.textContent).toContain(formatCurrencyFull(185_000_000));
     expect(container.textContent).toContain(formatCurrencyFull(135_000_000));
-    expect(container.textContent).toContain('SL tồn: 145');
+    expect(container.textContent).toContain('Số lượng tồn: 145');
 
     expect(purchasePlansService.list).toHaveBeenCalledWith(
       expect.objectContaining({ targetScope: 'factory', kind: 'plan' }),
@@ -314,5 +321,15 @@ describe('FactoryPurchasingPage characterization', () => {
     const modal = container.querySelector('[data-testid="factory-plan-modal"]');
     expect(modal).not.toBeNull();
     expect(modal?.textContent).toBe('CreateModal:plan:factory');
+  });
+
+  it('stretches all KPI cards to equal height in .dashboard-kpi-grid.erp-metrics-strip', () => {
+    const cssPath = path.resolve(process.cwd(), 'src/styles/shared-kit.css');
+    const css = fs.readFileSync(cssPath, 'utf8');
+
+    expect(css).toMatch(/\.dashboard-kpi-grid\.erp-metrics-strip\s*\{[^}]*align-items:\s*stretch;/s);
+    expect(css).toMatch(
+      /\.dashboard-kpi-grid\.erp-metrics-strip\s*>\s*\*\s*\{[^}]*height:\s*100%;[^}]*align-self:\s*stretch;/s,
+    );
   });
 });

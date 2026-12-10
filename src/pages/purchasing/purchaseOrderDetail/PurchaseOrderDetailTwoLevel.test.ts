@@ -54,6 +54,13 @@ vi.mock('./PoRelatedImportsSection', () => ({ PoRelatedImportsSection: () => nul
 vi.mock('./PoServiceAcceptanceSection', () => ({ PoServiceAcceptanceSection: () => null }));
 vi.mock('../../../components/ui/Toast', () => ({ showToast: vi.fn() }));
 
+function setInputValue(el: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  setter?.call(el, value);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 function makeOrder(overrides: Partial<PurchaseOrderDetailApiDto> = {}): PurchaseOrderDetailApiDto {
   return {
     code: 'PO-2026-100',
@@ -211,5 +218,66 @@ describe('PurchaseOrderDetailView 2-level approval & price comparison', () => {
       submitBtn.click();
     });
     expect(purchaseOrdersService.submit).toHaveBeenCalledWith('PO-2026-100');
+  });
+
+  it('renders Thành tiền kế hoạch and Thành tiền PO in PoDetailLinesTable and updates line + KPI cards live while editing', async () => {
+    const draftOrder = makeOrder({
+      approvalStatus: 'draft',
+      totalAmount: 95_000_000,
+      planTotalAmount: 100_000_000,
+      priceVarianceAmount: -5_000_000,
+      priceVariancePercent: -5,
+    });
+
+    await renderDetail(draftOrder);
+
+    const headers = [...container.querySelectorAll('.pur-detail__lines-table--po thead th')].map(
+      th => th.textContent?.trim(),
+    );
+    expect(headers).toContain('Đơn giá kế hoạch');
+    expect(headers).toContain('Thành tiền kế hoạch');
+    expect(headers).toContain('Đơn giá PO');
+    expect(headers).toContain('Thành tiền PO');
+    expect(headers.indexOf('Thành tiền kế hoạch')).toBe(headers.indexOf('Đơn giá kế hoạch') + 1);
+    expect(headers.indexOf('Thành tiền PO')).toBe(headers.indexOf('Đơn giá PO') + 1);
+
+    // Enter edit mode
+    const editBtn = [...container.querySelectorAll('button')].find(b =>
+      b.textContent?.trim() === 'Chỉnh sửa',
+    ) as HTMLButtonElement;
+    expect(editBtn).toBeTruthy();
+
+    await act(async () => {
+      editBtn.click();
+    });
+
+    // Change SL from 10 to 7 -> planLineAmount = 70.000.000, PO amount = 66.500.000
+    const qtyInput = container.querySelector<HTMLInputElement>('input[aria-label="Số lượng Thép hình I300"]');
+    expect(qtyInput).not.toBeNull();
+    await act(async () => {
+      setInputValue(qtyInput!, '7');
+    });
+
+    const kpiStrip = container.querySelector('[aria-label="So sánh giá trị kế hoạch và thực tế PO"]');
+    expect(kpiStrip?.textContent).toContain('70.000.000');
+    expect(kpiStrip?.textContent).toContain('66.500.000');
+    expect(kpiStrip?.textContent).toContain('Tiết kiệm 3.500.000');
+
+    const linesTable = container.querySelector('.pur-detail__lines-table--po');
+    expect(linesTable?.textContent).toContain('70.000.000');
+    expect(linesTable?.textContent).toContain('66.500.000');
+
+    // Change Đơn giá PO from 9.500.000 to 11.000.000 -> PO amount = 77.000.000, variance = +7.000.000
+    const priceInput = container.querySelector<HTMLInputElement>('input[aria-label="Đơn giá Thép hình I300"]');
+    expect(priceInput).not.toBeNull();
+    await act(async () => {
+      priceInput!.focus();
+      setInputValue(priceInput!, '11000000');
+    });
+
+    expect(kpiStrip?.textContent).toContain('70.000.000');
+    expect(kpiStrip?.textContent).toContain('77.000.000');
+    expect(kpiStrip?.textContent).toContain('Vượt kế hoạch +7.000.000');
+    expect(linesTable?.textContent).toContain('77.000.000');
   });
 });

@@ -1162,22 +1162,46 @@
   }
 
   /* Create PO line picker — column widths + compact numeric controls only */
+  .pur-create-po-lines td {
+    vertical-align: middle;
+  }
   .pur-create-po-lines .pur-create-po-lines__col-qty {
-    width: 6.5rem;
-    min-width: 6.5rem;
+    width: 9rem;
+    min-width: 9rem;
+    white-space: nowrap;
   }
   .pur-create-po-lines .pur-create-po-lines__col-price {
     width: 11.5rem;
     min-width: 11.5rem;
     white-space: nowrap;
   }
+  .pur-create-po-lines .pur-create-po-lines__col-amount {
+    width: 10.5rem;
+    min-width: 10.5rem;
+    white-space: nowrap;
+  }
   .pur-create-po-lines .pur-create-po-lines__col-warranty {
-    width: 4.75rem;
-    min-width: 4.75rem;
+    width: 8.75rem;
+    min-width: 8.75rem;
+    white-space: nowrap;
+  }
+  .pur-create-po-lines .pur-create-po-lines__stepper-warranty {
+    width: 7.25rem;
+    max-width: 7.25rem;
   }
   .pur-create-po-lines .pur-create-po-lines__col-anchor {
     width: 9.5rem;
     min-width: 9rem;
+  }
+  .pur-create-po-lines .pur-create-po-lines__col-anchor .form-field {
+    margin: 0;
+    gap: 0;
+  }
+  .pur-create-po-lines .pur-create-po-lines__col-anchor .form-field__error--reserved {
+    display: none;
+  }
+  .pur-create-po-lines .pur-create-po-lines__col-anchor .erp-select-shell {
+    height: 2rem;
   }
   .pur-create-po-lines .pur-create-po-lines__input-num,
   .pur-create-po-lines .pur-create-po-lines__input-warranty {
@@ -1269,10 +1293,10 @@
     min-width: 10rem;
     white-space: normal;
   }
-  /* PO: 11 cột dòng hàng PO — đủ rộng cho form inputs, không bị đè số/chữ */
+  /* PO: 14 cột dòng hàng PO — đủ rộng cho form inputs, không bị đè số/chữ */
   .pur-detail .pur-detail__lines-table--po {
     width: 100%;
-    min-width: 1260px;
+    min-width: 1500px;
     table-layout: fixed;
   }
   .pur-detail .pur-detail__lines-table--po th,
@@ -1281,28 +1305,28 @@
   }
   .pur-detail .pur-detail__lines-table--po .pur-po-col--name { width: 14%; min-width: 9.5rem; }
   .pur-detail .pur-detail__lines-table--po .pur-po-col--spec { width: 12%; min-width: 8rem; }
-  .pur-detail .pur-detail__lines-table--po .pur-po-col--unit { width: 4.25rem; min-width: 4.25rem; }
-  .pur-detail .pur-detail__lines-table--po .pur-po-col--qty { width: 6rem; min-width: 6rem; }
+  .pur-detail .pur-detail__lines-table--po .pur-po-col--unit { width: 6.5rem; min-width: 6.5rem; }
+  .pur-detail .pur-detail__lines-table--po .pur-po-col--qty { width: 8.5rem; min-width: 8.5rem; }
   .pur-detail .pur-detail__lines-table--po .pur-po-col--price { width: 10.5rem; min-width: 10.5rem; }
   .pur-detail .pur-detail__lines-table--po .pur-po-col--amount { width: 10.5rem; min-width: 10.5rem; }
-  .pur-detail .pur-detail__lines-table--po .pur-po-col--date { width: 9.5rem; min-width: 9.5rem; }
-  .pur-detail .pur-detail__lines-table--po .pur-po-col--recv { width: 4.5rem; min-width: 4.5rem; }
-  .pur-detail .pur-detail__lines-table--po .pur-po-col--warranty { width: 5.5rem; min-width: 5.5rem; }
+  .pur-detail .pur-detail__lines-table--po .pur-po-col--date { width: 10.5rem; min-width: 10.5rem; }
+  .pur-detail .pur-detail__lines-table--po .pur-po-col--recv { width: 4.75rem; min-width: 4.75rem; }
+  .pur-detail .pur-detail__lines-table--po .pur-po-col--warranty { width: 8.75rem; min-width: 8.75rem; }
   .pur-detail .pur-detail__lines-table--po .pur-po-col--anchor { width: 8.75rem; min-width: 8.75rem; }
   .pur-detail .pur-detail__lines-table--po .pur-po-col--note { width: auto; min-width: 8rem; }
   .pur-detail .pur-detail__lines-table--po td:nth-child(1),
   .pur-detail .pur-detail__lines-table--po th:nth-child(1),
   .pur-detail .pur-detail__lines-table--po td:nth-child(2),
   .pur-detail .pur-detail__lines-table--po th:nth-child(2),
-  .pur-detail .pur-detail__lines-table--po td:nth-child(11),
-  .pur-detail .pur-detail__lines-table--po th:nth-child(11) {
+  .pur-detail .pur-detail__lines-table--po td:nth-child(14),
+  .pur-detail .pur-detail__lines-table--po th:nth-child(14) {
     white-space: normal;
     word-break: break-word;
   }
   .pur-detail .pur-detail__lines-table--po td:nth-child(3),
   .pur-detail .pur-detail__lines-table--po th:nth-child(3),
-  .pur-detail .pur-detail__lines-table--po td:nth-child(9),
-  .pur-detail .pur-detail__lines-table--po th:nth-child(9) {
+  .pur-detail .pur-detail__lines-table--po td:nth-child(10),
+  .pur-detail .pur-detail__lines-table--po th:nth-child(10) {
     text-align: center;
   }
   .pur-detail .pur-detail__lines-table--po .form-input {
@@ -1337,6 +1361,10 @@
   }
   .pur-detail .pur-detail__lines-table--po td.pur-erp__td-num .form-input {
     text-align: right;
+  }
+  .pur-detail .pur-detail__lines-table--po .qty-stepper {
+    width: 100%;
+    max-width: 100%;
   }
   .pur-detail .pur-detail__lines-table--po input[type="date"].form-input {
     padding: 0 6px;

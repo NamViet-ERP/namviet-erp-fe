@@ -54,7 +54,8 @@ export function CreatePoFormFields({
   payableSnapshot,
   payableSnapshotLoading,
 }: Props) {
-  const sourceLabel = sourceKind === 'adhoc' ? 'Mua hàng phát sinh' : 'KHMH';
+  const sourceLabel = sourceKind === 'adhoc' ? 'phiếu phát sinh' : 'kế hoạch mua hàng';
+  const sourceLabelTitle = sourceKind === 'adhoc' ? 'Phiếu phát sinh' : 'Kế hoạch mua hàng';
   const projectDisplayValue = plan
     ? (plan.targetScope === 'factory'
         ? FACTORY_WAREHOUSE_FULL_LABEL
@@ -97,8 +98,8 @@ export function CreatePoFormFields({
               {!planCode
                 ? `Chọn ${sourceLabel} trước`
                 : suppliers.length === 0
-                  ? 'Không còn NCC khả dụng'
-                  : 'Chọn NCC'}
+                  ? 'Không còn nhà cung cấp khả dụng'
+                  : 'Chọn nhà cung cấp'}
             </option>
             {suppliers.map(s => (
               <option key={s} value={s}>{s}</option>
@@ -114,7 +115,7 @@ export function CreatePoFormFields({
             aria-label={`Dự án (tự lấy từ ${sourceLabel})`}
           />
         </FormField>
-        <FormField label="Ghi chú" className="min-w-0">
+        <FormField label="Ghi chú" className="lg:col-span-1 min-w-0">
           <input
             className="form-input form-input-md w-full min-w-0"
             value={note}
@@ -128,7 +129,7 @@ export function CreatePoFormFields({
           <Info size={18} className="alert-banner__icon" aria-hidden />
           <div className="w-full">
             <p className="alert-banner__title">
-              {sourceLabel} <strong>{plan.code}</strong> hiện đã có {plan.relatedOrders.length} đơn PO liên kết:
+              {sourceLabelTitle} <strong>{plan.code}</strong> hiện đã có {plan.relatedOrders.length} đơn mua hàng liên kết:
             </p>
             <div className="alert-banner__list flex flex-wrap gap-2 mt-1">
               {plan.relatedOrders.map(order => {
@@ -154,7 +155,7 @@ export function CreatePoFormFields({
                       <ExternalLink size={10} aria-hidden />
                     </Link>
                     <span>·</span>
-                    <span>{order.supplierName || 'Chưa gắn NCC'}</span>
+                    <span>{order.supplierName || 'Chưa gắn nhà cung cấp'}</span>
                     <span>·</span>
                     <PoStatusPill label={approval.label} tone={approval.tone} />
                     <PoStatusPill label={placement.label} tone={placement.tone} />
@@ -172,75 +173,84 @@ export function CreatePoFormFields({
       ) : null}
       {planCode && !planLoading && !planError && suppliers.length === 0 ? (
         <p role="status" className="pur-detail__muted">
-          {sourceLabel} này không còn NCC nào có SL đặt được. Đóng kế hoạch trên danh sách KHMH nếu đã hoàn tất.
+          {sourceLabelTitle} này không còn nhà cung cấp nào có số lượng đặt được. Đóng kế hoạch trên danh sách kế hoạch mua hàng nếu đã hoàn tất.
         </p>
       ) : null}
       {supplierName && !matchedSupplier ? (
         <p role="alert" className="pur-detail__alert">
-          Không đối chiếu được NCC với danh mục. Vào <strong>Nhà cung cấp → Nhà cung cấp</strong> để tạo NCC trùng tên và đặt hạn công nợ trước khi lưu PO.
+          Không đối chiếu được nhà cung cấp với danh mục. Vào <strong>Nhà cung cấp → Nhà cung cấp</strong> để tạo nhà cung cấp trùng tên và đặt hạn công nợ trước khi lưu đơn hàng.
         </p>
       ) : null}
       {matchedSupplier ? (
-        <div className="pur-dntt__po-card" aria-label="Điều khoản thanh toán NCC">
-          <div className="pur-dntt__po-tile">
-            <div>
-              <span>NCC đối chiếu</span>
-              <strong>{matchedSupplier.supplierName}</strong>
-            </div>
+        <div
+          className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"
+          aria-label="Điều khoản thanh toán nhà cung cấp"
+        >
+          <div className="lg:col-span-2 h-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] px-3.5 py-2.5 flex flex-col justify-between">
+            <span className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+              Nhà cung cấp đối chiếu
+            </span>
+            <strong className="mt-1 text-sm font-semibold text-[var(--md-on-surface)] break-words">
+              {matchedSupplier.supplierName}
+            </strong>
           </div>
-          <div className="pur-dntt__po-tile">
-            <div>
-              <span>Hạn thanh toán (ngày)</span>
-              <strong>{matchedSupplier.maxDebtDays} ngày</strong>
-            </div>
+          <div className="h-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] px-3.5 py-2.5 flex flex-col justify-between">
+            <span className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+              Hạn thanh toán
+            </span>
+            <strong className="mt-1 text-sm font-semibold tabular-nums text-[var(--md-on-surface)]">
+              {matchedSupplier.maxDebtDays} ngày
+            </strong>
           </div>
-          <div className="pur-dntt__po-tile pur-dntt__po-tile--money">
-            <div>
-              <span>Hạn thanh toán dự kiến</span>
-              <strong>{dueDatePreview ? formatDateCell(dueDatePreview) : '-'}</strong>
-            </div>
+          <div className="h-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] px-3.5 py-2.5 flex flex-col justify-between">
+            <span className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+              Hạn thanh toán dự kiến
+            </span>
+            <strong className="mt-1 text-sm font-semibold tabular-nums text-[var(--md-on-surface)]">
+              {dueDatePreview ? formatDateCell(dueDatePreview) : '—'}
+            </strong>
           </div>
-          <div className="pur-dntt__po-tile pur-dntt__po-tile--money">
-            <div>
-              <span>Công nợ hiện tại</span>
-              <strong>
-                {payableSnapshotLoading
-                  ? 'Đang tải…'
-                  : payableSnapshot
-                    ? formatCurrencyFull(payableSnapshot.outstanding)
-                    : '-'}
-              </strong>
-            </div>
-          </div>
-          <div className="pur-dntt__po-tile">
-            <div>
-              <span>Hạn mức công nợ</span>
-              <strong>
-                {payableSnapshot?.creditLimit
-                  ? formatCurrencyFull(payableSnapshot.creditLimit)
+          <div className="h-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] px-3.5 py-2.5 flex flex-col justify-between">
+            <span className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+              Công nợ hiện tại
+            </span>
+            <strong className="mt-1 text-sm font-semibold font-mono tabular-nums text-[var(--md-on-surface)]">
+              {payableSnapshotLoading
+                ? 'Đang tải…'
+                : payableSnapshot
+                  ? formatCurrencyFull(payableSnapshot.outstanding)
                   : '—'}
-              </strong>
-            </div>
+            </strong>
+          </div>
+          <div className="h-full rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] px-3.5 py-2.5 flex flex-col justify-between">
+            <span className="text-xs font-medium text-[var(--md-on-surface-variant)]">
+              Hạn mức công nợ
+            </span>
+            <strong className="mt-1 text-sm font-semibold font-mono tabular-nums text-[var(--md-on-surface)]">
+              {payableSnapshot?.creditLimit
+                ? formatCurrencyFull(payableSnapshot.creditLimit)
+                : '—'}
+            </strong>
           </div>
         </div>
       ) : (
         <p className="pur-detail__muted">
-          Công nợ và điều khoản thanh toán hiển thị trên phiếu PO sau khi đối chiếu NCC master.
+          Công nợ và điều khoản thanh toán hiển thị trên phiếu đơn hàng sau khi đối chiếu nhà cung cấp.
         </p>
       )}
       {payableSnapshot?.overdueCount ? (
         <p className="pur-detail__alert" role="status">
-          {payableSnapshot.overdueCount} DNTT quá hạn ({formatCurrencyFull(payableSnapshot.overdueAmount)}).
+          {payableSnapshot.overdueCount} đề nghị thanh toán quá hạn ({formatCurrencyFull(payableSnapshot.overdueAmount)}).
         </p>
       ) : payableSnapshot && payableSnapshot.unpaidCount > 0 ? (
         <p className="pur-detail__muted">
-          {payableSnapshot.unpaidCount} DNTT chưa thanh toán.
+          {payableSnapshot.unpaidCount} đề nghị thanh toán chưa thanh toán.
         </p>
       ) : null}
       {payableSnapshot?.overLimit ? (
         <p className="pur-detail__alert" role="alert">
           Công nợ hiện tại ({formatCurrencyFull(payableSnapshot.outstanding)}) đã vượt hạn mức
-          ({formatCurrencyFull(payableSnapshot.creditLimit)}). Cân nhắc trước khi đặt thêm hàng từ NCC này.
+          ({formatCurrencyFull(payableSnapshot.creditLimit)}). Cân nhắc trước khi đặt thêm hàng từ nhà cung cấp này.
         </p>
       ) : null}
       {matchedSupplier ? (

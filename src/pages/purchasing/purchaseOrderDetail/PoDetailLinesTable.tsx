@@ -1,5 +1,6 @@
 import CurrencyInput from '../../../components/ui/CurrencyInput';
 import EmptyState from '../../../components/ui/EmptyState';
+import QtyStepper from '../../../components/ui/QtyStepper';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
@@ -35,6 +36,7 @@ export function PoDetailLinesTable({
               <col className="pur-po-col pur-po-col--unit" />
               <col className="pur-po-col pur-po-col--qty" />
               <col className="pur-po-col pur-po-col--price" />
+              <col className="pur-po-col pur-po-col--amount" />
               <col className="pur-po-col pur-po-col--price" />
               <col className="pur-po-col pur-po-col--amount" />
               <col className="pur-po-col pur-po-col--amount" />
@@ -48,16 +50,17 @@ export function PoDetailLinesTable({
               <tr>
                 <th className="pur-detail__th pur-detail__th--base">Tên hàng</th>
                 <th className="pur-detail__th pur-detail__th--base">Quy cách</th>
-                <th className="pur-detail__th pur-detail__th--base">ĐVT</th>
-                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">SL</th>
+                <th className="pur-detail__th pur-detail__th--base">Đơn vị tính</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Số lượng</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá kế hoạch</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Thành tiền kế hoạch</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá PO</th>
-                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Thành tiền</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Thành tiền PO</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Chênh lệch</th>
-                <th className="pur-detail__th pur-detail__th--track">Ngày DK giao</th>
+                <th className="pur-detail__th pur-detail__th--track">Ngày dự kiến giao</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--track">Đã nhận</th>
-                <th className="pur-erp__th-num pur-detail__th pur-detail__th--track">Tháng BH</th>
-                <th className="pur-detail__th pur-detail__th--track">Mốc BH</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--track">Tháng bảo hành</th>
+                <th className="pur-detail__th pur-detail__th--track">Mốc bảo hành</th>
                 <th className="pur-detail__th pur-detail__th--track">Ghi chú</th>
               </tr>
             </thead>
@@ -97,16 +100,17 @@ export function PoDetailLinesTable({
                     <td>{line.unit || '—'}</td>
                     <td className="pur-erp__td-num">
                       {editing ? (
-                        <input
-                          className="form-input text-right"
-                          type="number"
+                        <QtyStepper
+                          allowDecimal
                           min={0}
-                          step="any"
-                          aria-label={`Số lượng ${line.name}`}
                           value={draft?.qty ?? ''}
-                          onChange={e => onEditLinesChange(prev => ({
+                          className="qty-stepper--compact"
+                          ariaLabel={`Số lượng ${line.name}`}
+                          decrementLabel={`Giảm số lượng ${line.name}`}
+                          incrementLabel={`Tăng số lượng ${line.name}`}
+                          onChange={qty => onEditLinesChange(prev => ({
                             ...prev,
-                            [line.id]: { ...prev[line.id]!, qty: e.target.value },
+                            [line.id]: { ...prev[line.id]!, qty },
                           }))}
                         />
                       ) : line.ordered}
@@ -116,6 +120,9 @@ export function PoDetailLinesTable({
                       title={budgetTooltip}
                     >
                       {planUnitPrice > 0 ? formatCurrencyFull(planUnitPrice) : '—'}
+                    </td>
+                    <td className="pur-erp__td-num tabular-nums font-mono text-[var(--md-on-surface-variant)]">
+                      {formatCurrencyFull(planLineAmount)}
                     </td>
                     <td className="pur-erp__td-num">
                       {editing ? (
@@ -130,7 +137,7 @@ export function PoDetailLinesTable({
                         />
                       ) : formatCurrencyFull(line.poPrice)}
                     </td>
-                    <td className="pur-erp__td-num">{formatCurrencyFull(amount)}</td>
+                    <td className="pur-erp__td-num tabular-nums font-mono font-semibold">{formatCurrencyFull(amount)}</td>
                     <td className="pur-erp__td-num tabular-nums font-mono">
                       {hasVariance ? (
                         <div
@@ -167,16 +174,17 @@ export function PoDetailLinesTable({
                     <td className="pur-erp__td-num">{line.received}</td>
                     <td className="pur-erp__td-num">
                       {editing ? (
-                        <input
-                          className="form-input text-center"
-                          type="number"
+                        <QtyStepper
                           min={0}
                           max={120}
-                          aria-label={`Tháng bảo hành ${line.name}`}
                           value={draft?.warrantyMonths ?? ''}
-                          onChange={e => onEditLinesChange(prev => ({
+                          className="qty-stepper--compact"
+                          ariaLabel={`Tháng bảo hành ${line.name}`}
+                          decrementLabel={`Giảm tháng bảo hành ${line.name}`}
+                          incrementLabel={`Tăng tháng bảo hành ${line.name}`}
+                          onChange={warrantyMonths => onEditLinesChange(prev => ({
                             ...prev,
-                            [line.id]: { ...prev[line.id]!, warrantyMonths: e.target.value },
+                            [line.id]: { ...prev[line.id]!, warrantyMonths },
                           }))}
                         />
                       ) : (line.warrantyMonths ?? 0)}

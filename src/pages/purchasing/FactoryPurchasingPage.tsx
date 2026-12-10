@@ -169,14 +169,14 @@ export default function FactoryPurchasingPage() {
 
       <MetricsStrip columns={5}>
         <KpiCard
-          label="Tổng giá trị PO"
+          label="Tổng giá trị đơn hàng"
           value={formatCurrencyFull(summary?.totalPoAmount ?? 0)}
           icon={ShoppingCart}
           tone="primary"
           loading={summaryLoading}
         />
         <KpiCard
-          label="Đã nhập kho NM"
+          label="Đã nhập kho nhà máy"
           value={formatCurrencyFull(summary?.totalImportedValue ?? 0)}
           icon={PackagePlus}
           tone="info"
@@ -190,15 +190,15 @@ export default function FactoryPurchasingPage() {
           loading={summaryLoading}
         />
         <KpiCard
-          label="Giá trị tồn kho NM"
+          label="Giá trị tồn kho nhà máy"
           value={formatCurrencyFull(summary?.currentStockValue ?? 0)}
-          hint={`SL tồn: ${fmtStockQty(summary?.currentStockQty ?? 0)}`}
+          hint={`Số lượng tồn: ${fmtStockQty(summary?.currentStockQty ?? 0)}`}
           icon={Warehouse}
           tone="warning"
           loading={summaryLoading}
         />
         <KpiCard
-          label="Đã phân bổ Dự án"
+          label="Đã phân bổ dự án"
           value={formatCurrencyFull(summary?.totalAllocatedToProjectsValue ?? 0)}
           icon={ArrowRightLeft}
           tone="neutral"
@@ -393,7 +393,7 @@ export default function FactoryPurchasingPage() {
                   <th className="table-header-cell text-right">Khả dụng</th>
                   {canViewPrices ? (
                     <>
-                      <th className="table-header-cell text-right">Giá vốn NM (WAC 3 lô)</th>
+                      <th className="table-header-cell text-right">Giá vốn nhà máy (WAC 3 lô)</th>
                       <th className="table-header-cell text-right">Thành tiền</th>
                     </>
                   ) : null}

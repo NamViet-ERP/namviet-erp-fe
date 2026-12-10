@@ -1,4 +1,4 @@
-import { act, createElement } from 'react';
+import { act, createElement, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -370,5 +370,138 @@ describe('CreatePoLinePicker', () => {
       unitPriceByLine: { 101: '10300000' },
     });
     expect(container.textContent).toContain('+3%');
+  });
+
+  it('renders Thành tiền kế hoạch and Thành tiền PO headers/values and recalculates live with totals strip when SL đặt or Đơn giá PO changes', () => {
+    const line = makeLine({
+      id: 202,
+      productName: 'Ống thép D114',
+      remainingOrderableQty: 20,
+      purchaseUnitPrice: 1_000_000,
+      selectedUnitPrice: 1_000_000,
+    });
+
+    function StatefulWrapper() {
+      const [selectedLineIds, setSelectedLineIds] = useState<number[]>([202]);
+      const [qtyByLine, setQtyByLine] = useState<Record<number, string>>({ 202: '10' });
+      const [unitPriceByLine, setUnitPriceByLine] = useState<Record<number, string>>({ 202: '950000' });
+      const [warrantyMonthsByLine, setWarrantyMonthsByLine] = useState<Record<number, string>>({ 202: '12' });
+      const [warrantyAnchorByLine, setWarrantyAnchorByLine] = useState<Record<number, string>>({ 202: 'delivery' });
+
+      return createElement(
+        MemoryRouter,
+        null,
+        createElement(CreatePoLinePicker, {
+          planCode: 'KHMH-2026-014',
+          planLoading: false,
+          supplierName: 'Công ty Cổ phần Thép Hòa Phát',
+          supplierLines: [line],
+          visibleSupplierLines: [line],
+          productSearch: '',
+          onProductSearchChange: vi.fn(),
+          selectedLineIds,
+          qtyByLine,
+          onQtyChange: setQtyByLine,
+          unitPriceByLine,
+          onUnitPriceChange: setUnitPriceByLine,
+          warrantyMonthsByLine,
+          onWarrantyMonthsChange: setWarrantyMonthsByLine,
+          warrantyAnchorByLine,
+          onWarrantyAnchorChange: setWarrantyAnchorByLine,
+          allVisibleSelected: selectedLineIds.length === 1,
+          someVisibleSelected: selectedLineIds.length > 0,
+          onToggleLine: (id, checked) =>
+            setSelectedLineIds(prev => (checked ? [...prev, id] : prev.filter(x => x !== id))),
+          onToggleSelectAllVisible: checked => setSelectedLineIds(checked ? [202] : []),
+        }),
+      );
+    }
+
+    act(() => {
+      root.render(createElement(StatefulWrapper));
+    });
+
+    const headers = [...container.querySelectorAll('thead th')].map(th => th.textContent?.trim());
+    expect(headers).toContain('Đơn giá kế hoạch');
+    expect(headers).toContain('Thành tiền kế hoạch');
+    expect(headers).toContain('Đơn giá PO');
+    expect(headers).toContain('Thành tiền PO');
+    expect(headers.indexOf('Thành tiền kế hoạch')).toBe(headers.indexOf('Đơn giá kế hoạch') + 1);
+    expect(headers.indexOf('Thành tiền PO')).toBe(headers.indexOf('Đơn giá PO') + 1);
+
+    // Initial: qty 10 * 1.000.000 = 10.000.000 (plan), qty 10 * 950.000 = 9.500.000 (PO)
+    expect(container.textContent).toContain('10.000.000');
+    expect(container.textContent).toContain('9.500.000');
+    const summaryStrip = container.querySelector('[aria-label="Tổng hợp giá trị dòng hàng đã chọn"]');
+    expect(summaryStrip?.textContent).toContain('Đã chọn: 1 dòng');
+    expect(summaryStrip?.textContent).toContain('Tổng tiền kế hoạch: 10.000.000');
+    expect(summaryStrip?.textContent).toContain('Tổng tiền PO: 9.500.000');
+    expect(summaryStrip?.textContent).toContain('Chênh lệch: -500.000');
+
+    // Change SL đặt from 10 to 7
+    const qtyInput = container.querySelector<HTMLInputElement>(
+      `input[aria-label="Số lượng đặt ${line.productName}"]`,
+    );
+    expect(qtyInput).not.toBeNull();
+    act(() => {
+      setInputValue(qtyInput!, '7');
+    });
+
+    expect(container.textContent).toContain('7.000.000');
+    expect(container.textContent).toContain('6.650.000');
+    expect(summaryStrip?.textContent).toContain('Tổng tiền kế hoạch: 7.000.000');
+    expect(summaryStrip?.textContent).toContain('Tổng tiền PO: 6.650.000');
+    expect(summaryStrip?.textContent).toContain('Chênh lệch: -350.000');
+
+    // Change Đơn giá PO from 950.000 to 1.100.000
+    const priceInput = container.querySelector<HTMLInputElement>(
+      `input[aria-label="Đơn giá ${line.productName}"]`,
+    );
+    expect(priceInput).not.toBeNull();
+    act(() => {
+      priceInput!.focus();
+      setInputValue(priceInput!, '1100000');
+    });
+
+    expect(container.textContent).toContain('7.700.000');
+    expect(summaryStrip?.textContent).toContain('Tổng tiền kế hoạch: 7.000.000');
+    expect(summaryStrip?.textContent).toContain('Tổng tiền PO: 7.700.000');
+    expect(summaryStrip?.textContent).toContain('Chênh lệch: +700.000');
+
+    // Click - / + stepper buttons on SL đặt and Tháng BH
+    const decQtyBtn = container.querySelector<HTMLButtonElement>(
+      `button[aria-label="Giảm số lượng đặt ${line.productName}"]`,
+    );
+    const incWarrantyBtn = container.querySelector<HTMLButtonElement>(
+      `button[aria-label="Tăng tháng bảo hành ${line.productName}"]`,
+    );
+    const warrantyInput = container.querySelector<HTMLInputElement>(
+      `input[aria-label="Tháng bảo hành ${line.productName}"]`,
+    );
+    expect(decQtyBtn).not.toBeNull();
+    expect(incWarrantyBtn).not.toBeNull();
+    expect(warrantyInput?.value).toBe('12');
+
+    act(() => {
+      decQtyBtn!.click();
+      incWarrantyBtn!.click();
+    });
+
+    expect(qtyInput!.value).toBe('6');
+    expect(warrantyInput!.value).toBe('13');
+    expect(summaryStrip?.textContent).toContain('Tổng tiền kế hoạch: 6.000.000');
+    expect(summaryStrip?.textContent).toContain('Tổng tiền PO: 6.600.000');
+    expect(summaryStrip?.textContent).toContain('Chênh lệch: +600.000');
+  });
+
+  it('clears displayed SL đặt input to empty string alongside — when a row is unchecked even if qtyByLine retains a prior value', () => {
+    const { line } = renderPicker([]);
+    const qtyInput = container.querySelector<HTMLInputElement>(
+      `input[aria-label="Số lượng đặt ${line.productName}"]`,
+    );
+    expect(qtyInput).not.toBeNull();
+    expect(qtyInput?.disabled).toBe(true);
+    expect(qtyInput?.value).toBe('');
+    expect(container.textContent).toContain('—');
   });
 });

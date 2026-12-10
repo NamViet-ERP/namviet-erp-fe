@@ -8,6 +8,7 @@ import PageHeader from '../../../components/ui/PageHeader';
 import PageShell from '../../../components/ui/PageShell';
 import TableShell from '../../../components/ui/TableShell';
 import { getApiErrorMessage } from '../../../lib/apiClient';
+import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { PoDeliveryEvaluationsSection } from './PoDeliveryEvaluationsSection';
 import { PoDetailHeaderActions } from './PoDetailHeaderActions';
 import { PoDetailLinesTable } from './PoDetailLinesTable';
@@ -89,24 +90,54 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
           </section>
         ) : (
           <>
-            <PoDetailSummaryCard
-              order={d.order}
-              editing={d.editing}
-              canEdit={Boolean(d.canUpdate && (d.isDraft || d.isRejected) && !d.editing)}
-              onStartEdit={d.startEdit}
-              editOrderDate={d.editOrderDate}
-              editNote={d.editNote}
-              editSupplierId={d.editSupplierId}
-              supplierOptions={d.supplierOptions}
-              onEditOrderDateChange={d.setEditOrderDate}
-              onEditNoteChange={d.setEditNote}
-              onEditSupplierIdChange={d.setEditSupplierId}
-              approval={d.approval}
-              placement={d.placement}
-              delivery={d.delivery}
-              payment={d.payment}
-              paymentWarning={d.paymentWarning}
-            />
+            {(() => {
+              let livePlanTotalAmount: number | undefined;
+              let liveTotalAmount: number | undefined;
+              let liveVarianceAmount: number | undefined;
+              let liveVariancePercent: number | null | undefined;
+              if (d.editing) {
+                let planSum = 0;
+                let poSum = 0;
+                for (const line of d.lines) {
+                  const draft = d.editLines[line.id];
+                  const qty = Number(String(draft?.qty ?? line.ordered).replace(',', '.')) || 0;
+                  const price = parseCurrencyInput(draft?.unitPrice ?? String(line.poPrice));
+                  const planUnitPrice = line.planUnitPrice ?? line.estPrice ?? 0;
+                  planSum += Number.isFinite(qty * planUnitPrice) ? qty * planUnitPrice : (line.planLineAmount ?? 0);
+                  poSum += Number.isFinite(qty * price) ? qty * price : line.lineAmount;
+                }
+                livePlanTotalAmount = planSum;
+                liveTotalAmount = poSum;
+                liveVarianceAmount = poSum - planSum;
+                liveVariancePercent = planSum > 0
+                  ? Math.round((liveVarianceAmount / planSum) * 10000) / 100
+                  : null;
+              }
+              return (
+                <PoDetailSummaryCard
+                  order={d.order}
+                  editing={d.editing}
+                  canEdit={Boolean(d.canUpdate && (d.isDraft || d.isRejected) && !d.editing)}
+                  onStartEdit={d.startEdit}
+                  editOrderDate={d.editOrderDate}
+                  editNote={d.editNote}
+                  editSupplierId={d.editSupplierId}
+                  supplierOptions={d.supplierOptions}
+                  onEditOrderDateChange={d.setEditOrderDate}
+                  onEditNoteChange={d.setEditNote}
+                  onEditSupplierIdChange={d.setEditSupplierId}
+                  approval={d.approval}
+                  placement={d.placement}
+                  delivery={d.delivery}
+                  payment={d.payment}
+                  paymentWarning={d.paymentWarning}
+                  livePlanTotalAmount={livePlanTotalAmount}
+                  liveTotalAmount={liveTotalAmount}
+                  liveVarianceAmount={liveVarianceAmount}
+                  liveVariancePercent={liveVariancePercent}
+                />
+              );
+            })()}
 
             <PoDetailLinesTable
               lines={d.lines}

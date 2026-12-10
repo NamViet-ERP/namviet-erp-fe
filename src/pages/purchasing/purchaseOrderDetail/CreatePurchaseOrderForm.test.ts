@@ -271,7 +271,7 @@ describe('CreatePurchaseOrderForm', () => {
     });
     await flush();
 
-    const planInput = container.querySelector<HTMLInputElement>('input[aria-label="Mã KHMH"]')!;
+    const planInput = container.querySelector<HTMLInputElement>('input[aria-label="Mã kế hoạch mua hàng"]')!;
     vi.spyOn(planInput, 'getBoundingClientRect').mockReturnValue({
       width: 280,
       height: 36,
@@ -298,7 +298,7 @@ describe('CreatePurchaseOrderForm', () => {
     await flush();
 
     const supplierSelect = container.querySelector<HTMLSelectElement>(
-      'select[aria-label="Nhà cung cấp theo KHMH"]',
+      'select[aria-label="Nhà cung cấp theo kế hoạch mua hàng"]',
     )!;
     const optionValues = Array.from(supplierSelect.options).map(o => o.value);
     expect(optionValues).toContain('Công ty Cổ phần Thép Hòa Phát');

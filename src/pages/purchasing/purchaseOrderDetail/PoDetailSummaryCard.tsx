@@ -30,6 +30,10 @@ type Props = {
   delivery: StatusView;
   payment: StatusView;
   paymentWarning: StatusView;
+  livePlanTotalAmount?: number;
+  liveTotalAmount?: number;
+  liveVarianceAmount?: number;
+  liveVariancePercent?: number | null;
 };
 
 type StepState = 'done' | 'active' | 'rejected' | 'pending';
@@ -65,6 +69,10 @@ export function PoDetailSummaryCard({
   delivery,
   payment,
   paymentWarning,
+  livePlanTotalAmount,
+  liveTotalAmount,
+  liveVarianceAmount,
+  liveVariancePercent,
 }: Props) {
   const status = (order.approvalStatus ?? '').trim().toLowerCase();
   const isRejected = status === 'rejected';
@@ -119,11 +127,19 @@ export function PoDetailSummaryCard({
     },
   ];
 
-  const planTotal = order.planTotalAmount ?? 0;
-  const actualTotal = order.totalAmount ?? 0;
-  const varianceAmount = order.priceVarianceAmount ?? (actualTotal - planTotal);
-  const variancePercent = order.priceVariancePercent
-    ?? (planTotal > 0 ? Math.round(((actualTotal - planTotal) / planTotal) * 10000) / 100 : null);
+  const planTotal = editing && livePlanTotalAmount !== undefined
+    ? livePlanTotalAmount
+    : (order.planTotalAmount ?? 0);
+  const actualTotal = editing && liveTotalAmount !== undefined
+    ? liveTotalAmount
+    : (order.totalAmount ?? 0);
+  const varianceAmount = editing && liveVarianceAmount !== undefined
+    ? liveVarianceAmount
+    : (order.priceVarianceAmount ?? (actualTotal - planTotal));
+  const variancePercent = editing && liveVariancePercent !== undefined
+    ? liveVariancePercent
+    : (order.priceVariancePercent
+      ?? (planTotal > 0 ? Math.round(((actualTotal - planTotal) / planTotal) * 10000) / 100 : null));
   const isSaving = varianceAmount < -0.5;
   const isOver = varianceAmount > 0.5;
 
