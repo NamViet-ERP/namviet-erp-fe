@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarClock, PackagePlus, Truck } from 'lucide-react';
+import { CalendarClock, Check, PackagePlus, Truck } from 'lucide-react';
 import EmptyState from '../../components/ui/EmptyState';
 import FilterToolbar from '../../components/ui/FilterToolbar';
 import KpiCard from '../../components/ui/KpiCard';
@@ -31,11 +31,12 @@ const STATUS_FILTERS: Array<{ value: ArrivalPlanLineStatus | 'all'; label: strin
   { value: 'upcoming', label: 'Sắp về' },
   { value: 'due_today', label: 'Đến hạn' },
   { value: 'overdue', label: 'Quá hạn' },
+  { value: 'unscheduled', label: 'Chưa có ngày DK' },
 ];
 
 export default function ArrivalPlansPage() {
   const canViewPrices = useCanViewWmsPrices();
-  const [daysAhead, setDaysAhead] = useState(7);
+  const [daysAhead, setDaysAhead] = useState<number | null>(null);
   const [lineStatus, setLineStatus] = useState<ArrivalPlanLineStatus | 'all'>('all');
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -50,12 +51,23 @@ export default function ArrivalPlansPage() {
     return projects.filter(
       p =>
         matchesVietnameseSearch(search, p.projectCode, p.projectName)
-        || p.lines.some(l => matchesVietnameseSearch(search, l.productName, l.planCode)),
+        || p.lines.some(l =>
+          matchesVietnameseSearch(search, l.productName, l.planCode, l.poCode, l.pendingReceiptCode),
+        ),
     );
   }, [projects, search]);
 
   const totalLines = filtered.reduce((s, p) => s + p.lineCount, 0);
   const totalQty = filtered.reduce((s, p) => s + p.totalRemainingQty, 0);
+  const hasActiveFilters = Boolean(search.trim() || daysAhead !== null || lineStatus !== 'all');
+  const activeStatusLabel = STATUS_FILTERS.find(f => f.value === lineStatus)?.label;
+
+  const handleResetFilters = () => {
+    setSearch('');
+    setDaysAhead(null);
+    setLineStatus('all');
+    setExpanded(null);
+  };
 
   return (
     <PageShell className="arrival-plans-page">
@@ -90,43 +102,63 @@ export default function ArrivalPlansPage() {
           className="arrival-plans-toolbar"
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Tìm dự án, mã KHMH, mặt hàng…"
+          searchPlaceholder="Tìm dự án, mã KHMH, PO, mặt hàng…"
+          hasActiveFilters={hasActiveFilters}
+          onReset={handleResetFilters}
           filters={
-            <div className="arrival-plans-filters flex flex-wrap items-center gap-2.5">
-              <div className="arrival-plans-day-chips" role="group" aria-label="Lọc thời gian">
-                {DAY_PRESETS.map(p => (
-                  <button
-                    key={p.days}
-                    type="button"
-                    className={
-                      daysAhead === p.days
-                        ? 'arrival-plans-day-chip is-active'
-                        : 'arrival-plans-day-chip'
-                    }
-                    onClick={() => {
-                      setDaysAhead(p.days);
-                      setExpanded(null);
-                    }}
-                  >
-                    {p.label}
-                  </button>
-                ))}
+            <div className="arrival-plans-filters">
+              <div className="arrival-plans-filter-group">
+                <span className="arrival-plans-filter-label">Thời gian:</span>
+                <div className="arrival-plans-day-chips" role="group" aria-label="Lọc thời gian">
+                  {DAY_PRESETS.map(p => {
+                    const isSelected = daysAhead === p.days;
+                    return (
+                      <button
+                        key={p.days}
+                        type="button"
+                        aria-pressed={isSelected}
+                        className={
+                          isSelected
+                            ? 'arrival-plans-day-chip arrival-plans-day-chip--check is-active'
+                            : 'arrival-plans-day-chip arrival-plans-day-chip--check'
+                        }
+                        onClick={() => {
+                          setDaysAhead(prev => (prev === p.days ? null : p.days));
+                          setExpanded(null);
+                        }}
+                      >
+                        <span className="arrival-plans-day-chip__box" aria-hidden>
+                          {isSelected ? <Check size={12} strokeWidth={3} /> : null}
+                        </span>
+                        <span>{p.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="arrival-plans-day-chips" role="group" aria-label="Lọc trạng thái">
-                {STATUS_FILTERS.map(f => (
-                  <button
-                    key={f.value}
-                    type="button"
-                    className={
-                      lineStatus === f.value
-                        ? 'arrival-plans-day-chip is-active'
-                        : 'arrival-plans-day-chip'
-                    }
-                    onClick={() => setLineStatus(f.value)}
-                  >
-                    {f.label}
-                  </button>
-                ))}
+
+              <div className="arrival-plans-filter-group">
+                <span className="arrival-plans-filter-label">Trạng thái:</span>
+                <div className="arrival-plans-day-chips" role="group" aria-label="Lọc trạng thái">
+                  {STATUS_FILTERS.map(f => (
+                    <button
+                      key={f.value}
+                      type="button"
+                      aria-pressed={lineStatus === f.value}
+                      className={
+                        lineStatus === f.value
+                          ? 'arrival-plans-day-chip is-active'
+                          : 'arrival-plans-day-chip'
+                      }
+                      onClick={() => {
+                        setLineStatus(f.value);
+                        setExpanded(null);
+                      }}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           }
@@ -134,17 +166,25 @@ export default function ArrivalPlansPage() {
 
         {data && (
           <div className="arrival-plans-window text-sm text-[var(--md-on-surface-variant)] tabular-nums">
-            <span>
-              Hôm nay {formatDateCell(data.asOfDate ?? data.windowTo)}
-              {' → '}
-              {daysAhead} ngày tới ({formatDateCell(data.windowTo)})
-            </span>
-            {(data.overdueLookbackDays ?? 0) > 0 ? (
-              <span className="ml-2 opacity-80">
-                · Kèm quá hạn tối đa {data.overdueLookbackDays} ngày
-                (từ {formatDateCell(data.windowFrom)})
+            {daysAhead === null ? (
+              <span>
+                Đang hiển thị toàn bộ kế hoạch hàng về (bao gồm quá hạn và chưa có ngày dự kiến)
               </span>
-            ) : null}
+            ) : (
+              <>
+                <span>
+                  Hôm nay {formatDateCell(data.asOfDate ?? data.windowTo ?? undefined)}
+                  {' → '}
+                  {daysAhead} ngày tới ({formatDateCell(data.windowTo ?? undefined)})
+                </span>
+                {(data.overdueLookbackDays ?? 0) > 0 && data.windowFrom ? (
+                  <span className="ml-2 opacity-80">
+                    · Kèm quá hạn tối đa {data.overdueLookbackDays} ngày
+                    (từ {formatDateCell(data.windowFrom)})
+                  </span>
+                ) : null}
+              </>
+            )}
           </div>
         )}
 
@@ -159,9 +199,13 @@ export default function ArrivalPlansPage() {
         ) : filtered.length === 0 ? (
           <EmptyState
             message={
-              lineStatus === 'all'
-                ? `Không có hàng về trong ${daysAhead} ngày tới (tính cả quá hạn trong ${data?.overdueLookbackDays ?? 30} ngày gần đây).`
-                : `Không có dòng "${STATUS_FILTERS.find(f => f.value === lineStatus)?.label}" trong ${daysAhead} ngày tới.`
+              daysAhead === null
+                ? lineStatus === 'all'
+                  ? 'Không có kế hoạch hàng về nào đang chờ nhận.'
+                  : `Không có dòng "${activeStatusLabel}" nào đang chờ nhận.`
+                : lineStatus === 'all'
+                  ? `Không có hàng về trong ${daysAhead} ngày tới (tính cả quá hạn trong ${data?.overdueLookbackDays ?? 30} ngày gần đây).`
+                  : `Không có dòng "${activeStatusLabel}" trong ${daysAhead} ngày tới.`
             }
             icon={CalendarClock}
           />

@@ -69,10 +69,22 @@ function toImportUpdateDto(imp: Import, patch: Partial<CreateImportDto> = {}): C
   };
 }
 
+function formatDocRef(prefix: string, code: string | null | undefined): string {
+  const trimmed = (code ?? '').trim();
+  if (!trimmed) return prefix;
+  const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (new RegExp(`^${escaped}(?:[-\\s]|$)`, 'i').test(trimmed)) {
+    return trimmed;
+  }
+  return `${prefix} ${trimmed}`;
+}
+
 function directDispatchNote(imp: Import): string {
-  return /^Nhập kho từ PO/i.test(imp.note.trim())
-    ? `Xuất thẳng công trường từ PO ${imp.referenceCode}`
-    : imp.note;
+  const trimmedNote = (imp.note ?? '').trim();
+  if (/^Nhập kho từ PO(?:[-\s]|$)/i.test(trimmedNote)) {
+    return `Xuất thẳng công trường từ ${formatDocRef('PO', imp.referenceCode)}`;
+  }
+  return imp.note;
 }
 
 type Props = {

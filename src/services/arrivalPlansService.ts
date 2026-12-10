@@ -13,9 +13,9 @@ export type {
 } from '../types/api/arrivalPlansApi';
 
 export const arrivalPlansService = {
-  list(daysAhead: number, params: ArrivalPlansListParams = {}): Promise<ArrivalPlanListApiDto> {
+  list(daysAhead: number | null, params: ArrivalPlansListParams = {}): Promise<ArrivalPlanListApiDto> {
     return apiClient.get<ArrivalPlanListApiDto>('/api/purchasing/arrival-plans', {
-      daysAhead,
+      daysAhead: daysAhead ?? undefined,
       projectCode: params.projectCode || undefined,
       lineStatus: params.lineStatus || undefined,
       overdueLookbackDays: params.overdueLookbackDays,

@@ -100,25 +100,48 @@
   line-height: 1.35;
 }
 
-.arrival-plans-toolbar {
+.arrival-plans-toolbar .erp-filter-toolbar__controls {
+  width: 100%;
   flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-start;
+  align-items: center;
+  gap: 12px 16px;
 }
 
 .arrival-plans-filters {
-  flex: 1;
+  display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.arrival-plans-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.arrival-plans-filter-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--md-on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
 }
 
 .arrival-plans-day-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 
 .arrival-plans-day-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
   border: 1px solid var(--md-outline-variant);
   background: var(--md-surface);
   color: var(--md-on-surface);
@@ -126,13 +149,52 @@
   padding: 6px 12px;
   font-size: var(--fs-sm);
   font-weight: 600;
+  line-height: 1.25;
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.arrival-plans-day-chip:hover {
+  border-color: color-mix(in srgb, var(--md-primary) 50%, var(--md-outline-variant));
+}
+
+.arrival-plans-day-chip--check {
+  border-radius: 10px;
+  padding: 6px 11px;
+}
+
+.arrival-plans-day-chip__box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--md-outline);
+  background: var(--md-surface);
+  color: var(--md-on-primary);
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .arrival-plans-day-chip.is-active {
   border-color: var(--md-primary);
   background: color-mix(in srgb, var(--md-primary) 14%, transparent);
   color: var(--md-primary);
+}
+
+.arrival-plans-day-chip.is-active .arrival-plans-day-chip__box {
+  border-color: var(--md-primary);
+  background: var(--md-primary);
+}
+
+@media (max-width: 639px) {
+  .arrival-plans-filter-group {
+    width: 100%;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
 }
 
 .arrival-plans-window {
@@ -233,6 +295,11 @@
   background: color-mix(in srgb, var(--md-error) 14%, transparent);
   color: var(--md-error);
   font-weight: 700;
+}
+
+.arrival-plans-pill--unscheduled {
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface-variant);
 }
 
 .arrival-plans-project__chevron {

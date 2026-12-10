@@ -183,7 +183,7 @@ export const queryKeys = {
   },
   arrivalPlans: {
     list: (
-      daysAhead: number,
+      daysAhead: number | null,
       params?: { projectCode?: string; lineStatus?: string; overdueLookbackDays?: number },
     ) =>
       [

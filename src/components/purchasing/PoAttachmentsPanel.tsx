@@ -17,6 +17,7 @@ import { PURCHASE_DOC_TYPE_OPTIONS } from '../../lib/purchasing/purchaseDocTypes
 
 /** Ô hồ sơ trên chi tiết PO — đủ loại Phase 3. */
 const ATTACHMENT_SLOTS = PURCHASE_DOC_TYPE_OPTIONS;
+const OPTIMISTIC_ID_PREFIX = '__optimistic__:';
 
 interface PendingAttachment {
   localId: string;
@@ -72,6 +73,7 @@ function PoAttachmentSlot({
               type="button"
               variant="outlined"
               size="sm"
+              className="whitespace-nowrap shrink-0"
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
             >
@@ -127,50 +129,62 @@ function PoAttachmentSlot({
               ) : null}
             </li>
           ))}
-          {items.map(att => (
-            <li key={att.id} className="po-attach-slot__item">
-              <div className="po-attach-slot__file">
-                <FileText size={14} strokeWidth={1.75} aria-hidden />
-                <div className="min-w-0">
-                  <div className="po-attach-slot__filename" title={att.fileName}>
-                    {att.fileName}
-                  </div>
-                  <div className="po-attach-slot__meta">
-                    {formatDateTimeVi(att.uploadedAt) ?? '—'}
-                    {att.uploadedByName ? ` · ${att.uploadedByName}` : ''}
+          {items.map(att => {
+            const isOptimistic = att.id.startsWith(OPTIMISTIC_ID_PREFIX);
+            const metaText = isOptimistic
+              ? 'Đang lưu…'
+              : `${formatDateTimeVi(att.uploadedAt) ?? '—'}${att.uploadedByName ? ` · ${att.uploadedByName}` : ''}`;
+            return (
+              <li
+                key={att.id}
+                className={
+                  isOptimistic
+                    ? 'po-attach-slot__item po-attach-slot__item--saving'
+                    : 'po-attach-slot__item'
+                }
+              >
+                <div className="po-attach-slot__file">
+                  <FileText size={14} strokeWidth={1.75} aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <div className="po-attach-slot__filename" title={att.fileName}>
+                      {att.fileName}
+                    </div>
+                    <div className="po-attach-slot__meta" title={metaText}>
+                      {metaText}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="po-attach-slot__actions">
-                <Button
-                  type="button"
-                  variant="outlined"
-                  size="sm"
-                  title={`Tải ${att.fileName}`}
-                  aria-label={`Tải ${att.fileName}`}
-                  disabled={busy}
-                  onClick={() => {
-                    void onDownload(att.id, att.fileName);
-                  }}
-                >
-                  <Download size={13} strokeWidth={1.75} aria-hidden />
-                </Button>
-                {canUpload ? (
+                <div className="po-attach-slot__actions">
                   <Button
                     type="button"
                     variant="outlined"
                     size="sm"
-                    title={`Xóa ${att.fileName}`}
-                    aria-label={`Xóa ${att.fileName}`}
-                    disabled={busy}
-                    onClick={() => onDeleteSaved(att.id, att.fileName)}
+                    title={`Tải ${att.fileName}`}
+                    aria-label={`Tải ${att.fileName}`}
+                    disabled={busy || isOptimistic}
+                    onClick={() => {
+                      void onDownload(att.id, att.fileName);
+                    }}
                   >
-                    <Trash2 size={13} strokeWidth={1.75} aria-hidden />
+                    <Download size={13} strokeWidth={1.75} aria-hidden />
                   </Button>
-                ) : null}
-              </div>
-            </li>
-          ))}
+                  {canUpload ? (
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      size="sm"
+                      title={`Xóa ${att.fileName}`}
+                      aria-label={`Xóa ${att.fileName}`}
+                      disabled={busy || isOptimistic}
+                      onClick={() => onDeleteSaved(att.id, att.fileName)}
+                    >
+                      <Trash2 size={13} strokeWidth={1.75} aria-hidden />
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </article>
@@ -224,31 +238,84 @@ export default function PoAttachmentsPanel({
     if (pending.length === 0) return;
     setSaving(true);
     const queue = [...pending];
+    const key = queryKeys.purchaseOrders.attachments(poCode);
+    const previous = qc.getQueryData<PurchaseOrderAttachmentApiDto[]>(key);
+    const nowIso = new Date().toISOString();
+
+    const optimisticItems: PurchaseOrderAttachmentApiDto[] = queue.map(item => ({
+      id: `${OPTIMISTIC_ID_PREFIX}${item.localId}`,
+      poCode,
+      docType: item.docType,
+      fileName: item.file.name,
+      storageKey: '',
+      uploadedAt: nowIso,
+      uploadedByName: null,
+    }));
+
+    setPending([]);
+    qc.setQueryData<PurchaseOrderAttachmentApiDto[]>(key, old => [
+      ...(old ?? []),
+      ...optimisticItems,
+    ]);
+
     let ok = 0;
-    try {
-      for (const item of queue) {
-        await purchaseOrdersService.uploadAttachment(poCode, item.file, item.docType);
+    const failedItems: PendingAttachment[] = [];
+
+    for (const item of queue) {
+      const optimisticId = `${OPTIMISTIC_ID_PREFIX}${item.localId}`;
+      try {
+        const saved = await purchaseOrdersService.uploadAttachment(poCode, item.file, item.docType);
         ok += 1;
-        setPending(prev => prev.filter(p => p.localId !== item.localId));
+        qc.setQueryData<PurchaseOrderAttachmentApiDto[]>(key, old =>
+          (old ?? []).map(att => (att.id === optimisticId ? saved : att)),
+        );
+      } catch (err) {
+        qc.setQueryData<PurchaseOrderAttachmentApiDto[]>(key, old =>
+          (old ?? []).filter(att => att.id !== optimisticId),
+        );
+        failedItems.push(item);
+        if (failedItems.length === 1) {
+          showToast('error', getApiErrorMessage(err, 'Lưu hồ sơ thất bại'));
+        }
       }
-      await reload();
-      showToast('success', ok === 1 ? 'Đã lưu hồ sơ đính kèm.' : `Đã lưu ${ok} hồ sơ đính kèm.`);
-    } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Lưu hồ sơ thất bại'));
-      await reload();
-    } finally {
-      setSaving(false);
     }
+
+    if (failedItems.length > 0) {
+      setPending(prev => [...failedItems, ...prev]);
+      if (previous === undefined) {
+        await reload();
+      }
+    } else {
+      await reload();
+    }
+
+    if (ok > 0) {
+      showToast('success', ok === 1 ? 'Đã lưu hồ sơ đính kèm.' : `Đã lưu ${ok} hồ sơ đính kèm.`);
+    }
+    setSaving(false);
   };
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
+    const target = deleteTarget;
+    const key = queryKeys.purchaseOrders.attachments(poCode);
+    const previous = qc.getQueryData<PurchaseOrderAttachmentApiDto[]>(key);
+
+    qc.setQueryData<PurchaseOrderAttachmentApiDto[]>(key, old =>
+      (old ?? []).filter(att => att.id !== target.id),
+    );
+    setDeleteTarget(null);
+
     try {
-      await purchaseOrdersService.deleteAttachment(poCode, deleteTarget.id);
-      await reload();
+      await purchaseOrdersService.deleteAttachment(poCode, target.id);
       showToast('success', 'Đã xóa hồ sơ đính kèm.');
-      setDeleteTarget(null);
+      void reload();
     } catch (err) {
+      if (previous !== undefined) {
+        qc.setQueryData(key, previous);
+      } else {
+        void reload();
+      }
       showToast('error', getApiErrorMessage(err, 'Không xóa được hồ sơ'));
     }
   };

@@ -79,3 +79,6 @@ scripts/*
 recovered_*.tsx
 
 artifacts/
+.ast-graph/
+
+.fake

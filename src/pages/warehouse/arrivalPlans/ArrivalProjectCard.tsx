@@ -8,6 +8,7 @@ const LINE_STATUS_META: Record<ArrivalPlanLineStatus, { label: string; className
   upcoming: { label: 'Sắp về', className: 'arrival-plans-pill--upcoming' },
   due_today: { label: 'Đến hạn', className: 'arrival-plans-pill--due-today' },
   overdue: { label: 'Quá hạn', className: 'arrival-plans-pill--overdue' },
+  unscheduled: { label: 'Chưa có ngày DK', className: 'arrival-plans-pill--unscheduled' },
 };
 
 function fmtArrivalQty(n: number) {
@@ -91,40 +92,66 @@ export default function ArrivalProjectCard({
               </tr>
             }
           >
-            {project.lines.map(line => (
-              <tr key={line.lineId} className="table-row">
-                <td className="table-cell">
-                  <div className="font-semibold line-clamp-2" title={line.productName}>
-                    {line.productName}
-                  </div>
-                  {line.materialCode && (
-                    <div className="text-xs text-[var(--md-on-surface-variant)] font-mono">
-                      {line.materialCode}
+            {project.lines.map(line => {
+              const statusMeta = LINE_STATUS_META[line.lineStatus as ArrivalPlanLineStatus] ?? {
+                label: line.lineStatus,
+                className: '',
+              };
+              const statusLabel =
+                line.lineStatus === 'overdue' && line.delayDays
+                  ? `Quá hạn (${line.delayDays} ngày)`
+                  : statusMeta.label;
+              return (
+                <tr key={line.lineId} className="table-row">
+                  <td className="table-cell">
+                    <div className="font-semibold line-clamp-2" title={line.productName}>
+                      {line.productName}
                     </div>
-                  )}
-                </td>
-                <td className="table-cell text-right tabular-nums font-semibold">
-                  {fmtArrivalQty(line.remainingQty)}
-                </td>
-                <td className="table-cell">{line.unit}</td>
-                <td className="table-cell tabular-nums whitespace-nowrap">
-                  {formatDateCell(line.expectedDeliveryDate)}
-                </td>
-                <td className="table-cell whitespace-nowrap">
-                  <span className={`arrival-plans-pill ${LINE_STATUS_META[line.lineStatus as ArrivalPlanLineStatus].className}`}>
-                    {LINE_STATUS_META[line.lineStatus as ArrivalPlanLineStatus].label}
-                  </span>
-                </td>
-                <td className="table-cell max-w-[160px]">
-                  <span className="line-clamp-2">{line.purchaseSupplierName || '—'}</span>
-                </td>
-                {canViewPrices && (
-                  <td className="table-cell text-right tabular-nums">
-                    {line.unitPrice != null ? formatCurrencyFull(line.unitPrice) : '—'}
+                    {(line.materialCode || line.poCode || line.pendingReceiptCode) && (
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {line.materialCode && (
+                          <span className="text-xs text-[var(--md-on-surface-variant)] font-mono">
+                            {line.materialCode}
+                          </span>
+                        )}
+                        {line.poCode && (
+                          <span className="arrival-plans-pill font-mono text-[var(--md-primary)]">
+                            PO: {line.poCode}
+                          </span>
+                        )}
+                        {line.pendingReceiptCode && (
+                          <span className="arrival-plans-pill arrival-plans-pill--qty font-mono">
+                            NK: {line.pendingReceiptCode}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </td>
-                )}
-              </tr>
-            ))}
+                  <td className="table-cell text-right tabular-nums font-semibold">
+                    {fmtArrivalQty(line.remainingQty)}
+                  </td>
+                  <td className="table-cell">{line.unit}</td>
+                  <td className="table-cell tabular-nums whitespace-nowrap">
+                    {line.expectedDeliveryDate
+                      ? formatDateCell(line.expectedDeliveryDate)
+                      : 'Chưa có ngày DK'}
+                  </td>
+                  <td className="table-cell whitespace-nowrap">
+                    <span className={`arrival-plans-pill ${statusMeta.className}`}>
+                      {statusLabel}
+                    </span>
+                  </td>
+                  <td className="table-cell max-w-[160px]">
+                    <span className="line-clamp-2">{line.purchaseSupplierName || '—'}</span>
+                  </td>
+                  {canViewPrices && (
+                    <td className="table-cell text-right tabular-nums">
+                      {line.unitPrice != null ? formatCurrencyFull(line.unitPrice) : '—'}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </TableShell>
           <p className="arrival-plans-hint">
             Khi nhận đủ trên phiếu nhập kho hoặc xuất thẳng (đã duyệt), dòng không còn trong kế hoạch hàng về.

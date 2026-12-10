@@ -242,4 +242,62 @@ describe('notificationsService.history & Header Notification Bell History Tab', 
 
     expect(container.textContent).toContain('Chưa có lịch sử hoạt động.');
   });
+
+  it('renders arrival_overdue and arrival_due notification types with fallback titles', async () => {
+    vi.spyOn(notificationsService, 'pending').mockResolvedValue({
+      totalCount: 2,
+      importCount: 0,
+      exportCount: 0,
+      transferCount: 0,
+      stocktakeCount: 0,
+      estimateCount: 0,
+      planCount: 0,
+      orderCount: 0,
+      paymentCount: 0,
+      warrantyExpiringCount: 0,
+      items: [
+        {
+          id: 'arrival-overdue:101',
+          kind: 'arrival_overdue',
+          voucherCode: 'PO-2026-019',
+          title: '',
+          message: 'Thép hình I300 quá hạn 5 ngày',
+          route: '/warehouse/arrival-plans',
+          timeLabel: '10/12/2026',
+          contextLabel: 'DA-BD01',
+          createdByName: '',
+        },
+        {
+          id: 'arrival-due:102',
+          kind: 'arrival_due',
+          voucherCode: 'PO-2026-020',
+          title: '',
+          message: 'Xi măng PCB40 sắp về hôm nay',
+          route: '/warehouse/arrival-plans',
+          timeLabel: '10/12/2026',
+          contextLabel: 'DA-BD01',
+          createdByName: '',
+        },
+      ],
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(MemoryRouter, null, createElement(Header, { currentModule: 'warehouse' })),
+        ),
+      );
+      await Promise.resolve();
+    });
+
+    const bellBtn = container.querySelector('button[aria-label="Thông báo"]') as HTMLButtonElement;
+    await act(async () => {
+      bellBtn.click();
+    });
+
+    expect(container.textContent).toContain('Hàng về trễ hạn');
+    expect(container.textContent).toContain('Hàng sắp về / đến hạn');
+  });
 });

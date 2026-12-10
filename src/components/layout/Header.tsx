@@ -2,9 +2,9 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { NAMVIET_GROUP_LOGO_URL } from '../../constants/branding';
 import {
-  BarChart3, Bell, ChevronDown, History,
+  AlertTriangle, BarChart3, Bell, ChevronDown, History,
   User, LogOut, X, PackagePlus, PackageMinus, ArrowLeftRight, ClipboardCheck, FileSpreadsheet,
-  ClipboardList, ShoppingCart, WalletCards, ShieldAlert,
+  ClipboardList, ShoppingCart, Truck, WalletCards, ShieldAlert,
   Menu,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -20,7 +20,7 @@ import { isOwnWmsBellToastSuppressed } from '../../lib/wms/ownWmsBellToast';
 import type { WmsNotificationItemApiDto } from '../../services/notificationsService';
 
 type Module = 'warehouse' | 'stocktake' | 'members' | 'recruitment' | 'admin' | 'technical' | 'cskh' | 'purchasing' | 'suppliers' | 'operations' | 'executive';
-type NotifType = 'warning' | 'import' | 'export' | 'info' | 'transfer' | 'stocktake' | 'estimate' | 'plan' | 'order' | 'payment' | 'warranty_expiring';
+type NotifType = 'warning' | 'import' | 'export' | 'info' | 'transfer' | 'stocktake' | 'estimate' | 'plan' | 'order' | 'payment' | 'warranty_expiring' | 'arrival_overdue' | 'arrival_due';
 type NotifTab = 'pending' | 'history';
 
 const NOTIF_READ_KEY = 'nv-wms-notif-read';
@@ -59,7 +59,9 @@ function mapNotifType(kind: string): NotifType {
     kind === 'plan' ||
     kind === 'order' ||
     kind === 'payment' ||
-    kind === 'warranty_expiring'
+    kind === 'warranty_expiring' ||
+    kind === 'arrival_overdue' ||
+    kind === 'arrival_due'
   ) {
     return kind;
   }
@@ -76,7 +78,15 @@ function mapNotifIcon(kind: string): LucideIcon {
   if (kind === 'order') return ShoppingCart;
   if (kind === 'payment') return WalletCards;
   if (kind === 'warranty_expiring') return ShieldAlert;
+  if (kind === 'arrival_overdue') return AlertTriangle;
+  if (kind === 'arrival_due') return Truck;
   return Bell;
+}
+
+function mapNotifFallbackTitle(kind: string): string {
+  if (kind === 'arrival_overdue') return 'Hàng về trễ hạn';
+  if (kind === 'arrival_due') return 'Hàng sắp về / đến hạn';
+  return '';
 }
 
 function mapApiNotification(item: WmsNotificationItemApiDto, readIds: Set<string>): Notification {
@@ -92,7 +102,7 @@ function mapApiNotification(item: WmsNotificationItemApiDto, readIds: Set<string
   return {
     id: item.id,
     type,
-    title: item.title,
+    title: item.title || mapNotifFallbackTitle(rawKind),
     voucherCode: item.voucherCode,
     contextLabel,
     createdByName: createdByName || (!contextLabel ? fallbackActor : ''),
@@ -142,7 +152,7 @@ function mapHistoryNotification(item: WmsNotificationItemApiDto): HistoryNotific
   return {
     id: item.id,
     type: mapNotifType(rawKind),
-    title: item.title,
+    title: item.title || mapNotifFallbackTitle(rawKind),
     voucherCode: item.voucherCode?.trim() ?? '',
     message: item.message?.trim() ?? '',
     contextLabel: item.contextLabel?.trim() ?? '',
@@ -166,6 +176,8 @@ const notifIconClass: Record<NotifType, string> = {
   order: 'notif-icon--import',
   payment: 'notif-icon--warning',
   warranty_expiring: 'notif-icon--warning',
+  arrival_overdue: 'notif-icon--warning',
+  arrival_due: 'notif-icon--import',
 };
 
 /* ── Shared Icon Button ── */
