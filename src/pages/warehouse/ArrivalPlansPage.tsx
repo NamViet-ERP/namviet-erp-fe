@@ -6,7 +6,9 @@ import KpiCard from '../../components/ui/KpiCard';
 import MetricsStrip from '../../components/ui/MetricsStrip';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
+import Pagination from '../../components/ui/Pagination';
 import SectionCard from '../../components/ui/SectionCard';
+import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../constants/pagination';
 import { useArrivalPlans } from '../../hooks/useArrivalPlans';
 import { formatDateCell } from '../../lib/hrm/formatters';
 import { getApiErrorMessage } from '../../lib/apiClient';
@@ -40,6 +42,8 @@ export default function ArrivalPlansPage() {
   const [lineStatus, setLineStatus] = useState<ArrivalPlanLineStatus | 'all'>('all');
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [projectPage, setProjectPage] = useState(1);
+  const [projectPageSize, setProjectPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
 
   const { data, isLoading, isError, error } = useArrivalPlans(daysAhead, {
     lineStatus: lineStatus === 'all' ? undefined : lineStatus,
@@ -59,6 +63,12 @@ export default function ArrivalPlansPage() {
 
   const totalLines = filtered.reduce((s, p) => s + p.lineCount, 0);
   const totalQty = filtered.reduce((s, p) => s + p.totalRemainingQty, 0);
+  const totalProjectPages = Math.max(1, Math.ceil(filtered.length / projectPageSize));
+  const safeProjectPage = Math.min(projectPage, totalProjectPages);
+  const pagedProjects = filtered.slice(
+    (safeProjectPage - 1) * projectPageSize,
+    safeProjectPage * projectPageSize,
+  );
   const hasActiveFilters = Boolean(search.trim() || daysAhead !== null || lineStatus !== 'all');
   const activeStatusLabel = STATUS_FILTERS.find(f => f.value === lineStatus)?.label;
 
@@ -67,6 +77,7 @@ export default function ArrivalPlansPage() {
     setDaysAhead(null);
     setLineStatus('all');
     setExpanded(null);
+    setProjectPage(1);
   };
 
   return (
@@ -101,7 +112,10 @@ export default function ArrivalPlansPage() {
         <FilterToolbar
           className="arrival-plans-toolbar"
           search={search}
-          onSearchChange={setSearch}
+          onSearchChange={value => {
+            setSearch(value);
+            setProjectPage(1);
+          }}
           searchPlaceholder="Tìm dự án, mã KHMH, PO, mặt hàng…"
           hasActiveFilters={hasActiveFilters}
           onReset={handleResetFilters}
@@ -125,6 +139,7 @@ export default function ArrivalPlansPage() {
                         onClick={() => {
                           setDaysAhead(prev => (prev === p.days ? null : p.days));
                           setExpanded(null);
+                          setProjectPage(1);
                         }}
                       >
                         <span className="arrival-plans-day-chip__box" aria-hidden>
@@ -153,6 +168,7 @@ export default function ArrivalPlansPage() {
                       onClick={() => {
                         setLineStatus(f.value);
                         setExpanded(null);
+                        setProjectPage(1);
                       }}
                     >
                       {f.label}
@@ -210,21 +226,36 @@ export default function ArrivalPlansPage() {
             icon={CalendarClock}
           />
         ) : (
-          <ul className="arrival-plans-project-list">
-            {filtered.map(project => (
-              <ArrivalProjectCard
-                key={project.projectCode}
-                project={project}
-                expanded={expanded === project.projectCode}
-                canViewPrices={canViewPrices}
-                onToggle={() =>
-                  setExpanded(prev =>
-                    prev === project.projectCode ? null : project.projectCode,
-                  )
-                }
-              />
-            ))}
-          </ul>
+          <>
+            <ul className="arrival-plans-project-list">
+              {pagedProjects.map(project => (
+                <ArrivalProjectCard
+                  key={project.projectCode}
+                  project={project}
+                  expanded={expanded === project.projectCode}
+                  canViewPrices={canViewPrices}
+                  onToggle={() =>
+                    setExpanded(prev =>
+                      prev === project.projectCode ? null : project.projectCode,
+                    )
+                  }
+                />
+              ))}
+            </ul>
+            <Pagination
+              embedded
+              currentPage={safeProjectPage}
+              totalPages={totalProjectPages}
+              pageSize={projectPageSize}
+              totalItems={filtered.length}
+              itemLabel="dự án"
+              onPageChange={setProjectPage}
+              onPageSizeChange={(size: ListPageSize) => {
+                setProjectPageSize(size);
+                setProjectPage(1);
+              }}
+            />
+          </>
         )}
       </SectionCard>
     </PageShell>

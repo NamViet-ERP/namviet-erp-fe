@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import TableShell from '../../../components/ui/TableShell';
+import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import type { ArrivalPlanLineStatus, ArrivalPlanProjectApiDto } from '../../../services/arrivalPlansService';
@@ -28,10 +29,18 @@ export default function ArrivalProjectCard({
   canViewPrices,
   onToggle,
 }: ArrivalProjectCardProps) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
+
   const planCodes = useMemo(
     () => Array.from(new Set(project.lines.map(l => l.planCode).filter(Boolean))),
     [project.lines],
   );
+
+  const totalItems = project.lines.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedLines = project.lines.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
     <li className="arrival-plans-project is-highlight">
@@ -80,6 +89,23 @@ export default function ArrivalProjectCard({
             colSpan={canViewPrices ? 7 : 6}
             isEmpty={project.lines.length === 0}
             emptyMessage="Không có dòng hàng chờ nhận."
+            pagination={
+              totalItems > 0
+                ? {
+                    currentPage: safePage,
+                    totalPages,
+                    pageSize,
+                    totalItems,
+                    itemLabel: 'dòng',
+                    embedded: true,
+                    onPageChange: setPage,
+                    onPageSizeChange: (size: ListPageSize) => {
+                      setPageSize(size);
+                      setPage(1);
+                    },
+                  }
+                : undefined
+            }
             header={
               <tr>
                 <th className="table-header-cell">Mặt hàng</th>
@@ -92,7 +118,7 @@ export default function ArrivalProjectCard({
               </tr>
             }
           >
-            {project.lines.map(line => {
+            {pagedLines.map(line => {
               const statusMeta = LINE_STATUS_META[line.lineStatus as ArrivalPlanLineStatus] ?? {
                 label: line.lineStatus,
                 className: '',
