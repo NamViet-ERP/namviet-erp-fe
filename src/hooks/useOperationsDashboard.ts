@@ -3,10 +3,21 @@ import { hasValidPm } from '../lib/projectPersonnel';
 import { useArrivalPlans } from './useArrivalPlans';
 import { useLowStockAlerts } from './useLowStockAlerts';
 import { useMaterials } from './useMaterials';
+import { usePermission } from './usePermission';
 import { useProjects } from './useProjects';
 import { usePurchaseOrders } from './usePurchaseOrders';
 import { usePurchasePayments } from './usePurchasePayments';
 import { usePurchasePlans } from './usePurchasePlans';
+
+export interface OperationsDashboardVisibility {
+  projects: boolean;
+  stock: boolean;
+  materials: boolean;
+  orders: boolean;
+  plans: boolean;
+  arrivals: boolean;
+  payments: boolean;
+}
 
 const CONSOLIDATED_PAGE_SIZE = 200;
 const LOW_STOCK_LIMIT = 200;
@@ -18,46 +29,58 @@ function countOrDash(isLoading: boolean, value: number | undefined): number | st
 }
 
 export function useOperationsDashboard() {
-  // Primary queries (4 GETs on mount)
+  const { has } = usePermission();
+  const canViewProjects = has('wms.projects.view:all');
+  const canViewOrders = has('purchasing.orders.view');
+  const canViewLowStock = has('wms.stock.view:all');
+  const canViewPayments = has('purchasing.payments.view');
+  const canViewPlans = has('purchasing.plans.view');
+  const canViewArrivals = has('purchasing.arrival_plans.view');
+  const canViewMaterials = has('wms.materials.view:all');
+
+  // Primary queries (up to 4 GETs on mount, gated by permission)
   const projectsAllQ = useProjects(
     { page: 1, pageSize: CONSOLIDATED_PAGE_SIZE },
-    { staleTime: DASH_STALE_TIME },
+    { enabled: canViewProjects, staleTime: DASH_STALE_TIME },
   );
   const ordersAllQ = usePurchaseOrders(
     { page: 1, pageSize: CONSOLIDATED_PAGE_SIZE },
-    { staleTime: DASH_STALE_TIME },
+    { enabled: canViewOrders, staleTime: DASH_STALE_TIME },
   );
   const lowStockQ = useLowStockAlerts(undefined, LOW_STOCK_LIMIT, {
+    enabled: canViewLowStock,
     staleTime: DASH_STALE_TIME,
   });
   const paymentsAllQ = usePurchasePayments(
     { page: 1, pageSize: CONSOLIDATED_PAGE_SIZE },
-    { staleTime: DASH_STALE_TIME },
+    { enabled: canViewPayments, staleTime: DASH_STALE_TIME },
   );
 
-  // Secondary queries gated until primary settles (3 GETs => 7 total in <= 200 mode)
+  // Secondary queries gated until enabled primary queries settle
   const primarySettled =
-    !projectsAllQ.isLoading && !ordersAllQ.isLoading && !lowStockQ.isLoading;
+    (!canViewProjects || !projectsAllQ.isLoading)
+    && (!canViewOrders || !ordersAllQ.isLoading)
+    && (!canViewLowStock || !lowStockQ.isLoading);
 
   const plansOpenQ = usePurchasePlans(
     { page: 1, pageSize: 1 },
-    { enabled: primarySettled, staleTime: DASH_STALE_TIME },
+    { enabled: canViewPlans && primarySettled, staleTime: DASH_STALE_TIME },
   );
   const arrivalsQ = useArrivalPlans(
     7,
     {},
-    { enabled: primarySettled, staleTime: DASH_STALE_TIME },
+    { enabled: canViewArrivals && primarySettled, staleTime: DASH_STALE_TIME },
   );
   const materialsAllQ = useMaterials(
     { page: 1, pageSize: CONSOLIDATED_PAGE_SIZE, includeInactive: true },
-    { enabled: primarySettled, staleTime: DASH_STALE_TIME },
+    { enabled: canViewMaterials && primarySettled, staleTime: DASH_STALE_TIME },
   );
 
   // Fallback queries enabled ONLY when dataset totalCount > 200
-  const projectsOverflow = (projectsAllQ.data?.totalCount ?? 0) > CONSOLIDATED_PAGE_SIZE;
-  const ordersOverflow = (ordersAllQ.data?.totalCount ?? 0) > CONSOLIDATED_PAGE_SIZE;
-  const paymentsOverflow = (paymentsAllQ.data?.totalCount ?? 0) > CONSOLIDATED_PAGE_SIZE;
-  const materialsOverflow = (materialsAllQ.data?.totalCount ?? 0) > CONSOLIDATED_PAGE_SIZE;
+  const projectsOverflow = canViewProjects && (projectsAllQ.data?.totalCount ?? 0) > CONSOLIDATED_PAGE_SIZE;
+  const ordersOverflow = canViewOrders && (ordersAllQ.data?.totalCount ?? 0) > CONSOLIDATED_PAGE_SIZE;
+  const paymentsOverflow = canViewPayments && (paymentsAllQ.data?.totalCount ?? 0) > CONSOLIDATED_PAGE_SIZE;
+  const materialsOverflow = canViewMaterials && (materialsAllQ.data?.totalCount ?? 0) > CONSOLIDATED_PAGE_SIZE;
 
   const activeProjectsQ = useProjects(
     { page: 1, pageSize: CONSOLIDATED_PAGE_SIZE, status: 'Active' },
@@ -308,34 +331,38 @@ export function useOperationsDashboard() {
     );
   }, [arrivalsQ.data?.projects]);
 
-  const isBootLoading =
-    (projectsAllQ.isLoading || ordersAllQ.isLoading || lowStockQ.isLoading)
-    && !projectsAllQ.data
-    && !ordersAllQ.data;
+  const anyBootLoading =
+    (canViewProjects && projectsAllQ.isLoading)
+    || (canViewOrders && ordersAllQ.isLoading)
+    || (canViewLowStock && lowStockQ.isLoading);
+  const hasPrimaryData =
+    (canViewProjects && Boolean(projectsAllQ.data))
+    || (canViewOrders && Boolean(ordersAllQ.data));
+  const isBootLoading = anyBootLoading && !hasPrimaryData;
 
   const isError =
-    projectsAllQ.isError
-    || ordersAllQ.isError
-    || lowStockQ.isError
+    (canViewProjects && projectsAllQ.isError)
+    || (canViewOrders && ordersAllQ.isError)
+    || (canViewLowStock && lowStockQ.isError)
     || (projectsOverflow && activeProjectsQ.isError)
     || (ordersOverflow && (ordersNoneQ.isError || ordersPartialQ.isError));
 
   const error =
-    projectsAllQ.error
-    ?? ordersAllQ.error
-    ?? lowStockQ.error
+    (canViewProjects ? projectsAllQ.error : null)
+    ?? (canViewOrders ? ordersAllQ.error : null)
+    ?? (canViewLowStock ? lowStockQ.error : null)
     ?? (projectsOverflow ? activeProjectsQ.error : null)
     ?? (ordersOverflow ? (ordersNoneQ.error ?? ordersPartialQ.error) : null);
 
   const refetchAll = () => {
-    void projectsAllQ.refetch();
-    void ordersAllQ.refetch();
-    void lowStockQ.refetch();
-    void paymentsAllQ.refetch();
+    if (canViewProjects) void projectsAllQ.refetch();
+    if (canViewOrders) void ordersAllQ.refetch();
+    if (canViewLowStock) void lowStockQ.refetch();
+    if (canViewPayments) void paymentsAllQ.refetch();
     if (primarySettled) {
-      void plansOpenQ.refetch();
-      void arrivalsQ.refetch();
-      void materialsAllQ.refetch();
+      if (canViewPlans) void plansOpenQ.refetch();
+      if (canViewArrivals) void arrivalsQ.refetch();
+      if (canViewMaterials) void materialsAllQ.refetch();
     }
     if (projectsOverflow) {
       void activeProjectsQ.refetch();
@@ -363,6 +390,15 @@ export function useOperationsDashboard() {
     isError,
     error,
     refetchAll,
+    visibility: {
+      projects: canViewProjects,
+      stock: canViewLowStock,
+      materials: canViewMaterials,
+      orders: canViewOrders,
+      plans: canViewPlans,
+      arrivals: canViewArrivals,
+      payments: canViewPayments,
+    } satisfies OperationsDashboardVisibility,
     activeProjects: projectSummary.activeItems.slice(0, 8),
     lowStock,
     stockPreview: lowStock.slice(0, 8),

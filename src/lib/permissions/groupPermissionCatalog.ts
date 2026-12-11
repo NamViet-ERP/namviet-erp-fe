@@ -74,9 +74,9 @@ const SIDEBAR_RESOURCE_META: Record<string, Record<string, ResourceMeta>> = {
   },
   Operations: {
     Projects: {
-      label: 'Dự án → Danh sách dự án & Tiến độ cung ứng',
-      sidebarPath: 'Dự án → Danh sách dự án & Tiến độ cung ứng',
-      description: 'Điều khiển Dự án (/operations/...) và Kho dự án (/warehouse/projects).',
+      label: 'Dự án → Tổng quan, Danh sách dự án & Tiến độ cung ứng',
+      sidebarPath: 'Dự án → Tổng quan, Danh sách dự án & Tiến độ cung ứng',
+      description: 'Điều khiển Tổng quan (/operations/dashboard), Danh sách dự án, Tiến độ cung ứng (/operations/...) và Kho dự án (/warehouse/projects).',
     },
     Estimates: {
       label: 'Dự án → Mua theo dự toán (Dự toán & Chào thầu)',

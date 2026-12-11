@@ -9,12 +9,16 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import Card, { type KpiStat } from '../../../components/ui/Card';
-import type { useOperationsDashboard } from '../../../hooks/useOperationsDashboard';
+import type {
+  OperationsDashboardVisibility,
+  useOperationsDashboard,
+} from '../../../hooks/useOperationsDashboard';
 import type { CardAccent } from '../../../types';
 
 type OperationsDashboardCounts = ReturnType<typeof useOperationsDashboard>['counts'];
 
 interface KpiCardSpec {
+  visible: boolean;
   title: string;
   to: string;
   accent: CardAccent;
@@ -22,9 +26,23 @@ interface KpiCardSpec {
   stats: KpiStat[];
 }
 
-export default function OperationsKpiGrid({ counts }: { counts: OperationsDashboardCounts }) {
-  const cards: KpiCardSpec[] = [
+export default function OperationsKpiGrid({
+  counts,
+  visibility,
+}: {
+  counts: OperationsDashboardCounts;
+  visibility?: OperationsDashboardVisibility;
+}) {
+  const showProjects = visibility?.projects ?? true;
+  const showStock = visibility?.stock ?? true;
+  const showMaterials = visibility?.materials ?? true;
+  const showOrders = visibility?.orders ?? true;
+  const showArrivals = visibility?.arrivals ?? true;
+  const showPayments = visibility?.payments ?? true;
+
+  const allCards: KpiCardSpec[] = [
     {
+      visible: showProjects,
       title: 'Dự án', to: '/operations/projects', accent: 'info', icon: CheckCircle2,
       stats: [
         { label: 'Đang triển khai', value: counts.projectActive, tone: 'ok' },
@@ -33,6 +51,7 @@ export default function OperationsKpiGrid({ counts }: { counts: OperationsDashbo
       ],
     },
     {
+      visible: showProjects,
       title: 'Phân công', to: '/operations/projects', accent: 'neutral', icon: FolderKanban,
       stats: [
         { label: 'Chưa gán PM', value: counts.projectWithoutPm, tone: 'warn' },
@@ -41,6 +60,7 @@ export default function OperationsKpiGrid({ counts }: { counts: OperationsDashbo
       ],
     },
     {
+      visible: showStock,
       title: 'Tồn thấp', to: '/warehouse/stock', accent: 'warning', icon: AlertTriangle,
       stats: [
         { label: 'Dưới ngưỡng', value: counts.stockBelowMin, tone: 'warn' },
@@ -49,6 +69,7 @@ export default function OperationsKpiGrid({ counts }: { counts: OperationsDashbo
       ],
     },
     {
+      visible: showMaterials,
       title: 'Vật tư', to: '/operations/materials', accent: 'success', icon: Package,
       stats: [
         { label: 'Đang dùng', value: counts.materialActive, tone: 'ok' },
@@ -57,6 +78,7 @@ export default function OperationsKpiGrid({ counts }: { counts: OperationsDashbo
       ],
     },
     {
+      visible: showOrders,
       title: 'Đơn hàng', to: '/purchasing/orders', accent: 'amber', icon: ShoppingCart,
       stats: [
         { label: 'Chưa giao', value: counts.orderNone, tone: 'warn' },
@@ -65,6 +87,7 @@ export default function OperationsKpiGrid({ counts }: { counts: OperationsDashbo
       ],
     },
     {
+      visible: showArrivals,
       title: 'Hàng về', to: '/warehouse/arrival-plans', accent: 'primary', icon: Truck,
       stats: [
         { label: 'Quá hạn', value: counts.arrivalOverdue, tone: 'danger' },
@@ -73,6 +96,7 @@ export default function OperationsKpiGrid({ counts }: { counts: OperationsDashbo
       ],
     },
     {
+      visible: showPayments,
       title: 'Đề nghị TT', to: '/purchasing/payments', accent: 'purple', icon: Wallet,
       stats: [
         { label: 'Nháp', value: counts.paymentDraft, tone: 'info' },
@@ -81,6 +105,7 @@ export default function OperationsKpiGrid({ counts }: { counts: OperationsDashbo
       ],
     },
     {
+      visible: showOrders,
       title: 'Thanh toán PO', to: '/purchasing/orders', accent: 'danger', icon: AlertTriangle,
       stats: [
         { label: 'Trễ hạn', value: counts.poOverdue, tone: 'danger' },
@@ -90,9 +115,13 @@ export default function OperationsKpiGrid({ counts }: { counts: OperationsDashbo
     },
   ];
 
+  const cards = allCards.filter(card => card.visible);
+
+  if (cards.length === 0) return null;
+
   return (
     <div className="dashboard-kpi-grid" role="list" aria-label="Chỉ số vận hành">
-      {cards.map(card => (
+      {cards.map(({ visible: _visible, ...card }) => (
         <Card key={card.title} {...card} />
       ))}
     </div>

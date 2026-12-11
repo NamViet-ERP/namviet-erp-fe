@@ -14,6 +14,15 @@ const baseResult: ReturnType<typeof useOperationsDashboard> = {
   isError: false,
   error: null,
   refetchAll: vi.fn(),
+  visibility: {
+    projects: true,
+    stock: true,
+    materials: true,
+    orders: true,
+    plans: true,
+    arrivals: true,
+    payments: true,
+  },
   activeProjects: [
     {
       projectCode: 'DA-RM2-01',
@@ -236,5 +245,29 @@ describe('OperationsDashboardPage', () => {
       retryBtn?.click();
     });
     expect(refetchAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides purchasing KPI cards and boards when visibility restricts purchasing modules', async () => {
+    vi.mocked(useOperationsDashboard).mockReturnValue({
+      ...baseResult,
+      visibility: {
+        projects: true,
+        stock: true,
+        materials: true,
+        orders: false,
+        plans: false,
+        arrivals: true,
+        payments: false,
+      },
+    });
+
+    await renderPage();
+
+    expect(container.querySelectorAll('.dashboard-kpi-grid [role="listitem"]')).toHaveLength(5);
+    expect(container.querySelectorAll('.ops-projects-board')).toHaveLength(2);
+    expect(container.textContent).toContain('Cảnh báo tồn kho thấp');
+    expect(container.textContent).toContain('Dự án đang triển khai');
+    expect(container.textContent).not.toContain('Đơn hàng cần theo dõi');
+    expect(container.textContent).not.toContain('Đề nghị thanh toán chờ xử lý');
   });
 });

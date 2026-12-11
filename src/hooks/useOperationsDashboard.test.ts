@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useOperationsDashboard } from './useOperationsDashboard';
+import { usePermission } from './usePermission';
 import { alertsService, type WmsLowStockAlertApiDto } from '../services/alertsService';
 import { arrivalPlansService, type ArrivalPlanListApiDto } from '../services/arrivalPlansService';
 import { materialsService, type MaterialApiDto } from '../services/materialsService';
@@ -13,6 +14,9 @@ import { purchasePlansService } from '../services/purchasePlansService';
 import type { PurchaseOrderApiDto, PurchasePaymentApiDto, PurchasePlanApiDto } from '../types/api/purchasingApi';
 import type { WarehouseProjectApiDto } from '../types/wms';
 
+vi.mock('./usePermission', () => ({
+  usePermission: vi.fn(),
+}));
 vi.mock('../services/projectsService', () => ({
   projectsService: { list: vi.fn() },
 }));
@@ -194,6 +198,12 @@ describe('useOperationsDashboard', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.resetAllMocks();
+    vi.mocked(usePermission).mockReturnValue({
+      permissions: [],
+      has: () => true,
+      hasAny: () => true,
+      hasAll: () => true,
+    });
     client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -649,5 +659,76 @@ describe('useOperationsDashboard', () => {
     await waitFor(() => current.isError === true);
     expect(current.isError).toBe(true);
     expect(current.error).toBeInstanceOf(Error);
+  });
+
+  it('skips purchasing orders/payments/plans queries for Warehouse_Keeper without purchasing permissions', async () => {
+    const allowed = new Set([
+      'wms.projects.view:all',
+      'wms.stock.view:all',
+      'wms.materials.view:all',
+      'purchasing.arrival_plans.view',
+    ]);
+    vi.mocked(usePermission).mockReturnValue({
+      permissions: [...allowed],
+      has: key => allowed.has(key),
+      hasAny: keys => (Array.isArray(keys) ? keys : [keys]).some(k => allowed.has(k)),
+      hasAll: keys => (Array.isArray(keys) ? keys : [keys]).every(k => allowed.has(k)),
+    });
+
+    vi.mocked(projectsService.list).mockResolvedValue({
+      items: [makeProject({ projectCode: 'DA-RM2-01', status: 'Active' })],
+      totalCount: 1,
+      page: 1,
+      pageSize: 200,
+      totalPages: 1,
+    });
+    vi.mocked(alertsService.lowStock).mockResolvedValue([
+      makeLowStock({ projectCode: 'DA-RM2-01', materialCode: 'VT-THEP-D16', actualQty: 5, minStockQty: 50 }),
+    ]);
+    vi.mocked(arrivalPlansService.list).mockResolvedValue(makeArrivalPlanList([]));
+    vi.mocked(materialsService.list).mockResolvedValue({
+      items: [makeMaterial({ materialCode: 'VT-01', isActive: true })],
+      totalCount: 1,
+      page: 1,
+      pageSize: 200,
+      totalPages: 1,
+    });
+
+    await renderHook();
+    await waitFor(
+      () =>
+        current.counts.projectTotal === 1
+        && current.counts.materialTotal === 1
+        && current.counts.arrivalOverdue === 0,
+    );
+
+    expect(current.isBootLoading).toBe(false);
+    expect(current.isError).toBe(false);
+    expect(current.visibility).toEqual({
+      projects: true,
+      stock: true,
+      materials: true,
+      orders: false,
+      plans: false,
+      arrivals: true,
+      payments: false,
+    });
+
+    expect(projectsService.list).toHaveBeenCalledTimes(1);
+    expect(alertsService.lowStock).toHaveBeenCalledTimes(1);
+    expect(arrivalPlansService.list).toHaveBeenCalledTimes(1);
+    expect(materialsService.list).toHaveBeenCalledTimes(1);
+    expect(purchaseOrdersService.list).not.toHaveBeenCalled();
+    expect(purchasePaymentsService.list).not.toHaveBeenCalled();
+    expect(purchasePlansService.list).not.toHaveBeenCalled();
+
+    await act(async () => {
+      current.refetchAll();
+    });
+    await waitFor(() => vi.mocked(materialsService.list).mock.calls.length === 2);
+
+    expect(purchaseOrdersService.list).not.toHaveBeenCalled();
+    expect(purchasePaymentsService.list).not.toHaveBeenCalled();
+    expect(purchasePlansService.list).not.toHaveBeenCalled();
   });
 });

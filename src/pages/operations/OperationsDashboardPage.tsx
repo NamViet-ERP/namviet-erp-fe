@@ -58,13 +58,14 @@ export default function OperationsDashboardPage() {
         )}
       />
 
-      <OperationsKpiGrid counts={dash.counts} />
+      <OperationsKpiGrid counts={dash.counts} visibility={dash.visibility} />
 
       <OperationsDashboardBoards
         stockPreview={dash.stockPreview}
         openOrderRows={dash.openOrderRows}
         pendingPaymentRows={dash.pendingPaymentRows}
         activeProjects={dash.activeProjects}
+        visibility={dash.visibility}
       />
     </PageShell>
   );
