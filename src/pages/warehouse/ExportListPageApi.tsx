@@ -185,6 +185,7 @@ function ExportListPageApi({ initialProjectCode, openVoucherCode }: ExportListPa
         onDeleteAttachment={vm.handleDirectDeleteAttachment}
         onSaveEvaluation={vm.handleDirectSaveEvaluation}
         showPrices={vm.canViewPrices && !isIssueFromGeneralWarehouse(vm.directImport)}
+        canBypassEvidence={vm.canBypassEvidence}
       />
     </PageShell>
   );

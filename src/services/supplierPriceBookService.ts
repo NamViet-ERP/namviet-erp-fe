@@ -1,4 +1,5 @@
 import { apiClient, saveBlob } from '../lib/apiClient';
+import type { ClearAllResultDto } from '../types/wms';
 
 export type SupplierPriceStatus =
   | 'Active'
@@ -23,6 +24,7 @@ export interface SupplierPriceEntryDto {
   leadTimeDays: number | null;
   validFrom: string;
   validTo: string | null;
+  imageUrl?: string | null;
   status: SupplierPriceStatus | string;
   source: string;
   note: string | null;
@@ -72,6 +74,7 @@ export interface CreateSupplierPriceEntryRequest {
   leadTimeDays?: number | null;
   validFrom?: string | null;
   validTo?: string | null;
+  imageUrl?: string | null;
   source?: string;
   note?: string | null;
   priceDeviationReason?: string | null;
@@ -94,6 +97,7 @@ export interface UpdateSupplierPriceEntryRequest {
   leadTimeDays?: number | null;
   validFrom: string;
   validTo?: string | null;
+  imageUrl?: string | null;
   note?: string | null;
   priceDeviationReason?: string | null;
 }
@@ -166,6 +170,7 @@ export interface SupplierPriceImportCommitRowRequest {
   leadTimeDays?: number | null;
   validFrom: string;
   validTo?: string | null;
+  imageUrl?: string | null;
   note?: string | null;
   priceDeviationReason?: string | null;
 }
@@ -274,5 +279,18 @@ export const supplierPriceBookService = {
 
   commitImport(body: SupplierPriceImportCommitRequest) {
     return apiClient.post<SupplierPriceImportCommitResultDto>(`${ENDPOINT}/import-commit`, body);
+  },
+
+  clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
+  },
+
+  uploadImage(file: File, materialCode?: string): Promise<{ imageUrl: string; storageKey: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (materialCode?.trim()) {
+      formData.append('materialCode', materialCode.trim());
+    }
+    return apiClient.postForm<{ imageUrl: string; storageKey: string }>(`${ENDPOINT}/upload-image`, formData);
   },
 };

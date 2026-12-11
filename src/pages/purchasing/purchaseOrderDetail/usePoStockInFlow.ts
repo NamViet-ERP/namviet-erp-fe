@@ -34,6 +34,7 @@ import type { PurchaseOrderApiDto } from '../../../types/api/purchasingApi';
 import type { ImportFormFieldErrors } from '../../../lib/wms/importFormSchema';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { emptyQtyPriceLine, type MaterialQtyPriceLine } from '../../warehouse/voucher/voucherFormTypes';
+import { computeLineAmountWithKg } from '../../../utils/lineAmountWithKg';
 import { importLineTotal } from '../../warehouse/import/importUtils';
 import { resolvePoImportItems } from '../../warehouse/import/importCreatePoDrafts';
 
@@ -55,6 +56,7 @@ function toImportUpdateDto(imp: Import, patch: Partial<CreateImportDto> = {}): C
       qty: it.qty,
       unit: it.unit,
       unitPrice: it.unitPrice,
+      kgPerUnit: it.kgPerUnit ?? undefined,
       supplier: it.supplier,
       supplierId: it.supplierId,
       notes: it.notes ?? undefined,
@@ -103,6 +105,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
   const isAdmin = useIsAdmin();
   const canCreate = has('wms.imports.create');
   const canUpdate = has('wms.imports.update');
+  const canCancelPending = isAdmin || has('wms.imports.cancel_pending');
   const canViewPrices = useCanViewWmsPrices();
 
   const importsQuery = useImports();
@@ -335,12 +338,13 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
         qty: Number(it.qty),
         unit: mat?.unit ?? '',
         unitPrice: parseCurrencyInput(it.unitPrice),
+        kgPerUnit: it.kgPerUnit ?? undefined,
         supplier: defaultSupplier.trim(),
         supplierId: supplierMatch?.id,
         notes: it.notes?.trim() ? it.notes.trim() : undefined,
       };
     });
-    const totalValue = mappedItems.reduce((s, it) => s + it.qty * it.unitPrice, 0);
+    const totalValue = mappedItems.reduce((s, it) => s + computeLineAmountWithKg(it.qty, it.unitPrice, it.kgPerUnit), 0);
     return {
       voucherCode: '',
       date: new Date().toLocaleDateString('vi-VN'),
@@ -464,7 +468,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     const isPendingTarget = deleteTarget.status === 'pending';
-    if (deleteTarget.status !== 'draft' && !(isPendingTarget && isAdmin)) {
+    if (deleteTarget.status !== 'draft' && !(isPendingTarget && canCancelPending)) {
       showToast('error', 'Chỉ phiếu nháp mới được xóa.');
       setDeleteTarget(null);
       return;
@@ -594,7 +598,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
     canPlaceImport,
     placeImportBlockedReason,
     canSubmit: canCreate,
-    canDelete: canCreate || isAdmin,
+    canDelete: canCreate || canCancelPending,
     showCreate,
     setShowCreate,
     showDetail,

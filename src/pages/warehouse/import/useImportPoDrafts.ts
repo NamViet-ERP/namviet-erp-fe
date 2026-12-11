@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PoImportLinePreviewApiDto } from '../../../types/api/poImportApi';
+import { computeLineAmountWithKg } from '../../../utils/lineAmountWithKg';
 import type { MaterialQtyPriceLine } from '../voucher/voucherFormTypes';
 import {
   defaultPoLineDrafts,
@@ -148,7 +149,7 @@ export function useImportPoDrafts({
         if (!draft?.selected) return sum;
         const qty = Number(draft.qty) || 0;
         if (qty <= 0) return sum;
-        return sum + qty * (Number(line.unitPrice) || 0);
+        return sum + computeLineAmountWithKg(qty, Number(line.unitPrice) || 0, line.kgPerUnit);
       }, 0),
     [poPreviewLines, poLineDrafts],
   );

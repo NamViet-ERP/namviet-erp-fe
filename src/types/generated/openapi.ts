@@ -15783,6 +15783,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/suppliers/price-book/latest-purchase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    materialCode?: string;
+                    supplierId?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LatestPurchaseSuggestionDto"];
+                        "application/json": components["schemas"]["LatestPurchaseSuggestionDto"];
+                        "text/json": components["schemas"]["LatestPurchaseSuggestionDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateSupplierPriceEntryRequest"];
+                    "text/json": components["schemas"]["UpdateSupplierPriceEntryRequest"];
+                    "application/*+json": components["schemas"]["UpdateSupplierPriceEntryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceEntryDto"];
+                        "application/json": components["schemas"]["SupplierPriceEntryDto"];
+                        "text/json": components["schemas"]["SupplierPriceEntryDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceEntryDto"];
+                        "application/json": components["schemas"]["SupplierPriceEntryDto"];
+                        "text/json": components["schemas"]["SupplierPriceEntryDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/suppliers/price-book/{id}/approve": {
         parameters: {
             query?: never;
@@ -15867,23 +16010,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/suppliers/price-book/{id}": {
+    "/api/suppliers/price-book/export": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: {
+        get: {
             parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
+                query?: {
+                    supplierId?: number;
+                    categoryId?: number;
+                    search?: string;
+                    status?: string;
+                    includeHistory?: boolean;
                 };
+                header?: never;
+                path?: never;
                 cookie?: never;
             };
             requestBody?: never;
@@ -15897,6 +16041,73 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceBookSettingsDto"];
+                        "application/json": components["schemas"]["SupplierPriceBookSettingsDto"];
+                        "text/json": components["schemas"]["SupplierPriceBookSettingsDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateSupplierPriceBookSettingsRequest"];
+                    "text/json": components["schemas"]["UpdateSupplierPriceBookSettingsRequest"];
+                    "application/*+json": components["schemas"]["UpdateSupplierPriceBookSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceBookSettingsDto"];
+                        "application/json": components["schemas"]["SupplierPriceBookSettingsDto"];
+                        "text/json": components["schemas"]["SupplierPriceBookSettingsDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -16017,6 +16228,119 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/upload-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                        materialCode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/images/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/clear-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminClearResultDto"];
+                        "application/json": components["schemas"]["AdminClearResultDto"];
+                        "text/json": components["schemas"]["AdminClearResultDto"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -18633,6 +18957,7 @@ export interface components {
             note?: string | null;
             priceDeviationReason?: string | null;
             autoApprove: boolean;
+            imageUrl?: string | null;
         };
         CreateSystemAccountRequest: {
             name: string;
@@ -19018,6 +19343,8 @@ export interface components {
             shortageQty?: number | null;
             defectLineReason?: string | null;
             shortageLineReason?: string | null;
+            /** Format: double */
+            kgPerUnit?: number | null;
         };
         ImportParseErrorDto: {
             /** Format: int32 */
@@ -19052,6 +19379,21 @@ export interface components {
             imported: number;
             /** Format: int32 */
             skipped: number;
+        };
+        LatestPurchaseSuggestionDto: {
+            found: boolean;
+            /** Format: double */
+            unitPrice?: number | null;
+            /** Format: int32 */
+            supplierId?: number | null;
+            supplierName?: string | null;
+            unit?: string | null;
+            /** Format: double */
+            kgPerUnit?: number | null;
+            /** Format: date */
+            purchaseDate?: string | null;
+            referenceCode?: string | null;
+            sourceKind?: string | null;
         };
         LoginRequest: {
             username: string;
@@ -19355,6 +19697,8 @@ export interface components {
             unitPrice: number;
             /** Format: double */
             generalAvailableQty: number;
+            /** Format: double */
+            kgPerUnit?: number | null;
         };
         PoImportPreviewDto: {
             poCode: string;
@@ -22022,6 +22366,14 @@ export interface components {
             items: components["schemas"]["SupplierPriceEntryDto"][];
             summary: components["schemas"]["SupplierPriceBookSummaryDto"];
         };
+        SupplierPriceBookSettingsDto: {
+            /** Format: double */
+            deviationThresholdPercent: number;
+            /** Format: int32 */
+            expiringSoonDays: number;
+            requireDeviationReason: boolean;
+            blockExpiredOnPo: boolean;
+        };
         SupplierPriceBookSummaryDto: {
             /** Format: int32 */
             total: number;
@@ -22066,6 +22418,7 @@ export interface components {
             note?: string | null;
             rejectReason?: string | null;
             priceDeviationReason?: string | null;
+            imageUrl?: string | null;
             /** Format: uuid */
             createdById: string;
             createdByName: string;
@@ -22117,6 +22470,7 @@ export interface components {
             validTo?: string | null;
             note?: string | null;
             priceDeviationReason?: string | null;
+            imageUrl?: string | null;
         };
         SupplierPriceImportPreviewResponseDto: {
             /** Format: int32 */
@@ -22675,6 +23029,35 @@ export interface components {
             gradeHMinScore: number;
             evaluationCycle: string;
             groupRequired: boolean;
+        };
+        UpdateSupplierPriceBookSettingsRequest: {
+            /** Format: double */
+            deviationThresholdPercent: number;
+            /** Format: int32 */
+            expiringSoonDays: number;
+            requireDeviationReason: boolean;
+            blockExpiredOnPo: boolean;
+        };
+        UpdateSupplierPriceEntryRequest: {
+            /** Format: int32 */
+            supplierId?: number | null;
+            unit?: string | null;
+            /** Format: double */
+            kgPerUnit?: number | null;
+            /** Format: double */
+            unitPrice: number;
+            currency?: string | null;
+            /** Format: double */
+            minQty?: number | null;
+            /** Format: int32 */
+            leadTimeDays?: number | null;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string | null;
+            note?: string | null;
+            priceDeviationReason?: string | null;
+            imageUrl?: string | null;
         };
         UpdateWarehouseDto: {
             code?: string | null;

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Ban,
   Building2,
@@ -5,9 +6,10 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Eye,
   FileSpreadsheet,
-  History,
   Layers,
+  MoreVertical,
   Pencil,
   Plus,
   RefreshCw,
@@ -17,9 +19,11 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import Dropdown from '../../components/ui/Dropdown';
 import EmptyState from '../../components/ui/EmptyState';
 import FilterToolbar from '../../components/ui/FilterToolbar';
 import PageHeader from '../../components/ui/PageHeader';
@@ -39,15 +43,18 @@ import {
   useSupplierPriceBookSettings,
 } from '../../hooks/useSupplierPriceBook';
 import { useSuppliers } from '../../hooks/useSuppliers';
+import { getInteractiveRowProps } from '../../lib/a11y/interactiveRow';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { resolveMediaUrl } from '../../lib/hrm/employeeApiMapper';
+import { queryKeys } from '../../services/queryKeys';
 import { supplierPriceBookService, type SupplierPriceEntryDto } from '../../services/supplierPriceBookService';
+import type { DropdownItem } from '../../types';
 import SupplierPriceCreateModal from './priceBook/SupplierPriceCreateModal';
 import SupplierPriceHistoryModal from './priceBook/SupplierPriceHistoryModal';
 import SupplierPriceImportModal from './priceBook/SupplierPriceImportModal';
 import SupplierPriceRejectModal from './priceBook/SupplierPriceRejectModal';
 import {
   formatEntryUnitPrice,
-  formatPriceSource,
   formatShortDate,
   isExpiringSoon,
   PRICE_STATUS_OPTIONS,
@@ -57,6 +64,7 @@ import {
 type ViewMode = 'by-supplier' | 'by-material';
 
 export default function SupplierPriceBookPage() {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialSupplierId = searchParams.get('supplierId') ?? '';
 
@@ -74,12 +82,7 @@ export default function SupplierPriceBookPage() {
   const [rejectTarget, setRejectTarget] = useState<SupplierPriceEntryDto | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<SupplierPriceEntryDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SupplierPriceEntryDto | null>(null);
-  const [historyTarget, setHistoryTarget] = useState<{
-    materialCode: string;
-    materialName?: string;
-    supplierId: number | null;
-    supplierName: string | null;
-  } | null>(null);
+  const [detailTarget, setDetailTarget] = useState<SupplierPriceEntryDto | null>(null);
 
   const { has } = usePermission();
   const canCreate = has('purchasing.supplier_price_book.create');
@@ -108,6 +111,16 @@ export default function SupplierPriceBookPage() {
 
   const suppliers = suppliersPage?.items ?? [];
   const materials = materialsPage?.items ?? [];
+
+  const materialImageMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of materials) {
+      if (m.imageUrl?.trim()) {
+        map.set(m.materialCode, m.imageUrl.trim());
+      }
+    }
+    return map;
+  }, [materials]);
 
   const supplierOptions = useMemo(
     () => [
@@ -281,6 +294,12 @@ export default function SupplierPriceBookPage() {
                 </Button>
               </>
             ) : null}
+            <AdminClearCatalogAction
+              title="Dọn sạch toàn bộ Sổ giá NCC"
+              entityName="đơn giá nhà cung cấp"
+              onClear={() => supplierPriceBookService.clearAll()}
+              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.supplierPriceBook.all })}
+            />
           </div>
         }
       />
@@ -458,8 +477,8 @@ export default function SupplierPriceBookPage() {
                   <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Đơn giá (chưa VAT)</th>
                   <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Hiệu lực</th>
                   <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Trạng thái</th>
-                  <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Nguồn</th>
-                  <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Thao tác</th>
+                  <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Ghi chú</th>
+                  <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Tác vụ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--md-outline-variant)]">
@@ -467,22 +486,84 @@ export default function SupplierPriceBookPage() {
                   const { main, perKgLabel } = formatEntryUnitPrice(entry);
                   const isPending = entry.status === 'Pending';
                   const isActive = entry.status === 'Active';
-                  const canEdit = (canCreate || canApprove) && (isPending || isActive);
+                  const canEdit = canCreate && (isPending || isActive);
                   const canDeactivate = canApprove && isActive;
-                  const canDelete = canCreate && (entry.status === 'Pending' || entry.status === 'Rejected');
+                  const canDelete = canCreate && (isPending || entry.status === 'Rejected');
                   const expiringSoon = isExpiringSoon(entry, expiringSoonDays);
+                  const rawThumbUrl = entry.imageUrl?.trim() || materialImageMap.get(entry.materialCode) || '';
+                  const thumbUrl = rawThumbUrl ? resolveMediaUrl(rawThumbUrl) : '';
+
+                  const actionItems: DropdownItem[] = [
+                    {
+                      label: 'Xem chi tiết',
+                      icon: Eye,
+                      onClick: () => setDetailTarget(entry),
+                    },
+                  ];
+                  if (isPending && canApprove) {
+                    actionItems.push(
+                      {
+                        label: 'Duyệt',
+                        icon: Check,
+                        onClick: () => void handleApprove(entry),
+                      },
+                      {
+                        label: 'Từ chối',
+                        icon: X,
+                        onClick: () => setRejectTarget(entry),
+                      },
+                    );
+                  }
+                  if (canEdit) {
+                    actionItems.push({
+                      label: 'Sửa',
+                      icon: Pencil,
+                      onClick: () => setEditTarget(entry),
+                    });
+                  }
+                  if (canDeactivate) {
+                    actionItems.push({ divider: true }, {
+                      label: 'Ngừng hiệu lực',
+                      icon: Ban,
+                      onClick: () => setDeactivateTarget(entry),
+                    });
+                  }
+                  if (canDelete) {
+                    actionItems.push({ divider: true }, {
+                      label: 'Xóa',
+                      icon: Trash2,
+                      danger: true,
+                      onClick: () => setDeleteTarget(entry),
+                    });
+                  }
 
                   return (
                     <tr
                       key={entry.id}
-                      className="hover:bg-[var(--tint-primary-weak)] transition-colors"
+                      className="cursor-pointer hover:bg-[var(--tint-primary-weak)] transition-colors"
+                      onClick={() => setDetailTarget(entry)}
+                      {...getInteractiveRowProps(() => setDetailTarget(entry), `Xem chi tiết đơn giá ${entry.materialCode}`)}
                     >
                       <td className="py-2.5 px-3">
-                        <div className="font-mono font-semibold text-[var(--md-on-surface)]">
-                          {entry.materialCode}
-                        </div>
-                        <div className="text-[var(--md-on-surface-variant)] line-clamp-1">
-                          {entry.materialName}
+                        <div className="flex items-center gap-2.5">
+                          {thumbUrl ? (
+                            <img
+                              src={thumbUrl}
+                              alt={entry.materialName}
+                              className="w-9 h-9 rounded-md object-cover border border-[var(--md-outline-variant)] bg-[var(--md-surface)] shrink-0"
+                              onError={e => {
+                                e.currentTarget.style.display = 'none';
+                              }}
+                            />
+                          ) : null}
+                          <div className="min-w-0">
+                            <div className="font-mono font-semibold text-[var(--md-on-surface)]">
+                              {entry.materialCode}
+                            </div>
+                            <div className="text-[var(--md-on-surface-variant)] line-clamp-1">
+                              {entry.materialName}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="py-2.5 px-3">
@@ -525,90 +606,28 @@ export default function SupplierPriceBookPage() {
                           ) : null}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap text-[var(--md-on-surface-variant)]">
-                        {formatPriceSource(entry.source)}
+                      <td className="py-2.5 px-3 text-[var(--md-on-surface-variant)]">
+                        <span
+                          className="block max-w-[200px] truncate"
+                          title={entry.note || undefined}
+                        >
+                          {entry.note || '—'}
+                        </span>
                       </td>
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1">
-                          {isPending && canApprove ? (
-                            <>
-                              <Button
-                                type="button"
-                                variant="tonal"
-                                size="sm"
-                                leftIcon={Check}
-                                disabled={approveMutation.isPending}
-                                onClick={() => void handleApprove(entry)}
-                                title="Duyệt đơn giá"
-                              >
-                                Duyệt
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outlined"
-                                size="sm"
-                                leftIcon={X}
-                                onClick={() => setRejectTarget(entry)}
-                                title="Từ chối đơn giá"
-                              >
-                                Từ chối
-                              </Button>
-                            </>
-                          ) : null}
-                          {canEdit ? (
-                            <Button
-                              type="button"
-                              variant="text"
-                              size="sm"
-                              leftIcon={Pencil}
-                              onClick={() => setEditTarget(entry)}
-                              title="Sửa đơn giá"
-                            >
-                              Sửa
-                            </Button>
-                          ) : null}
-                          {canDeactivate ? (
-                            <Button
-                              type="button"
-                              variant="text"
-                              size="sm"
-                              leftIcon={Ban}
-                              onClick={() => setDeactivateTarget(entry)}
-                              title="Ngừng hiệu lực đơn giá"
-                            >
-                              Ngừng hiệu lực
-                            </Button>
-                          ) : null}
-                          <Button
-                            type="button"
-                            variant="text"
-                            size="sm"
-                            leftIcon={History}
-                            onClick={() =>
-                              setHistoryTarget({
-                                materialCode: entry.materialCode,
-                                materialName: entry.materialName,
-                                supplierId: entry.supplierId,
-                                supplierName: entry.supplierName,
-                              })
-                            }
-                            title="Xem lịch sử thay đổi giá"
-                          >
-                            Lịch sử
-                          </Button>
-                          {canDelete ? (
-                            <Button
-                              type="button"
-                              variant="text"
-                              size="sm"
-                              leftIcon={Trash2}
-                              onClick={() => setDeleteTarget(entry)}
-                              title="Xóa bản ghi"
-                            >
-                              Xóa
-                            </Button>
-                          ) : null}
-                        </div>
+                      <td
+                        className="py-2.5 px-3 text-right whitespace-nowrap"
+                        onClick={e => e.stopPropagation()}
+                        onKeyDown={e => e.stopPropagation()}
+                      >
+                        <Dropdown
+                          trigger={
+                            <span className="inline-flex items-center gap-1">
+                              <MoreVertical size={14} aria-hidden />
+                              <span>Tác vụ</span>
+                            </span>
+                          }
+                          items={actionItems}
+                        />
                       </td>
                     </tr>
                   );
@@ -639,10 +658,16 @@ export default function SupplierPriceBookPage() {
       />
 
       <SupplierPriceHistoryModal
-        target={historyTarget}
+        entry={detailTarget}
+        fallbackImageUrl={detailTarget ? materialImageMap.get(detailTarget.materialCode) : null}
+        expiringSoonDays={expiringSoonDays}
+        canCreate={canCreate}
         canApprove={canApprove}
-        onClose={() => setHistoryTarget(null)}
+        onClose={() => setDetailTarget(null)}
+        onRequestEdit={entry => setEditTarget(entry)}
         onRequestReject={entry => setRejectTarget(entry)}
+        onRequestDeactivate={entry => setDeactivateTarget(entry)}
+        onRequestDelete={entry => setDeleteTarget(entry)}
       />
 
       <SupplierPriceRejectModal

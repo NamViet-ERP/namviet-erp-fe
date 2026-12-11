@@ -4,6 +4,7 @@ import QtyStepper from '../../../components/ui/QtyStepper';
 import MaterialAutocomplete from '../../../components/ui/MaterialAutocomplete';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
+import { formatKgPerUnit } from '../../../utils/lineAmountWithKg';
 import type { MaterialQtyPriceLine } from '../voucher/voucherFormTypes';
 import { importLineTotal } from './importUtils';
 import type { ImportFormFieldErrors } from '../../../lib/wms/importFormSchema';
@@ -34,7 +35,7 @@ export default function ImportCreateManualItemsTable({
   onDuplicateMaterialAttempt,
   qtyColumnLabel = 'SL',
 }: ImportCreateManualItemsTableProps) {
-  const amountColSpan = canViewPrices ? 4 : 2;
+  const amountColSpan = canViewPrices ? 5 : 3;
 
   return (
     <div className="overflow-x-auto table-scroll">
@@ -44,6 +45,7 @@ export default function ImportCreateManualItemsTable({
             <th className="table-header-cell text-center">Mặt hàng</th>
             <th className="table-header-cell text-center import-manual-col-qty">{qtyColumnLabel}</th>
             <th className="table-header-cell text-center import-po-col-unit">ĐVT</th>
+            <th className="table-header-cell text-center import-col-kg">Khối lượng (kg)</th>
             {canViewPrices && <th className="table-header-cell text-center import-manual-col-price">Đơn giá</th>}
             {canViewPrices && (
               <th className="table-header-cell text-center import-po-col-amount">Thành tiền</th>
@@ -114,6 +116,7 @@ export default function ImportCreateManualItemsTable({
                       || (it.materialCode ? materialUnit(it.materialCode) : '-')}
                   </div>
                 </td>
+                <td className="table-cell text-center tabular-nums align-top import-col-kg">{formatKgPerUnit(it.kgPerUnit)}</td>
                 {canViewPrices && (
                   <td className="table-cell text-center align-top import-manual-col-price">
                     <CurrencyInput

@@ -112,6 +112,7 @@ export function poDraftsToItems(
         unit: line.unit ?? '',
         qty: draft.qty,
         unitPrice: String(line.unitPrice),
+        kgPerUnit: line.kgPerUnit ?? null,
         notes: `poItem:${line.poItemId}`,
       };
     });

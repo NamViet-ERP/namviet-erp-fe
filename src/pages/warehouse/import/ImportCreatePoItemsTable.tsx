@@ -2,6 +2,7 @@ import QtyStepper from '../../../components/ui/QtyStepper';
 import EmptyState from '../../../components/ui/EmptyState';
 import TableSkeletonRows from '../../../components/ui/TableSkeletonRows';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
+import { computeLineAmountWithKg, formatKgPerUnit } from '../../../utils/lineAmountWithKg';
 import type { PoImportLinePreviewApiDto } from '../../../types/api/poImportApi';
 import type { PoLineDraft, PoLineQtyCap } from './importCreatePoDrafts';
 import { poLineQtyCap } from './importCreatePoDrafts';
@@ -34,7 +35,7 @@ export default function ImportCreatePoItemsTable({
 }: ImportCreatePoItemsTableProps) {
   const fromGeneral = Boolean(getQtyCap);
   const showPrices = canViewPrices && !fromGeneral;
-  const colCount = (showPrices ? 10 : 8) + (fromGeneral ? 1 : 0);
+  const colCount = (showPrices ? 11 : 9) + (fromGeneral ? 1 : 0);
   const selectableLines = poPreviewLines.filter(line => poLineQtyCap(line, getQtyCap) > 0);
   const allSelected = selectableLines.length > 0
     && selectableLines.every(line => poLineDrafts[line.poItemId]?.selected);
@@ -73,6 +74,7 @@ export default function ImportCreatePoItemsTable({
                 Khả dụng trung tâm
               </th>
             )}
+            <th className="table-header-cell text-center import-col-kg">Khối lượng (kg)</th>
             {showPrices && <th className="table-header-cell text-center import-po-col-price">Đơn giá</th>}
             <th className="table-header-cell text-center import-po-col-qty">{qtyColumnLabel}</th>
             {showPrices && <th className="table-header-cell text-center import-po-col-amount">Thành tiền</th>}
@@ -93,7 +95,7 @@ export default function ImportCreatePoItemsTable({
               const cap = poLineQtyCap(line, getQtyCap);
               const outOfStock = !(Number.isFinite(cap) && cap > 0);
               const qty = Number(draft.qty) || 0;
-              const lineTotal = draft.selected && qty > 0 ? qty * line.unitPrice : 0;
+              const lineTotal = draft.selected && qty > 0 ? computeLineAmountWithKg(qty, line.unitPrice, line.kgPerUnit) : 0;
               return (
                 <tr key={line.poItemId} className={outOfStock ? 'opacity-60' : 'table-row'}>
                   <td className="table-cell text-center">
@@ -135,6 +137,7 @@ export default function ImportCreatePoItemsTable({
                       {Number.isFinite(cap) ? cap : 0}
                     </td>
                   )}
+                  <td className="table-cell text-center tabular-nums import-col-kg">{formatKgPerUnit(line.kgPerUnit)}</td>
                   {showPrices && (
                     <td className="table-cell text-center tabular-nums import-po-col-price">{formatCurrencyFull(line.unitPrice)}</td>
                   )}
@@ -167,7 +170,7 @@ export default function ImportCreatePoItemsTable({
         {showPrices && (
           <tfoot>
             <tr className="border-t border-[var(--md-outline-variant)]">
-              <td colSpan={fromGeneral ? 10 : 9} className="table-cell text-right font-bold text-[var(--md-on-surface-variant)] py-2">
+              <td colSpan={fromGeneral ? 11 : 10} className="table-cell text-right font-bold text-[var(--md-on-surface-variant)] py-2">
                 Tổng cộng (đã chọn)
               </td>
               <td className="table-cell text-center font-bold tabular-nums text-[var(--md-primary)] py-2">

@@ -450,11 +450,12 @@ export function getActionType(key: string): ActionType {
   if (lower.endsWith('.update')) {
     return 'update';
   }
-  if (lower.endsWith('.delete')) {
+  if (lower.endsWith('.delete') || lower.endsWith('.cancel_pending')) {
     return 'delete';
   }
   if (
     lower.endsWith('.approve') ||
+    lower.endsWith('.approve_without_evidence') ||
     lower.endsWith('.approve_l1') ||
     lower.endsWith('.approve_l2') ||
     lower.endsWith('.unapprove') ||

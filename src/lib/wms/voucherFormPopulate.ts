@@ -16,6 +16,7 @@ export function importToFormLines(items: Import['items']): MaterialQtyPriceLine[
     unit: it.unit || undefined,
     qty: String(it.qty),
     unitPrice: String(it.unitPrice ?? 0),
+    kgPerUnit: it.kgPerUnit ?? null,
     notes: typeof it.notes === 'string' ? it.notes : undefined,
   }));
 }

@@ -20,6 +20,8 @@ export interface ImportDetailEvidenceBlockProps {
   onEvaluationChange: (value: string) => void;
   onEvaluationBlur: () => void;
   evidenceErrors?: ImportEvidenceFieldErrors;
+  /** Admin hoặc user có quyền duyệt không cần chứng từ: không bắt buộc đánh giá/ảnh/file. */
+  evidenceOptional?: boolean;
   defectReason: string;
   onDefectReasonChange: (value: string) => void;
   shortageReport: string;
@@ -44,6 +46,7 @@ export default function ImportDetailEvidenceBlock({
   onEvaluationChange,
   onEvaluationBlur,
   evidenceErrors,
+  evidenceOptional = false,
   defectReason,
   onDefectReasonChange,
   shortageReport,
@@ -162,7 +165,7 @@ export default function ImportDetailEvidenceBlock({
         {evidenceEditable ? (
           <ImportCreateEvidenceSection
             isCreateMode={false}
-            markRequired
+            markRequired={!evidenceOptional}
             evidenceErrors={evidenceErrors}
             evaluationDraft={evaluationDraft}
             onEvaluationChange={onEvaluationChange}
@@ -176,7 +179,7 @@ export default function ImportDetailEvidenceBlock({
             editVoucherCode={selected.id}
             editAttachments={attachments.filter(a => a.kind === 'photo' || a.kind === 'document')}
             isEvidencePending={isEvidencePending}
-            hint="Cần đánh giá, ảnh nhận hàng và file chứng từ trước khi duyệt."
+            hint={evidenceOptional ? 'Không bắt buộc đánh giá, ảnh nhận hàng, file chứng từ khi duyệt thực tế.' : 'Cần đánh giá, ảnh nhận hàng và file chứng từ trước khi duyệt.'}
             onUploadEditAttachment={
               onUploadAttachment
                 ? (file, kind) => onUploadAttachment(selected, file, kind)

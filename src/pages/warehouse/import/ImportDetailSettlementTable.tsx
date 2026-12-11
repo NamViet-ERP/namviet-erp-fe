@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import type { ImportItem } from '../../../types';
 import { formatCurrencyVnd } from '../../../utils/formatCurrency';
+import { computeLineAmountWithKg, formatKgPerUnit } from '../../../utils/lineAmountWithKg';
 import QtyStepper from '../../../components/ui/QtyStepper';
 import { lineNeedsReason, type ReceiveLineDraft } from './importReceiveSettlement';
 
@@ -38,7 +39,7 @@ export default function ImportDetailSettlementTable({
   const totalAmount = settlementEditable
     ? lineDrafts.reduce((sum, d, idx) => {
         const price = items[idx]?.unitPrice ?? 0;
-        return sum + (Number(d.accepted) || 0) * price;
+        return sum + computeLineAmountWithKg(Number(d.accepted) || 0, price, items[idx]?.kgPerUnit);
       }, 0)
     : totalValue;
 
@@ -64,6 +65,7 @@ export default function ImportDetailSettlementTable({
                 <th className="table-header-cell text-center import-manual-col-qty">SL</th>
               )}
               <th className="table-header-cell text-center import-po-col-unit">ĐVT</th>
+              <th className="table-header-cell text-center import-col-kg">Khối lượng (kg)</th>
               {displayPrices ? (
                 <>
                   <th className="table-header-cell text-center import-po-col-amount">Đơn giá</th>
@@ -147,13 +149,14 @@ export default function ImportDetailSettlementTable({
                       {it.unit?.trim() || '-'}
                     </div>
                   </td>
+                  <td className="table-cell text-center tabular-nums import-col-kg">{formatKgPerUnit(it.kgPerUnit)}</td>
                   {displayPrices ? (
                     <>
                       <td className="table-cell text-center tabular-nums import-po-col-amount">
                         {formatCurrencyVnd(it.unitPrice)}
                       </td>
                       <td className="table-cell text-center tabular-nums font-semibold text-[var(--md-primary)] import-po-col-amount">
-                        {formatCurrencyVnd((Number(draft?.accepted ?? it.acceptedQty ?? it.qty) || 0) * it.unitPrice)}
+                        {formatCurrencyVnd(computeLineAmountWithKg(Number(draft?.accepted ?? it.acceptedQty ?? it.qty) || 0, it.unitPrice, it.kgPerUnit))}
                       </td>
                     </>
                   ) : null}
@@ -214,6 +217,7 @@ export default function ImportDetailSettlementTable({
                   {items.reduce((sum, it) => sum + (Number(it.qty) || 0), 0)}
                 </td>
               )}
+              <td className="table-cell py-2" />
               <td className="table-cell py-2" />
               {displayPrices ? (
                 <>

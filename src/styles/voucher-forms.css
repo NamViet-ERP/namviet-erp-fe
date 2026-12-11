@@ -35,11 +35,11 @@
   }
 
   .form-table.import-items-table.import-items-table--po-import {
-    min-width: 68rem;
+    min-width: 71rem;
   }
 
   .form-table.import-items-table.import-items-table--po-import.import-items-table--po-from-general {
-    min-width: 78rem;
+    min-width: 81rem;
   }
 
   .form-table.import-items-table.import-items-table--po-select thead .table-header-cell {
@@ -73,6 +73,12 @@
   .form-table.import-items-table.import-items-table--po-select .import-po-col-num {
     width: 5rem;
     min-width: 5rem;
+  }
+
+  .form-table.import-items-table .import-col-kg {
+    width: 8rem;
+    min-width: 8rem;
+    white-space: nowrap;
   }
 
   .form-table.import-items-table.import-items-table--po-select .import-po-col-pending {
@@ -231,7 +237,7 @@
   }
 
   .form-table.import-items-table.import-items-table--import-receive {
-    min-width: 78rem;
+    min-width: 81rem;
     width: 100%;
   }
 

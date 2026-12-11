@@ -8,6 +8,7 @@ import { groupPermissionCatalog } from '../../lib/permissions/groupPermissionCat
 import { getRequiredPermissionsForPath } from '../../lib/routePermissions';
 import { categoriesService } from '../../services/categoriesService';
 import { materialsService } from '../../services/materialsService';
+import { materialUnitsService } from '../../services/materialUnitsService';
 import {
   supplierPriceBookService,
   type SupplierPriceBookListResponseDto,
@@ -53,9 +54,17 @@ vi.mock('../../services/supplierPriceBookService', async () => {
       remove: vi.fn(),
       exportExcel: vi.fn(),
       getSettings: vi.fn(),
+      clearAll: vi.fn(),
+      uploadImage: vi.fn(),
     },
   };
 });
+
+vi.mock('../../services/materialUnitsService', () => ({
+  materialUnitsService: {
+    list: vi.fn(),
+  },
+}));
 
 vi.mock('../../services/suppliersService', () => ({
   suppliersService: {
@@ -173,7 +182,12 @@ describe('SupplierPriceBookPage', () => {
 
     vi.mocked(suppliersService.list).mockResolvedValue({ items: [], totalCount: 0, page: 1, pageSize: 500, totalPages: 1 });
     vi.mocked(materialsService.list).mockResolvedValue({ items: [], totalCount: 0, page: 1, pageSize: 500, totalPages: 1 });
+    vi.mocked(materialUnitsService.list).mockResolvedValue([
+      { id: 1, name: 'Cây', isActive: true, sortOrder: 1 } as never,
+      { id: 2, name: 'Kg', isActive: true, sortOrder: 2 } as never,
+    ]);
     vi.mocked(categoriesService.getTree).mockResolvedValue([]);
+    vi.mocked(supplierPriceBookService.history).mockResolvedValue([]);
     vi.mocked(supplierPriceBookService.list).mockResolvedValue(makeListResponse());
     vi.mocked(supplierPriceBookService.getLatestPurchase).mockResolvedValue({
       found: false,
@@ -225,7 +239,7 @@ describe('SupplierPriceBookPage', () => {
     });
   }
 
-  it('renders KPI strip, table rows with /kg conversion, and Tham chiếu chung fallback', async () => {
+  it('renders KPI strip, table rows with /kg conversion, Ghi chú column, and Tham chiếu chung fallback', async () => {
     await renderPage();
     await flush();
 
@@ -238,6 +252,13 @@ describe('SupplierPriceBookPage', () => {
     expect(text).toContain('20.000 đ/kg');
     expect(text).toContain('ONG-D60');
     expect(text).toContain('Tham chiếu chung');
+    expect(text).toContain('Báo giá tháng 12');
+
+    const headers = [...container.querySelectorAll('thead th')].map(th => th.textContent?.trim());
+    expect(headers).toContain('Ghi chú');
+    expect(headers).toContain('Tác vụ');
+    expect(headers).not.toContain('Nguồn');
+    expect(headers).not.toContain('Thao tác');
   });
 
   it('renders clean EmptyState when API returns empty array', async () => {
@@ -288,7 +309,7 @@ describe('SupplierPriceBookPage', () => {
     expect(supplierPriceBookService.exportExcel).toHaveBeenCalledTimes(1);
   });
 
-  it('shows Sắp hết hạn badge on Active row within expiringSoonDays and supports deactivate confirmation', async () => {
+  it('shows Sắp hết hạn badge on Active row within expiringSoonDays and supports deactivate confirmation via Tác vụ dropdown', async () => {
     const today = new Date();
     const in5Days = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 5);
     const yyyy = in5Days.getFullYear();
@@ -305,20 +326,28 @@ describe('SupplierPriceBookPage', () => {
 
     expect(container.textContent).toContain('Sắp hết hạn');
 
-    const deactivateBtn = [...container.querySelectorAll('button')].find(
-      b => b.textContent?.trim() === 'Ngừng hiệu lực',
-    );
-    expect(deactivateBtn).toBeDefined();
+    const actionTriggers = [...container.querySelectorAll('button.nv-dropdown__trigger')];
+    expect(actionTriggers.length).toBe(2);
 
     await act(async () => {
-      deactivateBtn!.click();
+      (actionTriggers[0] as HTMLButtonElement).click();
+    });
+    await flush();
+
+    const deactivateMenuItem = [...document.body.querySelectorAll('[role="menuitem"]')].find(
+      b => b.textContent?.trim() === 'Ngừng hiệu lực',
+    ) as HTMLButtonElement | undefined;
+    expect(deactivateMenuItem).toBeDefined();
+
+    await act(async () => {
+      deactivateMenuItem!.click();
     });
     await flush();
 
     expect(document.body.textContent).toContain('Ngừng hiệu lực đơn giá?');
 
     const confirmBtn = [...document.body.querySelectorAll('button')].find(
-      b => b.textContent?.trim() === 'Ngừng hiệu lực' && b !== deactivateBtn,
+      b => b.textContent?.trim() === 'Ngừng hiệu lực',
     );
     expect(confirmBtn).toBeDefined();
 
@@ -330,22 +359,32 @@ describe('SupplierPriceBookPage', () => {
     expect(supplierPriceBookService.deactivate).toHaveBeenCalledWith('price-1');
   });
 
-  it('opens edit modal on Active row with unitPrice read-only and saves changes', async () => {
+  it('opens edit modal on Active row via Tác vụ dropdown with unitPrice read-only and saves changes', async () => {
     await renderPage();
     await flush();
 
-    const editButtons = [...container.querySelectorAll('button')].filter(
-      b => b.textContent?.trim() === 'Sửa',
-    );
-    expect(editButtons.length).toBe(2);
+    const actionTriggers = [...container.querySelectorAll('button.nv-dropdown__trigger')];
+    expect(actionTriggers.length).toBe(2);
 
     await act(async () => {
-      editButtons[0].click();
+      (actionTriggers[0] as HTMLButtonElement).click();
+    });
+    await flush();
+
+    const editMenuItem = [...document.body.querySelectorAll('[role="menuitem"]')].find(
+      b => b.textContent?.trim() === 'Sửa',
+    ) as HTMLButtonElement | undefined;
+    expect(editMenuItem).toBeDefined();
+
+    await act(async () => {
+      editMenuItem!.click();
     });
     await flush();
 
     expect(document.body.textContent).toContain('Cập nhật đơn giá NCC (Đang hiệu lực)');
     expect(document.body.textContent).toContain('Đơn giá đang hiệu lực không thể sửa trực tiếp');
+    expect(document.body.textContent).not.toContain('Số lượng tối thiểu (MOQ)');
+    expect(document.body.textContent).not.toContain('Thời gian giao hàng');
 
     const saveBtn = [...document.body.querySelectorAll('button')].find(
       b => b.textContent?.trim() === 'Lưu thay đổi',
@@ -367,26 +406,50 @@ describe('SupplierPriceBookPage', () => {
       currency: 'VND',
       validFrom: '2026-12-01',
       validTo: '2027-03-31',
-      minQty: 10,
-      leadTimeDays: 5,
+      imageUrl: null,
     }));
   });
 
-  it('calls approve endpoint when clicking Duyệt on a Pending row', async () => {
+  it('calls approve endpoint when clicking Duyệt on a Pending row via Tác vụ dropdown', async () => {
     await renderPage();
     await flush();
 
-    const approveBtn = [...container.querySelectorAll('button')].find(
+    const actionTriggers = [...container.querySelectorAll('button.nv-dropdown__trigger')];
+    // Row 0 is ONG-D60 (Tham chiếu chung sorts after Thép Hòa Phát in by-supplier) -> Row 1 is Pending
+    await act(async () => {
+      (actionTriggers[1] as HTMLButtonElement).click();
+    });
+    await flush();
+
+    const approveMenuItem = [...document.body.querySelectorAll('[role="menuitem"]')].find(
       b => b.textContent?.trim() === 'Duyệt',
-    );
-    expect(approveBtn).toBeDefined();
+    ) as HTMLButtonElement | undefined;
+    expect(approveMenuItem).toBeDefined();
 
     await act(async () => {
-      approveBtn!.click();
+      approveMenuItem!.click();
     });
     await flush();
 
     expect(supplierPriceBookService.approve).toHaveBeenCalledWith('price-2');
+  });
+
+  it('opens Detail & History modal when clicking a table row', async () => {
+    await renderPage();
+    await flush();
+
+    const rows = [...container.querySelectorAll('tbody tr')];
+    expect(rows.length).toBe(2);
+
+    await act(async () => {
+      (rows[0] as HTMLTableRowElement).click();
+    });
+    await flush();
+
+    expect(document.body.textContent).toContain('Chi tiết đơn giá · THEP-I200');
+    expect(document.body.textContent).toContain('Nguồn');
+    expect(document.body.textContent).toContain('Nhập tay');
+    expect(document.body.textContent).toContain('Lịch sử thay đổi giá');
   });
 
   it('configures routePermissions, sidebarMenus, and groupPermissionCatalog for supplier_price_book', () => {

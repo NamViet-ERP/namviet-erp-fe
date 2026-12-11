@@ -128,6 +128,7 @@ function ImportListPageApi({ initialProjectCode }: ImportListPageApiProps) {
         onDeleteAttachment={vm.handleDeleteAttachment}
         onSaveEvaluation={vm.handleSaveEvaluation}
         showPrices={vm.canViewPrices && !isIssueFromGeneralWarehouse(vm.selected)}
+        canBypassEvidence={vm.canBypassEvidence}
       />
 
       <ConfirmDialog

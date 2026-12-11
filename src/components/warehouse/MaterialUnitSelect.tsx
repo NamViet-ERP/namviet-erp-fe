@@ -12,6 +12,7 @@ interface MaterialUnitSelectProps {
   selectClassName?: string;
   /** Giữ hiển thị đơn vị cũ khi không còn trong danh mục active (chế độ sửa). */
   preserveUnknownValue?: boolean;
+  disabled?: boolean;
   variant?: 'form' | 'hrm';
 }
 
@@ -23,6 +24,7 @@ export default function MaterialUnitSelect({
   className,
   selectClassName,
   preserveUnknownValue = false,
+  disabled = false,
   variant = 'form',
 }: MaterialUnitSelectProps) {
   const selectId = useId();
@@ -42,7 +44,7 @@ export default function MaterialUnitSelect({
       id={selectId}
       className={resolvedSelectClass}
       value={value ?? ''}
-      disabled={isLoading}
+      disabled={isLoading || disabled}
       onChange={e => onChange(e.target.value)}
     >
       <option value="">{MATERIAL_SELECT_PLACEHOLDER}</option>

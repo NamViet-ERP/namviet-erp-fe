@@ -5,6 +5,16 @@ import type { Import } from '../../../types';
 import { printVoucherWithFeedback } from '../../../lib/wms/printVoucher';
 import ImportDetailModal from './ImportDetailModal';
 
+const { grantedPermissions } = vi.hoisted(() => ({
+  grantedPermissions: new Set<string>(),
+}));
+
+vi.mock('../../../hooks/usePermission', () => ({
+  usePermission: () => ({
+    has: (perm: string) => grantedPermissions.has(perm),
+  }),
+}));
+
 vi.mock('../../../lib/wms/printVoucher', () => ({
   printVoucherWithFeedback: vi.fn(),
 }));
@@ -86,6 +96,7 @@ beforeEach(() => {
     });
   }
   vi.clearAllMocks();
+  grantedPermissions.clear();
 
   container = document.createElement('div');
   document.body.append(container);
@@ -362,5 +373,126 @@ describe('ImportDetailModal Characterization', () => {
     expect(dialog.textContent).toContain('Thiếu 5 cây thép hình H300 đã lập biên bản đối chiếu.');
     expect(dialog.textContent).toContain('chung-chi-chat-luong-cq.pdf');
     expect(dialog.textContent).toContain('Giao bù đợt 2');
+  });
+
+  it('pending mode: non-admin without approve_without_evidence sees required (*) and is blocked without evidence', async () => {
+    const pendingVoucher = buildImportVoucher({
+      status: 'pending',
+      receiptEvaluation: '',
+      attachments: [],
+    });
+    const onApprove = vi.fn();
+
+    await act(async () => {
+      root.render(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: pendingVoucher,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          canUpdateEvidence: true,
+          onApprove,
+        }),
+      );
+    });
+
+    const dialog = getDialog();
+    const requiredStars = dialog.querySelectorAll('.form-field__required, [aria-hidden="true"]');
+    expect(dialog.textContent).toContain('Cần đánh giá, ảnh nhận hàng và file chứng từ trước khi duyệt.');
+    expect(requiredStars.length).toBeGreaterThanOrEqual(3);
+
+    await act(async () => {
+      findButton(dialog, 'Duyệt thực tế').click();
+    });
+
+    expect(onApprove).not.toHaveBeenCalled();
+    expect(dialog.textContent).toContain('Vui lòng nhập đánh giá nhận hàng');
+  });
+
+  it('pending mode: user with wms.imports.approve_without_evidence hides (*) and can approve without evidence', async () => {
+    grantedPermissions.add('wms.imports.approve_without_evidence');
+    const pendingVoucher = buildImportVoucher({
+      status: 'pending',
+      receiptEvaluation: '',
+      attachments: [],
+    });
+    const onApprove = vi.fn();
+
+    await act(async () => {
+      root.render(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: pendingVoucher,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          canUpdateEvidence: true,
+          onApprove,
+        }),
+      );
+    });
+
+    const dialog = getDialog();
+    expect(dialog.textContent).toContain('Không bắt buộc đánh giá, ảnh nhận hàng, file chứng từ khi duyệt thực tế.');
+    const labels = [...dialog.querySelectorAll('label')].map(l => l.textContent ?? '');
+    const evidenceLabels = labels.filter(t =>
+      t.includes('Đánh giá nhận hàng') || t.includes('Ảnh nhận hàng') || t.includes('File chứng từ'));
+    expect(evidenceLabels.length).toBe(3);
+    for (const text of evidenceLabels) {
+      expect(text).not.toContain('*');
+    }
+
+    await act(async () => {
+      findButton(dialog, 'Duyệt thực tế').click();
+    });
+
+    expect(onApprove).toHaveBeenCalledTimes(1);
+  });
+
+  it('pending mode: non-admin WITH wms.imports.cancel_pending sees and can trigger "Hủy phiếu dự kiến"', async () => {
+    grantedPermissions.add('wms.imports.cancel_pending');
+    const pendingVoucher = buildImportVoucher({ status: 'pending' });
+    const onDeleteDraft = vi.fn();
+
+    await act(async () => {
+      root.render(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: pendingVoucher,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          onDeleteDraft,
+        }),
+      );
+    });
+
+    const dialog = getDialog();
+    const cancelBtn = findButton(dialog, 'Hủy phiếu dự kiến');
+    await act(async () => {
+      cancelBtn.click();
+    });
+
+    expect(onDeleteDraft).toHaveBeenCalledTimes(1);
+    expect(onDeleteDraft).toHaveBeenCalledWith(pendingVoucher);
+  });
+
+  it('pending mode: non-admin WITHOUT wms.imports.cancel_pending cannot see "Hủy phiếu dự kiến"', async () => {
+    const pendingVoucher = buildImportVoucher({ status: 'pending' });
+    const onDeleteDraft = vi.fn();
+
+    await act(async () => {
+      root.render(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: pendingVoucher,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          onDeleteDraft,
+        }),
+      );
+    });
+
+    const dialog = getDialog();
+    expect(dialog.textContent).not.toContain('Hủy phiếu dự kiến');
+    expect(dialog.textContent).not.toContain('Xóa nháp');
   });
 });

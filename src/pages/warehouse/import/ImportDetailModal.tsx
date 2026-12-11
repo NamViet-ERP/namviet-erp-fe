@@ -5,12 +5,14 @@ import AdminUnapproveAction from '../../../components/shared/AdminUnapproveActio
 import Button from '../../../components/ui/Button';
 import VoucherDetailModal from '../../../components/warehouse/VoucherDetailModal';
 import { useIsAdmin } from '../../../hooks/useIsAdmin';
+import { usePermission } from '../../../hooks/usePermission';
 import { printVoucherWithFeedback } from '../../../lib/wms/printVoucher';
 import { buildImportPrintPayload } from '../../../lib/wms/voucherPrintBuilders';
 import {
   buildImportDetailFields,
   importDetailStatusHint,
   isIssueFromGeneralWarehouse,
+  missingReceiptEvidence,
 } from './importUtils';
 import {
   applyReceiveLinePatch,
@@ -49,6 +51,7 @@ interface ImportDetailModalProps {
   showPrices?: boolean;
   isApproving?: boolean;
   isUnapproving?: boolean;
+  canBypassEvidence?: boolean;
 }
 
 export default function ImportDetailModal({
@@ -70,6 +73,7 @@ export default function ImportDetailModal({
   showPrices = true,
   isApproving = false,
   isUnapproving = false,
+  canBypassEvidence: canBypassEvidenceProp,
 }: ImportDetailModalProps) {
   const [evaluationDraft, setEvaluationDraft] = useState('');
   const [shortageReport, setShortageReport] = useState('');
@@ -104,7 +108,13 @@ export default function ImportDetailModal({
   }, [isOpen, selectedId]);
 
   const totals = useMemo(() => settlementTotals(lineDrafts), [lineDrafts]);
+  const { has } = usePermission();
   const isAdmin = useIsAdmin();
+  const canBypassEvidence =
+    canBypassEvidenceProp ??
+    (isAdmin
+      || has('wms.imports.approve_without_evidence')
+      || (Boolean(selected?.isDirectProcurement) && has('wms.exports.approve_without_evidence')));
 
   if (!selected) return null;
 
@@ -112,8 +122,8 @@ export default function ImportDetailModal({
   const displayPrices = showPrices && !isIssueFromGeneralWarehouse(selected);
   const canEditDraft = Boolean(onEdit) && selected.status === 'draft';
   const canDeleteDraft = Boolean(onDeleteDraft) && selected.status === 'draft';
-  const canCancelPendingAsAdmin = Boolean(onDeleteDraft) && isAdmin && selected.status === 'pending';
-  const showDeleteAction = canDeleteDraft || canCancelPendingAsAdmin;
+  const canCancelPending = Boolean(onDeleteDraft) && (isAdmin || has('wms.imports.cancel_pending')) && selected.status === 'pending';
+  const showDeleteAction = canDeleteDraft || canCancelPending;
   const canConvertToDirect =
     Boolean(onConvertToDirect)
     && !isDirect
@@ -124,7 +134,7 @@ export default function ImportDetailModal({
   const hasPhoto = attachments.some(a => a.kind === 'photo');
   const hasDocument = attachments.some(a => a.kind === 'document');
   const hasDefectPhoto = attachments.some(a => a.kind === 'defect_photo');
-  const evidenceErrors = showEvidenceErrors
+  const evidenceErrors = showEvidenceErrors && !canBypassEvidence
     ? {
         evaluation: !evaluationDraft.trim() ? 'Vui lòng nhập đánh giá nhận hàng' : undefined,
         photo: !hasPhoto ? 'Vui lòng chọn ít nhất 1 ảnh nhận hàng' : undefined,
@@ -136,7 +146,7 @@ export default function ImportDetailModal({
   const settlementEditable = canReceiveHere;
 
   const handleApproveClick = () => {
-    if (!evaluationDraft.trim() || !hasPhoto || !hasDocument) {
+    if (missingReceiptEvidence({ canBypassEvidence, evaluation: evaluationDraft, hasPhoto, hasDocument })) {
       setShowEvidenceErrors(true);
       return;
     }
@@ -265,6 +275,7 @@ export default function ImportDetailModal({
         }}
         onEvaluationBlur={persistEvaluation}
         evidenceErrors={evidenceErrors}
+        evidenceOptional={canBypassEvidence}
         defectReason={defectReason}
         onDefectReasonChange={setDefectReason}
         shortageReport={shortageReport}

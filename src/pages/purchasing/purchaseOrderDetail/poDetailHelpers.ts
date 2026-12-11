@@ -1,4 +1,5 @@
 import type { PurchasePlanLineApiDto } from '../../../types/api/purchasingApi';
+import { computeLineAmountWithKg } from '../../../utils/lineAmountWithKg';
 
 export function addDaysIso(days: number): string {
   const d = new Date();
@@ -60,11 +61,5 @@ export function planKgPerUnitOf(line: PurchasePlanLineApiDto): number | null {
   return fallback > 0 ? fallback : null;
 }
 
-export function computePoLineAmount(
-  qty: number,
-  unitPrice: number,
-  kgPerUnit?: number | null,
-): number {
-  const raw = kgPerUnit != null && kgPerUnit > 0 ? qty * kgPerUnit * unitPrice : qty * unitPrice;
-  return Math.round(raw * 100) / 100;
-}
+/** Canonical impl: src/utils/lineAmountWithKg.ts. */
+export const computePoLineAmount = computeLineAmountWithKg;

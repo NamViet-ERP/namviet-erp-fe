@@ -23,6 +23,8 @@ import {
 } from '../../../hooks/useExports';
 import { useApproveImport, useUnapproveImport } from '../../../hooks/useImports';
 import { usePermission } from '../../../hooks/usePermission';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
+import { missingReceiptEvidence } from '../import/importUtils';
 import { useCanViewWmsPrices } from '../../../lib/wms/priceVisibility';
 import { getVoucherTabLabels } from '../../../lib/wms/voucherStatusLabels';
 import { exportToFormLines } from '../../../lib/wms/voucherFormPopulate';
@@ -74,7 +76,10 @@ export function useExportListController(initialProjectCode?: string, openVoucher
   const approveImportMutation = useApproveImport();
   const unapproveImportMutation = useUnapproveImport();
   const { has } = usePermission();
+  const isAdmin = useIsAdmin();
   const canApproveImport = has('wms.imports.approve') || has('wms.exports.approve');
+  const canBypassEvidence =
+    isAdmin || has('wms.exports.approve_without_evidence') || has('wms.imports.approve_without_evidence');
   const canViewPrices = useCanViewWmsPrices();
 
   const materials = useMemo(() => materialsPage?.items ?? [], [materialsPage?.items]);
@@ -319,7 +324,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
     const text = settlement.evaluation.trim();
     const hasPhoto = (imp.attachments ?? []).some(a => a.kind === 'photo');
     const hasDocument = (imp.attachments ?? []).some(a => a.kind === 'document');
-    if (!text || !hasPhoto || !hasDocument) {
+    if (missingReceiptEvidence({ canBypassEvidence, evaluation: text, hasPhoto, hasDocument })) {
       showToast(
         'error',
         !text
@@ -476,7 +481,7 @@ export function useExportListController(initialProjectCode?: string, openVoucher
     frozenByProjectCode,
     createMutation, updateMutation, approveMutation, unapproveMutation, submitMutation,
     approveImportMutation, unapproveImportMutation,
-    canApproveImport, canViewPrices,
+    canApproveImport, canBypassEvidence, canViewPrices,
     kindTabs, tabs, filtered, totalPages, paginated,
     materialUnit, resetForm, projectName,
     handleCreate, handleUpdate, openEdit, handleSubmit, handleApprove, handleUnapprove, openDetail,

@@ -8,16 +8,19 @@ import MaterialAutocomplete from '../../../components/ui/MaterialAutocomplete';
 import Modal from '../../../components/ui/Modal';
 import SupplierAutocomplete from '../../../components/ui/SupplierAutocomplete';
 import { showToast } from '../../../components/ui/Toast';
+import MaterialUnitSelect from '../../../components/warehouse/MaterialUnitSelect';
 import {
   useCreateSupplierPriceEntry,
   useLatestPurchaseSuggestion,
   useUpdateSupplierPriceEntry,
 } from '../../../hooks/useSupplierPriceBook';
 import { getApiErrorMessage } from '../../../lib/apiClient';
+import { resolveMediaUrl } from '../../../lib/hrm/employeeApiMapper';
 import type { MaterialApiDto } from '../../../services/materialsService';
-import type { SupplierPriceEntryDto } from '../../../services/supplierPriceBookService';
+import { supplierPriceBookService, type SupplierPriceEntryDto } from '../../../services/supplierPriceBookService';
 import { findSupplierByName, type SupplierApiDto } from '../../../services/suppliersService';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
+import MaterialImageField from '../../warehouse/materials/MaterialImageField';
 import { computePricePerKg, isPriceDeviationError } from './supplierPriceBookHelpers';
 
 interface SupplierPriceCreateModalProps {
@@ -60,8 +63,8 @@ export default function SupplierPriceCreateModal({
   const [unitPriceRaw, setUnitPriceRaw] = useState('');
   const [validFrom, setValidFrom] = useState(todayIsoDate);
   const [validTo, setValidTo] = useState('');
-  const [minQty, setMinQty] = useState('');
-  const [leadTimeDays, setLeadTimeDays] = useState('');
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [note, setNote] = useState('');
   const [autoApprove, setAutoApprove] = useState(false);
   const [deviationReason, setDeviationReason] = useState('');
@@ -84,8 +87,8 @@ export default function SupplierPriceCreateModal({
       setUnitPriceRaw(String(editEntry.unitPrice));
       setValidFrom(editEntry.validFrom?.slice(0, 10) ?? todayIsoDate());
       setValidTo(editEntry.validTo ? editEntry.validTo.slice(0, 10) : '');
-      setMinQty(editEntry.minQty != null ? String(editEntry.minQty) : '');
-      setLeadTimeDays(editEntry.leadTimeDays != null ? String(editEntry.leadTimeDays) : '');
+      setImageUrl(editEntry.imageUrl ?? null);
+      setIsUploadingImage(false);
       setNote(editEntry.note ?? '');
       setAutoApprove(false);
       return;
@@ -97,8 +100,8 @@ export default function SupplierPriceCreateModal({
     setUnitPriceRaw('');
     setValidFrom(todayIsoDate());
     setValidTo('');
-    setMinQty('');
-    setLeadTimeDays('');
+    setImageUrl(null);
+    setIsUploadingImage(false);
     setNote('');
     setAutoApprove(false);
 
@@ -199,6 +202,19 @@ export default function SupplierPriceCreateModal({
     setWasAutoApplied(true);
   };
 
+  const handleImageSelect = async (file: File) => {
+    try {
+      setIsUploadingImage(true);
+      const res = await supplierPriceBookService.uploadImage(file, materialCode.trim() || undefined);
+      setImageUrl(res.imageUrl);
+      showToast('success', 'Đã tải lên hình ảnh đơn giá.');
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, 'Không thể tải ảnh lên.'));
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
   const parsedPrice = parseCurrencyInput(unitPriceRaw);
   const parsedKg = Number(kgPerUnit.replace(',', '.'));
   const pricePerKg = computePricePerKg(parsedPrice, Number.isFinite(parsedKg) ? parsedKg : null);
@@ -226,9 +242,6 @@ export default function SupplierPriceCreateModal({
       return;
     }
 
-    const parsedMinQty = minQty.trim() ? Number(minQty.replace(',', '.')) : null;
-    const parsedLeadTime = leadTimeDays.trim() ? Number(leadTimeDays) : null;
-
     try {
       if (isEdit && editEntry) {
         await updateMutation.mutateAsync({
@@ -242,10 +255,9 @@ export default function SupplierPriceCreateModal({
                 currency: editEntry.currency || 'VND',
                 vatIncluded: editEntry.vatIncluded,
                 vatRate: editEntry.vatRate,
-                minQty: parsedMinQty !== null && Number.isFinite(parsedMinQty) ? parsedMinQty : null,
-                leadTimeDays: parsedLeadTime !== null && Number.isFinite(parsedLeadTime) ? parsedLeadTime : null,
                 validFrom: editEntry.validFrom?.slice(0, 10) || todayIsoDate(),
                 validTo: validTo || null,
+                imageUrl: imageUrl?.trim() || null,
                 note: note.trim() || null,
                 priceDeviationReason: editEntry.priceDeviationReason ?? null,
               }
@@ -257,10 +269,9 @@ export default function SupplierPriceCreateModal({
                 currency: editEntry.currency || 'VND',
                 vatIncluded: editEntry.vatIncluded,
                 vatRate: editEntry.vatRate,
-                minQty: parsedMinQty !== null && Number.isFinite(parsedMinQty) ? parsedMinQty : null,
-                leadTimeDays: parsedLeadTime !== null && Number.isFinite(parsedLeadTime) ? parsedLeadTime : null,
                 validFrom: validFrom || editEntry.validFrom?.slice(0, 10) || todayIsoDate(),
                 validTo: validTo || null,
+                imageUrl: imageUrl?.trim() || null,
                 note: note.trim() || null,
                 priceDeviationReason: deviationReason.trim() || null,
               },
@@ -278,10 +289,9 @@ export default function SupplierPriceCreateModal({
         unitPrice: parsedPrice,
         currency: 'VND',
         vatIncluded: false,
-        minQty: parsedMinQty !== null && Number.isFinite(parsedMinQty) ? parsedMinQty : null,
-        leadTimeDays: parsedLeadTime !== null && Number.isFinite(parsedLeadTime) ? parsedLeadTime : null,
         validFrom: validFrom || null,
         validTo: validTo || null,
+        imageUrl: imageUrl?.trim() || null,
         source: 'Manual',
         note: note.trim() || null,
         priceDeviationReason: deviationReason.trim() || null,
@@ -320,7 +330,7 @@ export default function SupplierPriceCreateModal({
       size="lg"
       footer={
         <>
-          <Button type="button" variant="outlined" size="sm" onClick={onClose} disabled={isSaving}>
+          <Button type="button" variant="outlined" size="sm" onClick={onClose} disabled={isSaving || isUploadingImage}>
             Hủy
           </Button>
           <Button
@@ -328,9 +338,9 @@ export default function SupplierPriceCreateModal({
             form="supplier-price-create-form"
             variant="filled"
             size="sm"
-            disabled={isSaving}
+            disabled={isSaving || isUploadingImage}
           >
-            {isSaving ? 'Đang lưu…' : isEdit ? 'Lưu thay đổi' : 'Lưu đơn giá'}
+            {isUploadingImage ? 'Đang tải ảnh…' : isSaving ? 'Đang lưu…' : isEdit ? 'Lưu thay đổi' : 'Lưu đơn giá'}
           </Button>
         </>
       }
@@ -405,16 +415,14 @@ export default function SupplierPriceCreateModal({
             />
           </FormField>
 
-          <FormField label="Đơn vị tính (ĐVT)" required>
-            <input
-              type="text"
-              className="form-input"
-              value={unit}
-              onChange={e => setUnit(e.target.value)}
-              disabled={isActiveEdit}
-              placeholder="Tự điền theo vật tư (vd. Cây, Kg, Bộ…)"
-            />
-          </FormField>
+          <MaterialUnitSelect
+            value={unit}
+            onChange={setUnit}
+            preserveUnknownValue
+            required
+            variant="hrm"
+            disabled={isActiveEdit}
+          />
 
           <FormField label="Barem quy đổi (Kg / ĐVT)">
             <input
@@ -474,29 +482,6 @@ export default function SupplierPriceCreateModal({
               />
             </FormField>
           </div>
-
-          <FormField label="Số lượng tối thiểu (MOQ)">
-            <input
-              type="number"
-              step="any"
-              min="0"
-              className="form-input"
-              value={minQty}
-              onChange={e => setMinQty(e.target.value)}
-              placeholder="Ví dụ: 10"
-            />
-          </FormField>
-
-          <FormField label="Thời gian giao hàng (Lead time - ngày)">
-            <input
-              type="number"
-              min="0"
-              className="form-input"
-              value={leadTimeDays}
-              onChange={e => setLeadTimeDays(e.target.value)}
-              placeholder="Ví dụ: 7"
-            />
-          </FormField>
         </div>
 
         <FormField label="Ghi chú">
@@ -507,6 +492,15 @@ export default function SupplierPriceCreateModal({
             placeholder="Ghi chú điều kiện giao hàng, thanh toán, báo giá đính kèm…"
           />
         </FormField>
+
+        <MaterialImageField
+          label="Hình ảnh báo giá / vật tư"
+          variant="hrm"
+          previewUrl={imageUrl ? (resolveMediaUrl(imageUrl) ?? null) : null}
+          onSelectFile={file => void handleImageSelect(file)}
+          onRemove={() => setImageUrl(null)}
+          hint="Hỗ trợ định dạng JPG, PNG, WEBP, GIF (tối đa 10MB). Cho phép đính kèm hoặc cập nhật ảnh ở cả chế độ tạo mới và chỉnh sửa."
+        />
 
         {deviationWarning ? (
           <div className="rounded-xl border border-[var(--tint-warning-border)] bg-[var(--md-warning-container)] p-3 space-y-2.5">

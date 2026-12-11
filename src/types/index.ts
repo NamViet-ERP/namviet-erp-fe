@@ -105,6 +105,8 @@ export interface ImportItem {
   qty: number;
   unit: string;
   unitPrice: number;
+  /** Khối lượng kg/ĐVT (từ PO) — thành tiền = SL × kg × đơn giá khi > 0. */
+  kgPerUnit?: number | null;
   /** NCC theo dòng — nếu trống dùng NCC mặc định của phiếu */
   supplier?: string;
   supplierId?: number;

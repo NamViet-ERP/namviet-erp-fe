@@ -16,6 +16,7 @@ import { useImports, useApproveImport, useUnapproveImport, useDeleteImport } fro
 import { useProjects } from '../../../hooks/useProjects';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../../constants/pagination';
 import { importsService } from '../../../services/importsService';
+import { missingReceiptEvidence } from './importUtils';
 
 export function useImportListController(initialProjectCode?: string) {
   const [activeTab, setActiveTab] = useState('all');
@@ -47,7 +48,9 @@ export function useImportListController(initialProjectCode?: string) {
   const { has } = usePermission();
   const isAdmin = useIsAdmin();
   const canApproveImport = has('wms.imports.approve');
-  const canDeleteImport = has('wms.imports.create') || isAdmin;
+  const canBypassEvidence = isAdmin || has('wms.imports.approve_without_evidence');
+  const canCancelPendingImport = isAdmin || has('wms.imports.cancel_pending');
+  const canDeleteImport = has('wms.imports.create') || canCancelPendingImport;
   const canViewPrices = useCanViewWmsPrices();
 
   const projects = useMemo(() => projectsPage?.items ?? [], [projectsPage?.items]);
@@ -132,7 +135,7 @@ export function useImportListController(initialProjectCode?: string) {
     const hasPhoto = (imp.attachments ?? []).some(a => a.kind === 'photo' || a.kind === 'defect_photo');
     const hasDoc = (imp.attachments ?? []).some(a => a.kind === 'document');
 
-    if (!text || !hasPhoto || !hasDoc) {
+    if (missingReceiptEvidence({ canBypassEvidence, evaluation: text, hasPhoto, hasDocument: hasDoc })) {
       showToast(
         'error',
         !text
@@ -248,7 +251,7 @@ export function useImportListController(initialProjectCode?: string) {
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     const isPendingTarget = deleteTarget.status === 'pending';
-    if (deleteTarget.status !== 'draft' && !(isPendingTarget && isAdmin)) {
+    if (deleteTarget.status !== 'draft' && !(isPendingTarget && canCancelPendingImport)) {
       showToast('error', 'Chỉ phiếu nháp mới được xóa.');
       setDeleteTarget(null);
       return;
@@ -296,6 +299,7 @@ export function useImportListController(initialProjectCode?: string) {
     unapproveMutation,
     deleteMutation,
     canApproveImport,
+    canBypassEvidence,
     canDeleteImport,
     canViewPrices,
     tabs, filtered, totalPages, paginated,

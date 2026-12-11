@@ -3,6 +3,7 @@ import { displayValue, type VoucherDetailField } from '../../../components/wareh
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import { getVoucherCreatedAt } from '../../../lib/wms/voucherDateUtils';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
+import { computeLineAmountWithKg } from '../../../utils/lineAmountWithKg';
 import type { MaterialQtyPriceLine } from '../voucher/voucherFormTypes';
 
 export function importStatusHint(status: Import['status'], isDirect = false) {
@@ -45,7 +46,7 @@ export function isIssueFromGeneralWarehouse(
 export function importLineTotal(it: MaterialQtyPriceLine) {
   const qty = Number(it.qty) || 0;
   const price = parseCurrencyInput(it.unitPrice);
-  return qty * price;
+  return computeLineAmountWithKg(qty, price, it.kgPerUnit);
 }
 
 export function buildImportDetailFields(
@@ -89,4 +90,19 @@ export function getImportDeleteConfirmCopy(
       ? `Xóa phiếu nháp ${target.voucherCode}? Thao tác không hoàn tác.`
       : '',
   };
+}
+
+/** Thi?u b?ng ch?ng nh?n h�ng d? duy?t th?c t?. Admin du?c b? qua (BE cung bypass theo role Admin). */
+export function missingReceiptEvidence(input: {
+  canBypassEvidence?: boolean;
+  isAdmin?: boolean;
+  evaluation?: string | null;
+  hasPhoto: boolean;
+  hasDocument: boolean;
+}): 'evaluation' | 'photo' | 'document' | null {
+  if (input.canBypassEvidence || input.isAdmin) return null;
+  if (!(input.evaluation ?? '').trim()) return 'evaluation';
+  if (!input.hasPhoto) return 'photo';
+  if (!input.hasDocument) return 'document';
+  return null;
 }

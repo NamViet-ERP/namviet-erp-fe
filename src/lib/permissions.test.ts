@@ -273,7 +273,10 @@ describe('permission catalog labels', () => {
     expect(getActionType('wms.materials.create')).toBe('create');
     expect(getActionType('wms.materials.update')).toBe('update');
     expect(getActionType('wms.materials.delete')).toBe('delete');
+    expect(getActionType('wms.imports.cancel_pending')).toBe('delete');
     expect(getActionType('wms.imports.approve')).toBe('approve');
+    expect(getActionType('wms.imports.approve_without_evidence')).toBe('approve');
+    expect(getActionType('wms.exports.approve_without_evidence')).toBe('approve');
     expect(getActionType('purchasing.plans.approve_l1')).toBe('approve');
     expect(getActionType('purchasing.plans.approve_l2')).toBe('approve');
     expect(getActionType('purchasing.plans.reject')).toBe('approve');
@@ -300,6 +303,9 @@ describe('permission catalog labels', () => {
 
     const approveBadge = getActionBadgeInfo('wms.imports.approve', 'Duyệt phiếu nhập');
     expect(approveBadge.label).toBe('DUYỆT');
+
+    const cancelPendingBadge = getActionBadgeInfo('wms.imports.cancel_pending', 'Hủy phiếu nhập kho dự kiến');
+    expect(cancelPendingBadge.label).toBe('XÓA');
   });
 
   it('filters permissions by status and action type options', () => {

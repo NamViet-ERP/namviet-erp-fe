@@ -171,4 +171,20 @@ describe('supplierPriceBookService', () => {
       blockExpiredOnPo: true,
     });
   });
+
+  it('clearAll and uploadImage call expected endpoints', async () => {
+    vi.mocked(apiClient.delete).mockResolvedValueOnce({ deletedCount: 5, message: 'ok' });
+    vi.mocked(apiClient.postForm).mockResolvedValueOnce({
+      imageUrl: '/uploads/price-book/THEP-I200.png',
+      storageKey: 'price-book/THEP-I200.png',
+    });
+
+    await supplierPriceBookService.clearAll();
+    expect(apiClient.delete).toHaveBeenCalledWith('/api/suppliers/price-book/clear-all');
+
+    const imgFile = new File(['png'], 'quote.png', { type: 'image/png' });
+    const uploadRes = await supplierPriceBookService.uploadImage(imgFile, 'THEP-I200');
+    expect(apiClient.postForm).toHaveBeenCalledWith('/api/suppliers/price-book/upload-image', expect.any(FormData));
+    expect(uploadRes.imageUrl).toBe('/uploads/price-book/THEP-I200.png');
+  });
 });
