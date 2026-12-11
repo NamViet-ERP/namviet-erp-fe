@@ -1,7 +1,8 @@
 import type React from 'react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Shield, Plus, Trash2, UserCog, Pencil, KeyRound } from 'lucide-react';
+import { Shield, Plus, Trash2, UserCog, Pencil, KeyRound, Building2 } from 'lucide-react';
+import DepartmentsSettingsPanel from '../../components/hr/DepartmentsSettingsPanel';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import PageHeader from '../../components/ui/PageHeader';
@@ -18,6 +19,7 @@ import AdminRoleEditModal from './settings/AdminRoleEditModal';
 
 export default function AdminSettingsPage() {
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState<'roles' | 'departments'>('roles');
   const [label, setLabel] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{ code: string; label: string } | null>(null);
@@ -76,10 +78,48 @@ export default function AdminSettingsPage() {
     <PageShell variant="list" className="hrm-page">
       <PageHeader
         eyebrow="Admin"
-        title="Thiết lập vai trò"
-        subtitle="Tạo và quản lý vai trò hệ thống dùng khi phân quyền người dùng."
+        title="Thiết lập hệ thống"
+        subtitle="Quản lý vai trò phân quyền và cơ cấu phòng ban, nhân sự trong hệ thống."
       />
 
+      <div
+        role="tablist"
+        aria-label="Phân mục thiết lập hệ thống"
+        className="inline-flex items-center gap-1 p-1 rounded-lg bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)] mb-4"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'roles'}
+          onClick={() => setActiveTab('roles')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors ${
+            activeTab === 'roles'
+              ? 'bg-[var(--md-surface)] text-[var(--md-primary)] shadow-sm'
+              : 'text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]'
+          }`}
+        >
+          <Shield size={16} aria-hidden />
+          Vai trò hệ thống
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'departments'}
+          onClick={() => setActiveTab('departments')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors ${
+            activeTab === 'departments'
+              ? 'bg-[var(--md-surface)] text-[var(--md-primary)] shadow-sm'
+              : 'text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]'
+          }`}
+        >
+          <Building2 size={16} aria-hidden />
+          Quản lý Phòng ban
+        </button>
+      </div>
+
+      {activeTab === 'departments' ? (
+        <DepartmentsSettingsPanel canUpdate />
+      ) : (
       <div className="hrm-settings-grid hrm-settings-grid--recruitment">
         <SectionCard className="hrm-settings-card hrm-settings-card--featured">
           <div className="hrm-settings-card__head">
@@ -208,6 +248,7 @@ export default function AdminSettingsPage() {
           </Link>
         </SectionCard>
       </div>
+      )}
 
       <AdminRoleEditModal
         key={editTarget ? `edit-${editTarget.code}` : 'edit-closed'}

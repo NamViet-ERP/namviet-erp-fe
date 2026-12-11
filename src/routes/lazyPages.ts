@@ -55,6 +55,8 @@ export const PurchaseEstimateFillPage = lazy(() => import('../pages/public/Purch
 export const PurchasePriceBookPage = lazy(() => import('../pages/purchasing/PurchasePriceBookPage'));
 export const PurchasingSettingsPage = lazy(() => import('../pages/purchasing/PurchasingSettingsPage'));
 export const SupplierPriceHistoryPage = lazy(() => import('../pages/suppliers/SupplierPriceHistoryPage'));
+export const SupplierPriceBookPage = lazy(() => import('../pages/suppliers/SupplierPriceBookPage'));
+export const SupplierSettingsPage = lazy(() => import('../pages/suppliers/SupplierSettingsPage'));
 
 export const OperationsDashboardPage = lazy(() => import('../pages/operations/OperationsDashboardPage'));
 export const OperationsProjectsPage = lazy(() => import('../pages/operations/OperationsProjectsPage'));

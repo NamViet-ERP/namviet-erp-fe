@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PurchasePlanLineApiDto } from '../../../types/api/purchasingApi';
 import { CreatePoLinePicker } from './CreatePoLinePicker';
-import { planUnitPriceOf, supplierOf, unitPriceOf } from './poDetailHelpers';
+import { computePoLineAmount, planKgPerUnitOf, planUnitPriceOf, supplierOf, unitPriceOf } from './poDetailHelpers';
 
 function makeLine(overrides: Partial<PurchasePlanLineApiDto> = {}): PurchasePlanLineApiDto {
   return {
@@ -503,5 +503,112 @@ describe('CreatePoLinePicker', () => {
     expect(qtyInput?.disabled).toBe(true);
     expect(qtyInput?.value).toBe('');
     expect(container.textContent).toContain('—');
+  });
+
+  it('computes SL × Khối lượng × Đơn giá for steel/iron items with kgPerUnit and SL × Đơn giá for normal items', () => {
+    expect(computePoLineAmount(1, 26_313, 2434)).toBe(64_045_842);
+    expect(computePoLineAmount(2, 26_313, 2434)).toBe(128_091_684);
+    expect(computePoLineAmount(3, 500_000, null)).toBe(1_500_000);
+    expect(computePoLineAmount(3, 500_000, 0)).toBe(1_500_000);
+
+    const steelLine = makeLine({
+      id: 301,
+      productName: 'Thép tấm SS400 10mm',
+      unit: 'Tấm',
+      remainingOrderableQty: 10,
+      purchaseUnitPrice: 26_313,
+      purchaseKgPerUnit: 2434,
+      selectedUnitPrice: 26_313,
+      selectedKgPerUnit: 2434,
+      kgPerUnit: 2434,
+    });
+    const normalLine = makeLine({
+      id: 302,
+      productName: 'Bulong M16x60',
+      unit: 'Bộ',
+      remainingOrderableQty: 50,
+      purchaseUnitPrice: 12_000,
+      purchaseKgPerUnit: null,
+      selectedUnitPrice: 12_000,
+      selectedKgPerUnit: null,
+      kgPerUnit: null,
+    });
+
+    expect(planKgPerUnitOf(steelLine)).toBe(2434);
+    expect(planKgPerUnitOf(normalLine)).toBeNull();
+    expect(planKgPerUnitOf(makeLine({ lineType: 'service', purchaseKgPerUnit: 100 }))).toBeNull();
+
+    function StatefulDualModeWrapper() {
+      const [selectedIds, setSelectedIds] = useState<number[]>([301, 302]);
+      const [qtyByLine, setQtyByLine] = useState<Record<number, string>>({
+        301: '1',
+        302: '10',
+      });
+      const [unitPriceByLine, setUnitPriceByLine] = useState<Record<number, string>>({
+        301: '26313',
+        302: '12000',
+      });
+      const [warrantyMonthsByLine, setWarrantyMonthsByLine] = useState<Record<number, string>>({
+        301: '0',
+        302: '0',
+      });
+      const [warrantyAnchorByLine, setWarrantyAnchorByLine] = useState<Record<number, string>>({
+        301: 'delivery',
+        302: 'delivery',
+      });
+      return createElement(
+        MemoryRouter,
+        null,
+        createElement(CreatePoLinePicker, {
+          planCode: 'KHMH-2026-009',
+          planLoading: false,
+          supplierName: 'Công ty Cổ phần Thép Hòa Phát',
+          supplierLines: [steelLine, normalLine],
+          visibleSupplierLines: [steelLine, normalLine],
+          productSearch: '',
+          onProductSearchChange: vi.fn(),
+          selectedLineIds: selectedIds,
+          qtyByLine,
+          onQtyChange: setQtyByLine,
+          unitPriceByLine,
+          onUnitPriceChange: setUnitPriceByLine,
+          warrantyMonthsByLine,
+          onWarrantyMonthsChange: setWarrantyMonthsByLine,
+          warrantyAnchorByLine,
+          onWarrantyAnchorChange: setWarrantyAnchorByLine,
+          allVisibleSelected: true,
+          someVisibleSelected: true,
+          onToggleLine: (id, checked) =>
+            setSelectedIds(prev => (checked ? [...prev, id] : prev.filter(x => x !== id))),
+          onToggleSelectAllVisible: vi.fn(),
+        }),
+      );
+    }
+
+    act(() => {
+      root.render(createElement(StatefulDualModeWrapper));
+    });
+
+    const headers = [...container.querySelectorAll('thead th')].map(th => th.textContent?.trim());
+    expect(headers.indexOf('Khối lượng (kg)')).toBe(headers.indexOf('Số lượng đặt') + 1);
+
+    // Steel: 1 * 2434 * 26313 = 64.045.842; Normal: 10 * 12000 = 120.000; Total = 64.165.842
+    expect(container.textContent).toContain('2.434');
+    expect(container.textContent).toContain('64.045.842');
+    expect(container.textContent).toContain('120.000');
+    const summaryStrip = container.querySelector('[aria-label="Tổng hợp giá trị dòng hàng đã chọn"]');
+    expect(summaryStrip?.textContent).toContain('Tổng tiền PO: 64.165.842');
+
+    // Update steel qty from 1 to 2 -> 2 * 2434 * 26313 = 128.091.684; Total = 128.211.684
+    const steelQtyInput = container.querySelector<HTMLInputElement>(
+      `input[aria-label="Số lượng đặt ${steelLine.productName}"]`,
+    );
+    expect(steelQtyInput).not.toBeNull();
+    act(() => {
+      setInputValue(steelQtyInput!, '2');
+    });
+
+    expect(container.textContent).toContain('128.091.684');
+    expect(summaryStrip?.textContent).toContain('Tổng tiền PO: 128.211.684');
   });
 });

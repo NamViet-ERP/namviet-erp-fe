@@ -5,9 +5,11 @@ import { getSessionUser } from '../../../constants/systemUsers';
 import {
   useAdminUser,
   useChangeAdminUserRole,
+  useSetAdminUserDepartment,
   useToggleAdminUserStatus,
   useUpdateAdminUserProfile,
 } from '../../../hooks/useAdminUsers';
+import { useDepartments } from '../../../hooks/useDepartments';
 import { useActiveRoleOptions } from '../../../hooks/useRoles';
 import { isCurrentAdminUserRow } from '../../../lib/admin/isCurrentAdminUser';
 import { getApiErrorMessage } from '../../../lib/apiClient';
@@ -17,6 +19,12 @@ interface RoleDraft {
   userId: string;
   baseRoleCode: string;
   roleCode: string;
+}
+
+interface DepartmentDraft {
+  userId: string;
+  baseDeptId: string;
+  deptId: string;
 }
 
 function parseSource(value: string | null): AdminUserSource {
@@ -31,13 +39,16 @@ export function useAdminUserDetailController() {
 
   const { data: user, isLoading, isError } = useAdminUser(id, source);
   const { data: roleOptions = [] } = useActiveRoleOptions();
+  const { data: departments = [] } = useDepartments(true);
   const toggleMutation = useToggleAdminUserStatus();
   const changeRoleMutation = useChangeAdminUserRole();
+  const setDepartmentMutation = useSetAdminUserDepartment();
   const updateProfileMutation = useUpdateAdminUserProfile();
 
   const [showProvision, setShowProvision] = useState(false);
   const [showReset, setShowReset] = useState(false);
   const [roleDraft, setRoleDraft] = useState<RoleDraft | null>(null);
+  const [departmentDraft, setDepartmentDraft] = useState<DepartmentDraft | null>(null);
   const [lockConfirmOpen, setLockConfirmOpen] = useState(false);
 
   const [editingProfile, setEditingProfile] = useState(false);
@@ -64,10 +75,30 @@ export function useAdminUserDetailController() {
     });
   };
 
+  const departmentOptions = departments.map(d => ({ value: String(d.id), label: d.name }));
+  const userDepartmentId = user?.departmentId != null ? String(user.departmentId) : '';
+  const selectedDepartmentId =
+    user &&
+    departmentDraft &&
+    departmentDraft.userId === user.id &&
+    departmentDraft.baseDeptId === userDepartmentId
+      ? departmentDraft.deptId
+      : userDepartmentId;
+
+  const setSelectedDepartmentId = (nextDeptId: string) => {
+    if (!user) return;
+    setDepartmentDraft({
+      userId: user.id,
+      baseDeptId: user.departmentId != null ? String(user.departmentId) : '',
+      deptId: nextDeptId,
+    });
+  };
+
   const goBack = () => navigate('/admin/users');
 
   const isSelfAccount = user ? isCurrentAdminUserRow(sessionUser, user) : false;
   const roleDirty = Boolean(user?.hasAccount && selectedRole && selectedRole !== user.roleCode);
+  const departmentDirty = Boolean(user?.hasAccount && selectedDepartmentId !== userDepartmentId);
   const canEditProfile = Boolean(user && source === 'manual' && user.hasAccount);
 
   const subtitle = !user
@@ -189,12 +220,28 @@ export function useAdminUserDetailController() {
     }
   };
 
+  const handleChangeDepartment = async () => {
+    if (!user?.hasAccount || selectedDepartmentId === userDepartmentId) return;
+    try {
+      await setDepartmentMutation.mutateAsync({
+        toggleId: user.toggleId,
+        source: user.source,
+        departmentId: selectedDepartmentId ? Number(selectedDepartmentId) : null,
+      });
+      setDepartmentDraft(null);
+      showToast('success', 'Đã cập nhật phòng ban');
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, 'Không thể cập nhật phòng ban'));
+    }
+  };
+
   return {
     source,
     user,
     isLoading,
     isError,
     roleOptions,
+    departmentOptions,
     subtitle,
     canEditProfile,
     showProvision,
@@ -212,10 +259,14 @@ export function useAdminUserDetailController() {
     selectedRole,
     setSelectedRole,
     roleDirty,
+    selectedDepartmentId,
+    setSelectedDepartmentId,
+    departmentDirty,
     toggleTitle,
     toggleHint,
     isToggling: toggleMutation.isPending,
     isChangingRole: changeRoleMutation.isPending,
+    isChangingDepartment: setDepartmentMutation.isPending,
     isSavingProfile: updateProfileMutation.isPending,
     goBack,
     startEditProfile,
@@ -224,5 +275,6 @@ export function useAdminUserDetailController() {
     handleToggle,
     handleLockConfirm,
     handleChangeRole,
+    handleChangeDepartment,
   };
 }

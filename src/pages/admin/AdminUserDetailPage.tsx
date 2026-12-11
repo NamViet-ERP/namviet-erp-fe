@@ -96,6 +96,12 @@ export default function AdminUserDetailPage() {
         onToggle={next => void vm.handleToggle(next)}
         onSelectedRoleChange={vm.setSelectedRole}
         onChangeRole={() => void vm.handleChangeRole()}
+        departmentOptions={vm.departmentOptions}
+        selectedDepartmentId={vm.selectedDepartmentId}
+        departmentDirty={vm.departmentDirty}
+        isChangingDepartment={vm.isChangingDepartment}
+        onSelectedDepartmentChange={vm.setSelectedDepartmentId}
+        onChangeDepartment={() => void vm.handleChangeDepartment()}
       />
 
       <AdminProvisionAccountModal

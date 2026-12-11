@@ -10,6 +10,7 @@ import { validatePassword } from '../../lib/validatePassword';
 import { validateSystemAccountCode } from '../../lib/admin/suggestedSystemCode';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { useCreateAdminUser, useSuggestedSystemCode } from '../../hooks/useAdminUsers';
+import { useDepartments } from '../../hooks/useDepartments';
 import type { CreateSystemUserDto, SystemUserRole } from '../../constants/systemUsers';
 import { ADMIN_EMAIL_PLACEHOLDER } from '../../constants/branding';
 
@@ -18,6 +19,7 @@ const EMPTY_FORM: CreateSystemUserDto = {
   email: '',
   employeeCode: '',
   role: 'storekeeper',
+  departmentId: null,
 };
 
 interface RoleOption {
@@ -39,6 +41,7 @@ export default function AdminCreateSystemUserModal({
 }: AdminCreateSystemUserModalProps) {
   const createMutation = useCreateAdminUser();
   const { data: suggestedCode } = useSuggestedSystemCode(open);
+  const { data: departments = [] } = useDepartments(true, open);
   const [form, setForm] = useState(EMPTY_FORM);
   const [codeTouched, setCodeTouched] = useState(false);
   const [createPassword, setCreatePassword] = useState('');
@@ -89,6 +92,7 @@ export default function AdminCreateSystemUserModal({
         email: form.email,
         employeeCode: form.employeeCode?.trim(),
         role: form.role,
+        departmentId: form.departmentId ?? null,
         password: createPassword,
       });
       showToast('success', 'Đã thêm tài khoản hệ thống - gửi mật khẩu cho người dùng qua kênh nội bộ');
@@ -164,6 +168,18 @@ export default function AdminCreateSystemUserModal({
             placeholder="Chọn vai trò"
             allowEmpty={false}
             aria-label="Vai trò"
+          />
+        </FormField>
+        <FormField label="Phòng ban" className="admin-users-create-form__full">
+          <HrmSelect
+            value={form.departmentId != null ? String(form.departmentId) : ''}
+            onChange={value =>
+              setForm(f => ({ ...f, departmentId: value ? Number(value) : null }))
+            }
+            options={departments.map(d => ({ value: String(d.id), label: d.name }))}
+            placeholder="Chưa phân phòng ban"
+            allowEmpty
+            aria-label="Phòng ban"
           />
         </FormField>
         <div className="admin-users-create-form__full">

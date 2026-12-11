@@ -6,6 +6,7 @@ import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import type { PurchaseOrderLineApiDto } from '../../../types/api/purchasingApi';
 import type { PoEditLineDraft } from './usePurchaseOrderDetail';
+import { computePoLineAmount } from './poDetailHelpers';
 
 type Props = {
   lines: PurchaseOrderLineApiDto[];
@@ -35,6 +36,7 @@ export function PoDetailLinesTable({
               <col className="pur-po-col pur-po-col--spec" />
               <col className="pur-po-col pur-po-col--unit" />
               <col className="pur-po-col pur-po-col--qty" />
+              <col className="pur-po-col pur-po-col--kg" />
               <col className="pur-po-col pur-po-col--price" />
               <col className="pur-po-col pur-po-col--amount" />
               <col className="pur-po-col pur-po-col--price" />
@@ -52,6 +54,7 @@ export function PoDetailLinesTable({
                 <th className="pur-detail__th pur-detail__th--base">Quy cách</th>
                 <th className="pur-detail__th pur-detail__th--base">Đơn vị tính</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Số lượng</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Khối lượng (kg)</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá kế hoạch</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Thành tiền kế hoạch</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá PO</th>
@@ -70,14 +73,23 @@ export function PoDetailLinesTable({
                 const qty = editing
                   ? (Number(String(draft?.qty ?? line.ordered).replace(',', '.')) || 0)
                   : line.ordered;
+                const effectiveKg = line.kgPerUnit ?? line.planKgPerUnit ?? null;
                 const price = editing
                   ? parseCurrencyInput(draft?.unitPrice ?? String(line.poPrice))
                   : line.poPrice;
-                const amount = Number.isFinite(qty * price) ? qty * price : line.lineAmount;
+                const computedAmount = computePoLineAmount(qty, price, line.kgPerUnit);
+                const amount = editing
+                  ? (Number.isFinite(computedAmount) ? computedAmount : line.lineAmount)
+                  : line.lineAmount;
                 const planUnitPrice = line.planUnitPrice ?? line.estPrice ?? 0;
+                const computedPlanAmount = computePoLineAmount(
+                  qty,
+                  planUnitPrice,
+                  line.planKgPerUnit ?? line.kgPerUnit,
+                );
                 const planLineAmount = editing
-                  ? (Number.isFinite(qty * planUnitPrice) ? qty * planUnitPrice : (line.planLineAmount ?? 0))
-                  : (line.planLineAmount ?? qty * planUnitPrice);
+                  ? (Number.isFinite(computedPlanAmount) ? computedPlanAmount : (line.planLineAmount ?? 0))
+                  : (line.planLineAmount ?? computedPlanAmount);
                 const variance = editing
                   ? amount - planLineAmount
                   : (line.priceVarianceAmount ?? (amount - planLineAmount));
@@ -114,6 +126,11 @@ export function PoDetailLinesTable({
                           }))}
                         />
                       ) : line.ordered}
+                    </td>
+                    <td className="pur-erp__td-num tabular-nums font-mono text-[var(--md-on-surface-variant)]">
+                      {effectiveKg != null && effectiveKg > 0
+                        ? effectiveKg.toLocaleString('vi-VN', { maximumFractionDigits: 4 })
+                        : '—'}
                     </td>
                     <td
                       className="pur-erp__td-num tabular-nums font-mono text-[var(--md-on-surface-variant)]"

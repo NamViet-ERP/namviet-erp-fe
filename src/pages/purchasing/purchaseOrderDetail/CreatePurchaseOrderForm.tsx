@@ -54,6 +54,8 @@ export function CreatePurchaseOrderForm({ onCreated }: { onCreated: (code: strin
         planCode={f.planCode}
         planLoading={f.planLoading}
         supplierName={f.supplierName}
+        supplierId={f.matchedSupplier?.id}
+        canViewPriceBook={f.canViewPriceBook}
         supplierLines={f.supplierLines}
         visibleSupplierLines={f.visibleSupplierLines}
         productSearch={f.productSearch}

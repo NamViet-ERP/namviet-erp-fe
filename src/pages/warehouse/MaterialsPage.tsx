@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus, Upload } from 'lucide-react';
+import { Download, Plus, Upload } from 'lucide-react';
 import { useSession } from '../../auth/AuthProvider';
 import PermissionGate from '../../components/auth/PermissionGate';
 import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
@@ -61,6 +61,7 @@ function MaterialsPage({ initialHighlight }: { initialHighlight?: string }) {
   const [filterSelection, setFilterSelection] = useState<Array<number | ''>>([...emptySelection]);
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [statusFilter, setStatusFilter] = useState<MaterialStatusFilter>('active');
 
   const { user } = useSession();
@@ -125,6 +126,24 @@ function MaterialsPage({ initialHighlight }: { initialHighlight?: string }) {
     }
   };
 
+  const handleExportExcel = async () => {
+    try {
+      setIsExporting(true);
+      const saved = await materialsService.exportExcel({
+        search: search || undefined,
+        categoryId: filterCategoryId,
+        status: statusFilter,
+      });
+      if (saved) {
+        showToast('success', 'Đã xuất file Excel danh mục vật tư');
+      }
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, 'Không thể xuất file Excel'));
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   if (detailCode) {
     return (
       <MaterialDetailView
@@ -169,6 +188,19 @@ function MaterialsPage({ initialHighlight }: { initialHighlight?: string }) {
                 setPage(1);
               }}
             />
+            <PermissionGate permission="wms.materials.view:all">
+              <Button
+                type="button"
+                variant="outlined"
+                size="sm"
+                leftIcon={Download}
+                loading={isExporting}
+                disabled={isExporting || isLoading}
+                onClick={handleExportExcel}
+              >
+                Xuất Excel
+              </Button>
+            </PermissionGate>
             <PermissionGate permission="wms.materials.create">
               <Button type="button" variant="outlined" size="sm" leftIcon={Upload} onClick={() => setShowImport(true)}>
                 Nhập Excel

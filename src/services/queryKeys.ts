@@ -168,6 +168,17 @@ export const queryKeys = {
   supplierPriceHistory: {
     all: ['supplierPriceHistory'] as const,
   },
+  supplierPriceBook: {
+    all: ['supplierPriceBook'] as const,
+    list: (params: object) => ['supplierPriceBook', 'list', params] as const,
+    history: (materialCode: string, supplierId?: number | null) =>
+      ['supplierPriceBook', 'history', materialCode, supplierId ?? 'all'] as const,
+    suggest: (materialCode: string, supplierId?: number | null, asOfDate?: string) =>
+      ['supplierPriceBook', 'suggest', materialCode, supplierId ?? 'all', asOfDate ?? 'today'] as const,
+    latestPurchase: (materialCode: string, supplierId?: number | null) =>
+      ['supplierPriceBook', 'latestPurchase', materialCode, supplierId ?? 'all'] as const,
+    settings: ['supplierPriceBook', 'settings'] as const,
+  },
   purchasePlans: {
     all: ['purchasePlans'] as const,
     detail: (code: string) => ['purchasePlans', code] as const,

@@ -109,3 +109,50 @@ describe('materialsService.parseImportFile', () => {
     expect(res.selectedSheet).toBe('KHMH');
   });
 });
+
+describe('materialsService.exportExcel', () => {
+  beforeEach(() => {
+    getBlob.mockReset();
+    saveBlob.mockReset();
+  });
+
+  it('calls apiClient.getBlob with filter params and saves xlsx file', async () => {
+    const mockBlob = new Blob(['excel-bytes'], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    getBlob.mockResolvedValueOnce(mockBlob);
+    saveBlob.mockResolvedValueOnce(true);
+
+    const saved = await materialsService.exportExcel({
+      search: 'bơm',
+      categoryId: 12,
+      status: 'active',
+    });
+
+    expect(saved).toBe(true);
+    expect(getBlob).toHaveBeenCalledTimes(1);
+    expect(getBlob).toHaveBeenCalledWith(
+      '/api/warehouse/materials/export-excel',
+      expect.objectContaining({
+        search: 'bơm',
+        categoryId: 12,
+        status: 'active',
+      }),
+    );
+    expect(saveBlob).toHaveBeenCalledTimes(1);
+    expect(saveBlob).toHaveBeenCalledWith(
+      mockBlob,
+      expect.stringMatching(/^danh-muc-vat-tu-\d{4}-\d{2}-\d{2}\.xlsx$/),
+    );
+  });
+
+  it('returns false when saveBlob returns false', async () => {
+    const mockBlob = new Blob(['excel-bytes']);
+    getBlob.mockResolvedValueOnce(mockBlob);
+    saveBlob.mockResolvedValueOnce(false);
+
+    const saved = await materialsService.exportExcel();
+
+    expect(saved).toBe(false);
+  });
+});

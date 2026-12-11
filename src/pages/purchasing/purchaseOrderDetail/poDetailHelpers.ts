@@ -36,3 +36,35 @@ export function unitPriceOf(line: PurchasePlanLineApiDto): number {
     ?? 0
   );
 }
+
+export function planKgPerUnitOf(line: PurchasePlanLineApiDto): number | null {
+  if (line.lineType === 'service' || line.lineType === 'expense') return null;
+  if (line.purchaseUnitPrice != null) {
+    return (line.purchaseKgPerUnit ?? 0) > 0 ? line.purchaseKgPerUnit! : null;
+  }
+  if (line.selectedUnitPrice != null) {
+    return (line.selectedKgPerUnit ?? 0) > 0 ? line.selectedKgPerUnit! : null;
+  }
+  if (line.proposalUnitPrice != null) {
+    return (line.proposalKgPerUnit ?? 0) > 0 ? line.proposalKgPerUnit! : null;
+  }
+  if (line.budgetUnitPrice != null) {
+    return (line.kgPerUnit ?? 0) > 0 ? line.kgPerUnit! : null;
+  }
+  const fallback =
+    line.purchaseKgPerUnit
+    ?? line.selectedKgPerUnit
+    ?? line.proposalKgPerUnit
+    ?? line.kgPerUnit
+    ?? 0;
+  return fallback > 0 ? fallback : null;
+}
+
+export function computePoLineAmount(
+  qty: number,
+  unitPrice: number,
+  kgPerUnit?: number | null,
+): number {
+  const raw = kgPerUnit != null && kgPerUnit > 0 ? qty * kgPerUnit * unitPrice : qty * unitPrice;
+  return Math.round(raw * 100) / 100;
+}

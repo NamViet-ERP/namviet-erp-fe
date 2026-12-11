@@ -4,21 +4,61 @@ import EmptyState from '../../../components/ui/EmptyState';
 import QtyStepper from '../../../components/ui/QtyStepper';
 import SelectField from '../../../components/ui/SelectField';
 import TableSkeletonRows from '../../../components/ui/TableSkeletonRows';
+import { useSupplierPriceSuggest } from '../../../hooks/useSupplierPriceBook';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import type { PurchasePlanLineApiDto } from '../../../types/api/purchasingApi';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
-import { planUnitPriceOf, unitPriceOf } from './poDetailHelpers';
+import { computePoLineAmount, planKgPerUnitOf, planUnitPriceOf, unitPriceOf } from './poDetailHelpers';
 
 const WARRANTY_ANCHOR_OPTIONS = [
   { value: 'delivery', label: 'Giao hàng' },
   { value: 'acceptance', label: 'Nghiệm thu' },
 ] as const;
 
+function PoLinePriceBookHint({
+  materialCode,
+  supplierId,
+  disabled,
+  onApply,
+}: {
+  materialCode?: string | null;
+  supplierId?: number;
+  disabled: boolean;
+  onApply: (unitPrice: number) => void;
+}) {
+  const code = materialCode?.trim() ?? '';
+  const { data } = useSupplierPriceSuggest(code, supplierId, undefined, Boolean(code));
+  const best = data?.find(entry => entry.status === 'Active') ?? data?.[0];
+  if (!best) return null;
+
+  return (
+    <div className="mt-1 flex items-center justify-end gap-1.5 text-[length:var(--fs-micro)] text-[var(--md-on-surface-variant)]">
+      <span title={`Giá tham chiếu từ Sổ giá NCC (${best.supplierName || 'Tham chiếu chung'})`}>
+        Sổ giá NCC: <strong className="font-mono text-[var(--md-primary)]">{formatCurrencyFull(best.unitPrice)}</strong>
+      </span>
+      {!disabled ? (
+        <button
+          type="button"
+          className="px-1.5 py-0.5 rounded bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] hover:opacity-90 font-medium whitespace-nowrap"
+          onClick={e => {
+            e.stopPropagation();
+            onApply(best.unitPrice);
+          }}
+        >
+          Áp dụng
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 type Props = {
   planCode: string;
   planLoading: boolean;
   supplierName: string;
+  supplierId?: number;
+  canViewPriceBook?: boolean;
   supplierLines: PurchasePlanLineApiDto[];
   visibleSupplierLines: PurchasePlanLineApiDto[];
   productSearch: string;
@@ -42,6 +82,8 @@ export function CreatePoLinePicker({
   planCode,
   planLoading,
   supplierName,
+  supplierId,
+  canViewPriceBook = false,
   supplierLines,
   visibleSupplierLines,
   productSearch,
@@ -129,6 +171,7 @@ export function CreatePoLinePicker({
                 <th className="whitespace-nowrap">Đơn vị tính</th>
                 <th className="pur-erp__th-num whitespace-nowrap">Còn lại</th>
                 <th className="pur-erp__th-num pur-create-po-lines__col-qty whitespace-nowrap">Số lượng đặt</th>
+                <th className="pur-erp__th-num whitespace-nowrap" title="Khối lượng trên 1 đơn vị tính (kg)">Khối lượng (kg)</th>
                 <th className="pur-erp__th-num whitespace-nowrap" title="Đơn giá chọn nhà cung cấp / đề xuất theo kế hoạch">Đơn giá kế hoạch</th>
                 <th className="pur-erp__th-num pur-create-po-lines__col-amount whitespace-nowrap">Thành tiền kế hoạch</th>
                 <th className="pur-erp__th-num pur-create-po-lines__col-price whitespace-nowrap">Đơn giá PO</th>
@@ -163,11 +206,16 @@ export function CreatePoLinePicker({
                       ? 'Chi phí'
                       : 'Vật tư';
                 const planPrice = planUnitPriceOf(line);
+                const planKg = planKgPerUnitOf(line);
                 const rawPoPrice = unitPriceByLine[line.id] ?? String(unitPriceOf(line));
                 const currentPoPrice = parseCurrencyInput(rawPoPrice);
                 const qty = Number(String(qtyByLine[line.id] ?? '').replace(',', '.'));
-                const planLineAmount = checked && Number.isFinite(qty) && qty >= 0 ? qty * planPrice : null;
-                const poLineAmount = checked && Number.isFinite(qty) && qty >= 0 ? qty * currentPoPrice : null;
+                const planLineAmount = checked && Number.isFinite(qty) && qty >= 0
+                  ? computePoLineAmount(qty, planPrice, planKg)
+                  : null;
+                const poLineAmount = checked && Number.isFinite(qty) && qty >= 0
+                  ? computePoLineAmount(qty, currentPoPrice, planKg)
+                  : null;
                 const priceDiff = currentPoPrice - planPrice;
                 const hasPriceDiff = planPrice > 0 && Math.abs(priceDiff) >= 1;
                 const priceDiffPct = planPrice > 0 ? (priceDiff / planPrice) * 100 : 0;
@@ -262,6 +310,9 @@ export function CreatePoLinePicker({
                         onChange={val => onQtyChange(prev => ({ ...prev, [line.id]: val }))}
                       />
                     </td>
+                    <td className="pur-erp__td-num tabular-nums font-mono text-[var(--md-on-surface-variant)]">
+                      {planKg != null && planKg > 0 ? planKg.toLocaleString('vi-VN', { maximumFractionDigits: 4 }) : '—'}
+                    </td>
                     <td
                       className="pur-erp__td-num tabular-nums font-mono text-[var(--md-on-surface-variant)]"
                       title={budgetHint}
@@ -285,6 +336,14 @@ export function CreatePoLinePicker({
                         ariaLabel={`Đơn giá ${line.productName}`}
                         onChange={raw => onUnitPriceChange(prev => ({ ...prev, [line.id]: raw }))}
                       />
+                      {canViewPriceBook ? (
+                        <PoLinePriceBookHint
+                          materialCode={line.materialCode}
+                          supplierId={supplierId}
+                          disabled={!checked}
+                          onApply={price => onUnitPriceChange(prev => ({ ...prev, [line.id]: String(price) }))}
+                        />
+                      ) : null}
                       {hasPriceDiff ? (
                         <div
                           className={`mt-1 text-xs font-medium tabular-nums ${
@@ -353,10 +412,11 @@ export function CreatePoLinePicker({
           const qty = Number(String(qtyByLine[line.id] ?? '').replace(',', '.'));
           const validQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
           const planPrice = planUnitPriceOf(line);
+          const planKg = planKgPerUnitOf(line);
           const rawPoPrice = unitPriceByLine[line.id] ?? String(unitPriceOf(line));
           const currentPoPrice = parseCurrencyInput(rawPoPrice);
-          totalPlanAmount += validQty * planPrice;
-          totalPoAmount += validQty * currentPoPrice;
+          totalPlanAmount += computePoLineAmount(validQty, planPrice, planKg);
+          totalPoAmount += computePoLineAmount(validQty, currentPoPrice, planKg);
         }
         const totalVariance = totalPoAmount - totalPlanAmount;
         const isSaving = totalVariance < -0.5;

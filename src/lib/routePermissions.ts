@@ -100,6 +100,14 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   },
 
   {
+    match: p => p === '/suppliers/price-book' || p.startsWith('/suppliers/price-book/'),
+    permissions: ['purchasing.supplier_price_book.view'],
+  },
+  {
+    match: p => p === '/suppliers/settings' || p.startsWith('/suppliers/settings/'),
+    permissions: ['purchasing.supplier_price_book.view'],
+  },
+  {
     match: p =>
       p.startsWith('/suppliers')
       || p.startsWith('/purchasing/suppliers')

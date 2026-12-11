@@ -1313,7 +1313,7 @@
   /* PO: 14 cột dòng hàng PO — đủ rộng cho form inputs, không bị đè số/chữ */
   .pur-detail .pur-detail__lines-table--po {
     width: 100%;
-    min-width: 1500px;
+    min-width: 1620px;
     table-layout: fixed;
   }
   .pur-detail .pur-detail__lines-table--po th,
@@ -1324,6 +1324,7 @@
   .pur-detail .pur-detail__lines-table--po .pur-po-col--spec { width: 12%; min-width: 8rem; }
   .pur-detail .pur-detail__lines-table--po .pur-po-col--unit { width: 6.5rem; min-width: 6.5rem; }
   .pur-detail .pur-detail__lines-table--po .pur-po-col--qty { width: 8.5rem; min-width: 8.5rem; }
+  .pur-detail .pur-detail__lines-table--po .pur-po-col--kg { width: 7.5rem; min-width: 7.5rem; }
   .pur-detail .pur-detail__lines-table--po .pur-po-col--price { width: 10.5rem; min-width: 10.5rem; }
   .pur-detail .pur-detail__lines-table--po .pur-po-col--amount { width: 10.5rem; min-width: 10.5rem; }
   .pur-detail .pur-detail__lines-table--po .pur-po-col--date { width: 10.5rem; min-width: 10.5rem; }
@@ -1335,15 +1336,15 @@
   .pur-detail .pur-detail__lines-table--po th:nth-child(1),
   .pur-detail .pur-detail__lines-table--po td:nth-child(2),
   .pur-detail .pur-detail__lines-table--po th:nth-child(2),
-  .pur-detail .pur-detail__lines-table--po td:nth-child(14),
-  .pur-detail .pur-detail__lines-table--po th:nth-child(14) {
+  .pur-detail .pur-detail__lines-table--po td:nth-child(15),
+  .pur-detail .pur-detail__lines-table--po th:nth-child(15) {
     white-space: normal;
     word-break: break-word;
   }
   .pur-detail .pur-detail__lines-table--po td:nth-child(3),
   .pur-detail .pur-detail__lines-table--po th:nth-child(3),
-  .pur-detail .pur-detail__lines-table--po td:nth-child(10),
-  .pur-detail .pur-detail__lines-table--po th:nth-child(10) {
+  .pur-detail .pur-detail__lines-table--po td:nth-child(11),
+  .pur-detail .pur-detail__lines-table--po th:nth-child(11) {
     text-align: center;
   }
   .pur-detail .pur-detail__lines-table--po .form-input {

@@ -9,6 +9,8 @@ const SupplierPayablesPage = lazy(() => import('../pages/suppliers/SupplierPayab
 const SupplierEvaluationsPage = lazy(() => import('../pages/suppliers/SupplierEvaluationsPage'));
 const SupplierBlacklistPage = lazy(() => import('../pages/suppliers/SupplierBlacklistPage'));
 const SupplierMasterPage = lazy(() => import('../pages/suppliers/SupplierMasterPage'));
+const SupplierPriceBookPage = lazy(() => import('../pages/suppliers/SupplierPriceBookPage'));
+const SupplierSettingsPage = lazy(() => import('../pages/suppliers/SupplierSettingsPage'));
 
 /** Module Nhà cung cấp — mọi tab dùng API thật. */
 export default function SuppliersModuleRoutes() {
@@ -21,10 +23,11 @@ export default function SuppliersModuleRoutes() {
       <Route path="contacts" element={<SupplierContactsPage />} />
       <Route path="spend" element={<SupplierSpendPage />} />
       <Route path="debt" element={<SupplierPayablesPage />} />
+      <Route path="price-book" element={<SupplierPriceBookPage />} />
       <Route path="price-history" element={<Navigate to="/purchasing/price-history" replace />} />
       <Route path="evaluations" element={<SupplierEvaluationsPage />} />
       <Route path="blacklist" element={<SupplierBlacklistPage />} />
-      <Route path="settings" element={<Navigate to="/suppliers/dashboard" replace />} />
+      <Route path="settings" element={<SupplierSettingsPage />} />
       <Route path="*" element={<Navigate to="dashboard" replace />} />
     </Routes>
   );

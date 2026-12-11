@@ -414,11 +414,25 @@ export const suppliersMenu: SidebarMenuItem[] = [
     permission: ['purchasing.suppliers.view', 'wms.suppliers.view:all'],
   },
   {
+    id: 'sup-price-book',
+    label: 'Sổ giá NCC',
+    icon: BookOpen,
+    path: '/suppliers/price-book',
+    permission: 'purchasing.supplier_price_book.view',
+  },
+  {
     id: 'sup-blacklist',
     label: 'Danh sách blacklist',
     icon: Ban,
     path: '/suppliers/blacklist',
     permission: ['purchasing.suppliers.view', 'wms.suppliers.view:all'],
+  },
+  {
+    id: 'sup-settings',
+    label: 'Thiết lập',
+    icon: Settings,
+    path: '/suppliers/settings',
+    permission: 'purchasing.supplier_price_book.view',
   },
 ];
 

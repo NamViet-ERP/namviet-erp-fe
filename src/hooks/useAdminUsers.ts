@@ -11,6 +11,7 @@ import {
   type CreateManualAccountDto,
   type ProvisionAccountDto,
   type ResetPasswordDto,
+  type UpdateAdminUserDepartmentDto,
   type UpdateAdminUserProfileDto,
 } from '../services/adminUsersService';
 import { queryKeys } from '../services/queryKeys';
@@ -162,6 +163,29 @@ export function useUpdateAdminUserProfile() {
         queryKeys.adminUsers.detail(variables.toggleId, variables.source),
         user,
       );
+    },
+  });
+}
+
+export function useSetAdminUserDepartment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: UpdateAdminUserDepartmentDto) => adminUsersService.setDepartment(dto),
+    onSuccess: (user, variables) => {
+      qc.setQueriesData<AdminUserPagedResult>({ queryKey: adminUsersQueryKey }, old => {
+        if (!old?.items) return old;
+        return {
+          ...old,
+          items: old.items.map(row =>
+            row.toggleId === variables.toggleId && row.source === variables.source ? user : row,
+          ),
+        };
+      });
+      qc.setQueryData(
+        queryKeys.adminUsers.detail(variables.toggleId, variables.source),
+        user,
+      );
+      qc.invalidateQueries({ queryKey: queryKeys.hrDepartments.all });
     },
   });
 }

@@ -756,6 +756,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/{id}/department": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: {
+                    source?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateAdminUserDepartmentRequest"];
+                    "text/json": components["schemas"]["UpdateAdminUserDepartmentRequest"];
+                    "application/*+json": components["schemas"]["UpdateAdminUserDepartmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminUserDto"];
+                        "application/json": components["schemas"]["AdminUserDto"];
+                        "text/json": components["schemas"]["AdminUserDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchasing/arrival-plans": {
         parameters: {
             query?: never;
@@ -981,6 +1028,45 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ChangePasswordRequest"];
+                    "text/json": components["schemas"]["ChangePasswordRequest"];
+                    "application/*+json": components["schemas"]["ChangePasswordRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2961,6 +3047,106 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hr/departments/{id}/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DepartmentUserDto"][];
+                        "application/json": components["schemas"]["DepartmentUserDto"][];
+                        "text/json": components["schemas"]["DepartmentUserDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AssignDepartmentUsersRequest"];
+                    "text/json": components["schemas"]["AssignDepartmentUsersRequest"];
+                    "application/*+json": components["schemas"]["AssignDepartmentUsersRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hr/departments/{id}/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -5632,6 +5818,49 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/materials/export-excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    danhMuc?: string;
+                    nhomVatTu?: string;
+                    loaiVatTu?: string;
+                    phanLoai?: string;
+                    kieu?: string;
+                    categoryId?: number;
+                    includeInactive?: boolean;
+                    status?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9220,51 +9449,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/purchasing/estimates/{id}/approve-l2": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["RejectPurchaseEstimateRequest"];
-                    "text/json": components["schemas"]["RejectPurchaseEstimateRequest"];
-                    "application/*+json": components["schemas"]["RejectPurchaseEstimateRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["PurchaseEstimateDetailDto"];
-                        "application/json": components["schemas"]["PurchaseEstimateDetailDto"];
-                        "text/json": components["schemas"]["PurchaseEstimateDetailDto"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/purchasing/estimates/{id}/unapprove": {
         parameters: {
             query?: never;
@@ -11450,6 +11634,45 @@ export interface paths {
                 path: {
                     code: string;
                 };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PriceBookItemDetailDto"];
+                        "application/json": components["schemas"]["PriceBookItemDetailDto"];
+                        "text/json": components["schemas"]["PriceBookItemDetailDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/price-book/item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    code?: string;
+                };
+                header?: never;
+                path?: never;
                 cookie?: never;
             };
             requestBody?: never;
@@ -14161,66 +14384,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/settings/{section}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    section: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    section: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": string;
-                    "text/json": string;
-                    "application/*+json": string;
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/stock/matrix": {
         parameters: {
             query?: never;
@@ -15469,6 +15632,396 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/suppliers/price-book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    supplierId?: number;
+                    categoryId?: number;
+                    search?: string;
+                    status?: string;
+                    includeHistory?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceBookListResponseDto"];
+                        "application/json": components["schemas"]["SupplierPriceBookListResponseDto"];
+                        "text/json": components["schemas"]["SupplierPriceBookListResponseDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateSupplierPriceEntryRequest"];
+                    "text/json": components["schemas"]["CreateSupplierPriceEntryRequest"];
+                    "application/*+json": components["schemas"]["CreateSupplierPriceEntryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceEntryDto"];
+                        "application/json": components["schemas"]["SupplierPriceEntryDto"];
+                        "text/json": components["schemas"]["SupplierPriceEntryDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    supplierId?: number;
+                    materialCode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceEntryDto"][];
+                        "application/json": components["schemas"]["SupplierPriceEntryDto"][];
+                        "text/json": components["schemas"]["SupplierPriceEntryDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    materialCode?: string;
+                    supplierId?: number;
+                    asOfDate?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceEntryDto"][];
+                        "application/json": components["schemas"]["SupplierPriceEntryDto"][];
+                        "text/json": components["schemas"]["SupplierPriceEntryDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceEntryDto"];
+                        "application/json": components["schemas"]["SupplierPriceEntryDto"];
+                        "text/json": components["schemas"]["SupplierPriceEntryDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RejectSupplierPriceEntryRequest"];
+                    "text/json": components["schemas"]["RejectSupplierPriceEntryRequest"];
+                    "application/*+json": components["schemas"]["RejectSupplierPriceEntryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceEntryDto"];
+                        "application/json": components["schemas"]["SupplierPriceEntryDto"];
+                        "text/json": components["schemas"]["SupplierPriceEntryDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/import-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceImportPreviewResponseDto"];
+                        "application/json": components["schemas"]["SupplierPriceImportPreviewResponseDto"];
+                        "text/json": components["schemas"]["SupplierPriceImportPreviewResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/price-book/import-commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SupplierPriceImportCommitRequest"];
+                    "text/json": components["schemas"]["SupplierPriceImportCommitRequest"];
+                    "application/*+json": components["schemas"]["SupplierPriceImportCommitRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SupplierPriceImportCommitResultDto"];
+                        "application/json": components["schemas"]["SupplierPriceImportCommitResultDto"];
+                        "text/json": components["schemas"]["SupplierPriceImportCommitResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/warehouse/suppliers/{id}/groups": {
         parameters: {
             query?: never;
@@ -16503,144 +17056,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/warehouse/transactions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: {
-                    page?: number;
-                    pageSize?: number;
-                    type?: string;
-                    status?: string;
-                    projectCode?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["CreateTransactionRequest"];
-                    "text/json": components["schemas"]["CreateTransactionRequest"];
-                    "application/*+json": components["schemas"]["CreateTransactionRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/warehouse/transactions/{ticketCode}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    ticketCode: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/warehouse/transactions/{ticketCode}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    ticketCode: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["ApproveTransactionRequest"];
-                    "text/json": components["schemas"]["ApproveTransactionRequest"];
-                    "application/*+json": components["schemas"]["ApproveTransactionRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/transfers": {
         parameters: {
             query?: never;
@@ -17565,6 +17980,8 @@ export interface components {
             canToggle: boolean;
             canProvision: boolean;
             createdAt: string;
+            /** Format: int32 */
+            departmentId?: number | null;
         };
         AdminUserListSummaryDto: {
             /** Format: int32 */
@@ -17606,10 +18023,6 @@ export interface components {
             shortageReport?: string | null;
             defectReason?: string | null;
         };
-        ApproveTransactionRequest: {
-            approve: boolean;
-            reason?: string | null;
-        };
         ArrivalPlanLineDto: {
             /** Format: int32 */
             lineId: number;
@@ -17626,23 +18039,28 @@ export interface components {
             /** Format: double */
             remainingQty: number;
             /** Format: date */
-            expectedDeliveryDate: string;
+            expectedDeliveryDate?: string | null;
             purchaseSupplierName?: string | null;
             /** Format: double */
             unitPrice?: number | null;
             lineStatus: string;
+            poCode?: string | null;
+            pendingReceiptCode?: string | null;
+            sourceType: string;
+            /** Format: int32 */
+            delayDays?: number | null;
         };
         ArrivalPlanListResponse: {
             /** Format: int32 */
-            daysAhead: number;
+            daysAhead?: number | null;
             /** Format: int32 */
             overdueLookbackDays: number;
             /** Format: date */
             asOfDate: string;
             /** Format: date */
-            windowFrom: string;
+            windowFrom?: string | null;
             /** Format: date */
-            windowTo: string;
+            windowTo?: string | null;
             projects: components["schemas"]["ArrivalPlanProjectDto"][];
         };
         ArrivalPlanProjectDto: {
@@ -17662,9 +18080,14 @@ export interface components {
             /** Format: int32 */
             overdueCount: number;
             lines: components["schemas"]["ArrivalPlanLineDto"][];
+            /** Format: int32 */
+            unscheduledCount: number;
         };
         AssignDepartmentMembersRequest: {
             employeeIds: number[];
+        };
+        AssignDepartmentUsersRequest: {
+            userIds: string[];
         };
         BlacklistSupplierRequest: {
             reason: string;
@@ -17736,6 +18159,10 @@ export interface components {
             newCvCount: number;
             /** Format: int32 */
             readonly totalPages: number;
+        };
+        ChangePasswordRequest: {
+            currentPassword: string;
+            newPassword: string;
         };
         ClearAllMaterialsResultDto: {
             /** Format: int32 */
@@ -17999,6 +18426,8 @@ export interface components {
             /** Format: int32 */
             warrantyMonths: number;
             warrantyAnchorType?: string | null;
+            /** Format: double */
+            kgPerUnit?: number | null;
         };
         CreatePurchaseOrderRequest: {
             planCode: string;
@@ -18179,6 +18608,32 @@ export interface components {
             note?: string | null;
             items: components["schemas"]["StocktakeItemDto"][];
         };
+        CreateSupplierPriceEntryRequest: {
+            materialCode: string;
+            /** Format: int32 */
+            supplierId?: number | null;
+            unit?: string | null;
+            /** Format: double */
+            kgPerUnit?: number | null;
+            /** Format: double */
+            unitPrice: number;
+            currency?: string | null;
+            vatIncluded: boolean;
+            /** Format: double */
+            vatRate?: number | null;
+            /** Format: double */
+            minQty?: number | null;
+            /** Format: int32 */
+            leadTimeDays?: number | null;
+            /** Format: date */
+            validFrom?: string | null;
+            /** Format: date */
+            validTo?: string | null;
+            source?: string | null;
+            note?: string | null;
+            priceDeviationReason?: string | null;
+            autoApprove: boolean;
+        };
         CreateSystemAccountRequest: {
             name: string;
             email: string;
@@ -18188,16 +18643,8 @@ export interface components {
             position?: string | null;
             role: string;
             password: string;
-        };
-        CreateTransactionRequest: {
-            transactionType: components["schemas"]["TransactionType"];
-            projectCode?: string | null;
             /** Format: int32 */
-            supplierId?: number | null;
-            invoiceNumber?: string | null;
-            dnttNumber?: string | null;
-            notes?: string | null;
-            items: components["schemas"]["TransactionItemRequest"][];
+            departmentId?: number | null;
         };
         CreateTransferDto: {
             voucherCode: string;
@@ -18261,6 +18708,8 @@ export interface components {
             isActive: boolean;
             /** Format: int32 */
             employeeCount: number;
+            /** Format: int32 */
+            userCount: number;
         };
         DepartmentDto: {
             /** Format: int32 */
@@ -18274,6 +18723,8 @@ export interface components {
             /** Format: int32 */
             employeeCount: number;
             children: components["schemas"]["DepartmentChildDto"][];
+            /** Format: int32 */
+            userCount: number;
         };
         DepartmentMemberDto: {
             /** Format: int32 */
@@ -18284,6 +18735,15 @@ export interface components {
             phone?: string | null;
             status: string;
             positionName?: string | null;
+        };
+        DepartmentUserDto: {
+            /** Format: uuid */
+            id: string;
+            employeeCode: string;
+            name: string;
+            email?: string | null;
+            role: string;
+            isActive: boolean;
         };
         EmployeeDto: {
             id: string;
@@ -19959,6 +20419,10 @@ export interface components {
             budgetUnitPrice?: number | null;
             /** Format: double */
             priceVarianceAmount: number;
+            /** Format: double */
+            kgPerUnit?: number | null;
+            /** Format: double */
+            planKgPerUnit?: number | null;
         };
         PurchaseOrderPagedResponse: {
             items: components["schemas"]["PurchaseOrderDto"][];
@@ -20892,6 +21356,9 @@ export interface components {
         RejectPurchasePlanRequest: {
             reason?: string | null;
         };
+        RejectSupplierPriceEntryRequest: {
+            rejectReason?: string | null;
+        };
         ResetAdminPasswordRequest: {
             password: string;
         };
@@ -21551,6 +22018,152 @@ export interface components {
             /** Format: int32 */
             daysUntilDue: number;
         };
+        SupplierPriceBookListResponseDto: {
+            items: components["schemas"]["SupplierPriceEntryDto"][];
+            summary: components["schemas"]["SupplierPriceBookSummaryDto"];
+        };
+        SupplierPriceBookSummaryDto: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            active: number;
+            /** Format: int32 */
+            pending: number;
+            /** Format: int32 */
+            rejected: number;
+            /** Format: int32 */
+            superseded: number;
+            /** Format: int32 */
+            expired: number;
+        };
+        SupplierPriceEntryDto: {
+            /** Format: uuid */
+            id: string;
+            materialCode: string;
+            materialName: string;
+            /** Format: int32 */
+            supplierId?: number | null;
+            supplierName?: string | null;
+            unit: string;
+            /** Format: double */
+            kgPerUnit?: number | null;
+            /** Format: double */
+            unitPrice: number;
+            currency: string;
+            vatIncluded: boolean;
+            /** Format: double */
+            vatRate?: number | null;
+            /** Format: double */
+            minQty?: number | null;
+            /** Format: int32 */
+            leadTimeDays?: number | null;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string | null;
+            status: string;
+            source: string;
+            note?: string | null;
+            rejectReason?: string | null;
+            priceDeviationReason?: string | null;
+            /** Format: uuid */
+            createdById: string;
+            createdByName: string;
+            /** Format: uuid */
+            approvedById?: string | null;
+            approvedByName?: string | null;
+            /** Format: date-time */
+            approvedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SupplierPriceImportCommitRequest: {
+            rows: components["schemas"]["SupplierPriceImportCommitRowRequest"][];
+        };
+        SupplierPriceImportCommitResultDto: {
+            /** Format: int32 */
+            totalRows: number;
+            /** Format: int32 */
+            insertedCount: number;
+            /** Format: int32 */
+            skippedCount: number;
+            /** Format: int32 */
+            failedCount: number;
+            errors: string[];
+            insertedItems: components["schemas"]["SupplierPriceEntryDto"][];
+        };
+        SupplierPriceImportCommitRowRequest: {
+            materialCode: string;
+            /** Format: int32 */
+            supplierId?: number | null;
+            unit?: string | null;
+            /** Format: double */
+            kgPerUnit?: number | null;
+            /** Format: double */
+            unitPrice: number;
+            currency?: string | null;
+            vatIncluded: boolean;
+            /** Format: double */
+            vatRate?: number | null;
+            /** Format: double */
+            minQty?: number | null;
+            /** Format: int32 */
+            leadTimeDays?: number | null;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string | null;
+            note?: string | null;
+            priceDeviationReason?: string | null;
+        };
+        SupplierPriceImportPreviewResponseDto: {
+            /** Format: int32 */
+            totalRows: number;
+            /** Format: int32 */
+            validRows: number;
+            /** Format: int32 */
+            errorRows: number;
+            /** Format: int32 */
+            warningRows: number;
+            rows: components["schemas"]["SupplierPriceImportPreviewRowDto"][];
+        };
+        SupplierPriceImportPreviewRowDto: {
+            /** Format: int32 */
+            rowIndex: number;
+            materialCode: string;
+            materialName?: string | null;
+            /** Format: int32 */
+            supplierId?: number | null;
+            supplierCode?: string | null;
+            supplierName?: string | null;
+            unit: string;
+            /** Format: double */
+            kgPerUnit?: number | null;
+            /** Format: double */
+            unitPrice: number;
+            currency: string;
+            vatIncluded: boolean;
+            /** Format: double */
+            vatRate?: number | null;
+            /** Format: double */
+            minQty?: number | null;
+            /** Format: int32 */
+            leadTimeDays?: number | null;
+            /** Format: date */
+            validFrom?: string | null;
+            /** Format: date */
+            validTo?: string | null;
+            note?: string | null;
+            isValid: boolean;
+            errors: string[];
+            hasPriceDeviationWarning: boolean;
+            /** Format: double */
+            deviationPct?: number | null;
+            warningMessage?: string | null;
+            priceDeviationReason?: string | null;
+        };
         SupplierPrimaryContactDto: {
             /** Format: int32 */
             id: number;
@@ -21733,17 +22346,6 @@ export interface components {
             /** Format: double */
             value: number;
         };
-        TransactionItemRequest: {
-            materialCode: string;
-            /** Format: double */
-            quantity: number;
-            /** Format: double */
-            unitPrice: number;
-            constructionPhase?: string | null;
-            notes?: string | null;
-        };
-        /** @enum {string} */
-        TransactionType: "Import" | "Export" | "LoanExport" | "LoanImport" | "Transfer" | "ExportReturn";
         TransferDto: {
             id: string;
             voucherCode: string;
@@ -21784,6 +22386,10 @@ export interface components {
         };
         UpdateAdminRoleRequest: {
             label: string;
+        };
+        UpdateAdminUserDepartmentRequest: {
+            /** Format: int32 */
+            departmentId?: number | null;
         };
         UpdateAdminUserProfileRequest: {
             name: string;
@@ -22329,6 +22935,10 @@ export interface components {
             paymentCount: number;
             /** Format: int32 */
             warrantyExpiringCount: number;
+            /** Format: int32 */
+            arrivalOverdueCount: number;
+            /** Format: int32 */
+            arrivalDueCount: number;
         };
         WmsPendingReportDto: {
             /** Format: int32 */

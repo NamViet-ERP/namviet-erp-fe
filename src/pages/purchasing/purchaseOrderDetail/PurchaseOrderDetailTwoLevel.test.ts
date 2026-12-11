@@ -280,4 +280,69 @@ describe('PurchaseOrderDetailView 2-level approval & price comparison', () => {
     expect(kpiStrip?.textContent).toContain('Vượt kế hoạch +7.000.000');
     expect(linesTable?.textContent).toContain('77.000.000');
   });
+
+  it('displays Khối lượng (kg) and computes Dual-Mode SL × Khối lượng × Đơn giá live when editing steel/iron lines', async () => {
+    const steelOrder = makeOrder({
+      approvalStatus: 'draft',
+      totalAmount: 64_045_842,
+      planTotalAmount: 64_045_842,
+      priceVarianceAmount: 0,
+      priceVariancePercent: 0,
+      lines: [
+        {
+          id: 1,
+          planLineId: 501,
+          materialCode: 'VT-THEP-TAM',
+          sku: 'VT-THEP-TAM',
+          name: 'Thép tấm SS400 10mm',
+          spec: '10x1500x6000',
+          unit: 'Tấm',
+          ordered: 1,
+          received: 0,
+          poPrice: 26_313,
+          estPrice: 26_313,
+          planUnitPrice: 26_313,
+          planLineAmount: 64_045_842,
+          lineAmount: 64_045_842,
+          priceVarianceAmount: 0,
+          warrantyMonths: 0,
+          warrantyAnchorType: 'delivery',
+          lineType: 'material',
+          acceptedServiceQty: 0,
+          kgPerUnit: 2434,
+          planKgPerUnit: 2434,
+        },
+      ],
+    });
+
+    await renderDetail(steelOrder);
+
+    const headers = [...container.querySelectorAll('.pur-detail__lines-table--po thead th')].map(
+      th => th.textContent?.trim(),
+    );
+    expect(headers.indexOf('Khối lượng (kg)')).toBe(headers.indexOf('Số lượng') + 1);
+
+    const linesTable = container.querySelector('.pur-detail__lines-table--po');
+    expect(linesTable?.textContent).toContain('2.434');
+    expect(linesTable?.textContent).toContain('64.045.842');
+
+    const editBtn = [...container.querySelectorAll('button')].find(b =>
+      b.textContent?.trim() === 'Chỉnh sửa',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      editBtn.click();
+    });
+
+    const qtyInput = container.querySelector<HTMLInputElement>(
+      'input[aria-label="Số lượng Thép tấm SS400 10mm"]',
+    );
+    expect(qtyInput).not.toBeNull();
+    await act(async () => {
+      setInputValue(qtyInput!, '2');
+    });
+
+    const kpiStrip = container.querySelector('[aria-label="So sánh giá trị kế hoạch và thực tế PO"]');
+    expect(kpiStrip?.textContent).toContain('128.091.684');
+    expect(linesTable?.textContent).toContain('128.091.684');
+  });
 });

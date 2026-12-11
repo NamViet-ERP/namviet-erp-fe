@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import {
   Award,
   Banknote,
+  BookOpen,
   ClipboardList,
   ExternalLink,
   Plus,
@@ -13,6 +14,13 @@ import Modal from '../../../components/ui/Modal';
 import AdminUnapproveAction from '../../../components/shared/AdminUnapproveAction';
 import SupplierAttachmentUploader from '../../../components/suppliers/SupplierAttachmentUploader';
 import { useSupplierContacts } from '../../../hooks/useSupplierDirectory';
+import { usePermission } from '../../../hooks/usePermission';
+import { useSupplierPriceBookList } from '../../../hooks/useSupplierPriceBook';
+import {
+  formatEntryUnitPrice,
+  formatShortDate,
+  PriceStatusBadge,
+} from '../../suppliers/priceBook/supplierPriceBookHelpers';
 import { normalizeSupplierApproval, SUPPLIER_APPROVAL } from '../../../lib/suppliers/supplierStatus';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import {
@@ -104,6 +112,85 @@ function SupplierViewingContacts({
                   </td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SupplierViewingPriceBook({ supplierId }: { supplierId: number }) {
+  const { has } = usePermission();
+  const canView = has('purchasing.supplier_price_book.view');
+  const { data, isLoading } = useSupplierPriceBookList({ supplierId, includeHistory: false }, canView);
+  const entries = data?.items ?? [];
+
+  if (!canView) return null;
+
+  return (
+    <div className="space-y-2.5 mt-3 pt-3 border-t border-[var(--md-outline-variant)]">
+      <div className="flex items-center justify-between">
+        <span className="text-[length:var(--fs-xs)] font-bold uppercase tracking-wider text-[var(--md-on-surface)] flex items-center gap-1.5">
+          <BookOpen size={15} className="text-[var(--md-primary)]" />
+          Sổ giá Nhà cung cấp ({entries.length})
+        </span>
+        <Link
+          to={`/suppliers/price-book?supplierId=${supplierId}`}
+          className="text-[length:var(--fs-xs)] text-[var(--md-primary)] hover:underline flex items-center gap-1"
+        >
+          Mở Sổ giá NCC <ExternalLink size={12} />
+        </Link>
+      </div>
+
+      {isLoading ? (
+        <div className="text-[length:var(--fs-xs)] text-[var(--md-on-surface-variant)] py-3 text-center">
+          Đang tải bảng giá NCC...
+        </div>
+      ) : entries.length === 0 ? (
+        <div className="p-3 text-center text-[length:var(--fs-xs)] text-[var(--md-on-surface-variant)] border border-dashed border-[var(--md-outline-variant)] rounded-lg">
+          Chưa có đơn giá nào được thiết lập cho nhà cung cấp này.
+        </div>
+      ) : (
+        <div className="overflow-x-auto border rounded-lg border-[var(--md-outline-variant)]">
+          <table className="w-full text-[length:var(--fs-xs)] text-left">
+            <thead className="bg-[var(--md-surface-container-low)] text-[var(--md-on-surface-variant)]">
+              <tr>
+                <th className="py-2 px-3">Vật tư</th>
+                <th className="py-2 px-3">ĐVT</th>
+                <th className="py-2 px-3 text-right">Đơn giá (chưa VAT)</th>
+                <th className="py-2 px-3">Hiệu lực</th>
+                <th className="py-2 px-3 text-center">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--md-outline-variant)]">
+              {entries.slice(0, 10).map(entry => {
+                const { main, perKgLabel } = formatEntryUnitPrice(entry);
+                return (
+                  <tr key={entry.id} className="hover:bg-[var(--tint-primary-weak)]">
+                    <td className="py-2 px-3">
+                      <span className="font-mono font-medium text-[var(--md-on-surface)]">
+                        {entry.materialCode}
+                      </span>
+                      <span className="text-[var(--md-on-surface-variant)]"> — {entry.materialName}</span>
+                    </td>
+                    <td className="py-2 px-3">{entry.unit}</td>
+                    <td className="py-2 px-3 text-right font-mono">
+                      <div className="font-semibold text-[var(--md-on-surface)]">{main}</div>
+                      {perKgLabel ? (
+                        <div className="text-[length:var(--fs-micro)] text-[var(--md-primary)]">{perKgLabel}</div>
+                      ) : null}
+                    </td>
+                    <td className="py-2 px-3 text-[var(--md-on-surface-variant)] whitespace-nowrap">
+                      {formatShortDate(entry.validFrom)}
+                      {entry.validTo ? ` → ${formatShortDate(entry.validTo)}` : ''}
+                    </td>
+                    <td className="py-2 px-3 text-center">
+                      <PriceStatusBadge status={entry.status} />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -233,6 +320,13 @@ export default function SupplierDetailModal({
             >
               <Award size={14} className="text-[var(--md-warning)]" />
               Đánh giá &amp; Thăng hạng
+            </Link>
+            <Link
+              to={`/suppliers/price-book?supplierId=${viewing.id}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[length:var(--fs-xs)] font-medium rounded-full bg-[var(--md-surface)] border border-[var(--md-outline-variant)] text-[var(--md-on-surface)] hover:bg-[var(--md-primary-container)] hover:text-[var(--md-on-primary-container)] hover:border-[var(--md-primary)] transition-colors"
+            >
+              <BookOpen size={14} className="text-[var(--md-primary)]" />
+              Sổ giá NCC
             </Link>
           </div>
 
@@ -384,6 +478,11 @@ export default function SupplierDetailModal({
                 supplierId={viewing.id}
                 onAddContact={onAddContact}
               />
+            </div>
+
+            {/* Price Book Section */}
+            <div className="ncc-master-detail-span">
+              <SupplierViewingPriceBook supplierId={viewing.id} />
             </div>
           </div>
         </div>

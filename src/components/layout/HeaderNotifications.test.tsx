@@ -107,6 +107,8 @@ describe('notificationsService.history & Header Notification Bell History Tab', 
       orderCount: 1,
       paymentCount: 0,
       warrantyExpiringCount: 0,
+      arrivalOverdueCount: 0,
+      arrivalDueCount: 0,
       items: [
         {
           id: 'order-l1:PO-2026-019',
@@ -211,6 +213,8 @@ describe('notificationsService.history & Header Notification Bell History Tab', 
       orderCount: 0,
       paymentCount: 0,
       warrantyExpiringCount: 0,
+      arrivalOverdueCount: 0,
+      arrivalDueCount: 0,
       items: [],
     });
     vi.spyOn(notificationsService, 'history').mockResolvedValue({ items: [] });
@@ -255,6 +259,8 @@ describe('notificationsService.history & Header Notification Bell History Tab', 
       orderCount: 0,
       paymentCount: 0,
       warrantyExpiringCount: 0,
+      arrivalOverdueCount: 0,
+      arrivalDueCount: 0,
       items: [
         {
           id: 'arrival-overdue:101',

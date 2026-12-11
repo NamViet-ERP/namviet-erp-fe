@@ -12,6 +12,7 @@ export interface SystemUser {
   phone?: string;
   employeeCode?: string;
   department?: string;
+  departmentId?: number | null;
   position?: string;
   createdAt: string;
   /** Liên kết hồ sơ nhân viên — trạng thái Nghỉ việc sẽ khóa đăng nhập */
@@ -26,6 +27,7 @@ export interface CreateSystemUserDto {
   phone?: string;
   employeeCode?: string;
   department?: string;
+  departmentId?: number | null;
   position?: string;
   role: SystemUserRole;
   username?: string;

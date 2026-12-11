@@ -197,6 +197,7 @@ export function usePurchaseOrderDetail(code: string) {
         warrantyMonths: Number(draft?.warrantyMonths ?? line.warrantyMonths ?? 0),
         warrantyAnchorType:
           draft?.warrantyAnchorType || line.warrantyAnchorType || 'delivery',
+        kgPerUnit: line.kgPerUnit ?? undefined,
       };
     });
     try {

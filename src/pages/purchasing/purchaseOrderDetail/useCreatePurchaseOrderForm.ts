@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { showToast } from '../../../components/ui/Toast';
+import { usePermission } from '../../../hooks/usePermission';
 import { usePurchasePlan, usePurchasePlans } from '../../../hooks/usePurchasePlans';
 import { useCreatePurchaseOrder } from '../../../hooks/usePurchaseOrders';
 import { usePoInstallmentSettings } from '../../../hooks/usePoInstallmentSettings';
@@ -13,7 +14,7 @@ import { findSupplierByName, suppliersService } from '../../../services/supplier
 import { queryKeys } from '../../../services/queryKeys';
 import { useSupplierPayableSnapshot } from '../../../hooks/useSupplierPayables';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
-import { addDaysIso, supplierOf, unitPriceOf } from './poDetailHelpers';
+import { addDaysIso, planKgPerUnitOf, supplierOf, unitPriceOf } from './poDetailHelpers';
 import type { PoInstallmentDraft } from './PoInstallmentCreatePanels';
 
 function createInstallmentDrafts(count: number): PoInstallmentDraft[] {
@@ -26,6 +27,8 @@ function createInstallmentDrafts(count: number): PoInstallmentDraft[] {
 }
 
 export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
+  const { has } = usePermission();
+  const canViewPriceBook = has('purchasing.supplier_price_book.view');
   const createMutation = useCreatePurchaseOrder();
   const [sourceKind, setSourceKind] = useState<'plan' | 'adhoc'>('plan');
   const [planCode, setPlanCode] = useState('');
@@ -310,6 +313,7 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
         note: line.lineNote ?? null,
         warrantyMonths: Math.max(0, Math.min(120, Number(warrantyMonthsByLine[id] ?? 0) || 0)),
         warrantyAnchorType: warrantyAnchorByLine[id] || 'delivery',
+        kgPerUnit: planKgPerUnitOf(line) ?? undefined,
       };
     });
 
@@ -392,6 +396,7 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
     dueDatePreview,
     payableSnapshot,
     payableSnapshotLoading,
+    canViewPriceBook,
     allVisibleSelected,
     someVisibleSelected,
     selectPlan,

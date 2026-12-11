@@ -133,4 +133,56 @@ describe('authService hybrid cookie + memory access', () => {
     await expect(authService.ensureSession()).resolves.toBe('authenticated');
     expect(getSessionPermissions()).toEqual(['wms.imports.view']);
   });
+
+  it('persists department and departmentId from /me and /login into sessionUser', async () => {
+    mocks.post.mockResolvedValueOnce({
+      accessToken: tokenWithExpiry(Math.floor(Date.now() / 1000) + 3600),
+      user: {
+        id: 'user-2',
+        username: 'kho01',
+        role: 'storekeeper',
+        name: 'Nguyễn Văn Kho',
+        initials: 'NK',
+        roleLabel: 'Thủ kho',
+        email: 'kho01@namviet.vn',
+        department: 'Phòng Kho vận',
+        departmentId: 7,
+        permissions: ['wms.imports.view'],
+      },
+    });
+
+    const user = await authService.login('kho01', 'Pass1234!');
+    expect(user.department).toBe('Phòng Kho vận');
+    expect(user.departmentId).toBe(7);
+    expect(getSessionUser()?.department).toBe('Phòng Kho vận');
+    expect(getSessionUser()?.departmentId).toBe(7);
+
+    mocks.get.mockResolvedValueOnce({
+      id: 'user-2',
+      username: 'kho01',
+      role: 'storekeeper',
+      name: 'Nguyễn Văn Kho',
+      initials: 'NK',
+      roleLabel: 'Thủ kho',
+      email: 'kho01@namviet.vn',
+      department: 'Phòng Cung ứng',
+      departmentId: 9,
+      permissions: ['wms.imports.view'],
+    });
+
+    await expect(authService.ensureSession()).resolves.toBe('authenticated');
+    expect(getSessionUser()?.department).toBe('Phòng Cung ứng');
+    expect(getSessionUser()?.departmentId).toBe(9);
+  });
+
+  it('calls POST /api/auth/change-password with currentPassword and newPassword', async () => {
+    mocks.post.mockResolvedValueOnce(undefined);
+
+    await authService.changePassword('OldPass123', 'NewPass456');
+
+    expect(mocks.post).toHaveBeenCalledWith('/api/auth/change-password', {
+      currentPassword: 'OldPass123',
+      newPassword: 'NewPass456',
+    });
+  });
 });

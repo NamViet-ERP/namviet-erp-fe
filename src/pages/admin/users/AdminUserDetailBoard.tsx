@@ -29,6 +29,12 @@ interface AdminUserDetailBoardProps {
   onToggle: (next: boolean) => void;
   onSelectedRoleChange: (role: string) => void;
   onChangeRole: () => void;
+  departmentOptions?: { value: string; label: string }[];
+  selectedDepartmentId?: string;
+  departmentDirty?: boolean;
+  isChangingDepartment?: boolean;
+  onSelectedDepartmentChange?: (departmentId: string) => void;
+  onChangeDepartment?: () => void;
 }
 
 function dash(value?: string): string {
@@ -41,6 +47,8 @@ export default function AdminUserDetailBoard({
   onEditNameChange, onEditEmailChange, onCancelEditProfile, onSaveProfile, selectedRole,
   roleDirty, isToggling, isChangingRole, toggleTitle, toggleHint, onToggle,
   onSelectedRoleChange, onChangeRole,
+  departmentOptions = [], selectedDepartmentId = '', departmentDirty = false,
+  isChangingDepartment = false, onSelectedDepartmentChange, onChangeDepartment,
 }: AdminUserDetailBoardProps) {
   return (
     <SectionCard noPadding className="admin-user-detail-board">
@@ -101,7 +109,9 @@ export default function AdminUserDetailBoard({
               <div><dt>Bộ phận</dt><dd>{dash(user.department)}</dd></div>
               <div><dt>Chức vụ</dt><dd>{dash(user.position)}</dd></div>
             </>
-          ) : null}
+          ) : (
+            <div><dt>Phòng ban</dt><dd>{dash(user.department)}</dd></div>
+          )}
           <div>
             <dt>{source === 'manual' ? 'Ngày tạo' : 'Ngày tạo / vào làm'}</dt>
             <dd className="tabular-nums">{dash(formatAdminDateCell(user.createdAt))}</dd>
@@ -149,6 +159,36 @@ export default function AdminUserDetailBoard({
               {roleDirty && <p className="admin-user-detail-actions__hint admin-user-detail-actions__dirty">Chưa lưu</p>}
             </div>
           </div>
+
+          {onSelectedDepartmentChange && onChangeDepartment ? (
+            <div className="admin-user-detail-actions__block">
+              <div className="admin-user-detail-role">
+                <span className="admin-user-detail-actions__label" id="admin-user-department-label">Phòng ban</span>
+                <div className="admin-user-detail-actions__row">
+                  <HrmSelect
+                    aria-label="Phòng ban"
+                    value={selectedDepartmentId}
+                    onChange={onSelectedDepartmentChange}
+                    options={departmentOptions}
+                    placeholder="Chưa phân phòng ban"
+                    allowEmpty
+                    disabled={isChangingDepartment}
+                  />
+                  <Button
+                    type="button"
+                    variant="filled"
+                    disabled={isChangingDepartment || !departmentDirty}
+                    onClick={onChangeDepartment}
+                  >
+                    {isChangingDepartment ? 'Đang lưu...' : 'Lưu phòng ban'}
+                  </Button>
+                </div>
+                {departmentDirty && (
+                  <p className="admin-user-detail-actions__hint admin-user-detail-actions__dirty">Chưa lưu</p>
+                )}
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : (
         <p className="admin-user-detail-pending">

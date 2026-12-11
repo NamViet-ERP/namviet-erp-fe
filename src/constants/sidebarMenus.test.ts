@@ -53,7 +53,9 @@ describe('sidebarMenus navigation structure', () => {
       'sup-evaluate',
       'sup-debt',
       'sup-spend',
+      'sup-price-book',
       'sup-blacklist',
+      'sup-settings',
     ]);
   });
 

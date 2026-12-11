@@ -107,6 +107,22 @@ export const materialsService = {
     return await saveBlob(blob, 'mau-import-danh-muc-vat-tu.xlsx');
   },
 
+  async exportExcel(params: MaterialListParams = {}): Promise<boolean> {
+    const blob = await apiClient.getBlob(`${ENDPOINT}/export-excel`, {
+      search: params.search,
+      danhMuc: params.danhMuc,
+      nhomVatTu: params.nhomVatTu,
+      loaiVatTu: params.loaiVatTu,
+      phanLoai: params.phanLoai,
+      kieu: params.kieu,
+      categoryId: params.categoryId,
+      includeInactive: params.includeInactive,
+      status: params.status,
+    });
+    const fileName = `danh-muc-vat-tu-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    return await saveBlob(blob, fileName);
+  },
+
   async parseImportFile(file: File, sheetName?: string): Promise<MaterialImportParseResultDto> {
     const formData = new FormData();
     formData.append('file', file);

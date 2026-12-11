@@ -16,6 +16,7 @@ import { PoDetailSummaryCard } from './PoDetailSummaryCard';
 import { PoInstallmentsSection } from './PoInstallmentsSection';
 import { PoRelatedImportsSection } from './PoRelatedImportsSection';
 import { PoServiceAcceptanceSection } from './PoServiceAcceptanceSection';
+import { computePoLineAmount } from './poDetailHelpers';
 import { usePurchaseOrderDetail } from './usePurchaseOrderDetail';
 
 export function PurchaseOrderDetailView({ code }: { code: string }) {
@@ -103,8 +104,14 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
                   const qty = Number(String(draft?.qty ?? line.ordered).replace(',', '.')) || 0;
                   const price = parseCurrencyInput(draft?.unitPrice ?? String(line.poPrice));
                   const planUnitPrice = line.planUnitPrice ?? line.estPrice ?? 0;
-                  planSum += Number.isFinite(qty * planUnitPrice) ? qty * planUnitPrice : (line.planLineAmount ?? 0);
-                  poSum += Number.isFinite(qty * price) ? qty * price : line.lineAmount;
+                  const computedPlanAmt = computePoLineAmount(
+                    qty,
+                    planUnitPrice,
+                    line.planKgPerUnit ?? line.kgPerUnit,
+                  );
+                  const computedPoAmt = computePoLineAmount(qty, price, line.kgPerUnit);
+                  planSum += Number.isFinite(computedPlanAmt) ? computedPlanAmt : (line.planLineAmount ?? 0);
+                  poSum += Number.isFinite(computedPoAmt) ? computedPoAmt : line.lineAmount;
                 }
                 livePlanTotalAmount = planSum;
                 liveTotalAmount = poSum;

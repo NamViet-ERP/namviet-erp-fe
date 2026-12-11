@@ -20,6 +20,7 @@ vi.mock('../../services/materialsService', () => ({
     remove: vi.fn(),
     clearAll: vi.fn(),
     discontinue: vi.fn(),
+    exportExcel: vi.fn(),
   },
 }));
 
@@ -728,5 +729,70 @@ describe('MaterialsPage Editable Material Code on Detail View', () => {
       btn.textContent?.includes('Chỉnh sửa'),
     );
     expect(editBtnAfterSave).toBeDefined();
+  });
+});
+
+describe('MaterialsPage Export Excel', () => {
+  it('renders Xuất Excel button before Nhập Excel and exports with current filters', async () => {
+    const { showToast } = await import('../../components/ui/Toast');
+    vi.mocked(materialsService.exportExcel).mockResolvedValueOnce(true);
+
+    await renderPage();
+
+    const buttons = [...container.querySelectorAll('button')];
+    const exportIdx = buttons.findIndex(btn => btn.textContent?.includes('Xuất Excel'));
+    const importIdx = buttons.findIndex(btn => btn.textContent?.includes('Nhập Excel'));
+    expect(exportIdx).toBeGreaterThanOrEqual(0);
+    expect(importIdx).toBeGreaterThan(exportIdx);
+
+    const exportBtn = buttons[exportIdx] as HTMLButtonElement;
+    expect(exportBtn.disabled).toBe(false);
+
+    await act(async () => {
+      exportBtn.click();
+    });
+
+    expect(materialsService.exportExcel).toHaveBeenCalledWith({
+      search: undefined,
+      categoryId: undefined,
+      status: 'active',
+    });
+    expect(showToast).toHaveBeenCalledWith('success', 'Đã xuất file Excel danh mục vật tư');
+  });
+
+  it('does not show success toast when exportExcel returns false', async () => {
+    const { showToast } = await import('../../components/ui/Toast');
+    vi.mocked(materialsService.exportExcel).mockResolvedValueOnce(false);
+
+    await renderPage();
+
+    const exportBtn = [...container.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('Xuất Excel'),
+    ) as HTMLButtonElement;
+    expect(exportBtn).toBeDefined();
+
+    await act(async () => {
+      exportBtn.click();
+    });
+
+    expect(materialsService.exportExcel).toHaveBeenCalledTimes(1);
+    expect(showToast).not.toHaveBeenCalledWith('success', 'Đã xuất file Excel danh mục vật tư');
+  });
+
+  it('shows error toast when exportExcel throws', async () => {
+    const { showToast } = await import('../../components/ui/Toast');
+    vi.mocked(materialsService.exportExcel).mockRejectedValueOnce(new Error('Network down'));
+
+    await renderPage();
+
+    const exportBtn = [...container.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('Xuất Excel'),
+    ) as HTMLButtonElement;
+
+    await act(async () => {
+      exportBtn.click();
+    });
+
+    expect(showToast).toHaveBeenCalledWith('error', expect.any(String));
   });
 });

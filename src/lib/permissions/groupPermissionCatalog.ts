@@ -42,6 +42,7 @@ const MODULE_LABELS: Record<string, string> = {
   Operations: 'Dự án',
   Purchasing: 'Mua hàng',
   Suppliers: 'Nhà cung cấp',
+  SupplierPriceBook: 'Sổ giá NCC',
   Warehouse: 'Kho hàng',
   CSKH: 'CSKH - Sau bán',
   System: 'Hệ thống',
@@ -156,6 +157,11 @@ const SIDEBAR_RESOURCE_META: Record<string, Record<string, ResourceMeta>> = {
       sidebarPath: 'Nhà cung cấp → Toàn bộ phân hệ NCC',
       description: 'Bao gồm Dashboard, Danh sách, Nhóm, Liên hệ, Đánh giá, Công nợ, Chi tiêu và Blacklist NCC.',
     },
+    SupplierPriceBook: {
+      label: 'Nhà cung cấp → Sổ giá NCC',
+      sidebarPath: 'Nhà cung cấp → Sổ giá NCC',
+      description: 'Điều khiển Sổ giá Nhà cung cấp (/suppliers/price-book): xem, tạo/import, duyệt bảng giá.',
+    },
   },
   Warehouse: {
     Dashboard: {
@@ -266,6 +272,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   OpsSettings: 'Thiết lập vật tư',
   PricesReports: 'Báo cáo kho & Đơn giá',
   Suppliers: 'Nhà cung cấp',
+  SupplierPriceBook: 'Sổ giá NCC',
   Prices: 'Đơn giá & giá trị tồn',
   Reports: 'Báo cáo',
 
@@ -298,7 +305,7 @@ export const RESOURCE_ORDER_MAP: Record<string, string[]> = {
     'Warranties',
     'Settings',
   ],
-  Suppliers: ['Suppliers'],
+  Suppliers: ['Suppliers', 'SupplierPriceBook'],
   Warehouse: [
     'Dashboard',
     'Stock',
@@ -367,6 +374,7 @@ const PREFIX_MAP: Array<{ prefix: string; module: string; resource: string }> = 
   { prefix: 'purchasing.payments.', module: 'Purchasing', resource: 'Payments' },
   { prefix: 'purchasing.warranties.', module: 'Purchasing', resource: 'Warranties' },
   { prefix: 'purchasing.settings.', module: 'Purchasing', resource: 'Settings' },
+  { prefix: 'purchasing.supplier_price_book.', module: 'Suppliers', resource: 'SupplierPriceBook' },
   { prefix: 'purchasing.suppliers.', module: 'Suppliers', resource: 'Suppliers' },
   { prefix: 'wms.suppliers.', module: 'Suppliers', resource: 'Suppliers' },
   { prefix: 'wms.stock.', module: 'Warehouse', resource: 'Stock' },

@@ -23,6 +23,8 @@ export interface AuthUserDto {
   email: string;
   employeeId?: string;
   employeeStatus?: string;
+  department?: string | null;
+  departmentId?: number | null;
   permissions?: string[];
 }
 
@@ -46,6 +48,8 @@ function mapAuthUser(dto: AuthUserDto, permissions: string[]): SystemUser {
     roleLabel: dto.roleLabel,
     email: dto.email,
     employeeId: dto.employeeId,
+    department: dto.department ?? undefined,
+    departmentId: dto.departmentId ?? null,
     permissions: [...permissions],
     createdAt: new Date().toISOString().slice(0, 10),
   };
@@ -189,6 +193,13 @@ export const authService = {
     clearSession();
     clearSessionUser();
     clearToasts();
+  },
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await apiClient.post<void>('/api/auth/change-password', {
+      currentPassword,
+      newPassword,
+    });
   },
 
   isLoggedIn(): boolean {

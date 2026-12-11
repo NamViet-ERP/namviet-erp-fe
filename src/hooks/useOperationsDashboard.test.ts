@@ -262,6 +262,7 @@ describe('useOperationsDashboard', () => {
         upcomingCount: 3,
         dueTodayCount: 2,
         overdueCount: 1,
+        unscheduledCount: 0,
         lines: [],
       },
       {
@@ -274,6 +275,7 @@ describe('useOperationsDashboard', () => {
         upcomingCount: 4,
         dueTodayCount: 1,
         overdueCount: 2,
+        unscheduledCount: 0,
         lines: [],
       },
     ]);

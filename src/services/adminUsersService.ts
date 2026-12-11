@@ -18,6 +18,7 @@ export interface AdminUserRow {
   email: string;
   phone: string;
   department: string;
+  departmentId?: number | null;
   position: string;
   role: string;
   roleCode: string;
@@ -39,6 +40,12 @@ export interface UpdateAdminUserProfileDto {
   source: AdminUserSource;
   name: string;
   email: string;
+}
+
+export interface UpdateAdminUserDepartmentDto {
+  toggleId: string;
+  source: AdminUserSource;
+  departmentId: number | null;
 }
 
 export interface ProvisionAccountDto {
@@ -173,6 +180,13 @@ export const adminUsersService = {
     return apiClient.patch<AdminUserRow>(
       `${USERS_ENDPOINT}/${dto.toggleId}/profile?source=${dto.source}`,
       { name: dto.name, email: dto.email },
+    );
+  },
+
+  async setDepartment(dto: UpdateAdminUserDepartmentDto): Promise<AdminUserRow> {
+    return apiClient.put<AdminUserRow>(
+      `${USERS_ENDPOINT}/${dto.toggleId}/department?source=${dto.source}`,
+      { departmentId: dto.departmentId },
     );
   },
 };
