@@ -159,6 +159,7 @@ describe('PurchaseOrdersPage characterization', () => {
   let client: QueryClient;
 
   beforeEach(() => {
+    window.sessionStorage.clear();
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.resetAllMocks();
     vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{} as DOMRect] as unknown as DOMRectList);
@@ -376,6 +377,98 @@ describe('PurchaseOrdersPage characterization', () => {
       firstRow.click();
     });
     expect(mockNavigate).toHaveBeenCalledWith('/purchasing/orders/PO-2026-041');
+  });
+
+  it('persists filters across remount, prioritizes URL ?search= query, and clears on Xóa lọc', async () => {
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/purchasing/orders'] },
+            createElement(PurchaseOrdersPage),
+          ),
+        ),
+      );
+    });
+    await flush();
+
+    const supplierInput = container.querySelector('input[aria-label="Lọc nhà cung cấp"]') as HTMLInputElement;
+    expect(supplierInput).not.toBeNull();
+    await act(async () => {
+      setInputValue(supplierInput, 'Hòa Phát');
+    });
+
+    const approvalSelect = container.querySelector('select[aria-label="Lọc trạng thái duyệt"]') as HTMLSelectElement;
+    await act(async () => {
+      setSelectValue(approvalSelect, 'approved');
+    });
+    await flush();
+
+    expect(window.sessionStorage.getItem('purchasing.orders.filters.project.v1')).not.toBeNull();
+
+    // Unmount and remount without URL query -> restores persisted filters
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/purchasing/orders'] },
+            createElement(PurchaseOrdersPage),
+          ),
+        ),
+      );
+    });
+    await flush();
+
+    const restoredInput = container.querySelector('input[aria-label="Lọc nhà cung cấp"]') as HTMLInputElement;
+    expect(restoredInput.value).toBe('Hòa Phát');
+    const restoredApproval = container.querySelector('select[aria-label="Lọc trạng thái duyệt"]') as HTMLSelectElement;
+    expect(restoredApproval.value).toBe('approved');
+
+    // Click Xóa lọc -> resets state and removes sessionStorage key
+    const resetBtn = [...container.querySelectorAll('button')].find(b =>
+      b.textContent?.includes('Xóa lọc'),
+    ) as HTMLButtonElement;
+    expect(resetBtn).toBeDefined();
+    await act(async () => {
+      resetBtn.click();
+    });
+    await flush();
+
+    expect(restoredInput.value).toBe('');
+    expect(window.sessionStorage.getItem('purchasing.orders.filters.project.v1')).toBeNull();
+
+    // Remount with ?search=Vinamilk -> URL query takes precedence for supplierName
+    window.sessionStorage.setItem(
+      'purchasing.orders.filters.project.v1',
+      JSON.stringify({ supplierName: 'Cũ', approvalStatus: 'draft', page: 2 }),
+    );
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/purchasing/orders?search=Vinamilk'] },
+            createElement(PurchaseOrdersPage),
+          ),
+        ),
+      );
+    });
+    await flush();
+
+    const urlInput = container.querySelector('input[aria-label="Lọc nhà cung cấp"]') as HTMLInputElement;
+    expect(urlInput.value).toBe('Vinamilk');
   });
 });
 

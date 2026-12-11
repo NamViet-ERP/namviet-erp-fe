@@ -17,6 +17,11 @@ import { isSessionAdmin } from '../../constants/systemUsers';
 import { useCategoryCascade } from '../../hooks/useCategories';
 import { useMaterials } from '../../hooks/useMaterials';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import {
+  clearPersistedFilter,
+  readPersistedFilter,
+  writePersistedFilter,
+} from '../../lib/persistedFilterStorage';
 import { resolveLeafCategoryId } from '../../lib/wms/materialCategoryTree';
 import { WMS_EMPTY, WMS_ERROR } from '../../lib/wms/messages';
 import { materialsService, type MaterialStatusFilter } from '../../services/materialsService';
@@ -28,6 +33,21 @@ import MaterialsFilterToolbar from './materials/MaterialsFilterToolbar';
 import MaterialsTableRow from './materials/MaterialsTableRow';
 
 const emptySelection: Array<number | ''> = ['', '', '', '', ''];
+const MATERIALS_FILTER_STORAGE_KEY = 'wms.materials.filters.v1';
+const DEFAULT_MATERIALS_PAGE_SIZE = 15;
+
+interface MaterialsPersistedFilters {
+  search: string;
+  filterSelection: Array<number | ''>;
+  statusFilter: MaterialStatusFilter;
+  page: number;
+  pageSize: number;
+}
+
+function normalizeFilterSelection(raw: unknown): Array<number | ''> {
+  if (!Array.isArray(raw) || raw.length !== 5) return [...emptySelection];
+  return raw.map(v => (typeof v === 'number' && Number.isFinite(v) ? v : ''));
+}
 
 export default function MaterialsPageRoute() {
   const location = useLocation();
@@ -55,14 +75,54 @@ function MaterialsPage({ initialHighlight }: { initialHighlight?: string }) {
     }
   }, [initialHighlight, searchParams, setSearchParams]);
 
-  const [search, setSearch] = useState(initialHighlight ?? '');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
-  const [filterSelection, setFilterSelection] = useState<Array<number | ''>>([...emptySelection]);
+  const initialPersisted = initialHighlight
+    ? null
+    : readPersistedFilter<MaterialsPersistedFilters>(MATERIALS_FILTER_STORAGE_KEY);
+
+  const [search, setSearch] = useState(initialHighlight ?? initialPersisted?.search ?? '');
+  const [page, setPage] = useState(
+    initialHighlight ? 1 : (typeof initialPersisted?.page === 'number' && initialPersisted.page >= 1 ? initialPersisted.page : 1),
+  );
+  const [pageSize, setPageSize] = useState(
+    initialHighlight
+      ? DEFAULT_MATERIALS_PAGE_SIZE
+      : (typeof initialPersisted?.pageSize === 'number' && initialPersisted.pageSize > 0
+        ? initialPersisted.pageSize
+        : DEFAULT_MATERIALS_PAGE_SIZE),
+  );
+  const [filterSelection, setFilterSelection] = useState<Array<number | ''>>(
+    initialHighlight ? [...emptySelection] : normalizeFilterSelection(initialPersisted?.filterSelection),
+  );
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<MaterialStatusFilter>('active');
+  const [statusFilter, setStatusFilter] = useState<MaterialStatusFilter>(
+    initialHighlight
+      ? 'active'
+      : (initialPersisted?.statusFilter === 'inactive' || initialPersisted?.statusFilter === 'all'
+        ? initialPersisted.statusFilter
+        : 'active'),
+  );
+
+  useEffect(() => {
+    if (initialHighlight) return;
+    const isDefault = search === ''
+      && statusFilter === 'active'
+      && page === 1
+      && pageSize === DEFAULT_MATERIALS_PAGE_SIZE
+      && filterSelection.every(v => v === '');
+    if (isDefault) {
+      clearPersistedFilter(MATERIALS_FILTER_STORAGE_KEY);
+      return;
+    }
+    writePersistedFilter<MaterialsPersistedFilters>(MATERIALS_FILTER_STORAGE_KEY, {
+      search,
+      filterSelection,
+      statusFilter,
+      page,
+      pageSize,
+    });
+  }, [initialHighlight, search, filterSelection, statusFilter, page, pageSize]);
 
   const { user } = useSession();
   const isAdmin = isSessionAdmin(user);
@@ -100,6 +160,8 @@ function MaterialsPage({ initialHighlight }: { initialHighlight?: string }) {
     setSearch('');
     setStatusFilter('active');
     setPage(1);
+    setPageSize(DEFAULT_MATERIALS_PAGE_SIZE);
+    clearPersistedFilter(MATERIALS_FILTER_STORAGE_KEY);
   };
 
   const openMaterialDetail = (code: string) => {

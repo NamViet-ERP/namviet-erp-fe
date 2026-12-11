@@ -1,6 +1,7 @@
 import type { Export } from '../../../types';
 import { FileText } from 'lucide-react';
 import AdminUnapproveAction from '../../../components/shared/AdminUnapproveAction';
+import { usePermission } from '../../../hooks/usePermission';
 import VoucherDetailModal from '../../../components/warehouse/VoucherDetailModal';
 import VoucherDetailFooter from '../../../components/warehouse/VoucherDetailFooter';
 import { displayValue } from '../../../components/warehouse/voucherDetailUtils';
@@ -33,6 +34,7 @@ export default function ExportDetailModal({
   onApprove,
   onUnapprove,
 }: ExportDetailModalProps) {
+  const { has } = usePermission();
   if (!selected) return null;
 
   return (
@@ -76,6 +78,8 @@ export default function ExportDetailModal({
             {onUnapprove ? (
               <AdminUnapproveAction
                 visible={selected.status === 'approved' && !selected.isDirectProcurement}
+                allowed={has('wms.exports.unapprove')}
+                label="Hủy duyệt thực tế"
                 title={`Hủy duyệt ${selected.voucherCode}?`}
                 message={`Xác nhận hủy duyệt ${selected.voucherCode}? Tồn kho dự án sẽ được hoàn trả lại (cộng ngược số lượng đã xuất vào kho).`}
                 isLoading={isUnapprovePending}

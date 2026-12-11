@@ -108,7 +108,7 @@ export function useImportListController(initialProjectCode?: string) {
     try {
       await approveMutation.mutateAsync({
         id: imp.id,
-        confirmOverBudget: bypassBudget,
+        confirmOverBudget: bypassBudget || !canViewPrices,
         lines: settlement?.lines,
         shortageReport: settlement?.shortageReport,
         defectReason: settlement?.defectReason,
@@ -119,7 +119,7 @@ export function useImportListController(initialProjectCode?: string) {
       setPendingSettlement(null);
       setShowDetail(false);
     } catch (err) {
-      const budget = parseImportBudgetExceeded(err);
+      const budget = canViewPrices ? parseImportBudgetExceeded(err) : null;
       if (budget) {
         setBudgetConfirmImport(imp);
         setBudgetExceeded(budget);

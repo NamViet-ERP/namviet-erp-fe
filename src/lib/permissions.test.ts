@@ -304,6 +304,10 @@ describe('permission catalog labels', () => {
     const approveBadge = getActionBadgeInfo('wms.imports.approve', 'Duyệt phiếu nhập');
     expect(approveBadge.label).toBe('DUYỆT');
 
+    expect(getActionType('wms.imports.unapprove')).toBe('approve');
+    expect(getActionType('wms.exports.unapprove')).toBe('approve');
+    expect(getActionBadgeInfo('wms.imports.unapprove', 'Hủy duyệt nhập thực tế (nhập kho)').label).toBe('DUYỆT');
+
     const cancelPendingBadge = getActionBadgeInfo('wms.imports.cancel_pending', 'Hủy phiếu nhập kho dự kiến');
     expect(cancelPendingBadge.label).toBe('XÓA');
   });

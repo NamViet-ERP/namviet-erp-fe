@@ -495,4 +495,58 @@ describe('ImportDetailModal Characterization', () => {
     expect(dialog.textContent).not.toContain('Hủy phiếu dự kiến');
     expect(dialog.textContent).not.toContain('Xóa nháp');
   });
+
+  it('approved mode: non-admin WITH wms.imports.unapprove sees "Hủy duyệt thực tế" and can trigger onUnapprove', async () => {
+    grantedPermissions.add('wms.imports.unapprove');
+    const approvedVoucher = buildImportVoucher({ status: 'approved', warehouseApproval: 'approved' });
+    const onUnapprove = vi.fn().mockResolvedValue(undefined);
+
+    await act(async () => {
+      root.render(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: approvedVoucher,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          onUnapprove,
+        }),
+      );
+    });
+
+    const dialog = getDialog();
+    const unapproveBtn = findButton(dialog, 'Hủy duyệt thực tế');
+    await act(async () => {
+      unapproveBtn.click();
+    });
+
+    const confirmDialog = document.body.querySelector('[role="alertdialog"]') as HTMLElement | null;
+    expect(confirmDialog).not.toBeNull();
+    const confirmBtn = findButton(confirmDialog!, 'Xác nhận hủy duyệt');
+    await act(async () => {
+      confirmBtn.click();
+    });
+
+    expect(onUnapprove).toHaveBeenCalledTimes(1);
+    expect(onUnapprove).toHaveBeenCalledWith(approvedVoucher);
+  });
+
+  it('approved mode: non-admin WITHOUT wms.imports.unapprove cannot see "Hủy duyệt thực tế"', async () => {
+    const approvedVoucher = buildImportVoucher({ status: 'approved', warehouseApproval: 'approved' });
+    const onUnapprove = vi.fn().mockResolvedValue(undefined);
+
+    await act(async () => {
+      root.render(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: approvedVoucher,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          onUnapprove,
+        }),
+      );
+    });
+
+    const dialog = getDialog();
+    expect(dialog.textContent).not.toContain('Hủy duyệt thực tế');
+  });
 });

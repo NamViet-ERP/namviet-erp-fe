@@ -7,6 +7,8 @@ import ConfirmDialog from '../ui/ConfirmDialog';
 interface AdminUnapproveActionProps {
   /** Additional visibility condition (e.g. `status === 'approved'`). */
   visible?: boolean;
+  /** Explicit permission grant for non-admin roles (e.g. `has('wms.imports.unapprove')`). */
+  allowed?: boolean;
   label?: string;
   title: string;
   message: ReactNode;
@@ -22,6 +24,7 @@ interface AdminUnapproveActionProps {
  */
 export default function AdminUnapproveAction({
   visible = true,
+  allowed = false,
   label = 'Hủy duyệt',
   title,
   message,
@@ -34,7 +37,7 @@ export default function AdminUnapproveAction({
   const isAdmin = useIsAdmin();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  if (!isAdmin || !visible) return null;
+  if (!(isAdmin || allowed) || !visible) return null;
 
   const handleConfirm = async () => {
     await onConfirm();

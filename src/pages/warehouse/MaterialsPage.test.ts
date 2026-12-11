@@ -170,6 +170,7 @@ function setInputValue(input: HTMLInputElement, value: string) {
 }
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.resetAllMocks();
   mockCategoriesRef.current = [];
@@ -794,5 +795,68 @@ describe('MaterialsPage Export Excel', () => {
     });
 
     expect(showToast).toHaveBeenCalledWith('error', expect.any(String));
+  });
+});
+
+describe('MaterialsPage persisted filters', () => {
+  it('persists search, statusFilter, and 5-level filterSelection across remount and clears on resetFilters', async () => {
+    mockCategoriesRef.current = [
+      { id: 1, code: 'CK', name: 'Cơ khí', level: 1, parentId: null, isActive: true, sortOrder: 1 },
+      { id: 2, code: 'BH', name: 'Bộ hâm', level: 2, parentId: 1, isActive: true, sortOrder: 1 },
+    ];
+
+    await renderPage();
+    await flushQueries();
+
+    const searchInput = container.querySelector('input[placeholder*="Tìm mã vật tư"]') as HTMLInputElement;
+    expect(searchInput).not.toBeNull();
+    await act(async () => {
+      setInputValue(searchInput, 'BH-');
+    });
+
+    const selects = [...container.querySelectorAll('select')] as HTMLSelectElement[];
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+      setter?.call(selects[0], '1');
+      selects[0].dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const inactiveBtn = [...container.querySelectorAll('[aria-label="Trạng thái sử dụng vật tư"] button')].find(btn =>
+      btn.textContent?.includes('Ngừng sử dụng'),
+    ) as HTMLButtonElement;
+    expect(inactiveBtn).toBeDefined();
+    await act(async () => {
+      inactiveBtn.click();
+    });
+    await flushQueries();
+
+    expect(window.sessionStorage.getItem('wms.materials.filters.v1')).not.toBeNull();
+
+    // Unmount and remount to simulate navigating away to another page and returning
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await renderPage();
+    await flushQueries();
+
+    const restoredSearch = container.querySelector('input[placeholder*="Tìm mã vật tư"]') as HTMLInputElement;
+    expect(restoredSearch.value).toBe('BH-');
+    const restoredSelects = [...container.querySelectorAll('select')] as HTMLSelectElement[];
+    expect(restoredSelects[0].value).toBe('1');
+    const restoredInactiveBtn = [...container.querySelectorAll('[aria-label="Trạng thái sử dụng vật tư"] button')].find(btn =>
+      btn.textContent?.includes('Ngừng sử dụng'),
+    ) as HTMLButtonElement;
+    expect(restoredInactiveBtn.className).toContain('is-active');
+
+    // Click "Xóa lọc" -> resets state and clears sessionStorage
+    const resetBtn = [...container.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('Xóa lọc'),
+    ) as HTMLButtonElement;
+    expect(resetBtn).toBeDefined();
+    await act(async () => {
+      resetBtn.click();
+    });
+    await flushQueries();
+
+    expect(restoredSearch.value).toBe('');
+    expect(window.sessionStorage.getItem('wms.materials.filters.v1')).toBeNull();
   });
 });

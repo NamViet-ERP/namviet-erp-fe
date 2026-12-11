@@ -27,11 +27,15 @@ vi.mock('../../auth/AuthProvider', () => ({
 }));
 
 vi.mock('../../hooks/usePermission', () => ({
-  usePermission: () => ({
-    has: () => true,
-    hasAny: () => true,
-    hasAll: () => true,
-  }),
+  usePermission: () => {
+    const session = useSession() as { permissions?: string[] } | undefined;
+    const perms = session?.permissions ?? [];
+    return {
+      has: (perm: string) => perms.includes(perm),
+      hasAny: (list: string[]) => list.some(p => perms.includes(p)),
+      hasAll: (list: string[]) => list.every(p => perms.includes(p)),
+    };
+  },
 }));
 
 vi.mock('../../components/auth/PermissionGate', () => ({
@@ -341,6 +345,43 @@ describe('Admin Unapprove UI across WMS (Import, Export, Transfer, ExportReturn,
       }),
     );
     expect(findVisibleButton(document.body, 'Hủy duyệt')).toBeUndefined();
+  });
+
+  it('ImportDetailModal & ExportDetailModal: non-admin WITH wms.imports.unapprove / wms.exports.unapprove sees "Hủy duyệt thực tế"', async () => {
+    const onImportUnapprove = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useSession).mockReturnValue({
+      ...nonAdminSession,
+      permissions: ['wms.imports.approve', 'wms.imports.unapprove'],
+    } as never);
+    await renderNode(
+      createElement(ImportDetailModal, {
+        isOpen: true,
+        onClose: vi.fn(),
+        selected: approvedImport,
+        projectName: () => 'Dự án 1',
+        onUnapprove: onImportUnapprove,
+      }),
+    );
+    expect(findVisibleButton(document.body, 'Hủy duyệt thực tế')).toBeTruthy();
+
+    const onExportUnapprove = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useSession).mockReturnValue({
+      ...nonAdminSession,
+      permissions: ['wms.exports.approve', 'wms.exports.unapprove'],
+    } as never);
+    await renderNode(
+      createElement(ExportDetailModal, {
+        isOpen: true,
+        onClose: vi.fn(),
+        selected: approvedExport,
+        isSubmitPending: false,
+        isApprovePending: false,
+        onSubmit: vi.fn(),
+        onApprove: vi.fn(),
+        onUnapprove: onExportUnapprove,
+      }),
+    );
+    expect(findVisibleButton(document.body, 'Hủy duyệt thực tế')).toBeTruthy();
   });
 
   it('TransferDetailModal: Admin sees & confirms Hủy duyệt on approved transfer; non-admin does not', async () => {

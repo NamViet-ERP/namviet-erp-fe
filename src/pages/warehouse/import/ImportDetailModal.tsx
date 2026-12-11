@@ -238,6 +238,8 @@ export default function ImportDetailModal({
             {onUnapprove ? (
               <AdminUnapproveAction
                 visible={selected.status === 'approved'}
+                allowed={has('wms.imports.unapprove')}
+                label="Hủy duyệt thực tế"
                 title={`Hủy duyệt ${selected.voucherCode}?`}
                 message={`Xác nhận hủy duyệt ${selected.voucherCode}? Tồn kho sẽ được hoàn tác (giảm lại số lượng đã nhập) và cập nhật lại số lượng đã nhận trên PO/KHMH.`}
                 disabled={isApproving || isEvidencePending}

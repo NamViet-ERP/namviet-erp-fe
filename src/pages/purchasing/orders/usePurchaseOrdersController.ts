@@ -18,16 +18,41 @@ import {
 } from '../../../hooks/usePurchaseOrders';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { showApiErrorToast } from '../../../lib/apiErrorToast';
+import {
+  clearPersistedFilter,
+  readPersistedFilter,
+  writePersistedFilter,
+} from '../../../lib/persistedFilterStorage';
 import type { DropdownItem } from '../../../types';
 import type { PurchaseOrderApiDto, PurchaseTargetScope } from '../../../types/api/purchasingApi';
+
+interface PurchaseOrdersPersistedFilters {
+  supplierName: string;
+  planCode: string;
+  projectCode: string;
+  approvalStatus: string;
+  orderPlacementStatus: string;
+  deliveryStatus: string;
+  paymentStatus: string;
+  paymentWarning: string;
+  page: number;
+  pageSize: ListPageSize;
+}
 
 export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = 'project') {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlSearch = searchParams.get('search') ?? searchParams.get('supplier') ?? '';
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
-  const [supplierName, setSupplierName] = useState(urlSearch);
+  const storageKey = `purchasing.orders.filters.${targetScope}.v1`;
+  const initialPersisted = readPersistedFilter<PurchaseOrdersPersistedFilters>(storageKey);
+
+  const [page, setPage] = useState(
+    urlSearch ? 1 : (typeof initialPersisted?.page === 'number' && initialPersisted.page >= 1 ? initialPersisted.page : 1),
+  );
+  const [pageSize, setPageSize] = useState<ListPageSize>(
+    (initialPersisted?.pageSize as ListPageSize | undefined) ?? DEFAULT_LIST_PAGE_SIZE,
+  );
+  const [supplierName, setSupplierName] = useState(urlSearch || initialPersisted?.supplierName || '');
   const prevUrlSearchRef = useRef(urlSearch);
 
   useEffect(() => {
@@ -40,13 +65,54 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
     }
   }, [urlSearch]);
 
-  const [planCode, setPlanCode] = useState('');
-  const [projectCode, setProjectCode] = useState('');
-  const [approvalStatus, setApprovalStatus] = useState('');
-  const [orderPlacementStatus, setOrderPlacementStatus] = useState('');
-  const [deliveryStatus, setDeliveryStatus] = useState('');
-  const [paymentStatus, setPaymentStatus] = useState('');
-  const [paymentWarning, setPaymentWarning] = useState('');
+  const [planCode, setPlanCode] = useState(initialPersisted?.planCode ?? '');
+  const [projectCode, setProjectCode] = useState(initialPersisted?.projectCode ?? '');
+  const [approvalStatus, setApprovalStatus] = useState(initialPersisted?.approvalStatus ?? '');
+  const [orderPlacementStatus, setOrderPlacementStatus] = useState(initialPersisted?.orderPlacementStatus ?? '');
+  const [deliveryStatus, setDeliveryStatus] = useState(initialPersisted?.deliveryStatus ?? '');
+  const [paymentStatus, setPaymentStatus] = useState(initialPersisted?.paymentStatus ?? '');
+  const [paymentWarning, setPaymentWarning] = useState(initialPersisted?.paymentWarning ?? '');
+
+  useEffect(() => {
+    const isDefault = !supplierName
+      && !planCode
+      && !projectCode
+      && !approvalStatus
+      && !orderPlacementStatus
+      && !deliveryStatus
+      && !paymentStatus
+      && !paymentWarning
+      && page === 1
+      && pageSize === DEFAULT_LIST_PAGE_SIZE;
+    if (isDefault) {
+      clearPersistedFilter(storageKey);
+      return;
+    }
+    writePersistedFilter<PurchaseOrdersPersistedFilters>(storageKey, {
+      supplierName,
+      planCode,
+      projectCode,
+      approvalStatus,
+      orderPlacementStatus,
+      deliveryStatus,
+      paymentStatus,
+      paymentWarning,
+      page,
+      pageSize,
+    });
+  }, [
+    storageKey,
+    supplierName,
+    planCode,
+    projectCode,
+    approvalStatus,
+    orderPlacementStatus,
+    deliveryStatus,
+    paymentStatus,
+    paymentWarning,
+    page,
+    pageSize,
+  ]);
 
   const submitMutation = useSubmitPurchaseOrder();
   const approveL1Mutation = useApprovePurchaseOrderL1();
@@ -223,6 +289,8 @@ export function usePurchaseOrdersController(targetScope: PurchaseTargetScope = '
     setPaymentStatus('');
     setPaymentWarning('');
     setPage(1);
+    setPageSize(DEFAULT_LIST_PAGE_SIZE);
+    clearPersistedFilter(storageKey);
   };
 
   const hasActiveFilters = Boolean(
