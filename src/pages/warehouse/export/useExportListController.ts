@@ -38,7 +38,11 @@ import { availableExportQty, inventoryRow } from './exportUtils';
 import { projectInventoryAvailable } from '../../../lib/wms/stockQtyFormat';
 import type { ImportApproveSettlementPayload } from '../import/importReceiveSettlement';
 
-export function useExportListController(initialProjectCode?: string, openVoucherCode?: string) {
+export function useExportListController(
+  initialProjectCode?: string,
+  openVoucherCode?: string,
+  onClearOpenVoucherCode?: () => void,
+) {
   const [activeTab, setActiveTab] = useState('all');
   const [kindTab, setKindTab] = useState('all');
   const [search, setSearch] = useState('');
@@ -400,16 +404,20 @@ export function useExportListController(initialProjectCode?: string, openVoucher
     openDetailRef.current = openDetail;
   });
 
+  const handledOpenVoucherRef = useRef<string | null>(null);
   useEffect(() => {
     if (!openVoucherCode || isLoading || exports.length === 0) return;
+    if (handledOpenVoucherRef.current === openVoucherCode) return;
     const match = exports.find(
       e => e.voucherCode.toLowerCase() === openVoucherCode.toLowerCase(),
     );
     if (match) {
+      handledOpenVoucherRef.current = openVoucherCode;
       setSearch(openVoucherCode);
       void openDetailRef.current(match);
+      onClearOpenVoucherCode?.();
     }
-  }, [openVoucherCode, isLoading, exports]);
+  }, [openVoucherCode, isLoading, exports, onClearOpenVoucherCode]);
 
   const handleExportExcel = async () => {
     setIsExporting(true);

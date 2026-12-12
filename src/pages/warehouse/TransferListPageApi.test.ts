@@ -445,4 +445,40 @@ describe('TransferListPageApi characterization', () => {
       }),
     );
   });
+
+  it('opens detail modal automatically from location.state.openVoucherCode and stays closed after closing', async () => {
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            { initialEntries: [{ pathname: '/warehouse/transfer', state: { openVoucherCode: 'CK-2026-008' } }] },
+            createElement(TransferListPageRoute),
+          ),
+        ),
+      );
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.textContent).toContain('CK-2026-008');
+
+    const closeBtn = (
+      [...dialog.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Đóng')
+      ?? dialog.querySelector('button[aria-label="Đóng"]')
+    ) as HTMLButtonElement;
+    expect(closeBtn).toBeDefined();
+    await act(async () => {
+      closeBtn.click();
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+  });
 });

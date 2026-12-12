@@ -1,5 +1,6 @@
+import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Download } from 'lucide-react';
 import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
@@ -19,17 +20,40 @@ import { useImportListController } from './import/useImportListController';
 
 export default function ImportListPageRoute() {
   const location = useLocation();
-  const initialProjectCode = (location.state as { projectCode?: string } | null)?.projectCode;
-  return <ImportListPageApi key={location.key} initialProjectCode={initialProjectCode} />;
+  const navigate = useNavigate();
+  const state = location.state as { projectCode?: string; openVoucherCode?: string } | null;
+  const clearOpenVoucherCode = useCallback(() => {
+    if (!state?.openVoucherCode) return;
+    const { openVoucherCode: _ignored, ...rest } = state;
+    navigate(location.pathname + location.search, {
+      replace: true,
+      state: Object.keys(rest).length > 0 ? rest : null,
+    });
+  }, [location.pathname, location.search, navigate, state]);
+
+  return (
+    <ImportListPageApi
+      key={state?.projectCode ?? 'default'}
+      initialProjectCode={state?.projectCode}
+      openVoucherCode={state?.openVoucherCode}
+      onClearOpenVoucherCode={clearOpenVoucherCode}
+    />
+  );
 }
 
 interface ImportListPageApiProps {
   initialProjectCode?: string;
+  openVoucherCode?: string;
+  onClearOpenVoucherCode?: () => void;
 }
 
-function ImportListPageApi({ initialProjectCode }: ImportListPageApiProps) {
+function ImportListPageApi({
+  initialProjectCode,
+  openVoucherCode,
+  onClearOpenVoucherCode,
+}: ImportListPageApiProps) {
   const queryClient = useQueryClient();
-  const vm = useImportListController(initialProjectCode);
+  const vm = useImportListController(initialProjectCode, openVoucherCode, onClearOpenVoucherCode);
   const deleteCopy = getImportDeleteConfirmCopy(vm.deleteTarget);
 
   return (

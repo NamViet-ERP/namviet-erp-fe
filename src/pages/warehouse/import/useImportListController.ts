@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ImportBudgetExceededApiDto } from '../../../types/api/importBudgetApi';
 import type { Import } from '../../../types';
 import { usePermission } from '../../../hooks/usePermission';
@@ -18,7 +18,11 @@ import { DEFAULT_LIST_PAGE_SIZE } from '../../../constants/pagination';
 import { importsService } from '../../../services/importsService';
 import { missingReceiptEvidence } from './importUtils';
 
-export function useImportListController(initialProjectCode?: string) {
+export function useImportListController(
+  initialProjectCode?: string,
+  openVoucherCode?: string,
+  onClearOpenVoucherCode?: () => void,
+) {
   const [activeTab, setActiveTab] = useState('all');
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
@@ -184,6 +188,27 @@ export function useImportListController(initialProjectCode?: string) {
     setSelected(imp);
     setShowDetail(true);
   };
+
+  const openDetailRef = useRef(openDetail);
+  useEffect(() => {
+    openDetailRef.current = openDetail;
+  });
+
+  const handledOpenVoucherRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!openVoucherCode || isLoading || imports.length === 0) return;
+    if (handledOpenVoucherRef.current === openVoucherCode) return;
+    const targetCode = openVoucherCode.toLowerCase();
+    const match =
+      warehouseImports.find(i => i.voucherCode.toLowerCase() === targetCode)
+      ?? imports.find(i => i.voucherCode.toLowerCase() === targetCode);
+    if (match) {
+      handledOpenVoucherRef.current = openVoucherCode;
+      setSearch(openVoucherCode);
+      openDetailRef.current(match);
+      onClearOpenVoucherCode?.();
+    }
+  }, [openVoucherCode, isLoading, imports, warehouseImports, onClearOpenVoucherCode]);
 
   const handleUploadAttachment = async (
     imp: Import,

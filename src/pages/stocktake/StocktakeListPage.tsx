@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Download, Eye, FileText, Lock, Plus, Undo2, Unlock, XCircle } from 'lucide-react';
 import PermissionGate from '../../components/auth/PermissionGate';
@@ -43,6 +44,9 @@ import {
 } from './stocktakeHelpers';
 
 export default function StocktakeListPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const openVoucherCode = (location.state as { openVoucherCode?: string } | null)?.openVoucherCode;
   const queryClient = useQueryClient();
   const { data: list = [], isLoading, isError, error } = useStocktakes();
   const { data: projectsPage } = useProjects({ pageSize: 200, status: 'Active' });
@@ -75,6 +79,33 @@ export default function StocktakeListPage() {
     setSelectedItem(item);
     setShowDetail(true);
   };
+
+  const openDetailRef = useRef(openDetail);
+  useEffect(() => {
+    openDetailRef.current = openDetail;
+  });
+
+  const handledOpenVoucherRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!openVoucherCode || isLoading || list.length === 0) return;
+    if (handledOpenVoucherRef.current === openVoucherCode) return;
+    const match = list.find(
+      st => st.voucherCode.toLowerCase() === openVoucherCode.toLowerCase(),
+    );
+    if (match) {
+      handledOpenVoucherRef.current = openVoucherCode;
+      setSearch(openVoucherCode);
+      openDetailRef.current(match);
+      const state = location.state as Record<string, unknown> | null;
+      if (state && 'openVoucherCode' in state) {
+        const { openVoucherCode: _ignored, ...rest } = state;
+        navigate(location.pathname + location.search, {
+          replace: true,
+          state: Object.keys(rest).length > 0 ? rest : null,
+        });
+      }
+    }
+  }, [openVoucherCode, isLoading, list, location.pathname, location.search, location.state, navigate]);
 
   const handleApprove = async (item: Stocktake) => {
     try {

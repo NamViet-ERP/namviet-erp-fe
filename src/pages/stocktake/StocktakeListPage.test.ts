@@ -657,4 +657,36 @@ describe('StocktakeListPage characterization', () => {
     );
     saveSpy.mockRestore();
   });
+
+  it('opens detail modal automatically from location.state.openVoucherCode and stays closed after closing', async () => {
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            { initialEntries: [{ pathname: '/stocktake/list', state: { openVoucherCode: 'KK-2026-001' } }] },
+            createElement(StocktakeListPage),
+          ),
+        ),
+      );
+    });
+    await flushQueries();
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.textContent).toContain('KK-2026-001');
+
+    const closeBtn = (
+      [...dialog.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Đóng')
+      ?? dialog.querySelector('button[aria-label="Đóng"]')
+    ) as HTMLButtonElement;
+    expect(closeBtn).toBeDefined();
+    await act(async () => {
+      closeBtn.click();
+    });
+    await flushQueries();
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+  });
 });

@@ -324,7 +324,11 @@ export default function WarehouseReportsPage() {
                 <td className="table-cell">{KIND_LABELS[item.kind] ?? item.kind}</td>
                 <td className="table-cell">
                   {KIND_LIST_PATH[item.kind] ? (
-                    <EntityCodeLink code={item.voucherCode} to={KIND_LIST_PATH[item.kind]} />
+                    <EntityCodeLink
+                      code={item.voucherCode}
+                      to={KIND_LIST_PATH[item.kind]}
+                      state={{ openVoucherCode: item.voucherCode }}
+                    />
                   ) : (
                     <span className="entity-code">{item.voucherCode}</span>
                   )}

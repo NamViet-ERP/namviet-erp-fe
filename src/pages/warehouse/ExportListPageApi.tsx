@@ -1,5 +1,6 @@
+import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Download, Plus } from 'lucide-react';
 import PermissionGate from '../../components/auth/PermissionGate';
 import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
@@ -21,12 +22,23 @@ import { isIssueFromGeneralWarehouse } from './import/importUtils';
 
 export default function ExportListPageRoute() {
   const location = useLocation();
+  const navigate = useNavigate();
   const state = location.state as { projectCode?: string; openVoucherCode?: string } | null;
+  const clearOpenVoucherCode = useCallback(() => {
+    if (!state?.openVoucherCode) return;
+    const { openVoucherCode: _ignored, ...rest } = state;
+    navigate(location.pathname + location.search, {
+      replace: true,
+      state: Object.keys(rest).length > 0 ? rest : null,
+    });
+  }, [location.pathname, location.search, navigate, state]);
+
   return (
     <ExportListPageApi
-      key={location.key}
+      key={state?.projectCode ?? 'default'}
       initialProjectCode={state?.projectCode}
       openVoucherCode={state?.openVoucherCode}
+      onClearOpenVoucherCode={clearOpenVoucherCode}
     />
   );
 }
@@ -34,11 +46,16 @@ export default function ExportListPageRoute() {
 interface ExportListPageApiProps {
   initialProjectCode?: string;
   openVoucherCode?: string;
+  onClearOpenVoucherCode?: () => void;
 }
 
-function ExportListPageApi({ initialProjectCode, openVoucherCode }: ExportListPageApiProps) {
+function ExportListPageApi({
+  initialProjectCode,
+  openVoucherCode,
+  onClearOpenVoucherCode,
+}: ExportListPageApiProps) {
   const queryClient = useQueryClient();
-  const vm = useExportListController(initialProjectCode, openVoucherCode);
+  const vm = useExportListController(initialProjectCode, openVoucherCode, onClearOpenVoucherCode);
 
   return (
     <PageShell>

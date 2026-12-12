@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Material, Transfer } from '../../../types';
 import { showToast } from '../../../components/ui/Toast';
 import { showApiErrorToast } from '../../../lib/apiErrorToast';
@@ -48,7 +48,11 @@ import {
 
 export type TransferTypeTab = 'all' | 'factory-issue' | 'return' | 'return-factory' | 'cross-project';
 
-export function useTransferListController(initialProjectCode?: string) {
+export function useTransferListController(
+  initialProjectCode?: string,
+  openVoucherCode?: string,
+  onClearOpenVoucherCode?: () => void,
+) {
   const [transferTypeTab, setTransferTypeTab] = useState<TransferTypeTab>('all');
   const [activeTab, setActiveTab] = useState('all');
   const [search, setSearch] = useState('');
@@ -415,6 +419,26 @@ export function useTransferListController(initialProjectCode?: string) {
     setSelected(tf);
     setShowDetail(true);
   };
+
+  const openDetailRef = useRef(openDetail);
+  useEffect(() => {
+    openDetailRef.current = openDetail;
+  });
+
+  const handledOpenVoucherRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!openVoucherCode || isLoading || transfers.length === 0) return;
+    if (handledOpenVoucherRef.current === openVoucherCode) return;
+    const match = transfers.find(
+      tf => tf.voucherCode.toLowerCase() === openVoucherCode.toLowerCase(),
+    );
+    if (match) {
+      handledOpenVoucherRef.current = openVoucherCode;
+      setSearch(openVoucherCode);
+      openDetailRef.current(match);
+      onClearOpenVoucherCode?.();
+    }
+  }, [openVoucherCode, isLoading, transfers, onClearOpenVoucherCode]);
 
   const handleExportExcel = async () => {
     setIsExporting(true);

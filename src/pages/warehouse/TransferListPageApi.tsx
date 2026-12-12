@@ -1,5 +1,6 @@
+import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Download, Plus } from 'lucide-react';
 import PermissionGate from '../../components/auth/PermissionGate';
 import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
@@ -20,17 +21,40 @@ import { useTransferListController, type TransferTypeTab } from './transfer/useT
 
 export default function TransferListPageRoute() {
   const location = useLocation();
-  const initialProjectCode = (location.state as { projectCode?: string } | null)?.projectCode;
-  return <TransferListPageApi key={location.key} initialProjectCode={initialProjectCode} />;
+  const navigate = useNavigate();
+  const state = location.state as { projectCode?: string; openVoucherCode?: string } | null;
+  const clearOpenVoucherCode = useCallback(() => {
+    if (!state?.openVoucherCode) return;
+    const { openVoucherCode: _ignored, ...rest } = state;
+    navigate(location.pathname + location.search, {
+      replace: true,
+      state: Object.keys(rest).length > 0 ? rest : null,
+    });
+  }, [location.pathname, location.search, navigate, state]);
+
+  return (
+    <TransferListPageApi
+      key={state?.projectCode ?? 'default'}
+      initialProjectCode={state?.projectCode}
+      openVoucherCode={state?.openVoucherCode}
+      onClearOpenVoucherCode={clearOpenVoucherCode}
+    />
+  );
 }
 
 interface TransferListPageApiProps {
   initialProjectCode?: string;
+  openVoucherCode?: string;
+  onClearOpenVoucherCode?: () => void;
 }
 
-function TransferListPageApi({ initialProjectCode }: TransferListPageApiProps) {
+function TransferListPageApi({
+  initialProjectCode,
+  openVoucherCode,
+  onClearOpenVoucherCode,
+}: TransferListPageApiProps) {
   const queryClient = useQueryClient();
-  const vm = useTransferListController(initialProjectCode);
+  const vm = useTransferListController(initialProjectCode, openVoucherCode, onClearOpenVoucherCode);
 
   return (
     <PageShell>

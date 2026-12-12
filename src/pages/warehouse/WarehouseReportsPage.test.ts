@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import WarehouseReportsPage from './WarehouseReportsPage';
@@ -210,5 +210,78 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     expect(dashboardChartsCss).toContain('@media (max-width: 1023px)');
     expect(dashboardChartsCss).toContain('grid-template-columns: repeat(2, minmax(0, 1fr));');
     expect(dashboardChartsCss).toContain('font-size: clamp(1.05rem, 3.2vw, 1.35rem);');
+  });
+
+  it('passes openVoucherCode in router state when clicking a pending voucher code link', async () => {
+    mockPending.mockResolvedValue({
+      importCount: 1,
+      exportCount: 1,
+      transferCount: 0,
+      stocktakeCount: 0,
+      items: [
+        {
+          kind: 'import',
+          voucherCode: 'NK-0039',
+          date: '12/12/2026',
+          createdBy: 'Nguyễn Văn Hùng',
+          project: 'DA-CRM2',
+        },
+        {
+          kind: 'export',
+          voucherCode: 'XK-0012',
+          date: '12/12/2026',
+          createdBy: 'Trần Thị Mai',
+          project: 'DA-VSIP3',
+        },
+      ],
+    });
+
+    let capturedLocation: { pathname: string; state: unknown } | null = null;
+    function LocationCapture() {
+      const loc = useLocation();
+      capturedLocation = { pathname: loc.pathname, state: loc.state };
+      return null;
+    }
+
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/warehouse/reports'] },
+            createElement(
+              Routes,
+              null,
+              createElement(Route, { path: '/warehouse/reports', element: createElement(WarehouseReportsPage) }),
+              createElement(Route, { path: '/warehouse/import', element: createElement(LocationCapture) }),
+              createElement(Route, { path: '/warehouse/export', element: createElement(LocationCapture) }),
+            ),
+          ),
+        ),
+      );
+    });
+
+    let nkLink: HTMLAnchorElement | undefined;
+    await vi.waitFor(() => {
+      nkLink = [...container.querySelectorAll('a')].find(a => a.textContent?.trim() === 'NK-0039');
+      expect(nkLink).toBeDefined();
+    });
+
+    await act(async () => {
+      nkLink!.click();
+    });
+
+    expect(capturedLocation).toEqual({
+      pathname: '/warehouse/import',
+      state: { openVoucherCode: 'NK-0039' },
+    });
   });
 });
