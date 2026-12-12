@@ -38,8 +38,9 @@ vi.mock('../../components/auth/PermissionGate', () => ({
   default: ({ children }: { children?: React.ReactNode }) => children,
 }));
 
+const mockUseCanViewWmsPrices = vi.fn(() => true);
 vi.mock('../../lib/wms/priceVisibility', () => ({
-  useCanViewWmsPrices: () => true,
+  useCanViewWmsPrices: () => mockUseCanViewWmsPrices(),
 }));
 
 vi.mock('../../components/warehouse/WarehouseKeeperMultiSelect', () => ({
@@ -120,6 +121,7 @@ describe('ProjectDetailPage characterization', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.resetAllMocks();
+    mockUseCanViewWmsPrices.mockReturnValue(true);
 
     vi.mocked(projectsService.getByCode).mockResolvedValue(mockProject);
     vi.mocked(projectsService.getInventory).mockResolvedValue(mockInventory);
@@ -383,5 +385,27 @@ describe('ProjectDetailPage characterization', () => {
   it('falls back to stock tab for invalid ?tab param', async () => {
     await renderPage('/warehouse/projects/DA-2026-001?tab=invalid');
     expect(container.textContent).toContain('VT-001');
+  });
+
+  it('hides Dự toán tab and does not render ProjectBudgetTab even with ?tab=budget when !canViewPrices', async () => {
+    mockUseCanViewWmsPrices.mockReturnValue(false);
+    await renderPage('/warehouse/projects/DA-2026-001?tab=budget');
+
+    const tabLabels = [...container.querySelectorAll('.erp-filter-toolbar__tabs button')].map(
+      b => b.textContent?.trim(),
+    );
+    expect(tabLabels).not.toContain('Dự toán');
+    expect(container.textContent).toContain('VT-001');
+    expect(container.textContent).not.toContain('Dự toán vật tư');
+  });
+
+  it('renders itemQty VT instead of VNĐ in ProjectWarehouseHistoryTab when !canViewPrices', async () => {
+    mockUseCanViewWmsPrices.mockReturnValue(false);
+    await renderPage('/warehouse/projects/DA-2026-001?tab=history');
+
+    expect(container.textContent).toContain('NK-2026-001');
+    expect(container.textContent).toContain('10 VT');
+    expect(container.textContent).not.toContain('150.000.000');
+    expect(container.textContent).not.toContain('VNĐ');
   });
 });

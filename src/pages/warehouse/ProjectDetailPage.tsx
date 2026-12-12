@@ -65,7 +65,13 @@ export default function ProjectDetailPage() {
   const { code } = useParams<{ code: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = parseTabParam(searchParams.get('tab'));
+  const canViewPrices = useCanViewWmsPrices();
+  const rawTab = parseTabParam(searchParams.get('tab'));
+  const activeTab: DetailTab = !canViewPrices && rawTab === 'budget' ? 'stock' : rawTab;
+  const visibleTabs = useMemo(
+    () => (canViewPrices ? tabs : tabs.filter(t => t.id !== 'budget')),
+    [canViewPrices],
+  );
   const handleTabChange = (nextTab: string) => {
     const valid = parseTabParam(nextTab);
     setSearchParams(
@@ -81,7 +87,6 @@ export default function ProjectDetailPage() {
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const canViewPrices = useCanViewWmsPrices();
 
   const { data: project, isLoading, isError } = useProject(code);
   const inventoryQuery = useProjectInventory(code);
@@ -264,13 +269,13 @@ export default function ProjectDetailPage() {
 
       <SectionCard noPadding>
         <div className="erp-filter-toolbar__tabs">
-          <TabFilter tabs={tabs} activeTab={activeTab} onChange={handleTabChange} />
+          <TabFilter tabs={visibleTabs} activeTab={activeTab} onChange={handleTabChange} />
         </div>
 
         {activeTab === 'stock' && code && (
           <ProjectStockTab code={code} stockWithQty={stockWithQty} belowMinRows={belowMinRows} isLoading={invLoading} />
         )}
-        {activeTab === 'budget' && (
+        {canViewPrices && activeTab === 'budget' && (
           <ProjectBudgetTab project={project} ledger={ledger} onOpenEditBudget={() => setShowEdit(true)} />
         )}
         {activeTab === 'history' && code && <ProjectWarehouseHistoryTab projectCode={code} />}

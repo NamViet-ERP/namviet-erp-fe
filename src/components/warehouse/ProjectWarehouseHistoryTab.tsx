@@ -7,6 +7,7 @@ import { useProjectLedger } from '../../hooks/useProjects';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { WMS_ERROR } from '../../lib/wms/messages';
+import { useCanViewWmsPrices } from '../../lib/wms/priceVisibility';
 
 interface Props {
   projectCode: string;
@@ -18,12 +19,20 @@ function kindLabel(kind: string) {
   return 'Hoàn trả';
 }
 
-function summaryLabel(kind: string, itemQty: number, totalValue: number | null | undefined) {
-  if (kind === 'import' && totalValue != null) return formatCurrencyFull(totalValue);
+function summaryLabel(
+  kind: string,
+  itemQty: number,
+  totalValue: number | null | undefined,
+  canViewPrices: boolean,
+) {
+  if (canViewPrices && kind === 'import' && totalValue != null) {
+    return formatCurrencyFull(totalValue);
+  }
   return `${itemQty} VT`;
 }
 
 export default function ProjectWarehouseHistoryTab({ projectCode }: Props) {
+  const canViewPrices = useCanViewWmsPrices();
   const { data: rows = [], isLoading, isError, error } = useProjectLedger(projectCode);
 
   if (!isLoading && !isError && rows.length === 0) {
@@ -99,7 +108,7 @@ export default function ProjectWarehouseHistoryTab({ projectCode }: Props) {
                   <Badge status={row.status} />
                 </td>
                 <td className="table-cell text-right tabular-nums">
-                  {summaryLabel(row.kind, row.itemQty, row.totalValue)}
+                  {summaryLabel(row.kind, row.itemQty, row.totalValue, canViewPrices)}
                 </td>
               </tr>
             ))
