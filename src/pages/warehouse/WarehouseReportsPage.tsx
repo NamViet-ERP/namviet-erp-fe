@@ -17,6 +17,7 @@ import EntityCodeLink from '../../components/ui/EntityCodeLink';
 import { showToast } from '../../components/ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { WMS_ERROR } from '../../lib/wms/messages';
+import { useCanViewWmsPrices } from '../../lib/wms/priceVisibility';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
 import { reportsService } from '../../services/reportsService';
 import { queryKeys } from '../../services/queryKeys';
@@ -44,6 +45,8 @@ export default function WarehouseReportsPage() {
   const [dateTo, setDateTo] = useState('');
   const [projectCode, setProjectCode] = useState('');
   const [exporting, setExporting] = useState<string | null>(null);
+
+  const canViewPrices = useCanViewWmsPrices();
 
   const { data: projectsPage } = useProjects({ pageSize: 100, status: 'Active' });
   const projects = projectsPage?.items ?? [];
@@ -91,17 +94,21 @@ export default function WarehouseReportsPage() {
     tone: KpiCardTone;
   }> = [
     { label: 'Phiếu nhập', value: movement?.importCount, tone: 'primary' },
-    {
-      label: 'Giá trị nhập',
-      value: movement ? formatCurrencyFull(movement.importValue) : undefined,
-      tone: 'success',
-    },
+    ...(canViewPrices
+      ? [{
+          label: 'Giá trị nhập',
+          value: movement ? formatCurrencyFull(movement.importValue) : undefined,
+          tone: 'success' as const,
+        }]
+      : []),
     { label: 'Phiếu xuất', value: movement?.exportCount, tone: 'warning' },
-    {
-      label: 'Giá trị xuất',
-      value: movement ? formatCurrencyFull(movement.exportValue) : undefined,
-      tone: 'info',
-    },
+    ...(canViewPrices
+      ? [{
+          label: 'Giá trị xuất',
+          value: movement ? formatCurrencyFull(movement.exportValue) : undefined,
+          tone: 'info' as const,
+        }]
+      : []),
     { label: 'Phiếu chuyển', value: movement?.transferCount, tone: 'neutral' },
   ];
 
@@ -186,8 +193,8 @@ export default function WarehouseReportsPage() {
             <p role="alert" className="text-sm text-[var(--md-error)]">{WMS_ERROR.loadDefault}</p>
           ) : movementQuery.isLoading || movement ? (
             <MetricsStrip
-              columns={5}
-              className="warehouse-movement-strip"
+              columns={canViewPrices ? 5 : 3}
+              className={canViewPrices ? 'warehouse-movement-strip' : undefined}
               ariaLabel="Tổng hợp nhập xuất theo kỳ"
             >
               {movementCards.map(tile => (

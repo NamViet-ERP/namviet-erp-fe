@@ -40,7 +40,7 @@ export const warehouseMenu: SidebarMenuItem[] = [
     label: 'Kho dự án',
     icon: FolderKanban,
     path: '/warehouse/projects',
-    permission: 'wms.projects.view:all',
+    permission: ['wms.warehouse_projects.view', 'wms.projects.view:all'],
   },
   {
     id: 'stock',

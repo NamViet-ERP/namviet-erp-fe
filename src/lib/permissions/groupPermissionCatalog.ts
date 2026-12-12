@@ -168,6 +168,11 @@ const SIDEBAR_RESOURCE_META: Record<string, Record<string, ResourceMeta>> = {
       label: 'Kho hàng → Tổng quan kho',
       sidebarPath: 'Kho hàng → Tổng quan kho',
     },
+    WarehouseProjects: {
+      label: 'Kho hàng → Kho dự án',
+      sidebarPath: 'Kho hàng → Kho dự án',
+      description: 'Điều khiển Kho dự án (/warehouse/projects) độc lập với phân hệ Dự án.',
+    },
     Stock: {
       label: 'Kho hàng → Tồn kho',
       sidebarPath: 'Kho hàng → Tồn kho',
@@ -257,6 +262,7 @@ const RESOURCE_LABELS: Record<string, string> = {
 
   // WMS / Operations
   Projects: 'Dự án & công trình',
+  WarehouseProjects: 'Kho dự án',
   Stock: 'Tồn kho',
   Imports: 'Phiếu nhập',
   Exports: 'Phiếu xuất',
@@ -308,6 +314,7 @@ export const RESOURCE_ORDER_MAP: Record<string, string[]> = {
   Suppliers: ['Suppliers', 'SupplierPriceBook'],
   Warehouse: [
     'Dashboard',
+    'WarehouseProjects',
     'Stock',
     'ArrivalPlans',
     'Imports',
@@ -377,6 +384,7 @@ const PREFIX_MAP: Array<{ prefix: string; module: string; resource: string }> = 
   { prefix: 'purchasing.supplier_price_book.', module: 'Suppliers', resource: 'SupplierPriceBook' },
   { prefix: 'purchasing.suppliers.', module: 'Suppliers', resource: 'Suppliers' },
   { prefix: 'wms.suppliers.', module: 'Suppliers', resource: 'Suppliers' },
+  { prefix: 'wms.warehouse_projects.', module: 'Warehouse', resource: 'WarehouseProjects' },
   { prefix: 'wms.stock.', module: 'Warehouse', resource: 'Stock' },
   { prefix: 'purchasing.arrival_plans.', module: 'Warehouse', resource: 'ArrivalPlans' },
   { prefix: 'wms.imports.', module: 'Warehouse', resource: 'Imports' },

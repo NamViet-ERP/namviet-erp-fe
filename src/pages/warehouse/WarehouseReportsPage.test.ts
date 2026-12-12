@@ -11,6 +11,11 @@ import WarehouseReportsPage from './WarehouseReportsPage';
 const mockMovementSummary = vi.fn();
 const mockStock = vi.fn();
 const mockPending = vi.fn();
+const mockUseCanViewWmsPrices = vi.fn();
+
+vi.mock('../../lib/wms/priceVisibility', () => ({
+  useCanViewWmsPrices: () => mockUseCanViewWmsPrices(),
+}));
 
 vi.mock('../../services/reportsService', () => ({
   reportsService: {
@@ -46,6 +51,8 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     document.body.append(container);
     root = createRoot(container);
 
+    mockUseCanViewWmsPrices.mockReturnValue(true);
+
     mockMovementSummary.mockResolvedValue({
       importCount: 12,
       importValue: 84_104_600,
@@ -70,7 +77,7 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders 5 movement KPI cards inside MetricsStrip with warehouse-movement-strip class', async () => {
+  it('renders 5 movement KPI cards inside MetricsStrip with warehouse-movement-strip class when user can view prices', async () => {
     const queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -126,6 +133,56 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
       '52.350.000 VNĐ',
       '3',
     ]);
+  });
+
+  it('omits Giá trị nhập and Giá trị xuất and renders 3 KPI cards when user lacks price visibility', async () => {
+    mockUseCanViewWmsPrices.mockReturnValue(false);
+
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(WarehouseReportsPage),
+          ),
+        ),
+      );
+    });
+
+    await vi.waitFor(() => {
+      const stripEl = container.querySelector('[aria-label="Tổng hợp nhập xuất theo kỳ"]');
+      expect(stripEl?.querySelectorAll('.kpi-card__label').length).toBe(3);
+    });
+
+    const strip = container.querySelector('[aria-label="Tổng hợp nhập xuất theo kỳ"]');
+    expect(strip).not.toBeNull();
+    expect(strip?.className).toContain('erp-metrics-strip--cols-3');
+    expect(strip?.className).not.toContain('warehouse-movement-strip');
+
+    const labels = Array.from(strip?.querySelectorAll('.kpi-card__label') ?? []).map(el =>
+      el.textContent?.trim(),
+    );
+    expect(labels).toEqual([
+      'Phiếu nhập',
+      'Phiếu xuất',
+      'Phiếu chuyển',
+    ]);
+    expect(labels).not.toContain('Giá trị nhập');
+    expect(labels).not.toContain('Giá trị xuất');
+
+    const values = Array.from(strip?.querySelectorAll('.kpi-card__value') ?? []).map(el =>
+      el.textContent?.replace(/\u00a0/g, ' ').trim(),
+    );
+    expect(values).toEqual(['12', '8', '3']);
   });
 
   it('enforces proportional 5-column desktop layout and no mid-word VNĐ break in CSS', () => {

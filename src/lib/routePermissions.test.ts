@@ -55,6 +55,18 @@ describe('routePermissions', () => {
       });
     });
 
+    it('allows wms.warehouse_projects.view or wms.projects.view:all for /warehouse/projects and /warehouse/projects/:code', () => {
+      const expected = ['wms.warehouse_projects.view', 'wms.projects.view:all'];
+      expect(getRouteAccess('/warehouse/projects')).toEqual({
+        kind: 'permissions',
+        permissions: expected,
+      });
+      expect(getRouteAccess('/warehouse/projects/DA-2026-001')).toEqual({
+        kind: 'permissions',
+        permissions: expected,
+      });
+    });
+
     it('returns admin.users.view:all for /admin/error-logs', () => {
       expect(getRouteAccess('/admin/error-logs')).toEqual({
         kind: 'permissions',

@@ -251,6 +251,8 @@ describe('permission catalog labels', () => {
     const wmsCatalog = [
       { key: 'wms.exports.view:all', module: 'WMS', resource: 'Exports', label: 'Xem phiếu xuất' },
       { key: 'wms.stock.view:all', module: 'WMS', resource: 'Stock', label: 'Xem tồn kho' },
+      { key: 'wms.warehouse_projects.view', module: 'WMS', resource: 'WarehouseProjects', label: 'Xem kho dự án' },
+      { key: 'wms.dashboard.view', module: 'WMS', resource: 'Dashboard', label: 'Xem tổng quan kho' },
       { key: 'wms.projects.view:all', module: 'WMS', resource: 'Projects', label: 'Xem dự án' },
       { key: 'wms.imports.view:all', module: 'WMS', resource: 'Imports', label: 'Xem phiếu nhập' },
       { key: 'wms.prices.view', module: 'WMS', resource: 'Prices', label: 'Xem đơn giá' },
@@ -258,12 +260,17 @@ describe('permission catalog labels', () => {
     const grouped = groupPermissionCatalog(wmsCatalog);
     expect(grouped.map(g => g.module)).toEqual(['Operations', 'Warehouse']);
     expect(grouped[0]!.resources.map(r => r.resource)).toEqual(['Projects']);
-    expect(grouped[1]!.resources.map(r => r.resource)).toEqual([
+    const warehouseResources = grouped[1]!.resources;
+    expect(warehouseResources.map(r => r.resource)).toEqual([
+      'Dashboard',
+      'WarehouseProjects',
       'Stock',
       'Imports',
       'Exports',
       'PricesReports',
     ]);
+    expect(warehouseResources[1]?.resourceLabel).toBe('Kho hàng → Kho dự án');
+    expect(warehouseResources[1]?.entries.map(e => e.key)).toEqual(['wms.warehouse_projects.view']);
   });
 
   it('classifies permission action types accurately', () => {

@@ -13,6 +13,7 @@ export type RouteAccess =
   | { kind: 'permissions'; permissions: PermissionKey[] };
 
 const WMS_PROJECTS: PermissionKey[] = ['wms.projects.view:all'];
+const WMS_WAREHOUSE_PROJECTS: PermissionKey[] = ['wms.warehouse_projects.view', 'wms.projects.view:all'];
 const WMS_MATERIALS: PermissionKey[] = ['wms.materials.view:all'];
 const WMS_CATEGORIES: PermissionKey[] = ['wms.categories.view:all'];
 const WMS_UNITS: PermissionKey[] = ['wms.material_units.view:all'];
@@ -32,7 +33,7 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   { match: p => p === '/warehouse/dashboard-warehouse', permissions: ['wms.dashboard.view'] },
   { match: p => p === '/warehouse/stock', permissions: ['wms.stock.view:all'] },
   { match: p => p === '/warehouse/arrival-plans', permissions: ['purchasing.arrival_plans.view'] },
-  { match: p => p === '/warehouse/projects' || p === '/warehouse/list' || p === '/warehouse/locations' || p.startsWith('/warehouse/projects/'), permissions: WMS_PROJECTS },
+  { match: p => p === '/warehouse/projects' || p === '/warehouse/list' || p === '/warehouse/locations' || p.startsWith('/warehouse/projects/'), permissions: WMS_WAREHOUSE_PROJECTS },
   { match: p => p === '/warehouse/materials' || p === '/operations/materials', permissions: WMS_MATERIALS },
   {
     match: p => p === '/operations/services' || p.startsWith('/operations/services/') || p.startsWith('/operations/services?'),
