@@ -522,4 +522,64 @@ describe('PurchasePaymentDetailPage characterization', () => {
     await flushQueries();
     expect(purchasePaymentsService.cancel).toHaveBeenCalledWith('DNTT-2026-009');
   });
+
+  it('create mode: rounds fractional VND amounts to integers in editor inputs, DnttVoucherPreview, and create payload', async () => {
+    const fractionalStage: PurchasePaymentNextStageApiDto = {
+      poCode: 'PO-2026-041',
+      stageNumber: 1,
+      totalStages: 3,
+      percent: 33.33,
+      preVatAmount: 100_000_000.17,
+      stageAmount: 100_000_000.17,
+      vatPercent: 8,
+      vatAmount: 8_000_000.34,
+      amount: 108_000_000.51,
+      poTotalAmount: 300_000_000,
+      missingDocTypes: [],
+    };
+    vi.mocked(purchasePaymentPlansService.getNextStage).mockResolvedValue(fractionalStage);
+    vi.mocked(purchasePaymentsService.create).mockResolvedValue(
+      makePayment({
+        code: 'DNTT-2026-017',
+        preVatAmount: 100_000_000,
+        vatPercent: 8,
+        vatAmount: 8_000_000,
+        amount: 108_000_000,
+      }),
+    );
+
+    await renderPaymentPage('/purchasing/payments/new?po=PO-2026-041');
+
+    const preVatInput = container.querySelector('input[aria-label="Tiền hàng đợt (trước VAT)"]') as HTMLInputElement;
+    const vatAmountInput = container.querySelector('input[aria-label="Tiền VAT"]') as HTMLInputElement;
+    const totalInput = container.querySelector('input[aria-label="Số tiền đề nghị"]') as HTMLInputElement;
+
+    expect(preVatInput.value).toBe('100.000.000');
+    expect(vatAmountInput.value).toBe('8.000.000');
+    expect(totalInput.value).toBe('108.000.000');
+
+    const previewArticle = container.querySelector('article.dntt05');
+    expect(previewArticle?.textContent).toContain('100.000.000\u00a0VNĐ');
+    expect(previewArticle?.textContent).toContain('8.000.000\u00a0VNĐ');
+    expect(previewArticle?.textContent).toContain('108.000.000\u00a0VNĐ');
+    expect(previewArticle?.textContent).not.toContain(',17');
+    expect(previewArticle?.textContent).not.toContain(',34');
+    expect(previewArticle?.textContent).not.toContain(',51');
+
+    const saveBtn = findButtonByText(container, 'Lưu DNTT');
+    await act(async () => {
+      saveBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePaymentsService.create).toHaveBeenCalledWith({
+      poCode: 'PO-2026-041',
+      invoiceNo: null,
+      amount: 108_000_000,
+      vatPercent: 8,
+      vatAmount: 8_000_000,
+      dueDate: '2026-12-10',
+      note: null,
+    });
+  });
 });

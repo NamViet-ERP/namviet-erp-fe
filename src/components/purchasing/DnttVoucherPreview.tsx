@@ -65,11 +65,12 @@ export default function DnttVoucherPreview({ model }: { model: DnttPreviewModel 
 
   const planProject = [model.planCode, model.projectLabel].filter(Boolean).join(' · ');
   const showVatBreakdown = (model.vatAmount ?? 0) > 0 || model.vatPercent != null;
-  const preVatDisplay = model.preVatAmount ?? Math.max(0, model.amount - (model.vatAmount ?? 0));
-  const vatDisplay = model.vatAmount ?? 0;
-  const amountLabel = model.amount > 0 ? formatCurrencyFull(model.amount) : '—';
-  const wordsLabel = model.amount > 0
-    ? `${amountToVietnameseWords(model.amount)}./.`
+  const preVatDisplay = Math.round(model.preVatAmount ?? Math.max(0, model.amount - (model.vatAmount ?? 0)));
+  const vatDisplay = Math.round(model.vatAmount ?? 0);
+  const totalDisplay = Math.round(model.amount);
+  const amountLabel = totalDisplay > 0 ? formatCurrencyFull(totalDisplay) : '—';
+  const wordsLabel = totalDisplay > 0
+    ? `${amountToVietnameseWords(totalDisplay)}./.`
     : '—';
 
   const signs = [
@@ -170,7 +171,7 @@ export default function DnttVoucherPreview({ model }: { model: DnttPreviewModel 
             <tr>
               <td className="dntt05__center">1</td>
               <td>{contentText || '—'}</td>
-              <td className="dntt05__num">{model.amount > 0 ? formatCurrencyFull(model.amount) : '—'}</td>
+              <td className="dntt05__num">{amountLabel}</td>
             </tr>
           )}
         </tbody>

@@ -34,6 +34,7 @@ import {
   useProjectLedger,
 } from '../../hooks/useProjects';
 import { isSystemRoleAccount } from '../../lib/projectPersonnel';
+import { hasPermission } from '../../lib/permissions';
 import { useCanViewWmsPrices } from '../../lib/wms/priceVisibility';
 import {
   getBudgetRemainingHint,
@@ -96,9 +97,14 @@ export default function ProjectDetailPage() {
   const invLoading = inventoryQuery.isLoading;
   const ledger = useMemo(() => ledgerQuery.data ?? [], [ledgerQuery.data]);
 
-  const { user: authUser } = useSession();
+  const { user: authUser, permissions: authPermissions } = useSession();
   const sessionUser = authUser ?? getSessionUser();
   const isAdmin = isSessionAdmin(sessionUser);
+  const effectivePermissions = sessionUser?.permissions ?? authPermissions ?? [];
+  const canConfigureWarehouse =
+    isAdmin
+    || effectivePermissions.includes('*')
+    || hasPermission(effectivePermissions, 'wms.warehouse_projects.update');
   const goBack = () => navigate('/warehouse/projects');
 
   const stockWithQty = useMemo(
@@ -219,9 +225,11 @@ export default function ProjectDetailPage() {
             </Link>
             {!isClosed ? (
               <>
-                <Button type="button" variant="outlined" size="sm" leftIcon={Pencil} onClick={() => setShowEdit(true)}>
-                  Chỉnh sửa
-                </Button>
+                {canConfigureWarehouse && (
+                  <Button type="button" variant="outlined" size="sm" leftIcon={Pencil} onClick={() => setShowEdit(true)}>
+                    Chỉnh sửa
+                  </Button>
+                )}
                 <Link to="/warehouse/import" state={{ projectCode: project.projectCode }} className="btn btn-outlined btn-sm">
                   <PackagePlus size={14} /> Nhập kho
                 </Link>
@@ -276,7 +284,11 @@ export default function ProjectDetailPage() {
           <ProjectStockTab code={code} stockWithQty={stockWithQty} belowMinRows={belowMinRows} isLoading={invLoading} />
         )}
         {canViewPrices && activeTab === 'budget' && (
-          <ProjectBudgetTab project={project} ledger={ledger} onOpenEditBudget={() => setShowEdit(true)} />
+          <ProjectBudgetTab
+            project={project}
+            ledger={ledger}
+            onOpenEditBudget={canConfigureWarehouse ? () => setShowEdit(true) : undefined}
+          />
         )}
         {activeTab === 'history' && code && <ProjectWarehouseHistoryTab projectCode={code} />}
         {activeTab === 'info' && (
@@ -299,7 +311,7 @@ export default function ProjectDetailPage() {
           showDeleteConfirm={showDeleteConfirm}
           onDeleteConfirmCancel={() => setShowDeleteConfirm(false)}
           onDeleted={goBack}
-          showEdit={showEdit}
+          showEdit={canConfigureWarehouse && showEdit}
           onEditClose={() => setShowEdit(false)}
           pendingLedgerEntries={pendingLedgerEntries}
           pendingStockLines={pendingStockLines}

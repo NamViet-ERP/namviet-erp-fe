@@ -15,7 +15,7 @@ import type { WarehouseProjectApiDto, WarehouseProjectLedgerEntryApiDto } from '
 interface ProjectBudgetTabProps {
   project: WarehouseProjectApiDto;
   ledger: WarehouseProjectLedgerEntryApiDto[];
-  onOpenEditBudget: () => void;
+  onOpenEditBudget?: () => void;
 }
 
 export default function ProjectBudgetTab({
@@ -108,16 +108,18 @@ export default function ProjectBudgetTab({
                 {formatCurrencyFull(materialBudgetRemaining)}
               </strong>
             </span>
-            <PermissionGate permission="wms.projects.update">
-              <button
-                type="button"
-                className="btn btn-primary btn-sm flex items-center gap-1.5"
-                onClick={onOpenEditBudget}
-              >
-                <Pencil size={13} aria-hidden />
-                <span>Cập nhật dự toán</span>
-              </button>
-            </PermissionGate>
+            {onOpenEditBudget && (
+              <PermissionGate permission="wms.projects.update">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm flex items-center gap-1.5"
+                  onClick={onOpenEditBudget}
+                >
+                  <Pencil size={13} aria-hidden />
+                  <span>Cập nhật dự toán</span>
+                </button>
+              </PermissionGate>
+            )}
           </div>
         </div>
         <div className="w-full bg-[var(--md-surface-container-highest)] h-2.5 rounded-full overflow-hidden">

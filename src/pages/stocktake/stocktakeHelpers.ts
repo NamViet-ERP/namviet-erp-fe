@@ -80,7 +80,7 @@ export function validateStocktakeForm(form: StocktakeForm): FormErrors {
     }
     seen.add(it.materialCode);
     if (it.systemQty === '' || Number(it.systemQty) < 0) {
-      errs[`sysqty_${i}`] = 'Tồn hệ thống phải ≥ 0';
+      errs[`sysqty_${i}`] = 'Tồn phần mềm phải ≥ 0';
     }
     if (it.actualQty === '' || Number(it.actualQty) < 0) {
       errs[`actqty_${i}`] = 'Số đếm thực tế phải ≥ 0';

@@ -210,7 +210,7 @@ export default function PurchasePaymentEditorCard({
               <Banknote size={15} strokeWidth={1.75} className="pur-dntt__amount-icon" aria-hidden />
               <input
                 className="form-input form-input-md pur-dntt__amount tabular-nums"
-                value={preVatAmountNum > 0 ? formatCurrencyInput(preVatAmountNum) : ''}
+                value={preVatAmountNum > 0 ? formatCurrencyInput(Math.round(preVatAmountNum)) : ''}
                 readOnly
                 placeholder="0"
                 aria-label="Tiền hàng đợt (trước VAT)"
@@ -297,7 +297,7 @@ export default function PurchasePaymentEditorCard({
                 <input
                   className="form-input form-input-md tabular-nums"
                   readOnly
-                  value={formatCurrencyFull(vatAmountNum)}
+                  value={formatCurrencyFull(Math.round(vatAmountNum))}
                   aria-label="Tiền VAT"
                 />
               </FormField>
@@ -309,16 +309,16 @@ export default function PurchasePaymentEditorCard({
               <Banknote size={15} strokeWidth={1.75} className="pur-dntt__amount-icon" aria-hidden />
               <input
                 className="form-input form-input-md pur-dntt__amount font-semibold tabular-nums"
-                value={amountNum > 0 ? formatCurrencyInput(amountNum) : amount}
+                value={amountNum > 0 ? formatCurrencyInput(Math.round(amountNum)) : amount}
                 readOnly
-                placeholder={nextStage ? formatCurrency(nextStage.amount) : '0'}
+                placeholder={nextStage ? formatCurrency(Math.round(nextStage.amount)) : '0'}
                 inputMode="decimal"
                 aria-label="Số tiền đề nghị"
               />
               <span className="pur-dntt__amount-suffix">VNĐ</span>
             </div>
             {amountNum > 0 ? (
-              <p className="pur-dntt__words-live">{amountToVietnameseWords(amountNum)}</p>
+              <p className="pur-dntt__words-live">{amountToVietnameseWords(Math.round(amountNum))}</p>
             ) : isCreate && poCode && !nextStage ? (
               <p className="pur-dntt__words-live text-[var(--md-on-surface-variant)]">
                 Chưa có đợt thanh toán khả dụng cho đơn hàng này

@@ -189,7 +189,7 @@ export default function StocktakeCreateModal({
 
         <div className="alert-banner alert-banner--info mb-3 text-xs">
           <p>
-            Danh sách vật tư và <strong>Tồn hệ thống</strong> được tự động tải từ kho dự án đã chọn.
+            Danh sách vật tư và <strong>Tồn phần mềm</strong> được tự động tải từ kho dự án đã chọn.
             Chỉ cần tăng hoặc giảm <strong>SL thực tế</strong> nếu có sai lệch (+ thừa, − thiếu, 0 khớp).
           </p>
         </div>
@@ -213,7 +213,7 @@ export default function StocktakeCreateModal({
               <tr>
                 <th className="table-header-cell w-12">STT</th>
                 <th className="table-header-cell min-w-[220px]">Vật tư</th>
-                <th className="table-header-cell w-28">Tồn hệ thống</th>
+                <th className="table-header-cell w-28">Tồn phần mềm</th>
                 <th className="table-header-cell w-28">SL thực tế</th>
                 <th className="table-header-cell w-24 text-right">Chênh lệch</th>
                 <th className="table-header-cell min-w-[180px]">Lý do chênh lệch</th>
@@ -239,7 +239,7 @@ export default function StocktakeCreateModal({
                       />
                     </td>
                     <td className="table-cell w-28">
-                      <input type="text" readOnly tabIndex={-1} aria-readonly aria-label={`Tồn hệ thống dòng ${i + 1}`} className="form-input text-right tabular-nums cursor-default" value={it.systemQty || '—'} />
+                      <input type="text" readOnly tabIndex={-1} aria-readonly aria-label={`Tồn phần mềm dòng ${i + 1}`} className="form-input text-right tabular-nums cursor-default" value={it.systemQty || '—'} />
                     </td>
                     <td className="table-cell w-28">
                       <div className={!it.materialCode ? 'opacity-40 pointer-events-none' : undefined}>

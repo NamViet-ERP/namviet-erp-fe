@@ -235,6 +235,24 @@ describe('groupPermissionCatalog', () => {
     expect(filterPermissionGroups(groups, 'tồn').map(g => g.module)).toEqual(['Warehouse']);
     expect(filterPermissionGroups(groups, 'hệ thống').map(g => g.module)).toEqual(['System']);
   });
+
+  it('groups wms.warehouse_projects.update under Warehouse -> WarehouseProjects with action type update', () => {
+    const groups = groupPermissionCatalog([
+      {
+        key: 'wms.warehouse_projects.update',
+        module: 'WMS',
+        resource: 'WarehouseProjects',
+        label: 'Cập nhật cấu hình kho dự án',
+      },
+    ]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.module).toBe('Warehouse');
+    expect(groups[0]?.moduleLabel).toBe('Kho hàng');
+    expect(groups[0]?.resources[0]?.resource).toBe('WarehouseProjects');
+    expect(groups[0]?.resources[0]?.resourceLabel).toBe('Kho hàng → Kho dự án');
+    expect(groups[0]?.resources[0]?.entries.map(e => e.key)).toEqual(['wms.warehouse_projects.update']);
+    expect(getActionType('wms.warehouse_projects.update')).toBe('update');
+  });
 });
 
 describe('permission catalog labels', () => {

@@ -221,11 +221,11 @@ export function usePurchasePaymentDetail() {
 
   const preVatAmountNum = useMemo(() => {
     if (isCreate) {
-      return nextStage?.preVatAmount ?? nextStage?.stageAmount ?? nextStage?.amount ?? 0;
+      return Math.round(nextStage?.preVatAmount ?? nextStage?.stageAmount ?? nextStage?.amount ?? 0);
     }
-    if (payment?.preVatAmount != null) return payment.preVatAmount;
-    if (payment?.vatAmount != null) return Math.max(0, (payment.amount ?? 0) - payment.vatAmount);
-    return payment?.amount ?? 0;
+    if (payment?.preVatAmount != null) return Math.round(payment.preVatAmount);
+    if (payment?.vatAmount != null) return Math.round(Math.max(0, (payment.amount ?? 0) - payment.vatAmount));
+    return Math.round(payment?.amount ?? 0);
   }, [isCreate, nextStage, payment]);
 
   const createSeedKey = isCreate && order
@@ -236,11 +236,11 @@ export function usePurchasePaymentDetail() {
     if (!createSeedKey || createSeedKey === hydratedCreateSeedRef.current) return;
     hydratedCreateSeedRef.current = createSeedKey;
     const seedVatPct = nextStage?.vatPercent ?? 0;
-    const seedVatAmt = nextStage?.vatAmount ?? Math.round((preVatAmountNum * seedVatPct) / 100);
+    const seedVatAmt = Math.round(nextStage?.vatAmount ?? (preVatAmountNum * seedVatPct) / 100);
     setVatCustomMode(false);
     setVatPercent(seedVatPct);
     setVatAmountInput(formatCurrencyInput(seedVatAmt));
-    setAmount(nextStage ? formatCurrencyInput(preVatAmountNum + seedVatAmt) : '');
+    setAmount(nextStage ? formatCurrencyInput(Math.round(preVatAmountNum + seedVatAmt)) : '');
     setDueDate(order?.paymentDueDate ? String(order.paymentDueDate).slice(0, 10) : todayIso());
   }, [createSeedKey, nextStage, preVatAmountNum, order?.paymentDueDate]);
 
@@ -248,18 +248,18 @@ export function usePurchasePaymentDetail() {
     if (isCreate) {
       return Math.max(0, Math.round(parseCurrencyInput(vatAmountInput)));
     }
-    return payment?.vatAmount ?? 0;
+    return Math.round(payment?.vatAmount ?? 0);
   }, [isCreate, vatAmountInput, payment?.vatAmount]);
 
   const vatPercentValue = isCreate ? vatPercent : (payment?.vatPercent ?? null);
 
   const amountNum = useMemo(() => {
     if (isCreate) {
-      return preVatAmountNum > 0 ? preVatAmountNum + vatAmountNum : 0;
+      return preVatAmountNum > 0 ? Math.round(preVatAmountNum + vatAmountNum) : 0;
     }
     const n = parseCurrencyInput(amount);
-    if (n > 0) return n;
-    return payment?.amount ?? 0;
+    if (n > 0) return Math.round(n);
+    return Math.round(payment?.amount ?? 0);
   }, [isCreate, preVatAmountNum, vatAmountNum, amount, payment?.amount]);
 
   const selectVatPreset = (preset: number | 'custom') => {

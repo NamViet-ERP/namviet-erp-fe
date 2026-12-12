@@ -14,6 +14,7 @@ import {
   useUpdateProjectWarehouseConfig,
 } from '../../../hooks/useProjects';
 import { getApiErrorMessage, getApiFieldErrors } from '../../../lib/apiClient';
+import { useCanViewWmsPrices } from '../../../lib/wms/priceVisibility';
 import { GENERAL_WAREHOUSE_LABEL_LOWER } from '../../../lib/wms/stockTerminology';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
 import type {
@@ -23,19 +24,24 @@ import type {
   WarehouseProjectLedgerEntryApiDto,
 } from '../../../types/wms';
 
-function validateWarehouseConfigForm(form: {
-  materialBudget: string;
-  warehouseKeepers: ProjectWarehouseKeeperDto[];
-}): Record<string, string> {
+function validateWarehouseConfigForm(
+  form: {
+    materialBudget: string;
+    warehouseKeepers: ProjectWarehouseKeeperDto[];
+  },
+  canViewPrices: boolean,
+): Record<string, string> {
   const errs: Record<string, string> = {};
   if (form.warehouseKeepers.length < 1) {
     errs.warehouseKeepers = 'Chọn ít nhất 1 thủ kho phụ trách';
   }
-  const budget = parseCurrencyInput(form.materialBudget);
-  if (budget <= 0) {
-    errs.materialBudget = 'Vui lòng nhập ngân sách vật tư';
-  } else if (budget > MAX_MATERIAL_BUDGET) {
-    errs.materialBudget = `Ngân sách tối đa ${MAX_MATERIAL_BUDGET_LABEL} VNĐ`;
+  if (canViewPrices) {
+    const budget = parseCurrencyInput(form.materialBudget);
+    if (budget <= 0) {
+      errs.materialBudget = 'Vui lòng nhập ngân sách vật tư';
+    } else if (budget > MAX_MATERIAL_BUDGET) {
+      errs.materialBudget = `Ngân sách tối đa ${MAX_MATERIAL_BUDGET_LABEL} VNĐ`;
+    }
   }
   return errs;
 }
@@ -58,10 +64,11 @@ function ProjectEditModal({
 }) {
   const [editForm, setEditForm] = useState(() => createInitialEditForm(project));
   const [editErrors, setEditErrors] = useState<Record<string, string>>({});
+  const canViewPrices = useCanViewWmsPrices();
   const updateConfigMutation = useUpdateProjectWarehouseConfig();
 
   const handleSaveEdit = async () => {
-    const clientErrors = validateWarehouseConfigForm(editForm);
+    const clientErrors = validateWarehouseConfigForm(editForm, canViewPrices);
     if (Object.keys(clientErrors).length > 0) {
       setEditErrors(clientErrors);
       return;
@@ -71,10 +78,14 @@ function ProjectEditModal({
     try {
       await updateConfigMutation.mutateAsync({
         code,
-        body: {
-          warehouseKeepers: editForm.warehouseKeepers,
-          materialBudget: parseCurrencyInput(editForm.materialBudget),
-        },
+        body: canViewPrices
+          ? {
+              warehouseKeepers: editForm.warehouseKeepers,
+              materialBudget: parseCurrencyInput(editForm.materialBudget),
+            }
+          : {
+              warehouseKeepers: editForm.warehouseKeepers,
+            },
       });
       onClose();
       showToast('success', 'Đã cập nhật cấu hình kho dự án.');
@@ -120,7 +131,9 @@ function ProjectEditModal({
             >
               Hồ sơ Dự án EPC
             </Link>
-            . Tại đây chỉ cấu hình Thủ kho phụ trách và Ngân sách vật tư kho công trình.
+            {canViewPrices
+              ? '. Tại đây chỉ cấu hình Thủ kho phụ trách và Ngân sách vật tư kho công trình.'
+              : '. Tại đây chỉ cấu hình Thủ kho phụ trách kho công trình.'}
           </span>
         </div>
 
@@ -149,23 +162,25 @@ function ProjectEditModal({
           />
         </FormField>
 
-        <FormField label="Ngân sách vật tư" required error={editErrors.materialBudget}>
-          <CurrencyInput
-            className="tabular-nums"
-            value={editForm.materialBudget}
-            onChange={(_raw, numeric) => {
-              setEditForm({ ...editForm, materialBudget: numeric > 0 ? String(numeric) : '' });
-              if (editErrors.materialBudget) {
-                setEditErrors(prev => {
-                  const next = { ...prev };
-                  delete next.materialBudget;
-                  return next;
-                });
-              }
-            }}
-            placeholder="0"
-          />
-        </FormField>
+        {canViewPrices && (
+          <FormField label="Ngân sách vật tư" required error={editErrors.materialBudget}>
+            <CurrencyInput
+              className="tabular-nums"
+              value={editForm.materialBudget}
+              onChange={(_raw, numeric) => {
+                setEditForm({ ...editForm, materialBudget: numeric > 0 ? String(numeric) : '' });
+                if (editErrors.materialBudget) {
+                  setEditErrors(prev => {
+                    const next = { ...prev };
+                    delete next.materialBudget;
+                    return next;
+                  });
+                }
+              }}
+              placeholder="0"
+            />
+          </FormField>
+        )}
       </div>
     </Modal>
   );

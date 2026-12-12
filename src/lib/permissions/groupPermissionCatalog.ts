@@ -326,7 +326,7 @@ export const RESOURCE_ORDER_MAP: Record<string, string[]> = {
     'PricesReports',
   ],
   CSKH: ['Dashboard'],
-  System: ['Users', 'Roles'],
+  System: ['Users', 'Roles', 'Logs'],
   HRM: [
     'Employees',
     'Attendance',

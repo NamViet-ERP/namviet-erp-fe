@@ -26,12 +26,19 @@ vi.mock('../../services/projectsService', () => ({
   },
 }));
 
+const mockUseSession = vi.fn(() => ({
+  user: { id: 'usr-admin', username: 'admin', role: 'admin' } as {
+    id: string;
+    username: string;
+    role: string;
+    permissions?: string[];
+  },
+  permissions: ['*'] as string[],
+  refresh: vi.fn(),
+}));
+
 vi.mock('../../auth/AuthProvider', () => ({
-  useSession: () => ({
-    user: { id: 'usr-admin', username: 'admin', role: 'admin' },
-    permissions: ['*'],
-    refresh: vi.fn(),
-  }),
+  useSession: () => mockUseSession(),
 }));
 
 vi.mock('../../components/auth/PermissionGate', () => ({
@@ -121,6 +128,11 @@ describe('ProjectDetailPage characterization', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.resetAllMocks();
+    mockUseSession.mockReturnValue({
+      user: { id: 'usr-admin', username: 'admin', role: 'admin' },
+      permissions: ['*'],
+      refresh: vi.fn(),
+    });
     mockUseCanViewWmsPrices.mockReturnValue(true);
 
     vi.mocked(projectsService.getByCode).mockResolvedValue(mockProject);
@@ -425,5 +437,112 @@ describe('ProjectDetailPage characterization', () => {
     expect(container.textContent).toContain('Nhập dự kiến');
     expect(container.textContent).not.toContain('150.000.000');
     expect(container.textContent).not.toContain('VNĐ');
+  });
+
+  it('hides Ngân sách vật tư, updates banner, and omits materialBudget when saving edit modal with !canViewPrices', async () => {
+    mockUseCanViewWmsPrices.mockReturnValue(false);
+    vi.mocked(projectsService.getByCode).mockResolvedValue({
+      ...mockProject,
+      materialBudget: 0,
+    });
+    await renderPage('/warehouse/projects/DA-2026-001');
+
+    const editBtn = [...container.querySelectorAll('button')].find(
+      b => b.textContent?.includes('Chỉnh sửa'),
+    );
+    expect(editBtn).toBeDefined();
+    await act(async () => {
+      editBtn!.click();
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.textContent).toContain('Tại đây chỉ cấu hình Thủ kho phụ trách kho công trình.');
+    expect(dialog.textContent).not.toContain('Ngân sách vật tư');
+    expect(dialog.querySelector('input.currency-input-group__input')).toBeNull();
+
+    await act(async () => {
+      const saveBtn = [...dialog.querySelectorAll('button')].find(b => b.textContent?.trim() === 'Lưu thay đổi');
+      saveBtn!.click();
+    });
+
+    expect(projectsService.updateWarehouseConfig).toHaveBeenCalledWith(
+      'DA-2026-001',
+      {
+        warehouseKeepers: [{ userId: 'k1', displayName: 'Trần Thủ Kho' }],
+      },
+    );
+  });
+
+  it('hides Chỉnh sửa button when user lacks wms.warehouse_projects.update (e.g. Thủ kho)', async () => {
+    mockUseSession.mockReturnValue({
+      user: {
+        id: 'usr-tk',
+        username: 'thukho',
+        role: 'storekeeper',
+        permissions: ['wms.warehouse_projects.view'],
+      },
+      permissions: ['wms.warehouse_projects.view'],
+      refresh: vi.fn(),
+    });
+    mockUseCanViewWmsPrices.mockReturnValue(false);
+
+    await renderPage('/warehouse/projects/DA-2026-001');
+
+    const editBtn = [...container.querySelectorAll('button')].find(
+      b => b.textContent?.includes('Chỉnh sửa'),
+    );
+    expect(editBtn).toBeUndefined();
+  });
+
+  it('renders Chỉnh sửa button when non-admin user has wms.warehouse_projects.update', async () => {
+    mockUseSession.mockReturnValue({
+      user: {
+        id: 'usr-pm',
+        username: 'pm',
+        role: 'manager',
+        permissions: ['wms.warehouse_projects.view', 'wms.warehouse_projects.update'],
+      },
+      permissions: ['wms.warehouse_projects.view', 'wms.warehouse_projects.update'],
+      refresh: vi.fn(),
+    });
+
+    await renderPage('/warehouse/projects/DA-2026-001');
+
+    const editBtn = [...container.querySelectorAll('button')].find(
+      b => b.textContent?.includes('Chỉnh sửa'),
+    );
+    expect(editBtn).toBeDefined();
+  });
+
+  it('user with wms.warehouse_projects.update and without wms.prices.view sees Chỉnh sửa and Thủ kho phụ trách, and does not see Ngân sách vật tư in dialog', async () => {
+    mockUseSession.mockReturnValue({
+      user: {
+        id: 'usr-pm',
+        username: 'pm',
+        role: 'manager',
+        permissions: ['wms.warehouse_projects.view', 'wms.warehouse_projects.update'],
+      },
+      permissions: ['wms.warehouse_projects.view', 'wms.warehouse_projects.update'],
+      refresh: vi.fn(),
+    });
+    mockUseCanViewWmsPrices.mockReturnValue(false);
+
+    await renderPage('/warehouse/projects/DA-2026-001');
+
+    const editBtn = [...container.querySelectorAll('button')].find(
+      b => b.textContent?.includes('Chỉnh sửa'),
+    );
+    expect(editBtn).toBeDefined();
+
+    await act(async () => {
+      editBtn!.click();
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.textContent).toContain('Thủ kho phụ trách');
+    expect(dialog.textContent).not.toContain('Ngân sách vật tư');
+    expect(dialog.querySelector('input.currency-input-group__input')).toBeNull();
   });
 });

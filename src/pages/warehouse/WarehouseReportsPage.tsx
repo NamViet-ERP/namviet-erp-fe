@@ -308,7 +308,7 @@ export default function WarehouseReportsPage() {
               <tr>
                 <th className="table-header-cell">Loại</th>
                 <th className="table-header-cell">Mã phiếu</th>
-                <th className="table-header-cell">Ngày</th>
+                <th className="table-header-cell">Ngày tạo</th>
                 <th className="table-header-cell">Người tạo</th>
                 <th className="table-header-cell">Dự án / Kho</th>
               </tr>
