@@ -399,12 +399,30 @@ describe('ProjectDetailPage characterization', () => {
     expect(container.textContent).not.toContain('Dự toán vật tư');
   });
 
-  it('renders itemQty VT instead of VNĐ in ProjectWarehouseHistoryTab when !canViewPrices', async () => {
+  it('renders itemQty vật tư instead of VNĐ in ProjectWarehouseHistoryTab when !canViewPrices', async () => {
     mockUseCanViewWmsPrices.mockReturnValue(false);
+    vi.mocked(projectsService.getLedger).mockResolvedValue([
+      ...mockLedger,
+      {
+        id: '102',
+        voucherCode: 'NK-2026-002',
+        kind: 'import',
+        status: 'pending',
+        date: '2026-02-02',
+        itemQty: 5,
+        totalValue: 50_000_000,
+      },
+    ]);
     await renderPage('/warehouse/projects/DA-2026-001?tab=history');
 
+    expect(container.textContent).toContain('Ngày tạo');
+    expect(container.textContent).toContain('Số lượng');
     expect(container.textContent).toContain('NK-2026-001');
-    expect(container.textContent).toContain('10 VT');
+    expect(container.textContent).toContain('10 vật tư');
+    expect(container.textContent).toContain('Nhập thực tế');
+    expect(container.textContent).toContain('NK-2026-002');
+    expect(container.textContent).toContain('5 vật tư');
+    expect(container.textContent).toContain('Nhập dự kiến');
     expect(container.textContent).not.toContain('150.000.000');
     expect(container.textContent).not.toContain('VNĐ');
   });

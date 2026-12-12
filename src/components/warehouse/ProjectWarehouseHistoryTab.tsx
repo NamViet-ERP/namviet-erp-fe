@@ -28,7 +28,25 @@ function summaryLabel(
   if (canViewPrices && kind === 'import' && totalValue != null) {
     return formatCurrencyFull(totalValue);
   }
-  return `${itemQty} VT`;
+  return `${itemQty} vật tư`;
+}
+
+function ledgerStatusLabel(kind: string, status: string): string | undefined {
+  if (status === 'draft') return 'Nháp';
+  if (status === 'rejected') return 'Đã hủy';
+  if (kind === 'import') {
+    if (status === 'pending') return 'Nhập dự kiến';
+    if (status === 'approved') return 'Nhập thực tế';
+  }
+  if (kind === 'export') {
+    if (status === 'pending') return 'Xuất dự kiến';
+    if (status === 'approved') return 'Xuất thực tế';
+  }
+  if (kind === 'return') {
+    if (status === 'pending') return 'Hoàn trả dự kiến';
+    if (status === 'approved') return 'Hoàn trả thực tế';
+  }
+  return undefined;
 }
 
 export default function ProjectWarehouseHistoryTab({ projectCode }: Props) {
@@ -73,9 +91,11 @@ export default function ProjectWarehouseHistoryTab({ projectCode }: Props) {
           <tr>
             <th className="table-header-cell text-left">Loại</th>
             <th className="table-header-cell text-left">Mã phiếu</th>
-            <th className="table-header-cell text-left">Ngày</th>
+            <th className="table-header-cell text-center">Ngày tạo</th>
             <th className="table-header-cell text-center">Trạng thái</th>
-            <th className="table-header-cell text-right">Tóm tắt</th>
+            <th className="table-header-cell text-right">
+              {canViewPrices ? 'Tóm tắt' : 'Số lượng'}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -90,7 +110,7 @@ export default function ProjectWarehouseHistoryTab({ projectCode }: Props) {
           ) : (
             rows.map(row => (
               <tr key={`${row.kind}-${row.id}`} className="table-row">
-                <td className="table-cell">
+                <td className="table-cell text-left">
                   <span className={`wms-history-kind ${
                     row.kind === 'import'
                       ? 'wms-history-kind--import'
@@ -102,10 +122,10 @@ export default function ProjectWarehouseHistoryTab({ projectCode }: Props) {
                     {kindLabel(row.kind)}
                   </span>
                 </td>
-                <td className="table-cell font-mono font-bold">{row.voucherCode}</td>
-                <td className="table-cell">{row.date}</td>
+                <td className="table-cell text-left font-mono font-bold">{row.voucherCode}</td>
+                <td className="table-cell text-center">{row.date}</td>
                 <td className="table-cell text-center">
-                  <Badge status={row.status} />
+                  <Badge status={row.status} label={ledgerStatusLabel(row.kind, row.status)} />
                 </td>
                 <td className="table-cell text-right tabular-nums">
                   {summaryLabel(row.kind, row.itemQty, row.totalValue, canViewPrices)}
