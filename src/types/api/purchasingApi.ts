@@ -227,6 +227,22 @@ export type PurchaseOrderInstallmentDocumentApiDto = Schemas['PurchaseOrderInsta
 export type PurchaseOrderInstallmentRequest = Schemas['PurchaseOrderInstallmentRequest'];
 
 /** OpenAPI aliases — Purchase Payments (also re-exported from poPaymentApi) */
+export type PurchasePaymentVatScope = 'stage' | 'full_po' | 'custom';
+
+export interface PurchasePaymentVatLineDto {
+  poItemId: number;
+  materialName: string;
+  preVatAmount: number;
+  vatRate: number | null;
+  vatAmount: number;
+}
+
+export interface CreatePurchasePaymentVatLineRequest {
+  poItemId: number;
+  vatRate: number;
+  vatAmount?: number;
+}
+
 export type PurchasePaymentApiDto = Omit<
   Schemas['PurchasePaymentDto'],
   'preVatAmount' | 'vatPercent' | 'vatAmount'
@@ -234,6 +250,9 @@ export type PurchasePaymentApiDto = Omit<
   preVatAmount?: number;
   vatPercent?: number | null;
   vatAmount?: number;
+  vatScope?: PurchasePaymentVatScope;
+  vatBasePercent?: number | null;
+  vatLines?: PurchasePaymentVatLineDto[] | null;
 };
 export type PurchasePaymentPagedApiDto = Omit<Schemas['PurchasePaymentPagedResponse'], 'items'> & {
   items: PurchasePaymentApiDto[];
@@ -241,9 +260,15 @@ export type PurchasePaymentPagedApiDto = Omit<Schemas['PurchasePaymentPagedRespo
 export type CreatePurchasePaymentRequest = Schemas['CreatePurchasePaymentRequest'] & {
   vatPercent?: number | null;
   vatAmount?: number;
+  vatScope?: PurchasePaymentVatScope;
+  vatBasePercent?: number | null;
+  vatLines?: CreatePurchasePaymentVatLineRequest[] | null;
 };
+export type CreatePurchasePaymentPayload = CreatePurchasePaymentRequest;
 export type PurchasePaymentPlanStageApiDto = Schemas['PurchasePaymentPlanStageDto'];
-export type PurchasePaymentPlanRowApiDto = Schemas['PurchasePaymentPlanRowDto'];
+export type PurchasePaymentPlanRowApiDto = Schemas['PurchasePaymentPlanRowDto'] & {
+  supplierName?: string | null;
+};
 export type PurchasePaymentPlanPagedApiDto = Schemas['PurchasePaymentPlanPagedResponse'];
 export type PurchasePaymentNextStageApiDto = Omit<
   Schemas['PurchasePaymentNextStageDto'],

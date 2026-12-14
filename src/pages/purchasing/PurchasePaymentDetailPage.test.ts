@@ -582,4 +582,302 @@ describe('PurchasePaymentDetailPage characterization', () => {
       note: null,
     });
   });
+
+  it('create mode: supports full_po scope toggle, mixed per-item VAT overrides, and DnttVoucherPreview breakdown', async () => {
+    const multiLineOrder: PurchaseOrderDetailApiDto = {
+      ...sampleOrderDetail,
+      totalAmount: 300_000_000,
+      lines: [
+        {
+          ...sampleOrderDetail.lines[0],
+          id: 1,
+          name: 'Thép hình I300',
+          lineAmount: 200_000_000,
+        },
+        {
+          ...sampleOrderDetail.lines[0],
+          id: 2,
+          materialCode: 'VT-ONG-D28',
+          sku: 'ONG-D28',
+          name: 'Ống đồng D28',
+          lineAmount: 100_000_000,
+        },
+      ],
+    };
+    vi.mocked(purchaseOrdersService.getByCode).mockResolvedValue(multiLineOrder);
+    const readyStage: PurchasePaymentNextStageApiDto = {
+      poCode: 'PO-2026-041',
+      stageNumber: 1,
+      totalStages: 2,
+      percent: 50,
+      preVatAmount: 150_000_000,
+      stageAmount: 150_000_000,
+      vatPercent: 10,
+      vatAmount: 15_000_000,
+      amount: 165_000_000,
+      poTotalAmount: 300_000_000,
+      missingDocTypes: [],
+    };
+    vi.mocked(purchasePaymentPlansService.getNextStage).mockResolvedValue(readyStage);
+    vi.mocked(purchasePaymentsService.create).mockResolvedValue(
+      makePayment({ code: 'DNTT-2026-018', amount: 327_000_000 }),
+    );
+
+    await renderPaymentPage('/purchasing/payments/new?po=PO-2026-041');
+
+    // Toggle to Toàn bộ PO
+    const fullPoBtn = findButtonByText(container, 'Toàn bộ PO');
+    await act(async () => {
+      fullPoBtn.click();
+    });
+
+    const preVatInput = container.querySelector('input[aria-label="Tiền hàng đợt (trước VAT)"]') as HTMLInputElement;
+    const vatAmountInput = container.querySelector('input[aria-label="Tiền VAT"]') as HTMLInputElement;
+    const totalInput = container.querySelector('input[aria-label="Số tiền đề nghị"]') as HTMLInputElement;
+
+    expect(preVatInput.value).toBe('300.000.000');
+    expect(vatAmountInput.value).toBe('30.000.000');
+    expect(totalInput.value).toBe('330.000.000');
+
+    // Expand per-item VAT table
+    const expandBtn = findButtonByText(container, 'Phân bổ VAT riêng theo từng vật tư (2/2 dòng đang theo 10%)');
+    await act(async () => {
+      expandBtn.click();
+    });
+
+    // Click "Theo phiếu (10%)" on second line (Ống đồng D28) to override to 7%
+    const inheritBtns = Array.from(container.querySelectorAll('button')).filter(b =>
+      b.textContent?.includes('Theo phiếu (10%)'),
+    );
+    expect(inheritBtns).toHaveLength(2);
+
+    await act(async () => {
+      inheritBtns[1].click();
+    });
+
+    const line2VatInput = container.querySelector('input[aria-label="VAT % cho Ống đồng D28"]') as HTMLInputElement;
+    expect(line2VatInput).toBeTruthy();
+
+    await act(async () => {
+      setInputValue(line2VatInput, '7');
+    });
+
+    // 200M * 10% + 100M * 7% = 27M VAT, Total = 327M
+    expect(vatAmountInput.value).toBe('27.000.000');
+    expect(totalInput.value).toBe('327.000.000');
+    expect(container.textContent).toContain('1/2 dòng đang theo 10%');
+
+    const previewArticle = container.querySelector('article.dntt05');
+    expect(previewArticle?.textContent).toContain('VAT 10% (1 dòng)');
+    expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng)');
+
+    // Change header VAT to 8% -> line 1 becomes 8% (16M), line 2 stays 7% (7M) => total VAT = 23M
+    const vat8Btn = findButtonByText(container, '8%');
+    await act(async () => {
+      vat8Btn.click();
+    });
+    expect(vatAmountInput.value).toBe('23.000.000');
+    expect(totalInput.value).toBe('323.000.000');
+    expect(previewArticle?.textContent).toContain('VAT 8% (1 dòng)');
+    expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng)');
+
+    const saveBtn = findButtonByText(container, 'Lưu DNTT');
+    await act(async () => {
+      saveBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePaymentsService.create).toHaveBeenCalledWith({
+      poCode: 'PO-2026-041',
+      invoiceNo: null,
+      amount: 323_000_000,
+      vatPercent: 8,
+      vatAmount: 23_000_000,
+      dueDate: '2026-12-10',
+      note: null,
+      vatScope: 'full_po',
+      vatLines: [
+        { poItemId: 1, vatRate: 8, vatAmount: 16_000_000 },
+        { poItemId: 2, vatRate: 7, vatAmount: 7_000_000 },
+      ],
+    });
+  });
+
+  it('detail mode: hydrates mixed vatLines and renders breakdown in editor and DnttVoucherPreview', async () => {
+    const mixedPayment = makePayment({
+      status: 'draft',
+      preVatAmount: 300_000_000,
+      vatPercent: null,
+      vatAmount: 27_000_000,
+      amount: 327_000_000,
+      vatScope: 'full_po',
+      vatLines: [
+        { poItemId: 1, materialName: 'Thép hình I300', preVatAmount: 200_000_000, vatRate: 10, vatAmount: 20_000_000 },
+        { poItemId: 2, materialName: 'Ống đồng D28', preVatAmount: 100_000_000, vatRate: 7, vatAmount: 7_000_000 },
+      ],
+    });
+    vi.mocked(purchasePaymentsService.getByCode).mockResolvedValue(mixedPayment);
+
+    await renderPaymentPage('/purchasing/payments/DNTT-2026-009');
+
+    expect(container.textContent).toContain('Chi tiết theo thuế suất');
+    expect(container.textContent).toContain('VAT 10% (1 dòng)');
+    expect(container.textContent).toContain('VAT 7% (1 dòng)');
+
+    const previewArticle = container.querySelector('article.dntt05');
+    expect(previewArticle?.textContent).toContain('VAT 10% (1 dòng)');
+    expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng)');
+  });
+
+  it('create mode: supports multi-stage VAT grouping (Gộp đợt) for 4-stage PO where Stage 1 had 0% VAT', async () => {
+    const fourStageOrder: PurchaseOrderDetailApiDto = {
+      ...sampleOrderDetail,
+      totalAmount: 400_000_000,
+      lines: [
+        {
+          ...sampleOrderDetail.lines[0],
+          id: 1,
+          name: 'Thép hình I300',
+          lineAmount: 300_000_000,
+        },
+        {
+          ...sampleOrderDetail.lines[0],
+          id: 2,
+          materialCode: 'VT-ONG-D28',
+          sku: 'ONG-D28',
+          name: 'Ống đồng D28',
+          lineAmount: 100_000_000,
+        },
+      ],
+      installments: [
+        { id: 1, stageNumber: 1, percent: 20, status: 'paid', requiredDocTypes: [], documents: [] },
+        { id: 2, stageNumber: 2, percent: 30, status: 'pending', requiredDocTypes: [], documents: [] },
+        { id: 3, stageNumber: 3, percent: 30, status: 'pending', requiredDocTypes: [], documents: [] },
+        { id: 4, stageNumber: 4, percent: 20, status: 'pending', requiredDocTypes: [], documents: [] },
+      ],
+    };
+    vi.mocked(purchaseOrdersService.getByCode).mockResolvedValue(fourStageOrder);
+    vi.mocked(purchasePaymentsService.list).mockResolvedValue({
+      items: [
+        makePayment({
+          code: 'DNTT-2026-001',
+          stageNumber: 1,
+          amount: 80_000_000,
+          vatPercent: 0,
+          vatAmount: 0,
+          status: 'paid',
+        }),
+      ],
+      totalCount: 1,
+      page: 1,
+      pageSize: 50,
+      totalPages: 1,
+    });
+    vi.mocked(purchasePaymentPlansService.getNextStage).mockResolvedValue({
+      poCode: 'PO-2026-041',
+      stageNumber: 2,
+      totalStages: 4,
+      percent: 30,
+      preVatAmount: 120_000_000,
+      stageAmount: 120_000_000,
+      vatPercent: 10,
+      vatAmount: 12_000_000,
+      amount: 132_000_000,
+      poTotalAmount: 400_000_000,
+      missingDocTypes: [],
+    });
+    vi.mocked(purchasePaymentsService.create).mockResolvedValue(
+      makePayment({
+        code: 'DNTT-2026-020',
+        stageNumber: 2,
+        vatScope: 'custom',
+        vatBasePercent: 50,
+        amount: 218_500_000,
+      }),
+    );
+
+    await renderPaymentPage('/purchasing/payments/new?po=PO-2026-041');
+
+    // Click "Gộp đợt"
+    const mergeBtn = findButtonByText(container, 'Gộp đợt');
+    await act(async () => {
+      mergeBtn.click();
+    });
+
+    // Click "+ Đợt 1 · 20% (0% VAT)" to merge Stage 1 (20%) + Stage 2 (30%) = 50%
+    const stage1Chip = findButtonByText(container, '+ Đợt 1 · 20% (0% VAT)');
+    await act(async () => {
+      stage1Chip.click();
+    });
+
+    const basePctInput = container.querySelector('input[aria-label="Cơ sở VAT (%)"]') as HTMLInputElement;
+    const preVatInput = container.querySelector('input[aria-label="Tiền hàng đợt (trước VAT)"]') as HTMLInputElement;
+    const vatAmountInput = container.querySelector('input[aria-label="Tiền VAT"]') as HTMLInputElement;
+    const totalInput = container.querySelector('input[aria-label="Số tiền đề nghị"]') as HTMLInputElement;
+
+    expect(basePctInput.value).toBe('50');
+    expect(preVatInput.value).toBe('200.000.000');
+    expect(vatAmountInput.value).toBe('20.000.000');
+    expect(totalInput.value).toBe('220.000.000');
+
+    // Expand per-item VAT and override line 2 (50M base) to 7%
+    const expandBtn = findButtonByText(container, 'Phân bổ VAT riêng theo từng vật tư');
+    await act(async () => {
+      expandBtn.click();
+    });
+    const inheritBtns = Array.from(container.querySelectorAll('button')).filter(b =>
+      b.textContent?.includes('Theo phiếu (10%)'),
+    );
+    await act(async () => {
+      inheritBtns[1].click();
+    });
+    const line2VatInput = container.querySelector('input[aria-label="VAT % cho Ống đồng D28"]') as HTMLInputElement;
+    await act(async () => {
+      setInputValue(line2VatInput, '7');
+    });
+
+    // 150M * 10% (15M) + 50M * 7% (3.5M) = 18.5M VAT => 218.5M total
+    expect(vatAmountInput.value).toBe('18.500.000');
+    expect(totalInput.value).toBe('218.500.000');
+
+    const saveBtn = findButtonByText(container, 'Lưu DNTT');
+    await act(async () => {
+      saveBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePaymentsService.create).toHaveBeenCalledWith({
+      poCode: 'PO-2026-041',
+      invoiceNo: null,
+      amount: 218_500_000,
+      vatPercent: 10,
+      vatAmount: 18_500_000,
+      dueDate: '2026-12-10',
+      note: null,
+      vatScope: 'custom',
+      vatBasePercent: 50,
+      vatLines: [
+        { poItemId: 1, vatRate: 10, vatAmount: 15_000_000 },
+        { poItemId: 2, vatRate: 7, vatAmount: 3_500_000 },
+      ],
+    });
+  });
+
+  it('detail mode: displays Gộp X% PO badge when payment has custom vatScope', async () => {
+    vi.mocked(purchasePaymentsService.getByCode).mockResolvedValue(
+      makePayment({
+        status: 'draft',
+        vatScope: 'custom',
+        vatBasePercent: 50,
+        preVatAmount: 200_000_000,
+        vatPercent: 10,
+        vatAmount: 20_000_000,
+        amount: 220_000_000,
+      }),
+    );
+
+    await renderPaymentPage('/purchasing/payments/DNTT-2026-009');
+
+    expect(container.textContent).toContain('Gộp 50% PO');
+  });
 });

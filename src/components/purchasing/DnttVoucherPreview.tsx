@@ -11,6 +11,8 @@ import {
 import { formatCurrency, formatCurrencyFull } from '../../utils/formatCurrency';
 import { amountToVietnameseWords } from '../../utils/amountToVietnameseWords';
 import { formatDateCell } from '../../lib/hrm/formatters';
+import type { VatRateGroup } from '../../pages/purchasing/payments/vatCalculation';
+import type { PurchasePaymentVatScope } from '../../types/api/purchasingApi';
 
 const COMPANY_NAME = 'CÔNG TY TNHH MAYZER';
 const DEPT_NAME = 'Phòng Cung ứng';
@@ -35,6 +37,8 @@ export interface DnttPreviewModel {
   preVatAmount?: number;
   vatPercent?: number | null;
   vatAmount?: number;
+  vatScope?: PurchasePaymentVatScope;
+  vatGroups?: VatRateGroup[];
   amount: number;
   note?: string;
   projectLabel?: string;
@@ -51,7 +55,15 @@ function val(v?: string, empty = '—') {
 /**
  * Giấy đề nghị thanh toán — Mẫu 05-TT (in) + footer web rõ ràng hơn khi xem trước.
  */
-export default function DnttVoucherPreview({ model }: { model: DnttPreviewModel }) {
+export default function DnttVoucherPreview({
+  model,
+  vatGroups,
+  vatScope,
+}: {
+  model: DnttPreviewModel;
+  vatGroups?: VatRateGroup[];
+  vatScope?: PurchasePaymentVatScope;
+}) {
   const hasLines = model.lines.length > 0;
   const contentText = [
     model.supplierName ? `Thanh toán NCC ${model.supplierName}` : 'Thanh toán nhà cung cấp',
@@ -64,7 +76,10 @@ export default function DnttVoucherPreview({ model }: { model: DnttPreviewModel 
     ?? [model.poCode && 'PO', model.invoiceNo && 'Hóa đơn'].filter(Boolean).length;
 
   const planProject = [model.planCode, model.projectLabel].filter(Boolean).join(' · ');
-  const showVatBreakdown = (model.vatAmount ?? 0) > 0 || model.vatPercent != null;
+  const effectiveVatGroups = vatGroups ?? model.vatGroups ?? [];
+  const effectiveVatScope = vatScope ?? model.vatScope;
+  const hasMixedVatRates = effectiveVatGroups.length > 1;
+  const showVatBreakdown = (model.vatAmount ?? 0) > 0 || model.vatPercent != null || hasMixedVatRates;
   const preVatDisplay = Math.round(model.preVatAmount ?? Math.max(0, model.amount - (model.vatAmount ?? 0)));
   const vatDisplay = Math.round(model.vatAmount ?? 0);
   const totalDisplay = Math.round(model.amount);
@@ -179,15 +194,28 @@ export default function DnttVoucherPreview({ model }: { model: DnttPreviewModel 
           {showVatBreakdown ? (
             <>
               <tr>
-                <td colSpan={2} className="dntt05__total-label">Tiền trước VAT</td>
+                <td colSpan={2} className="dntt05__total-label">
+                  Tiền trước VAT{effectiveVatScope === 'full_po' ? ' (Toàn bộ PO)' : ''}
+                </td>
                 <td className="dntt05__num">{preVatDisplay > 0 ? formatCurrencyFull(preVatDisplay) : '—'}</td>
               </tr>
-              <tr>
-                <td colSpan={2} className="dntt05__total-label">
-                  Thuế VAT{model.vatPercent != null ? ` (${model.vatPercent}%)` : ''}
-                </td>
-                <td className="dntt05__num">{formatCurrencyFull(vatDisplay)}</td>
-              </tr>
+              {hasMixedVatRates ? (
+                effectiveVatGroups.map(group => (
+                  <tr key={group.rate}>
+                    <td colSpan={2} className="dntt05__total-label">
+                      VAT {group.rate}% ({group.count} dòng)
+                    </td>
+                    <td className="dntt05__num tabular-nums">{formatCurrencyFull(group.vatAmount)}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={2} className="dntt05__total-label">
+                    Thuế VAT{model.vatPercent != null ? ` (${model.vatPercent}%)` : ''}
+                  </td>
+                  <td className="dntt05__num">{formatCurrencyFull(vatDisplay)}</td>
+                </tr>
+              )}
               <tr>
                 <td colSpan={2} className="dntt05__total-label">Tổng thanh toán (sau VAT)</td>
                 <td className="dntt05__num dntt05__total-amt">{amountLabel}</td>

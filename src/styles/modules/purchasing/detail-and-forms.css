@@ -407,6 +407,7 @@
   }
 
   .pur-pay-plan__col-po { width: 8.75rem; }
+  .pur-pay-plan__col-supplier { width: 12.5rem; }
   .pur-pay-plan__col-project { width: auto; }
   .pur-pay-plan__col-stage { width: 12.5rem; }
   .pur-pay-plan__col-total { width: 10rem; }
@@ -415,6 +416,21 @@
   .pur-pay-plan__th-po,
   .pur-pay-plan__td-po {
     white-space: nowrap;
+  }
+
+  .pur-pay-plan__td-supplier {
+    min-width: 0;
+  }
+
+  .pur-pay-plan__supplier-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    color: var(--md-on-surface);
+    line-height: 1.35;
   }
 
   .pur-pay-plan__th-stage,

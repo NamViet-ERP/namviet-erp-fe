@@ -184,6 +184,18 @@ export default function PurchasePaymentDetailPage() {
           vatAmountInput={vm.vatAmountInput}
           vatAmountNum={vm.vatAmountNum}
           vatCustomMode={vm.vatCustomMode}
+          vatScope={vm.vatScope}
+          selectedVatStages={vm.selectedVatStages}
+          customVatBasePercentInput={vm.customVatBasePercentInput}
+          stageVatStatuses={vm.stageVatStatuses}
+          vatLinesExpanded={vm.vatLinesExpanded}
+          vatLineRows={vm.vatLineRows}
+          vatGroups={vm.vatGroups}
+          onToggleVatLinesExpanded={() => vm.setVatLinesExpanded(prev => !prev)}
+          onVatScopeChange={vm.handleVatScopeChange}
+          onToggleVatStage={vm.toggleVatStage}
+          onCustomVatBasePercentChange={vm.handleCustomVatBasePercentChange}
+          onLineVatOverrideChange={vm.handleLineVatOverrideChange}
           onSelectVatPreset={vm.selectVatPreset}
           onVatPercentChange={vm.handleVatPercentChange}
           onVatAmountChange={vm.handleVatAmountChange}
@@ -209,7 +221,11 @@ export default function PurchasePaymentDetailPage() {
           </div>
           <div className="pur-dntt__desk">
             <div className="pur-dntt__preview-sheet">
-              <DnttVoucherPreview model={vm.previewModel} />
+              <DnttVoucherPreview
+                model={vm.previewModel}
+                vatGroups={vm.vatGroups}
+                vatScope={vm.vatScope}
+              />
             </div>
           </div>
         </section>

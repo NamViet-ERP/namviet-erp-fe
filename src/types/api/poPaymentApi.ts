@@ -5,5 +5,9 @@
 export type {
   PurchasePaymentApiDto,
   PurchasePaymentPagedApiDto,
+  PurchasePaymentVatScope,
+  PurchasePaymentVatLineDto,
+  CreatePurchasePaymentVatLineRequest,
   CreatePurchasePaymentRequest,
+  CreatePurchasePaymentPayload,
 } from './purchasingApi';

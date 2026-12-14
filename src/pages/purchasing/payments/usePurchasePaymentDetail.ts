@@ -20,17 +20,32 @@ import { getApiErrorMessage } from '../../../lib/apiClient';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { resolvePaymentDocTypeLabel } from '../../../services/purchasePaymentDocTypesService';
 import type {
+  CreatePurchasePaymentVatLineRequest,
   PurchaseOrderDetailApiDto,
   PurchasePaymentApiDto,
   PurchasePaymentNextStageApiDto,
+  PurchasePaymentVatScope,
 } from '../../../types/api/purchasingApi';
 import { formatCurrencyInput, parseCurrencyInput } from '../../../utils/formatCurrency';
 import { paymentStatusLabel } from './paymentStatusHelpers';
+import {
+  computeEffectivePreVatAmount,
+  computeVatLineRows,
+  groupVatLinesByRate,
+} from './vatCalculation';
 
 export interface CannotCreateReason {
   title: string;
   detail: string;
   paymentCode: string | null;
+}
+
+export interface StageVatStatus {
+  stageNumber: number;
+  percent: number;
+  hasPaidVat: boolean;
+  isCurrent: boolean;
+  isFuture: boolean;
 }
 
 function todayIso(): string {
@@ -145,6 +160,11 @@ export function usePurchasePaymentDetail() {
   const [vatPercent, setVatPercent] = useState<number | null>(0);
   const [vatAmountInput, setVatAmountInput] = useState('0');
   const [vatCustomMode, setVatCustomMode] = useState(false);
+  const [vatScope, setVatScope] = useState<PurchasePaymentVatScope>('stage');
+  const [selectedVatStages, setSelectedVatStages] = useState<number[]>([]);
+  const [customVatBasePercentInput, setCustomVatBasePercentInput] = useState('');
+  const [vatLinesExpanded, setVatLinesExpanded] = useState(false);
+  const [lineVatOverrides, setLineVatOverrides] = useState<Record<number, number | null>>({});
   const [dueDate, setDueDate] = useState('');
   const [note, setNote] = useState('');
 
@@ -215,11 +235,88 @@ export function usePurchasePaymentDetail() {
     setVatPercent(payment.vatPercent ?? null);
     setVatAmountInput(formatCurrencyInput(payment.vatAmount ?? 0));
     setVatCustomMode(false);
+    setVatScope(payment.vatScope ?? 'stage');
+    setCustomVatBasePercentInput(payment.vatBasePercent != null ? String(payment.vatBasePercent) : '');
+    setSelectedVatStages([]);
+    if (payment.vatLines && payment.vatLines.length > 0) {
+      const overrides: Record<number, number | null> = {};
+      for (const line of payment.vatLines) {
+        if (line.vatRate != null && (payment.vatPercent == null || line.vatRate !== payment.vatPercent)) {
+          overrides[line.poItemId] = line.vatRate;
+        }
+      }
+      setLineVatOverrides(overrides);
+    } else {
+      setLineVatOverrides({});
+    }
+    setVatLinesExpanded(false);
     setDueDate(payment.dueDate ? String(payment.dueDate).slice(0, 10) : '');
     setNote(payment.note ?? '');
   }, [isCreate, payment]);
 
-  const preVatAmountNum = useMemo(() => {
+  const stagePercent = nextStage?.percent ?? 100;
+
+  const stageVatStatuses = useMemo<StageVatStatus[]>(() => {
+    const installments = (order?.installments ?? [])
+      .slice()
+      .sort((a, b) => a.stageNumber - b.stageNumber);
+    if (installments.length === 0) return [];
+    const activePayments = (poPaymentsItems ?? []).filter(p => p.status !== 'cancelled');
+    const paidVatStageNumbers = new Set<number>(
+      activePayments.filter(p => (p.vatAmount ?? 0) > 0).map(p => p.stageNumber),
+    );
+    const currentStageNumber = nextStage?.stageNumber ?? null;
+    return installments.map(inst => ({
+      stageNumber: inst.stageNumber,
+      percent: inst.percent,
+      hasPaidVat: paidVatStageNumbers.has(inst.stageNumber),
+      isCurrent: currentStageNumber === inst.stageNumber,
+      isFuture: currentStageNumber != null && inst.stageNumber > currentStageNumber,
+    }));
+  }, [order?.installments, poPaymentsItems, nextStage?.stageNumber]);
+
+  const parsedCustomVatBasePercent = useMemo(() => {
+    if (vatScope !== 'custom') return null;
+    const trimmed = customVatBasePercentInput.trim();
+    if (trimmed === '') return null;
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || parsed < 0) return null;
+    return Math.min(100, parsed);
+  }, [vatScope, customVatBasePercentInput]);
+
+  const hasLineOverrides = useMemo(
+    () => Object.values(lineVatOverrides).some(v => v != null),
+    [lineVatOverrides],
+  );
+
+  const vatLineRows = useMemo(
+    () =>
+      computeVatLineRows({
+        lines: order?.lines ?? [],
+        vatScope,
+        stagePercent,
+        vatBasePercent: parsedCustomVatBasePercent,
+        headerVatPercent: vatPercent ?? 0,
+        lineVatOverrides,
+      }),
+    [order?.lines, vatScope, stagePercent, parsedCustomVatBasePercent, vatPercent, lineVatOverrides],
+  );
+
+  const computedTotalVat = useMemo(
+    () => vatLineRows.reduce((sum, row) => sum + row.vatAmount, 0),
+    [vatLineRows],
+  );
+
+  const vatGroups = useMemo(() => {
+    if (!isCreate) {
+      return payment?.vatLines?.length
+        ? groupVatLinesByRate(payment.vatLines, payment.vatPercent ?? vatPercent)
+        : [];
+    }
+    return groupVatLinesByRate(vatLineRows, vatPercent);
+  }, [isCreate, payment?.vatLines, payment?.vatPercent, vatPercent, vatLineRows]);
+
+  const stagePreVatNum = useMemo(() => {
     if (isCreate) {
       return Math.round(nextStage?.preVatAmount ?? nextStage?.stageAmount ?? nextStage?.amount ?? 0);
     }
@@ -228,21 +325,37 @@ export function usePurchasePaymentDetail() {
     return Math.round(payment?.amount ?? 0);
   }, [isCreate, nextStage, payment]);
 
+  const preVatAmountNum = useMemo(() => {
+    if (!isCreate) return stagePreVatNum;
+    return computeEffectivePreVatAmount({
+      vatScope,
+      stagePreVatAmount: stagePreVatNum,
+      poTotalAmount: order?.totalAmount ?? 0,
+      vatBasePercent: parsedCustomVatBasePercent,
+      vatLineRows,
+    });
+  }, [isCreate, stagePreVatNum, vatScope, order?.totalAmount, parsedCustomVatBasePercent, vatLineRows]);
+
   const createSeedKey = isCreate && order
-    ? `${poCode}|${preVatAmountNum}|${order.paymentDueDate ?? ''}`
+    ? `${poCode}|${stagePreVatNum}|${order.paymentDueDate ?? ''}`
     : null;
   const hydratedCreateSeedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!createSeedKey || createSeedKey === hydratedCreateSeedRef.current) return;
     hydratedCreateSeedRef.current = createSeedKey;
     const seedVatPct = nextStage?.vatPercent ?? 0;
-    const seedVatAmt = Math.round(nextStage?.vatAmount ?? (preVatAmountNum * seedVatPct) / 100);
+    const seedVatAmt = Math.round(nextStage?.vatAmount ?? (stagePreVatNum * seedVatPct) / 100);
     setVatCustomMode(false);
+    setVatScope('stage');
+    setSelectedVatStages(nextStage ? [nextStage.stageNumber] : []);
+    setCustomVatBasePercentInput(nextStage ? String(nextStage.percent) : '');
+    setVatLinesExpanded(false);
+    setLineVatOverrides({});
     setVatPercent(seedVatPct);
     setVatAmountInput(formatCurrencyInput(seedVatAmt));
-    setAmount(nextStage ? formatCurrencyInput(Math.round(preVatAmountNum + seedVatAmt)) : '');
+    setAmount(nextStage ? formatCurrencyInput(Math.round(stagePreVatNum + seedVatAmt)) : '');
     setDueDate(order?.paymentDueDate ? String(order.paymentDueDate).slice(0, 10) : todayIso());
-  }, [createSeedKey, nextStage, preVatAmountNum, order?.paymentDueDate]);
+  }, [createSeedKey, nextStage, stagePreVatNum, order?.paymentDueDate]);
 
   const vatAmountNum = useMemo(() => {
     if (isCreate) {
@@ -269,6 +382,19 @@ export function usePurchasePaymentDetail() {
     }
     setVatCustomMode(false);
     setVatPercent(preset);
+    if (hasLineOverrides) {
+      const nextRows = computeVatLineRows({
+        lines: order?.lines ?? [],
+        vatScope,
+        stagePercent,
+        vatBasePercent: parsedCustomVatBasePercent,
+        headerVatPercent: preset,
+        lineVatOverrides,
+      });
+      const nextVat = nextRows.reduce((sum, r) => sum + r.vatAmount, 0);
+      setVatAmountInput(formatCurrencyInput(nextVat));
+      return;
+    }
     const nextVat = Math.round((preVatAmountNum * preset) / 100);
     setVatAmountInput(formatCurrencyInput(nextVat));
   };
@@ -276,13 +402,37 @@ export function usePurchasePaymentDetail() {
   const handleVatPercentChange = (raw: string) => {
     if (raw.trim() === '') {
       setVatPercent(null);
-      setVatAmountInput('0');
+      if (hasLineOverrides) {
+        const nextRows = computeVatLineRows({
+          lines: order?.lines ?? [],
+          vatScope,
+          stagePercent,
+          vatBasePercent: parsedCustomVatBasePercent,
+          headerVatPercent: 0,
+          lineVatOverrides,
+        });
+        setVatAmountInput(formatCurrencyInput(nextRows.reduce((sum, r) => sum + r.vatAmount, 0)));
+      } else {
+        setVatAmountInput('0');
+      }
       return;
     }
     const parsed = Number(raw);
     if (!Number.isFinite(parsed) || parsed < 0) return;
     const clamped = Math.min(100, parsed);
     setVatPercent(clamped);
+    if (hasLineOverrides) {
+      const nextRows = computeVatLineRows({
+        lines: order?.lines ?? [],
+        vatScope,
+        stagePercent,
+        vatBasePercent: parsedCustomVatBasePercent,
+        headerVatPercent: clamped,
+        lineVatOverrides,
+      });
+      setVatAmountInput(formatCurrencyInput(nextRows.reduce((sum, r) => sum + r.vatAmount, 0)));
+      return;
+    }
     const nextVat = Math.round((preVatAmountNum * clamped) / 100);
     setVatAmountInput(formatCurrencyInput(nextVat));
   };
@@ -291,6 +441,135 @@ export function usePurchasePaymentDetail() {
     setVatCustomMode(true);
     setVatPercent(null);
     setVatAmountInput(raw);
+  };
+
+  const recalculateForScope = (
+    nextScope: PurchasePaymentVatScope,
+    nextBasePct: number | null,
+  ) => {
+    const nextRows = computeVatLineRows({
+      lines: order?.lines ?? [],
+      vatScope: nextScope,
+      stagePercent,
+      vatBasePercent: nextBasePct,
+      headerVatPercent: vatPercent ?? 0,
+      lineVatOverrides,
+    });
+    const nextPreVat = computeEffectivePreVatAmount({
+      vatScope: nextScope,
+      stagePreVatAmount: stagePreVatNum,
+      poTotalAmount: order?.totalAmount ?? 0,
+      vatBasePercent: nextBasePct,
+      vatLineRows: nextRows,
+    });
+    const nextVat = hasLineOverrides
+      ? nextRows.reduce((sum, r) => sum + r.vatAmount, 0)
+      : Math.round((nextPreVat * (vatPercent ?? 0)) / 100);
+    setVatCustomMode(false);
+    setVatAmountInput(formatCurrencyInput(nextVat));
+  };
+
+  const handleVatScopeChange = (nextScope: PurchasePaymentVatScope) => {
+    setVatScope(nextScope);
+    if (nextScope === 'stage') {
+      const stages = nextStage ? [nextStage.stageNumber] : [];
+      setSelectedVatStages(stages);
+      setCustomVatBasePercentInput(nextStage ? String(nextStage.percent) : '');
+      recalculateForScope('stage', null);
+      return;
+    }
+    if (nextScope === 'full_po') {
+      setSelectedVatStages(stageVatStatuses.map(s => s.stageNumber));
+      setCustomVatBasePercentInput('100');
+      recalculateForScope('full_po', 100);
+      return;
+    }
+    // custom ("Gộp đợt")
+    const baseStages = selectedVatStages.length > 0
+      ? selectedVatStages
+      : (nextStage ? [nextStage.stageNumber] : []);
+    setSelectedVatStages(baseStages);
+    const sumPct = Math.round(
+      stageVatStatuses
+        .filter(s => baseStages.includes(s.stageNumber))
+        .reduce((sum, s) => sum + s.percent, 0) * 100,
+    ) / 100;
+    const effectivePct = baseStages.length > 0 ? sumPct : (nextStage?.percent ?? 0);
+    setCustomVatBasePercentInput(String(effectivePct));
+    recalculateForScope('custom', effectivePct);
+  };
+
+  const toggleVatStage = (stageNumber: number) => {
+    const target = stageVatStatuses.find(s => s.stageNumber === stageNumber);
+    if (!target || (target.hasPaidVat && !target.isCurrent)) return;
+
+    const currentStageNumber = nextStage?.stageNumber ?? null;
+    const exists = selectedVatStages.includes(stageNumber);
+    let nextStages = exists
+      ? selectedVatStages.filter(n => n !== stageNumber)
+      : [...selectedVatStages, stageNumber].sort((a, b) => a - b);
+
+    if (nextStages.length === 0 && currentStageNumber != null) {
+      nextStages = [currentStageNumber];
+    }
+    setSelectedVatStages(nextStages);
+
+    const sumPct = Math.round(
+      stageVatStatuses
+        .filter(s => nextStages.includes(s.stageNumber))
+        .reduce((sum, s) => sum + s.percent, 0) * 100,
+    ) / 100;
+
+    let nextScope: PurchasePaymentVatScope;
+    if (nextStages.length === 1 && nextStages[0] === currentStageNumber) {
+      nextScope = 'stage';
+    } else if (
+      stageVatStatuses.length > 0
+      && (nextStages.length === stageVatStatuses.length || sumPct >= 100)
+    ) {
+      nextScope = 'full_po';
+    } else {
+      nextScope = 'custom';
+    }
+
+    setVatScope(nextScope);
+    setCustomVatBasePercentInput(String(sumPct));
+    recalculateForScope(nextScope, nextScope === 'custom' ? sumPct : null);
+  };
+
+  const handleCustomVatBasePercentChange = (raw: string) => {
+    setCustomVatBasePercentInput(raw);
+    if (raw.trim() === '') {
+      setVatScope('custom');
+      recalculateForScope('custom', 0);
+      return;
+    }
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed < 0) return;
+    const clamped = Math.min(100, parsed);
+    setVatScope('custom');
+    recalculateForScope('custom', clamped);
+  };
+
+  const handleLineVatOverrideChange = (poItemId: number, rate: number | null) => {
+    const nextOverrides = { ...lineVatOverrides };
+    if (rate === null || !Number.isFinite(rate)) {
+      delete nextOverrides[poItemId];
+    } else {
+      nextOverrides[poItemId] = Math.min(100, Math.max(0, rate));
+    }
+    setLineVatOverrides(nextOverrides);
+    const nextRows = computeVatLineRows({
+      lines: order?.lines ?? [],
+      vatScope,
+      stagePercent,
+      vatBasePercent: parsedCustomVatBasePercent,
+      headerVatPercent: vatPercent ?? 0,
+      lineVatOverrides: nextOverrides,
+    });
+    const nextVat = nextRows.reduce((sum, r) => sum + r.vatAmount, 0);
+    setVatCustomMode(false);
+    setVatAmountInput(formatCurrencyInput(nextVat));
   };
 
   const previewModel: DnttPreviewModel = useMemo(() => {
@@ -317,15 +596,17 @@ export function usePurchasePaymentDetail() {
       invoiceNo: invoiceNo || undefined,
       dueDate: dueDate || undefined,
       preVatAmount: preVatAmountNum,
-      vatPercent: vatPercentValue,
+      vatPercent: vatGroups.length > 1 ? null : vatPercentValue,
       vatAmount: vatAmountNum,
+      vatScope,
+      vatGroups,
       amount: amountNum,
       note: note || undefined,
       projectLabel: projectLabel || undefined,
       requesterName: payment?.createdByName || sessionUser?.name || undefined,
       lines,
     };
-  }, [payment, order, poCode, invoiceNo, dueDate, preVatAmountNum, vatPercentValue, vatAmountNum, amountNum, note, sessionUser?.name]);
+  }, [payment, order, poCode, invoiceNo, dueDate, preVatAmountNum, vatPercentValue, vatAmountNum, vatScope, vatGroups, amountNum, note, sessionUser?.name]);
 
   const canSave = isCreate && canCreate && Boolean(poCode.trim()) && Boolean(nextStage) && !docsGateBlocked && amountNum > 0;
 
@@ -358,6 +639,17 @@ export function usePurchasePaymentDetail() {
       return;
     }
     try {
+      const shouldIncludeVatDetails =
+        vatLinesExpanded || hasLineOverrides || vatScope === 'full_po' || vatScope === 'custom';
+      const vatLinesPayload: CreatePurchasePaymentVatLineRequest[] | undefined =
+        shouldIncludeVatDetails && vatLineRows.length > 0
+          ? vatLineRows.map(row => ({
+              poItemId: row.poItemId,
+              vatRate: row.vatRate,
+              vatAmount: row.vatAmount,
+            }))
+          : undefined;
+
       const created = await createMutation.mutateAsync({
         poCode: poCode.trim(),
         invoiceNo: invoiceNo.trim() || null,
@@ -366,6 +658,15 @@ export function usePurchasePaymentDetail() {
         vatAmount: vatAmountNum,
         dueDate,
         note: note.trim() || null,
+        ...(shouldIncludeVatDetails
+          ? {
+              vatScope,
+              ...(vatScope === 'custom' && parsedCustomVatBasePercent != null
+                ? { vatBasePercent: parsedCustomVatBasePercent }
+                : {}),
+              ...(vatLinesPayload ? { vatLines: vatLinesPayload } : {}),
+            }
+          : {}),
       });
       showToast('success', `Đã tạo ${created.code}.`);
       navigate(`/purchasing/payments/${encodeURIComponent(created.code)}`, { replace: true });
@@ -410,6 +711,11 @@ export function usePurchasePaymentDetail() {
     setVatPercent(0);
     setVatAmountInput('0');
     setVatCustomMode(false);
+    setVatScope('stage');
+    setSelectedVatStages([]);
+    setCustomVatBasePercentInput('');
+    setVatLinesExpanded(false);
+    setLineVatOverrides({});
     setDueDate('');
   };
 
@@ -434,9 +740,23 @@ export function usePurchasePaymentDetail() {
     vatAmountInput,
     vatAmountNum,
     vatCustomMode,
+    vatScope,
+    selectedVatStages,
+    customVatBasePercentInput,
+    stageVatStatuses,
+    vatLinesExpanded,
+    setVatLinesExpanded,
+    lineVatOverrides,
+    vatLineRows,
+    vatGroups,
+    computedTotalVat,
     selectVatPreset,
     handleVatPercentChange,
     handleVatAmountChange,
+    handleVatScopeChange,
+    toggleVatStage,
+    handleCustomVatBasePercentChange,
+    handleLineVatOverrideChange,
     dueDate,
     setDueDate,
     note,

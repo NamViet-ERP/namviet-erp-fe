@@ -105,7 +105,7 @@ export default function PurchasePaymentPlansTable({
   rowActions,
   pagination,
 }: PurchasePaymentPlansTableProps) {
-  const colCount = 4 + stageHeaders.length;
+  const colCount = 5 + stageHeaders.length;
 
   if (errorMessage) {
     return (
@@ -133,6 +133,7 @@ export default function PurchasePaymentPlansTable({
       colgroup={(
         <colgroup>
           <col className="pur-pay-plan__col-po" />
+          <col className="pur-pay-plan__col-supplier" />
           <col className="pur-pay-plan__col-project" />
           {stageHeaders.map(n => (
             <col key={n} className="pur-pay-plan__col-stage" />
@@ -144,6 +145,7 @@ export default function PurchasePaymentPlansTable({
       header={(
         <tr>
           <th className="pur-pay-plan__th-po">Mã PO</th>
+          <th className="pur-pay-plan__th-supplier">Nhà cung cấp</th>
           <th className="pur-pay-plan__th-project">Dự án</th>
           {stageHeaders.map(n => (
             <th key={n} className="pur-pay-plan__th-stage">Đợt {n}</th>
@@ -163,6 +165,14 @@ export default function PurchasePaymentPlansTable({
             >
               {row.poCode}
             </button>
+          </td>
+          <td className="pur-pay-plan__td-supplier">
+            <span
+              className="pur-pay-plan__supplier-name"
+              title={row.supplierName?.trim() || undefined}
+            >
+              {row.supplierName?.trim() || '—'}
+            </span>
           </td>
           <td className="pur-pay-plan__td-project">
             <div className="pur-pay-plan__project">
