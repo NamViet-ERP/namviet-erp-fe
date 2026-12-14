@@ -111,7 +111,7 @@ export default function ImportDetailSettlementTable({
                             <QtyStepper
                               value={draft.defect}
                               min={0}
-                              max={draft.planned}
+                              max={Math.max(0, Math.round((draft.planned - (Number(String(draft.shortage).replace(',', '.')) || 0)) * 10000) / 10000)}
                               className="qty-stepper--compact"
                               ariaLabel={`Lỗi ${code}`}
                               onChange={qtyVal => onPatchLine(draft.lineId, { defect: qtyVal })}
@@ -123,7 +123,7 @@ export default function ImportDetailSettlementTable({
                             <QtyStepper
                               value={draft.shortage}
                               min={0}
-                              max={draft.planned}
+                              max={Math.max(0, Math.round((draft.planned - (Number(String(draft.defect).replace(',', '.')) || 0)) * 10000) / 10000)}
                               className="qty-stepper--compact"
                               ariaLabel={`Thiếu ${code}`}
                               onChange={qtyVal => onPatchLine(draft.lineId, { shortage: qtyVal })}

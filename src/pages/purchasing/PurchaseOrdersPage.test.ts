@@ -147,10 +147,27 @@ function setInputValue(el: HTMLInputElement, value: string) {
   el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-function setSelectValue(el: HTMLSelectElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
-  setter?.call(el, value);
-  el.dispatchEvent(new Event('change', { bubbles: true }));
+async function clickHrmSelectOption(
+  rootEl: ParentNode,
+  ariaLabel: string,
+  optionText: string,
+) {
+  const trigger = rootEl.querySelector(`button[role="combobox"][aria-label="${ariaLabel}"]`) as HTMLButtonElement;
+  if (!trigger) throw new Error(`HrmSelect trigger "${ariaLabel}" not found`);
+  await act(async () => {
+    trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    trigger.click();
+  });
+  const menu = document.body.querySelector('.hrm-select__menu[role="listbox"]');
+  if (!menu) throw new Error(`HrmSelect menu for "${ariaLabel}" did not open`);
+  const option = Array.from(menu.querySelectorAll('[role="option"]')).find(el =>
+    el.textContent?.trim() === optionText,
+  ) as HTMLButtonElement | undefined;
+  if (!option) throw new Error(`Option "${optionText}" not found in "${ariaLabel}"`);
+  await act(async () => {
+    option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    option.click();
+  });
 }
 
 describe('PurchaseOrdersPage characterization', () => {
@@ -267,19 +284,13 @@ describe('PurchaseOrdersPage characterization', () => {
     });
     await flush(420);
 
-    const approvalSelect = container.querySelector('select[aria-label="Lọc trạng thái duyệt"]') as HTMLSelectElement;
-    const placementSelect = container.querySelector('select[aria-label="Lọc trạng thái đặt"]') as HTMLSelectElement;
-    const deliverySelect = container.querySelector('select[aria-label="Lọc trạng thái giao"]') as HTMLSelectElement;
-    const paymentSelect = container.querySelector('select[aria-label="Lọc tình trạng thanh toán"]') as HTMLSelectElement;
-    const warningSelect = container.querySelector('select[aria-label="Lọc đơn đang có cảnh báo thanh toán"]') as HTMLSelectElement;
+    expect(container.querySelector('.pur-erp__filter-grid select')).toBeNull();
 
-    await act(async () => {
-      setSelectValue(approvalSelect, 'pending_l2');
-      setSelectValue(placementSelect, 'placed');
-      setSelectValue(deliverySelect, 'partial');
-      setSelectValue(paymentSelect, 'overdue');
-      setSelectValue(warningSelect, 'true');
-    });
+    await clickHrmSelectOption(container, 'Lọc trạng thái duyệt', 'Chờ duyệt cấp 2');
+    await clickHrmSelectOption(container, 'Lọc trạng thái đặt', 'Đã đặt');
+    await clickHrmSelectOption(container, 'Lọc trạng thái giao', '1 phần');
+    await clickHrmSelectOption(container, 'Lọc tình trạng thanh toán', 'Quá hạn');
+    await clickHrmSelectOption(container, 'Lọc đơn đang có cảnh báo thanh toán', 'Đang có cảnh báo');
     await flush();
 
     expect(purchaseOrdersService.list).toHaveBeenLastCalledWith(
@@ -401,10 +412,7 @@ describe('PurchaseOrdersPage characterization', () => {
       setInputValue(supplierInput, 'Hòa Phát');
     });
 
-    const approvalSelect = container.querySelector('select[aria-label="Lọc trạng thái duyệt"]') as HTMLSelectElement;
-    await act(async () => {
-      setSelectValue(approvalSelect, 'approved');
-    });
+    await clickHrmSelectOption(container, 'Lọc trạng thái duyệt', 'Đã duyệt');
     await flush();
 
     expect(window.sessionStorage.getItem('purchasing.orders.filters.project.v1')).not.toBeNull();
@@ -429,8 +437,8 @@ describe('PurchaseOrdersPage characterization', () => {
 
     const restoredInput = container.querySelector('input[aria-label="Lọc nhà cung cấp"]') as HTMLInputElement;
     expect(restoredInput.value).toBe('Hòa Phát');
-    const restoredApproval = container.querySelector('select[aria-label="Lọc trạng thái duyệt"]') as HTMLSelectElement;
-    expect(restoredApproval.value).toBe('approved');
+    const restoredApproval = container.querySelector('button[role="combobox"][aria-label="Lọc trạng thái duyệt"]') as HTMLButtonElement;
+    expect(restoredApproval.textContent).toContain('Đã duyệt');
 
     // Click Xóa lọc -> resets state and removes sessionStorage key
     const resetBtn = [...container.querySelectorAll('button')].find(b =>

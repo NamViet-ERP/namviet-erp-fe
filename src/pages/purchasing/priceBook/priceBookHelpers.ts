@@ -20,6 +20,15 @@ export const PRICE_BOOK_TABS: { id: PriceBookTab; label: string }[] = [
   { id: 'margins', label: 'Phân tích Mua vào - Bán ra' },
 ];
 
+export const PRICE_BOOK_TAB_TITLES: Record<PriceBookTab, string> = {
+  items: 'Sổ giá theo mặt hàng',
+  matrix: 'So sánh giá NCC',
+  rfq: 'Giá chào thầu (RFQ)',
+  groups: 'Phân tích theo nhóm hàng',
+  estimates: 'Giá dự toán & Chênh lệch',
+  margins: 'Phân tích Mua vào - Bán ra',
+};
+
 export const PRICE_BOOK_TAB_INTRO: Record<PriceBookTab, string> = {
   items: 'Sổ giá tổng hợp lịch sử mua thực tế từ PO đã chốt theo mặt hàng: giá mới nhất, giá dự toán (từ tab Giá dự toán & Chênh lệch), số NCC, xu hướng và cảnh báo khi vượt giá trần.',
   matrix: 'Bảng so sánh giá gần nhất của các NCC cho từng mặt hàng trong cùng nhóm hàng. Ô có dấu ★ là giá thấp nhất giữa các NCC đã từng báo / bán mặt hàng đó.',

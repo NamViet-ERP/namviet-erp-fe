@@ -1,0 +1,175 @@
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { purchasePaymentsService } from '../../services/purchasePaymentsService';
+import type { PurchasePaymentApiDto } from '../../types/api/purchasingApi';
+import PurchasePaymentsPage from './PurchasePaymentsPage';
+
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+  };
+});
+
+vi.mock('../../services/purchasePaymentsService', () => ({
+  purchasePaymentsService: {
+    list: vi.fn(),
+    submit: vi.fn(),
+    pay: vi.fn(),
+    cancel: vi.fn(),
+  },
+}));
+
+vi.mock('../../hooks/usePermission', () => ({
+  usePermission: () => ({
+    has: () => true,
+    hasAny: () => true,
+    hasAll: () => true,
+  }),
+}));
+
+vi.mock('../../components/ui/Toast', () => ({
+  showToast: vi.fn(),
+}));
+
+const samplePayments: PurchasePaymentApiDto[] = [
+  {
+    code: 'DNTT-2026-011',
+    poCode: 'PO-2026-041',
+    stageNumber: 1,
+    supplierId: 12,
+    supplierName: 'Công ty Cổ phần Thép Hòa Phát',
+    invoiceNo: 'HD-2612-001',
+    amount: 150_000_000,
+    dueDate: '2026-12-20',
+    status: 'draft',
+    createdAt: '2026-12-10T08:00:00Z',
+    createdByName: 'Nguyễn Văn Hoàng',
+  },
+  {
+    code: 'DNTT-2026-012',
+    poCode: 'PO-2026-042',
+    stageNumber: 1,
+    supplierId: 13,
+    supplierName: 'Công ty TNHH Xi măng Hà Tiên',
+    invoiceNo: 'HD-2612-002',
+    amount: 85_000_000,
+    dueDate: '2026-12-22',
+    status: 'paid',
+    createdAt: '2026-12-11T08:00:00Z',
+    createdByName: 'Nguyễn Văn Hoàng',
+  },
+];
+
+describe('PurchasePaymentsPage row actions', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let client: QueryClient;
+
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.resetAllMocks();
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{} as DOMRect] as unknown as DOMRectList);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 24,
+      y: 120,
+      top: 120,
+      left: 24,
+      right: 344,
+      bottom: 160,
+      width: 320,
+      height: 40,
+      toJSON: () => ({}),
+    } as DOMRect);
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
+
+    vi.mocked(purchasePaymentsService.list).mockResolvedValue({
+      items: samplePayments,
+      totalCount: samplePayments.length,
+      page: 1,
+      pageSize: 15,
+      totalPages: 1,
+    });
+    vi.mocked(purchasePaymentsService.cancel).mockResolvedValue({
+      ...samplePayments[0],
+      status: 'cancelled',
+    });
+
+    client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 0 } },
+    });
+    container = document.createElement('div');
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    client.clear();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  async function flush() {
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+  }
+
+  it('shows Hủy đề nghị in row actions for draft DNTT and calls cancel endpoint, while hiding it for paid DNTT', async () => {
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(MemoryRouter, null, createElement(PurchasePaymentsPage)),
+        ),
+      );
+    });
+    await flush();
+
+    const rows = Array.from(container.querySelectorAll('tbody tr'));
+    expect(rows).toHaveLength(2);
+
+    // Paid row (index 1) should not have Hủy đề nghị in dropdown
+    const paidMenuBtn = rows[1].querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+    expect(paidMenuBtn).toBeTruthy();
+    await act(async () => {
+      paidMenuBtn.click();
+    });
+    const paidMenuItems = Array.from(document.body.querySelectorAll('[role="menuitem"]')).map(el =>
+      el.textContent?.trim(),
+    );
+    expect(paidMenuItems).not.toContain('Hủy đề nghị');
+
+    // Close menu by clicking paidMenuBtn again
+    await act(async () => {
+      paidMenuBtn.click();
+    });
+
+    // Draft row (index 0) should show Hủy đề nghị and call purchasePaymentsService.cancel
+    const draftMenuBtn = rows[0].querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+    expect(draftMenuBtn).toBeTruthy();
+    await act(async () => {
+      draftMenuBtn.click();
+    });
+
+    const cancelItem = Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(el =>
+      el.textContent?.includes('Hủy đề nghị'),
+    ) as HTMLButtonElement | undefined;
+    expect(cancelItem).toBeTruthy();
+
+    await act(async () => {
+      cancelItem!.click();
+    });
+    await flush();
+
+    expect(purchasePaymentsService.cancel).toHaveBeenCalledWith('DNTT-2026-011');
+  });
+});

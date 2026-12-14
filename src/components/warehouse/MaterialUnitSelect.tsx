@@ -1,7 +1,8 @@
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import { MATERIAL_SELECT_PLACEHOLDER } from '../../constants/materialCategoryLevels';
-import FormField from '../ui/FormField';
 import { useMaterialUnits } from '../../hooks/useMaterialUnits';
+import HrmSelect from '../hr/HrmSelect';
+import FormField from '../ui/FormField';
 
 interface MaterialUnitSelectProps {
   value?: string | null;
@@ -21,56 +22,69 @@ export default function MaterialUnitSelect({
   onChange,
   error,
   required,
-  className,
+  className = '',
   selectClassName,
   preserveUnknownValue = false,
   disabled = false,
   variant = 'form',
 }: MaterialUnitSelectProps) {
   const selectId = useId();
+  const errorId = `${selectId}-error`;
   const { data: units = [], isLoading } = useMaterialUnits(true);
   const safeValue = (value ?? '').trim();
-  const showLegacy =
-    preserveUnknownValue && safeValue !== '' && !units.some(u => u.name === safeValue);
 
-  const resolvedSelectClass =
-    selectClassName ??
-    (variant === 'hrm'
-      ? `hrm-field-select${error ? ' hrm-field-input--error' : ''}`
-      : 'form-select w-full text-sm');
+  const options = useMemo(() => {
+    const mapped = units.map(u => ({ value: u.name, label: u.name }));
+    if (preserveUnknownValue && safeValue && !mapped.some(o => o.value === safeValue)) {
+      return [...mapped, { value: safeValue, label: safeValue }];
+    }
+    return mapped;
+  }, [units, preserveUnknownValue, safeValue]);
 
-  const select = (
-    <select
+  const control = (
+    <HrmSelect
       id={selectId}
-      className={resolvedSelectClass}
-      value={value ?? ''}
+      value={safeValue}
+      onChange={onChange}
+      options={options}
+      placeholder={MATERIAL_SELECT_PLACEHOLDER}
       disabled={isLoading || disabled}
-      onChange={e => onChange(e.target.value)}
-    >
-      <option value="">{MATERIAL_SELECT_PLACEHOLDER}</option>
-      {units.map(u => (
-        <option key={u.id} value={u.name}>{u.name}</option>
-      ))}
-      {showLegacy && <option value={safeValue}>{safeValue}</option>}
-    </select>
+      error={Boolean(error)}
+      className={selectClassName}
+      aria-label="Đơn vị tính"
+      aria-describedby={variant === 'hrm' && error ? errorId : undefined}
+      aria-required={required}
+    />
   );
 
   if (variant === 'hrm') {
     return (
       <div className={['hrm-field', className].filter(Boolean).join(' ')}>
-        <label htmlFor={selectId} className="hrm-field__label">
+        <label
+          htmlFor={selectId}
+          className={`hrm-field__label${required ? ' hrm-field__label--required' : ''}`}
+        >
           Đơn vị tính
-          {required && <span className="text-[var(--md-error)]"> *</span>}
         </label>
-        {select}
-        {error && <p className="hrm-field__error">{error}</p>}
+        {control}
+        {error ? (
+          <p id={errorId} className="hrm-field__error" role="alert">
+            {error}
+          </p>
+        ) : null}
       </div>
     );
   }
 
   return (
-    <FormField label="Đơn vị tính" htmlFor={selectId} required={required} error={error} className={className}>
-      {select}
+    <FormField
+      label="Đơn vị tính"
+      htmlFor={selectId}
+      required={required}
+      error={error}
+      className={className}
+    >
+      {control}
     </FormField>
   );
 }

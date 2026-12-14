@@ -1,11 +1,10 @@
 import { RefreshCw } from 'lucide-react';
+import HrmSelect from '../../../components/hr/HrmSelect';
 import ProjectAutocomplete from '../../../components/purchasing/ProjectAutocomplete';
-import SelectField from '../../../components/ui/SelectField';
 import type { WarehouseProjectApiDto } from '../../../types/wms';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 
 const APPROVAL_STATUS_OPTIONS = [
-  { value: '', label: 'Tất cả' },
   { value: 'draft', label: 'Nháp' },
   { value: 'pending_l1', label: 'Chờ duyệt cấp 1' },
   { value: 'pending_l2', label: 'Chờ duyệt cấp 2' },
@@ -15,20 +14,17 @@ const APPROVAL_STATUS_OPTIONS = [
 ];
 
 const PLACEMENT_OPTIONS = [
-  { value: '', label: 'Tất cả' },
   { value: 'not_placed', label: 'Chưa đặt' },
   { value: 'placed', label: 'Đã đặt' },
 ];
 
 const DELIVERY_OPTIONS = [
-  { value: '', label: 'Tất cả' },
   { value: 'none', label: 'Chưa giao' },
   { value: 'partial', label: '1 phần' },
   { value: 'complete', label: 'Đủ' },
 ];
 
 const PAYMENT_OPTIONS = [
-  { value: '', label: 'Tất cả' },
   { value: 'unpaid', label: 'Chưa thanh toán' },
   { value: 'partial', label: 'Thanh toán 1 phần' },
   { value: 'paid', label: 'Đã thanh toán' },
@@ -36,7 +32,6 @@ const PAYMENT_OPTIONS = [
 ];
 
 const WARNING_OPTIONS = [
-  { value: '', label: 'Tất cả' },
   { value: 'true', label: 'Đang có cảnh báo' },
   { value: 'false', label: 'Không cảnh báo' },
 ];
@@ -143,51 +138,56 @@ export default function PurchaseOrdersFilterBar({
           ) : null}
           <label className="pur-erp__field">
             <span>Trạng thái duyệt</span>
-            <SelectField
-              selectClassName="pur-erp__select"
+            <HrmSelect
               value={approvalStatus}
               onChange={onApprovalStatusChange}
               options={APPROVAL_STATUS_OPTIONS}
+              allowEmpty
+              placeholder="Tất cả"
               aria-label="Lọc trạng thái duyệt"
             />
           </label>
           <label className="pur-erp__field">
             <span>Trạng thái đặt</span>
-            <SelectField
-              selectClassName="pur-erp__select"
+            <HrmSelect
               value={orderPlacementStatus}
               onChange={onOrderPlacementStatusChange}
               options={PLACEMENT_OPTIONS}
+              allowEmpty
+              placeholder="Tất cả"
               aria-label="Lọc trạng thái đặt"
             />
           </label>
           <label className="pur-erp__field">
             <span>Trạng thái giao</span>
-            <SelectField
-              selectClassName="pur-erp__select"
+            <HrmSelect
               value={deliveryStatus}
               onChange={onDeliveryStatusChange}
               options={DELIVERY_OPTIONS}
+              allowEmpty
+              placeholder="Tất cả"
               aria-label="Lọc trạng thái giao"
             />
           </label>
           <label className="pur-erp__field">
             <span>Tình trạng thanh toán</span>
-            <SelectField
-              selectClassName="pur-erp__select"
+            <HrmSelect
               value={paymentStatus}
               onChange={onPaymentStatusChange}
               options={PAYMENT_OPTIONS}
+              allowEmpty
+              placeholder="Tất cả"
               aria-label="Lọc tình trạng thanh toán"
             />
           </label>
           <label className="pur-erp__field">
             <span>Cảnh báo thanh toán</span>
-            <SelectField
-              selectClassName="pur-erp__select"
+            <HrmSelect
               value={paymentWarning}
               onChange={onPaymentWarningChange}
               options={WARNING_OPTIONS}
+              allowEmpty
+              placeholder="Tất cả"
               aria-label="Lọc đơn đang có cảnh báo thanh toán"
             />
           </label>

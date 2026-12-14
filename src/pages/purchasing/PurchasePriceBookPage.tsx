@@ -10,7 +10,6 @@ import FormField from '../../components/ui/FormField';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
-import TabFilter from '../../components/ui/TabFilter';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { purchasePriceBookService } from '../../services/purchasePriceBookService';
 import { queryKeys } from '../../services/queryKeys';
@@ -20,12 +19,11 @@ import PriceBookHistoryModal from './priceBook/PriceBookHistoryModal';
 import { GroupsTable, ItemsTable, MatrixTable } from './priceBook/PriceBookTables';
 import { EstimatePriceModal, SellPriceModal } from './priceBook/PriceBookUpsertModals';
 import {
-  PRICE_BOOK_TABS,
   PRICE_BOOK_TAB_INTRO,
+  PRICE_BOOK_TAB_TITLES,
   exportEstimatesCsv,
   exportItemsCsv,
   exportMarginsCsv,
-  type PriceBookTab,
 } from './priceBook/priceBookHelpers';
 import {
   PRICE_BOOK_MONTH_OPTIONS,
@@ -42,9 +40,9 @@ export default function PurchasePriceBookPage() {
   return (
     <PageShell>
       <PageHeader
-        eyebrow="Dự án EPC / Chào thầu"
-        title="Sổ giá chào thầu & Phân tích"
-        subtitle="Sổ giá chào thầu theo mặt hàng · Giá chào thầu (RFQ) · Phân tích Mua vào - Bán ra"
+        eyebrow="Điều hành / Sổ giá chào thầu"
+        title={PRICE_BOOK_TAB_TITLES[vm.tab]}
+        subtitle={PRICE_BOOK_TAB_INTRO[vm.tab]}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
             <AdminClearCatalogAction
@@ -121,23 +119,15 @@ export default function PurchasePriceBookPage() {
           />
         ) : null}
 
-        <div className="pur-pricebook-chrome">
-          <p className="pur-pricebook-intro text-[length:var(--fs-sm)] text-[var(--md-on-surface-variant)]">
-            {PRICE_BOOK_TAB_INTRO[vm.tab]}
-          </p>
-          <div className="tab-filter-row">
-            <TabFilter
-              tabs={PRICE_BOOK_TABS.map(t => ({ id: t.id, label: t.label }))}
-              activeTab={vm.tab}
-              onChange={id => vm.setTab(id as PriceBookTab)}
-            />
-            {vm.tab === 'items' ? (
+        {vm.tab === 'items' ? (
+          <div className="pur-pricebook-chrome">
+            <div className="tab-filter-row justify-end">
               <Button type="button" variant="outlined" size="sm" onClick={() => exportItemsCsv(vm.items.data ?? [])}>
                 Xuất CSV
               </Button>
-            ) : null}
+            </div>
           </div>
-        </div>
+        ) : null}
 
         {vm.tab === 'rfq' ? (
           <RfqQuotesPanel canWrite={vm.canWriteRfq} canUpdate={vm.canUpdateRfq} presetMaterialCode={vm.rfqPresetCode} />

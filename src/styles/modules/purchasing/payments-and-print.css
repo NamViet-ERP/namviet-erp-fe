@@ -265,9 +265,12 @@
   font-size: var(--fs-sm);
   font-weight: var(--fw-semibold);
   color: var(--md-on-surface);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
 }
 .pur-dntt__po-tile--money {
@@ -427,6 +430,26 @@
   border-bottom: 1px solid color-mix(in srgb, var(--md-outline-variant02) 90%, transparent);
   flex: 0 0 auto;
 }
+.pur-dntt__preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.pur-dntt__paper-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--nv-header-bg) 22%, var(--md-outline-variant02));
+  background: color-mix(in srgb, var(--nv-header-bg) 8%, var(--md-surface));
+  color: var(--nv-header-bg);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+  white-space: nowrap;
+}
 .pur-dntt__preview-title {
   display: flex;
   align-items: flex-start;
@@ -452,22 +475,35 @@
   text-wrap: pretty;
 }
 .pur-dntt__desk {
-  padding: 0.55rem 0.65rem 0.7rem;
-  overflow: auto;
+  padding: 0.75rem 0.85rem 0.9rem;
+  overflow-x: auto;
+  overflow-y: visible;
+  scroll-behavior: smooth;
   background: color-mix(in srgb, var(--md-outline-variant02) 22%, var(--md-surface-container));
   flex: 1 1 auto;
   min-height: 0;
 }
-.pur-dntt__preview-sheet {
-  width: 100%;
-  max-width: 52rem;
+.pur-dntt__preview-sheet,
+.pur-dntt__preview-sheet--a4 {
+  width: 210mm;
+  max-width: none;
+  min-height: 297mm;
+  flex-shrink: 0;
   margin: 0 auto;
-  background: var(--md-surface-container-high);
+  background: white;
+  color: var(--nv-epc-text);
+  --md-on-surface: var(--nv-epc-text);
+  --md-on-surface-variant: var(--nv-epc-muted);
+  --md-surface-container-high: white;
   border: 1px solid var(--md-outline);
   border-radius: 2px;
   box-shadow:
     0 1px 2px color-mix(in srgb, var(--nv-navy) 8%, transparent),
     0 8px 18px color-mix(in srgb, var(--nv-navy) 10%, transparent);
+}
+.pur-dntt__preview-sheet .dntt05 {
+  background: white;
+  color: var(--nv-epc-text);
 }
 
 /* Print-only PO voucher — hidden on screen, shown via @media print below. */
@@ -904,6 +940,7 @@
 .dntt05__who > div {
   display: grid;
   gap: 0.15rem;
+  min-width: 0;
   padding-bottom: 0.35rem;
   border-bottom: 1px dotted var(--md-on-surface-variant);
 }
@@ -915,6 +952,12 @@
   font-size: var(--fs-sm);
   font-weight: var(--fw-bold);
   min-height: 1.2em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
 }
 .dntt05__table {
   width: 100%;
@@ -1033,9 +1076,12 @@
   font-size: var(--fs-xs);
   font-weight: var(--fw-bold);
   color: var(--md-on-surface);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
 }
 .dntt05__note {
   margin: 0 0 0.55rem;
@@ -1127,9 +1173,12 @@
   color: var(--md-on-surface);
   min-height: 1.1em;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
 }
 .dntt05__sign-badge {
   display: inline-flex;
@@ -1213,11 +1262,13 @@
   }
 
   .po-voucher-print-sheet,
-  .pur-dntt__preview-sheet {
+  .pur-dntt__preview-sheet,
+  .pur-dntt__preview-sheet--a4 {
     display: block;
     position: static;
     width: 100%;
     max-width: none;
+    min-height: 0;
     margin: 0;
     padding: 0;
     border: none;
@@ -1270,10 +1321,13 @@
     border: 1px solid var(--md-on-surface);
     padding: 0.45rem 0.55rem;
     gap: 0.35rem 1rem;
+    grid-template-columns: 1fr 1fr;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   .dntt05__ref {
     display: grid;
-    grid-template-columns: 7rem 1fr;
+    grid-template-columns: 6rem minmax(0, 1fr);
     gap: 0.35rem;
     align-items: baseline;
   }
@@ -1285,7 +1339,10 @@
     display: block;
   }
   .dntt05__signs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.5rem;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   .dntt05__sign {
     padding: 0;

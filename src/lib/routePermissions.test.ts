@@ -43,6 +43,50 @@ describe('routePermissions', () => {
       });
     });
 
+    it('returns independent permissions for each /operations/price-book/:tab route and union for base routes', () => {
+      const union = [
+        'purchasing.pricebook.items.view',
+        'purchasing.pricebook.matrix.view',
+        'purchasing.rfq.view',
+        'purchasing.pricebook.groups.view',
+        'purchasing.pricebook.estimates.view',
+        'purchasing.pricebook.margins.view',
+        'purchasing.pricebook.view',
+      ];
+      expect(getRouteAccess('/operations/price-book/items')).toEqual({
+        kind: 'permissions',
+        permissions: ['purchasing.pricebook.items.view'],
+      });
+      expect(getRouteAccess('/operations/price-book/matrix')).toEqual({
+        kind: 'permissions',
+        permissions: ['purchasing.pricebook.matrix.view'],
+      });
+      expect(getRouteAccess('/operations/price-book/rfq')).toEqual({
+        kind: 'permissions',
+        permissions: ['purchasing.rfq.view'],
+      });
+      expect(getRouteAccess('/operations/price-book/groups')).toEqual({
+        kind: 'permissions',
+        permissions: ['purchasing.pricebook.groups.view'],
+      });
+      expect(getRouteAccess('/operations/price-book/estimates')).toEqual({
+        kind: 'permissions',
+        permissions: ['purchasing.pricebook.estimates.view'],
+      });
+      expect(getRouteAccess('/operations/price-book/margins')).toEqual({
+        kind: 'permissions',
+        permissions: ['purchasing.pricebook.margins.view'],
+      });
+      expect(getRouteAccess('/operations/price-book')).toEqual({
+        kind: 'permissions',
+        permissions: union,
+      });
+      expect(getRouteAccess('/purchasing/price-book')).toEqual({
+        kind: 'permissions',
+        permissions: union,
+      });
+    });
+
     it('returns correct permissions for basic operations routes', () => {
       expect(getRouteAccess('/operations/materials')).toEqual({
         kind: 'permissions',

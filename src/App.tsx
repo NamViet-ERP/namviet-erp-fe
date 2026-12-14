@@ -95,6 +95,7 @@ export default function App() {
             <Route path="/operations/materials" element={<Pages.MaterialsPage />} />
             <Route path="/operations/services" element={<Pages.ServicesExpensesPage />} />
             <Route path="/operations/price-book" element={<Pages.PurchasePriceBookPage />} />
+            <Route path="/operations/price-book/:tab" element={<Pages.PurchasePriceBookPage />} />
             <Route path="/operations/estimate-procurement" element={<Pages.PurchaseEstimateProcurementPage />} />
             <Route path="/operations/estimate-procurement/:id" element={<Pages.PurchaseEstimateDetailPage />} />
             <Route path="/operations/settings" element={<Navigate to="/operations/settings/material-categories" replace />} />

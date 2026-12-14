@@ -1,6 +1,6 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { purchasePriceBookService } from '../../services/purchasePriceBookService';
@@ -248,6 +248,12 @@ beforeEach(() => {
     },
     permissions: [
       'purchasing.pricebook.view',
+      'purchasing.pricebook.items.view',
+      'purchasing.pricebook.matrix.view',
+      'purchasing.rfq.view',
+      'purchasing.pricebook.groups.view',
+      'purchasing.pricebook.estimates.view',
+      'purchasing.pricebook.margins.view',
       'purchasing.pricebook.update',
       'purchasing.rfq.create',
       'purchasing.rfq.update',
@@ -335,13 +341,28 @@ async function flushQueries() {
   });
 }
 
-async function renderPage() {
+async function renderPage(initialEntry = '/operations/price-book/items') {
   await act(async () => {
     root.render(
       createElement(
         QueryClientProvider,
         { client },
-        createElement(MemoryRouter, null, createElement(PurchasePriceBookPage)),
+        createElement(
+          MemoryRouter,
+          { initialEntries: [initialEntry] },
+          createElement(
+            Routes,
+            null,
+            createElement(Route, {
+              path: '/operations/price-book',
+              element: createElement(PurchasePriceBookPage),
+            }),
+            createElement(Route, {
+              path: '/operations/price-book/:tab',
+              element: createElement(PurchasePriceBookPage),
+            }),
+          ),
+        ),
       ),
     );
   });
@@ -354,39 +375,62 @@ function findButton(label: string): HTMLButtonElement | undefined {
   );
 }
 
-async function clickTab(label: string) {
-  const tabBtn = [...container.querySelectorAll<HTMLButtonElement>('.tab-filter__tab')].find(
-    btn => btn.textContent?.trim() === label,
-  );
-  expect(tabBtn).toBeDefined();
-  await act(async () => {
-    tabBtn!.click();
-  });
-  await flushQueries();
-}
-
 describe('PurchasePriceBookPage Characterization', () => {
-  it('renders heading/title and all 6 tabs', async () => {
-    await renderPage();
+  it('renders dynamic eyebrow/title without duplicate horizontal TabFilter bar', async () => {
+    await renderPage('/operations/price-book/items');
 
     expect(container.querySelector('.page-header__eyebrow')?.textContent?.trim()).toBe(
-      'Dự án EPC / Chào thầu',
+      'Điều hành / Sổ giá chào thầu',
     );
     expect(container.querySelector('.page-header__title')?.textContent?.trim()).toBe(
-      'Sổ giá chào thầu & Phân tích',
-    );
-
-    const tabLabels = [...container.querySelectorAll('.tab-filter__tab')].map(el =>
-      el.textContent?.trim(),
-    );
-    expect(tabLabels).toEqual([
       'Sổ giá theo mặt hàng',
-      'So sánh giá NCC',
-      'Giá chào thầu (RFQ)',
+    );
+    expect(container.querySelectorAll('.tab-filter__tab')).toHaveLength(0);
+    expect(findButton('Xuất CSV')).toBeDefined();
+  });
+
+  it('redirects /operations/price-book to first permitted tab', async () => {
+    mockSessionState.mockReturnValue({
+      user: {
+        id: 'u-limited',
+        username: 'limited',
+        name: 'Chuyên viên',
+        initials: 'CV',
+        role: 'staff',
+        roleLabel: 'Nhân viên',
+        email: 'limited@mayzer.vn',
+        createdAt: '2026-01-01',
+      },
+      permissions: ['purchasing.pricebook.groups.view'],
+      refresh: vi.fn(),
+    });
+
+    await renderPage('/operations/price-book');
+    expect(container.querySelector('.page-header__title')?.textContent?.trim()).toBe(
       'Phân tích theo nhóm hàng',
-      'Giá dự toán & Chênh lệch',
+    );
+  });
+
+  it('respects ?tab= query param for backward compatibility on /operations/price-book', async () => {
+    mockSessionState.mockReturnValue({
+      user: {
+        id: 'u-limited',
+        username: 'limited',
+        name: 'Chuyên viên',
+        initials: 'CV',
+        role: 'staff',
+        roleLabel: 'Nhân viên',
+        email: 'limited@mayzer.vn',
+        createdAt: '2026-01-01',
+      },
+      permissions: ['purchasing.pricebook.groups.view', 'purchasing.pricebook.margins.view'],
+      refresh: vi.fn(),
+    });
+
+    await renderPage('/operations/price-book?tab=margins');
+    expect(container.querySelector('.page-header__title')?.textContent?.trim()).toBe(
       'Phân tích Mua vào - Bán ra',
-    ]);
+    );
   });
 
   it('renders ItemsTable rows with markup EPC bidding price and opens detail history modal on row click', async () => {
@@ -523,10 +567,12 @@ describe('PurchasePriceBookPage Characterization', () => {
     expect(container.querySelector('tbody')?.textContent).toContain('1.150.000\u00a0VNĐ');
   });
 
-  it('switches to estimates and margins tabs and renders KPIs, tables, and upsert modals', async () => {
-    await renderPage();
+  it('renders estimates route KPIs, tables, and upsert modal', async () => {
+    await renderPage('/operations/price-book/estimates');
 
-    await clickTab('Giá dự toán & Chênh lệch');
+    expect(container.querySelector('.page-header__title')?.textContent?.trim()).toBe(
+      'Giá dự toán & Chênh lệch',
+    );
     expect(container.textContent).toContain('Số mặt hàng đã có giá dự toán');
     expect(container.textContent).toContain('Biên lợi nhuận TB so với dự toán');
     expect(container.textContent).toContain('Mặt hàng đang mua vượt giá dự toán');
@@ -547,8 +593,14 @@ describe('PurchasePriceBookPage Characterization', () => {
     await act(async () => {
       closeEstimateBtn!.click();
     });
+  });
 
-    await clickTab('Phân tích Mua vào - Bán ra');
+  it('renders margins route KPIs, tables, and upsert modal', async () => {
+    await renderPage('/operations/price-book/margins');
+
+    expect(container.querySelector('.page-header__title')?.textContent?.trim()).toBe(
+      'Phân tích Mua vào - Bán ra',
+    );
     expect(container.textContent).toContain('Số mặt hàng đã có giá bán');
     expect(container.textContent).toContain('Margin trung bình');
     expect(container.textContent).toContain('Mặt hàng margin dưới 10%');
@@ -568,10 +620,12 @@ describe('PurchasePriceBookPage Characterization', () => {
     );
   });
 
-  it('switches to groups tab and jumps into matrix comparison', async () => {
-    await renderPage();
+  it('renders groups route and jumps into matrix comparison', async () => {
+    await renderPage('/operations/price-book/groups');
 
-    await clickTab('Phân tích theo nhóm hàng');
+    expect(container.querySelector('.page-header__title')?.textContent?.trim()).toBe(
+      'Phân tích theo nhóm hàng',
+    );
     expect(container.textContent).toContain('PIPE');
     expect(container.textContent).toContain('Hệ ống thép');
     expect(container.textContent).toContain('50.000.000\u00a0VNĐ');
@@ -584,16 +638,18 @@ describe('PurchasePriceBookPage Characterization', () => {
     });
     await flushQueries();
 
+    expect(container.querySelector('.page-header__title')?.textContent?.trim()).toBe(
+      'So sánh giá NCC',
+    );
     expect(purchasePriceBookService.matrix).toHaveBeenCalledWith(1);
     expect(container.textContent).toContain('Thép Hòa Phát');
     expect(container.textContent).toContain('Thép Việt Đức');
     expect(container.textContent).toContain('1.000.000\u00a0VNĐ ★');
   });
 
-  it('edits and saves estimate and sell prices via modals', async () => {
-    await renderPage();
+  it('edits and saves estimate price via modal', async () => {
+    await renderPage('/operations/price-book/estimates');
 
-    await clickTab('Giá dự toán & Chênh lệch');
     const editEstimateBtn = findButton('Sửa');
     expect(editEstimateBtn).toBeDefined();
     await act(async () => {
@@ -615,8 +671,10 @@ describe('PurchasePriceBookPage Characterization', () => {
       note: null,
     });
     expect(showToast).toHaveBeenCalledWith('success', 'Đã ghi giá dự toán.');
+  });
 
-    await clickTab('Phân tích Mua vào - Bán ra');
+  it('edits and saves sell price via modal', async () => {
+    await renderPage('/operations/price-book/margins');
     const editSellBtn = findButton('Sửa');
     expect(editSellBtn).toBeDefined();
     await act(async () => {

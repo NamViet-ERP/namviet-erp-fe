@@ -878,6 +878,7 @@
   .pur-erp--po .pur-erp__filter-grid :is(
     input.pur-erp__select,
     .erp-select-shell,
+    .hrm-select__trigger,
     .search-autocomplete__input,
     .search-autocomplete__input--compact,
     .supplier-autocomplete__input
@@ -889,6 +890,13 @@
     border: 1px solid var(--md-outline);
     background-color: var(--md-surface-container-high);
     box-sizing: border-box;
+  }
+  .pur-erp--po .pur-erp__filter-grid .hrm-select__trigger {
+    padding: 0 0.55rem;
+  }
+  .pur-erp--po .pur-erp__filter-grid .hrm-select__trigger--open {
+    border-color: var(--plan-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--plan-accent) 18%, transparent);
   }
   .pur-erp--po .pur-erp__filter-grid :is(
     .search-autocomplete__input,
@@ -1660,5 +1668,29 @@
     font-size: var(--fs-xs);
     color: var(--md-on-surface-variant);
     background: var(--pur-muted);
+  }
+
+  /* Hồ sơ mua hàng toolbar — inline 1 hàng trên desktop, không rớt dòng nút Xóa lọc */
+  .pur-docs__filters {
+    display: contents;
+  }
+  .pur-docs__toolbar .pur-docs__filter-project {
+    flex: 1 1 13rem;
+    min-width: 11rem;
+    max-width: 18rem;
+  }
+  .pur-docs__toolbar .pur-docs__filter-po {
+    flex: 1 1 11.5rem;
+    min-width: 10.5rem;
+    max-width: 16rem;
+  }
+  .pur-docs__toolbar .hrm-select {
+    flex: 0 1 11.5rem;
+    min-width: 10.5rem;
+    width: auto;
+  }
+  .pur-docs__toolbar .hrm-filter-reset {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 }

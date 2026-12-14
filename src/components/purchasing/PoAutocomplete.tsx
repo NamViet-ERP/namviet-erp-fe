@@ -11,6 +11,10 @@ interface PoAutocompleteProps {
   placeholder?: string;
   disabled?: boolean;
   allowClear?: boolean;
+  compact?: boolean;
+  allowFreeText?: boolean;
+  className?: string;
+  ariaLabel?: string;
 }
 
 function poLabel(o: PurchaseOrderApiDto) {
@@ -18,7 +22,7 @@ function poLabel(o: PurchaseOrderApiDto) {
   return `${o.code} · ${supplier} · ${formatCurrencyFull(o.totalAmount)}`;
 }
 
-/** Combobox chọn PO — không cho nhập mã tự do. */
+/** Combobox chọn PO — hỗ trợ chế độ compact và nhập lọc tự do khi bật allowFreeText. */
 export default function PoAutocomplete({
   value,
   onChange,
@@ -26,6 +30,10 @@ export default function PoAutocomplete({
   placeholder = 'Chọn đơn hàng PO…',
   disabled = false,
   allowClear = false,
+  compact = false,
+  allowFreeText = false,
+  className,
+  ariaLabel,
 }: PoAutocompleteProps) {
   const getKey = useCallback((o: PurchaseOrderApiDto) => o.code, []);
   const filterItem = useCallback(
@@ -34,7 +42,13 @@ export default function PoAutocomplete({
     [],
   );
   const resolveClosedLabel = useCallback(
-    (selected: PurchaseOrderApiDto | undefined) => (selected ? poLabel(selected) : ''),
+    (selected: PurchaseOrderApiDto | undefined) =>
+      selected ? (compact ? selected.code : poLabel(selected)) : (allowFreeText ? value : ''),
+    [compact, allowFreeText, value],
+  );
+  const resolveEditDraft = useCallback(
+    (selected: PurchaseOrderApiDto | undefined, closed: string) =>
+      selected ? selected.code : closed,
     [],
   );
 
@@ -47,6 +61,11 @@ export default function PoAutocomplete({
       value={value}
       onChange={onChange}
       resolveClosedLabel={resolveClosedLabel}
+      resolveEditDraft={allowFreeText ? resolveEditDraft : undefined}
+      allowFreeText={allowFreeText}
+      compact={compact}
+      className={className}
+      ariaLabel={ariaLabel}
       clearOnEmptyInput
       clearOnBlurEmpty
       allowClearOption={allowClear}

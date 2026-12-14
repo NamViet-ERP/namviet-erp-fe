@@ -101,13 +101,13 @@ export default function ProjectAutocomplete({
                 [{p.projectCode}]
               </span>
               {same && p.clientName ? (
-                <span className="text-xs text-[var(--md-on-surface-variant)] truncate font-normal">
+                <span className="text-xs text-[var(--md-on-surface-variant)] whitespace-normal break-words leading-snug font-normal">
                   — {p.clientName}
                 </span>
               ) : null}
             </div>
             {!same ? (
-              <div className="text-xs text-[var(--md-on-surface)] truncate w-full" title={nameText}>
+              <div className="text-xs text-[var(--md-on-surface)] whitespace-normal break-words leading-snug w-full" title={nameText}>
                 <span className="font-medium">{nameText}</span>
                 {p.clientName ? (
                   <span className="text-xs text-[var(--md-on-surface-variant)] ml-1.5 font-normal">

@@ -55,6 +55,11 @@ export const BOD_PERMISSIONS = [
   // BOD Specific Approvals & Sensitive Prices
   'wms.prices.view',
   'purchasing.pricebook.view',
+  'purchasing.pricebook.items.view',
+  'purchasing.pricebook.matrix.view',
+  'purchasing.pricebook.groups.view',
+  'purchasing.pricebook.estimates.view',
+  'purchasing.pricebook.margins.view',
   'purchasing.plans.approve_l2',
   'purchasing.plans.reject',
   'purchasing.estimates.approve_l2',
@@ -234,10 +239,21 @@ describe('Living Invariant: BOD & Department_Manager Role Verification', () => {
 
     it('can access all executive menu items in sidebar', () => {
       const exec360 = executiveMenu.find(m => m.id === 'exec-360')!;
-      const execPriceBook = executiveMenu.find(m => m.id === 'exec-price-book')!;
+      const priceBookIds = [
+        'exec-price-book-items',
+        'exec-price-book-matrix',
+        'exec-price-book-rfq',
+        'exec-price-book-groups',
+        'exec-price-book-estimates',
+        'exec-price-book-margins',
+      ];
 
       expect(isNavItemAccessible(BOD_PERMISSIONS, exec360)).toBe(true);
-      expect(isNavItemAccessible(BOD_PERMISSIONS, execPriceBook)).toBe(true);
+      for (const id of priceBookIds) {
+        const item = executiveMenu.find(m => m.id === id);
+        expect(item, `executiveMenu should include ${id}`).toBeDefined();
+        expect(isNavItemAccessible(BOD_PERMISSIONS, item!), `BOD should access ${id}`).toBe(true);
+      }
     });
 
     it('locks Admin module group and unlocks operational module groups in sidebar', () => {
@@ -324,9 +340,21 @@ describe('Living Invariant: BOD & Department_Manager Role Verification', () => {
       expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/members/list')).toBe(true);
     });
 
-    it('denies access to sensitive tender price book', () => {
-      expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/purchasing/price-book')).toBe(false);
-      expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/operations/price-book')).toBe(false);
+    it('allows RFQ route while denying the 5 sensitive price book tabs', () => {
+      expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/operations/price-book/rfq')).toBe(true);
+      expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/operations/price-book')).toBe(true);
+      expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, '/purchasing/price-book')).toBe(true);
+
+      const sensitiveRoutes = [
+        '/operations/price-book/items',
+        '/operations/price-book/matrix',
+        '/operations/price-book/groups',
+        '/operations/price-book/estimates',
+        '/operations/price-book/margins',
+      ];
+      for (const route of sensitiveRoutes) {
+        expect(canAccessRoute(DEPARTMENT_MANAGER_PERMISSIONS, route), `Dept Manager should NOT access ${route}`).toBe(false);
+      }
     });
 
     it('denies access to Admin IT configuration routes', () => {
@@ -359,12 +387,24 @@ describe('Living Invariant: BOD & Department_Manager Role Verification', () => {
       expect(getFallbackRoute(DEPARTMENT_MANAGER_PERMISSIONS)).toBe('/operations/dashboard');
     });
 
-    it('can access executive 360 but not price book in executive menu', () => {
+    it('can access executive 360 and RFQ but not the 5 sensitive price book items in executive menu', () => {
       const exec360 = executiveMenu.find(m => m.id === 'exec-360')!;
-      const execPriceBook = executiveMenu.find(m => m.id === 'exec-price-book')!;
+      const execRfq = executiveMenu.find(m => m.id === 'exec-price-book-rfq')!;
+      const sensitiveIds = [
+        'exec-price-book-items',
+        'exec-price-book-matrix',
+        'exec-price-book-groups',
+        'exec-price-book-estimates',
+        'exec-price-book-margins',
+      ];
 
       expect(isNavItemAccessible(DEPARTMENT_MANAGER_PERMISSIONS, exec360)).toBe(true);
-      expect(isNavItemAccessible(DEPARTMENT_MANAGER_PERMISSIONS, execPriceBook)).toBe(false);
+      expect(isNavItemAccessible(DEPARTMENT_MANAGER_PERMISSIONS, execRfq)).toBe(true);
+      for (const id of sensitiveIds) {
+        const item = executiveMenu.find(m => m.id === id);
+        expect(item, `executiveMenu should include ${id}`).toBeDefined();
+        expect(isNavItemAccessible(DEPARTMENT_MANAGER_PERMISSIONS, item!), `Dept Manager should NOT access ${id}`).toBe(false);
+      }
     });
 
     it('cannot access admin menu in sidebar', () => {

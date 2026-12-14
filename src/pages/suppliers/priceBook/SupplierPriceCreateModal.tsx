@@ -420,7 +420,7 @@ export default function SupplierPriceCreateModal({
             onChange={setUnit}
             preserveUnknownValue
             required
-            variant="hrm"
+            variant="form"
             disabled={isActiveEdit}
           />
 
@@ -495,7 +495,7 @@ export default function SupplierPriceCreateModal({
 
         <MaterialImageField
           label="Hình ảnh báo giá / vật tư"
-          variant="hrm"
+          variant="form"
           previewUrl={imageUrl ? (resolveMediaUrl(imageUrl) ?? null) : null}
           onSelectFile={file => void handleImageSelect(file)}
           onRemove={() => setImageUrl(null)}
@@ -522,14 +522,21 @@ export default function SupplierPriceCreateModal({
         ) : null}
 
         {canApprove && !isEdit ? (
-          <label className="flex items-center gap-2 text-[length:var(--fs-sm)] text-[var(--md-on-surface)] cursor-pointer select-none">
+          <label className="flex items-start gap-2.5 rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] px-3.5 py-2.5 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={autoApprove}
               onChange={e => setAutoApprove(e.target.checked)}
-              className="rounded border-[var(--md-outline)]"
+              className="mt-0.5 rounded border-[var(--md-outline)] shrink-0"
             />
-            <span>Duyệt ngay (chuyển thẳng sang trạng thái Hiệu lực)</span>
+            <span className="flex flex-col gap-0.5">
+              <span className="text-[length:var(--fs-sm)] font-medium text-[var(--md-on-surface)]">
+                Duyệt ngay (chuyển thẳng sang Đang hiệu lực)
+              </span>
+              <span className="text-[length:var(--fs-xs)] text-[var(--md-on-surface-variant)]">
+                Chỉ hiển thị cho tài khoản có quyền Duyệt (Admin / BLĐ / Trưởng phòng). Nhân viên thường tạo sẽ tự động vào Chờ duyệt.
+              </span>
+            </span>
           </label>
         ) : null}
       </form>

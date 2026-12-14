@@ -1,9 +1,22 @@
+export interface PrintVoucherSheetOptions {
+  documentTitle?: string;
+  pageSize?: string;
+  pageMargin?: string;
+}
+
 /**
- * In phiếu PO qua iframe ẩn — tránh header/footer trình duyệt
+ * In phiếu chứng từ (PO / DNTT) qua iframe ẩn — tránh header/footer trình duyệt
  * (title "Mayzer" + URL trang chi tiết).
  * Ngày giờ vẫn có thể hiện nếu user bật "Headers and footers" trong hộp thoại In.
  */
-export function printPoSheet(root: HTMLElement, documentTitle = 'Purchase Order'): boolean {
+export function printVoucherSheet(
+  root: HTMLElement,
+  options?: PrintVoucherSheetOptions,
+): boolean {
+  const documentTitle = options?.documentTitle ?? 'Voucher';
+  const pageSize = options?.pageSize ?? 'A4';
+  const pageMargin = options?.pageMargin ?? '10mm 12mm';
+
   const iframe = document.createElement('iframe');
   iframe.setAttribute('aria-hidden', 'true');
   iframe.setAttribute('title', documentTitle);
@@ -60,6 +73,13 @@ export function printPoSheet(root: HTMLElement, documentTitle = 'Purchase Order'
       --po-subtle: #64748b;
       --po-sep: #94a3b8;
       --po-white: #ffffff;
+      --md-on-surface: #0f172a;
+      --md-on-surface-variant: #475569;
+      --md-outline: #94a3b8;
+      --md-surface-container-low: #f1f5f9;
+      --md-surface-container-high: #ffffff;
+      --nv-navy: #0f2c59;
+      --nv-header-search-placeholder: #64748b;
     }
     *, *::before, *::after {
       -webkit-print-color-adjust: exact !important;
@@ -70,22 +90,37 @@ export function printPoSheet(root: HTMLElement, documentTitle = 'Purchase Order'
       margin: 0 !important;
       padding: 0 !important;
       background: #fff !important;
+      color: #0f172a !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
-    .po-voucher-print-sheet {
+    .po-voucher-print-sheet,
+    .pur-dntt__preview-sheet {
       display: block !important;
       position: static !important;
       width: 100% !important;
+      max-width: none !important;
+      min-height: 0 !important;
       margin: 0 !important;
       padding: 0 !important;
       border: none !important;
       box-shadow: none !important;
       background: #fff !important;
+      color: #0f172a !important;
     }
-    @page { size: A4; margin: 10mm 12mm; }
+    .pur-dntt__preview-sheet .dntt05 {
+      padding: 0 !important;
+      width: 100% !important;
+      max-width: none !important;
+      background: #fff !important;
+      color: #0f172a !important;
+    }
+    .no-print {
+      display: none !important;
+    }
+    @page { size: ${escapeHtml(pageSize)}; margin: ${escapeHtml(pageMargin)}; }
     @media print {
-      html, body { margin: 0 !important; padding: 0 !important; }
+      html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
     }
   </style>`);
 
@@ -98,7 +133,9 @@ export function printPoSheet(root: HTMLElement, documentTitle = 'Purchase Order'
     if (printed) return;
     printed = true;
     frameWindow.focus();
-    frameWindow.print();
+    if (typeof frameWindow.print === 'function') {
+      frameWindow.print();
+    }
   };
 
   const images = Array.from(frameDoc.images);
@@ -122,6 +159,14 @@ export function printPoSheet(root: HTMLElement, documentTitle = 'Purchase Order'
   window.setTimeout(triggerPrint, 3_000);
 
   return true;
+}
+
+export function printPoSheet(root: HTMLElement, documentTitle = 'Purchase Order'): boolean {
+  return printVoucherSheet(root, {
+    documentTitle,
+    pageSize: 'A4',
+    pageMargin: '10mm 12mm',
+  });
 }
 
 function escapeHtml(value: string): string {

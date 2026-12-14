@@ -1439,6 +1439,8 @@
     transition: border-color 160ms var(--md-easing),
                 box-shadow 160ms var(--md-easing),
                 background-color 160ms var(--md-easing);
+    -webkit-appearance: none;
+    -moz-appearance: none;
     appearance: none;
   }
   .form-select:hover:not(:disabled) {
@@ -1554,6 +1556,8 @@
   }
 
   .modal-form-bordered .form-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
     appearance: none;
     line-height: 1.4;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23374151' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5' /%3E%3C/svg%3E");
@@ -1865,11 +1869,9 @@
 
   .search-autocomplete__option--stack .search-autocomplete__name {
     white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    overflow: visible;
     font-weight: var(--fw-medium);
   }
 
@@ -1878,7 +1880,17 @@
     flex: 1;
     min-width: 0;
     text-align: left;
-    line-height: 1.25;
+    line-height: 1.3;
+  }
+
+  .search-autocomplete__name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    overflow: visible;
+  }
+
+  .supplier-autocomplete__name {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1894,6 +1906,16 @@
     background: var(--md-surface-container-low);
     padding: 2px 6px;
     border-radius: 4px;
+  }
+
+  .search-autocomplete__code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    overflow: visible;
+  }
+
+  .supplier-autocomplete__code {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

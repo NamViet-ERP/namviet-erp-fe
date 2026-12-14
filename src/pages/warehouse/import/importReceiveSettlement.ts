@@ -57,6 +57,10 @@ function parseQty(raw: string): number {
   return Number.isFinite(n) ? n : NaN;
 }
 
+function roundQty(n: number): number {
+  return Math.round(n * 10000) / 10000;
+}
+
 /** Khi đổi SL thực tế hoặc Lỗi → tự tính Thiếu = dự kiến − thực tế − lỗi (≥ 0). */
 export function recomputeShortage(
   draft: ReceiveLineDraft,
@@ -69,8 +73,31 @@ export function recomputeShortage(
   if (!Number.isFinite(accepted) || !Number.isFinite(defect)) {
     return next;
   }
-  const shortage = Math.max(0, Math.round((draft.planned - accepted - defect) * 10000) / 10000);
+  const shortage = Math.max(0, roundQty(draft.planned - accepted - defect));
   return { ...next, shortage: String(shortage) };
+}
+
+/** Khi đổi Lỗi hoặc Thiếu → kẹp trong [0, dự kiến − trường còn lại] và tự trừ vào SL thực tế. */
+export function recomputeAcceptedFromVariance(
+  draft: ReceiveLineDraft,
+  field: 'defect' | 'shortage',
+  value: string,
+): ReceiveLineDraft {
+  const parsed = parseQty(value);
+  if (!Number.isFinite(parsed)) {
+    return { ...draft, [field]: value };
+  }
+  const otherField = field === 'defect' ? 'shortage' : 'defect';
+  const otherParsed = parseQty(draft[otherField]);
+  const otherVal = Number.isFinite(otherParsed) ? Math.max(0, otherParsed) : 0;
+  const maxAllowed = Math.max(0, roundQty(draft.planned - otherVal));
+  const clamped = Math.min(maxAllowed, Math.max(0, roundQty(parsed)));
+  const accepted = Math.max(0, roundQty(draft.planned - clamped - otherVal));
+  return {
+    ...draft,
+    [field]: String(clamped),
+    accepted: String(accepted),
+  };
 }
 
 export function lineNeedsReason(draft: ReceiveLineDraft): boolean {
@@ -178,7 +205,8 @@ export function applyReceiveLinePatch(
     if (d.lineId !== lineId) return d;
     let next = { ...d, ...patch };
     if (patch.accepted !== undefined) next = recomputeShortage(next, 'accepted', patch.accepted);
-    if (patch.defect !== undefined) next = recomputeShortage(next, 'defect', patch.defect);
+    if (patch.defect !== undefined) next = recomputeAcceptedFromVariance(next, 'defect', patch.defect);
+    if (patch.shortage !== undefined) next = recomputeAcceptedFromVariance(next, 'shortage', patch.shortage);
     return next;
   });
 }

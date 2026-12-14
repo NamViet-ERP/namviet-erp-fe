@@ -123,7 +123,7 @@ export default function PurchasePaymentsPage() {
           },
         }]
       : []),
-    ...(row.status === 'submitted' && canCancel
+    ...((row.status === 'draft' || row.status === 'submitted') && canCancel
       ? [{
           label: 'Hủy đề nghị',
           icon: XCircle,

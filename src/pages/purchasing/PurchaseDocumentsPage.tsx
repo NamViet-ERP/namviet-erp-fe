@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Download, ExternalLink, FolderOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import HrmSelect from '../../components/hr/HrmSelect';
+import PoAutocomplete from '../../components/purchasing/PoAutocomplete';
 import ProjectAutocomplete from '../../components/purchasing/ProjectAutocomplete';
 import Button from '../../components/ui/Button';
 import EntityCodeLink from '../../components/ui/EntityCodeLink';
@@ -8,12 +10,13 @@ import FilterToolbar from '../../components/ui/FilterToolbar';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
-import SelectField from '../../components/ui/SelectField';
 import TableShell from '../../components/ui/TableShell';
 import { showToast } from '../../components/ui/Toast';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../constants/pagination';
+import { useDebounce } from '../../hooks/useDebounce';
 import { useProjects } from '../../hooks/useProjects';
 import { usePurchaseDocuments } from '../../hooks/usePurchaseDocuments';
+import { usePurchaseOrders } from '../../hooks/usePurchaseOrders';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { formatDateTimeVi } from '../../lib/hrm/formatters';
 import {
@@ -23,10 +26,6 @@ import {
 import { purchaseDocumentsService } from '../../services/purchaseDocumentsService';
 
 const COL_COUNT = 8;
-const DOC_TYPE_OPTIONS = [
-  { value: '', label: 'Tất cả loại' },
-  ...PURCHASE_DOC_TYPE_OPTIONS,
-];
 
 export default function PurchaseDocumentsPage() {
   const { data: projectsPage } = useProjects({ page: 1, pageSize: 200 });
@@ -40,16 +39,26 @@ export default function PurchaseDocumentsPage() {
   const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
+  const debouncedSearch = useDebounce(search, 250);
+  const debouncedPoCode = useDebounce(poCode, 250);
+
+  const { data: ordersPage } = usePurchaseOrders({
+    page: 1,
+    pageSize: 200,
+    projectCode: projectCode.trim() || undefined,
+  });
+  const orders = ordersPage?.items ?? [];
+
   const listParams = useMemo(
     () => ({
       page,
       pageSize,
-      search: search.trim() || undefined,
+      search: debouncedSearch.trim() || undefined,
       projectCode: projectCode.trim() || undefined,
-      poCode: poCode.trim() || undefined,
+      poCode: debouncedPoCode.trim() || undefined,
       docType: docType || undefined,
     }),
-    [page, pageSize, search, projectCode, poCode, docType],
+    [page, pageSize, debouncedSearch, projectCode, debouncedPoCode, docType],
   );
   const hasFilters = Boolean(search.trim() || projectCode.trim() || poCode.trim() || docType);
   const handleResetFilters = () => {
@@ -100,6 +109,7 @@ export default function PurchaseDocumentsPage() {
       />
       <SectionCard noPadding>
         <FilterToolbar
+          className="pur-docs__toolbar"
           search={search}
           onSearchChange={value => {
             setSearch(value);
@@ -109,8 +119,9 @@ export default function PurchaseDocumentsPage() {
           hasActiveFilters={hasFilters}
           onReset={handleResetFilters}
           filters={(
-            <div className="hrm-list-toolbar__filter-row hrm-list-toolbar__filter-row--selects">
+            <div className="pur-docs__filters">
               <ProjectAutocomplete
+                className="pur-docs__filter-project"
                 value={projectCode}
                 onChange={nextCode => {
                   setProjectCode(nextCode);
@@ -120,23 +131,28 @@ export default function PurchaseDocumentsPage() {
                 placeholder="Lọc dự án"
                 compact
               />
-              <input
-                className="form-input"
+              <PoAutocomplete
+                className="pur-docs__filter-po"
                 value={poCode}
-                onChange={e => {
-                  setPoCode(e.target.value);
+                onChange={next => {
+                  setPoCode(next);
                   setPage(1);
                 }}
+                orders={orders}
                 placeholder="Mã PO"
-                aria-label="Lọc mã PO"
+                allowClear
+                allowFreeText
+                compact
+                ariaLabel="Lọc mã PO"
               />
-              <SelectField
+              <HrmSelect
                 value={docType}
                 onChange={next => {
                   setDocType(next);
                   setPage(1);
                 }}
-                options={DOC_TYPE_OPTIONS}
+                options={PURCHASE_DOC_TYPE_OPTIONS}
+                placeholder="Tất cả loại"
                 aria-label="Lọc loại hồ sơ"
               />
             </div>

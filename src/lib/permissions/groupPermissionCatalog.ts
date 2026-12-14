@@ -137,8 +137,8 @@ const SIDEBAR_RESOURCE_META: Record<string, Record<string, ResourceMeta>> = {
     },
     PriceBook: {
       label: 'Mua hàng → Lịch sử giá & Sổ giá chào thầu',
-      sidebarPath: 'Mua hàng → Lịch sử giá & Sổ giá chào thầu',
-      description: 'Điều khiển Lịch sử giá (Mua hàng) và Sổ giá chào thầu (Điều hành).',
+      sidebarPath: 'Mua hàng → Lịch sử giá & Điều hành → Sổ giá chào thầu',
+      description: 'Điều khiển Lịch sử giá (Mua hàng) và 6 mục Sổ giá chào thầu (Điều hành): Mặt hàng, So sánh NCC, RFQ, Nhóm hàng, Giá dự toán, Mua vào - Bán ra.',
     },
     Warranties: {
       label: 'Mua hàng → Bảo hành / Khiếu nại',

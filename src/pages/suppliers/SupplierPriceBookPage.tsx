@@ -290,7 +290,7 @@ export default function SupplierPriceBookPage() {
                   leftIcon={Plus}
                   onClick={() => setCreateOpen(true)}
                 >
-                  + Thêm giá NCC
+                  Thêm giá NCC
                 </Button>
               </>
             ) : null}
@@ -459,7 +459,7 @@ export default function SupplierPriceBookPage() {
                   </Button>
                 ) : canCreate ? (
                   <Button type="button" variant="filled" size="sm" leftIcon={Plus} onClick={() => setCreateOpen(true)}>
-                    + Thêm giá NCC
+                    Thêm giá NCC
                   </Button>
                 ) : undefined
               }

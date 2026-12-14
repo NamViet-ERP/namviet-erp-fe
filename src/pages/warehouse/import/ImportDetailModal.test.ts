@@ -549,4 +549,94 @@ describe('ImportDetailModal Characterization', () => {
     const dialog = getDialog();
     expect(dialog.textContent).not.toContain('Hủy duyệt thực tế');
   });
+
+  it('pending settlement mode: increasing Lỗi or Thiếu via +/- or input automatically reduces SL thực tế and clamps total to planned', async () => {
+    const pendingVoucher = buildImportVoucher({
+      status: 'pending',
+      receiptEvaluation: 'Kiểm đếm thực tế tại kho.',
+      attachments: [
+        {
+          id: 'att-photo-1',
+          kind: 'photo',
+          fileName: 'anh-hang.jpg',
+          storageKey: 'imports/anh-hang.jpg',
+          uploadedAt: '2026-11-25T09:00:00Z',
+        },
+        {
+          id: 'att-doc-1',
+          kind: 'document',
+          fileName: 'bbgh.pdf',
+          storageKey: 'imports/bbgh.pdf',
+          uploadedAt: '2026-11-25T09:01:00Z',
+        },
+      ],
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: pendingVoucher,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          canUpdateEvidence: true,
+          onApprove: vi.fn(),
+        }),
+      );
+    });
+
+    const dialog = getDialog();
+    const acceptedInput = dialog.querySelector('input[aria-label="SL thực tế VT-THEP-001"]') as HTMLInputElement;
+    const defectInput = dialog.querySelector('input[aria-label="Lỗi VT-THEP-001"]') as HTMLInputElement;
+    const shortageInput = dialog.querySelector('input[aria-label="Thiếu VT-THEP-001"]') as HTMLInputElement;
+
+    const defectStepper = defectInput.closest('.qty-stepper') as HTMLElement;
+    const defectPlusBtn = defectStepper.querySelectorAll('button')[1] as HTMLButtonElement;
+    const shortageStepper = shortageInput.closest('.qty-stepper') as HTMLElement;
+    const shortagePlusBtn = shortageStepper.querySelectorAll('button')[1] as HTMLButtonElement;
+    const shortageMinusBtn = shortageStepper.querySelectorAll('button')[0] as HTMLButtonElement;
+
+    expect(acceptedInput.value).toBe('100');
+    expect(defectInput.value).toBe('0');
+    expect(shortageInput.value).toBe('0');
+
+    // Click + on Lỗi -> Lỗi=1, SL thực tế=99
+    await act(async () => {
+      defectPlusBtn.click();
+    });
+    expect(defectInput.value).toBe('1');
+    expect(shortageInput.value).toBe('0');
+    expect(acceptedInput.value).toBe('99');
+
+    // Click + on Thiếu -> Lỗi=1, Thiếu=1, SL thực tế=98
+    await act(async () => {
+      shortagePlusBtn.click();
+    });
+    expect(defectInput.value).toBe('1');
+    expect(shortageInput.value).toBe('1');
+    expect(acceptedInput.value).toBe('98');
+
+    // Click - on Thiếu -> Lỗi=1, Thiếu=0, SL thực tế=99
+    await act(async () => {
+      shortageMinusBtn.click();
+    });
+    expect(defectInput.value).toBe('1');
+    expect(shortageInput.value).toBe('0');
+    expect(acceptedInput.value).toBe('99');
+
+    // Type 10 in Lỗi -> Lỗi=10, SL thực tế=90
+    await act(async () => {
+      setInputValue(defectInput, '10');
+    });
+    expect(defectInput.value).toBe('10');
+    expect(acceptedInput.value).toBe('90');
+
+    // Type 95 in Thiếu (exceeding planned - defect = 90) -> clamped to 90, SL thực tế=0
+    await act(async () => {
+      setInputValue(shortageInput, '95');
+    });
+    expect(shortageInput.value).toBe('90');
+    expect(defectInput.value).toBe('10');
+    expect(acceptedInput.value).toBe('0');
+  });
 });

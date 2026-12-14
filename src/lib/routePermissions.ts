@@ -146,8 +146,40 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
     permissions: ['purchasing.estimates.view'],
   },
   {
+    match: p => p === '/operations/price-book/items',
+    permissions: ['purchasing.pricebook.items.view'],
+  },
+  {
+    match: p => p === '/operations/price-book/matrix',
+    permissions: ['purchasing.pricebook.matrix.view'],
+  },
+  {
+    match: p => p === '/operations/price-book/rfq',
+    permissions: ['purchasing.rfq.view'],
+  },
+  {
+    match: p => p === '/operations/price-book/groups',
+    permissions: ['purchasing.pricebook.groups.view'],
+  },
+  {
+    match: p => p === '/operations/price-book/estimates',
+    permissions: ['purchasing.pricebook.estimates.view'],
+  },
+  {
+    match: p => p === '/operations/price-book/margins',
+    permissions: ['purchasing.pricebook.margins.view'],
+  },
+  {
     match: p => p === '/purchasing/price-book' || p === '/operations/price-book',
-    permissions: ['purchasing.pricebook.view'],
+    permissions: [
+      'purchasing.pricebook.items.view',
+      'purchasing.pricebook.matrix.view',
+      'purchasing.rfq.view',
+      'purchasing.pricebook.groups.view',
+      'purchasing.pricebook.estimates.view',
+      'purchasing.pricebook.margins.view',
+      'purchasing.pricebook.view',
+    ],
   },
   {
     match: p => p === '/purchasing/price-history',

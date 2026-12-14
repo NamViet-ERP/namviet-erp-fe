@@ -436,7 +436,7 @@ export const suppliersMenu: SidebarMenuItem[] = [
   },
 ];
 
-/** Trung tâm Điều hành — Điều hành 360°, Sổ giá chào thầu. */
+/** Trung tâm Điều hành — Điều hành 360°, 6 phân hệ Sổ giá chào thầu & Phân tích. */
 export const executiveMenu: SidebarMenuItem[] = [
   {
     id: 'exec-360',
@@ -446,11 +446,46 @@ export const executiveMenu: SidebarMenuItem[] = [
     permission: 'wms.projects.view:all',
   },
   {
-    id: 'exec-price-book',
-    label: 'Sổ giá chào thầu',
+    id: 'exec-price-book-items',
+    label: 'Sổ giá theo mặt hàng',
     icon: BookOpen,
-    path: '/operations/price-book',
-    permission: 'purchasing.pricebook.view',
+    path: '/operations/price-book/items',
+    permission: 'purchasing.pricebook.items.view',
+  },
+  {
+    id: 'exec-price-book-matrix',
+    label: 'So sánh giá NCC',
+    icon: ArrowLeftRight,
+    path: '/operations/price-book/matrix',
+    permission: 'purchasing.pricebook.matrix.view',
+  },
+  {
+    id: 'exec-price-book-rfq',
+    label: 'Giá chào thầu (RFQ)',
+    icon: ScrollText,
+    path: '/operations/price-book/rfq',
+    permission: 'purchasing.rfq.view',
+  },
+  {
+    id: 'exec-price-book-groups',
+    label: 'Phân tích nhóm hàng',
+    icon: PieChart,
+    path: '/operations/price-book/groups',
+    permission: 'purchasing.pricebook.groups.view',
+  },
+  {
+    id: 'exec-price-book-estimates',
+    label: 'Giá dự toán & Chênh lệch',
+    icon: Calculator,
+    path: '/operations/price-book/estimates',
+    permission: 'purchasing.pricebook.estimates.view',
+  },
+  {
+    id: 'exec-price-book-margins',
+    label: 'Mua vào - Bán ra',
+    icon: BarChart3,
+    path: '/operations/price-book/margins',
+    permission: 'purchasing.pricebook.margins.view',
   },
 ];
 
@@ -521,7 +556,17 @@ export const unifiedSidebarMenu: SidebarMenuItem[] = [
     label: 'Điều hành',
     icon: Activity,
     path: '/operations/executive-360',
-    permission: ['admin.users.view:all', 'purchasing.pricebook.view', 'wms.projects.view:all'],
+    permission: [
+      'admin.users.view:all',
+      'purchasing.pricebook.view',
+      'purchasing.pricebook.items.view',
+      'purchasing.pricebook.matrix.view',
+      'purchasing.rfq.view',
+      'purchasing.pricebook.groups.view',
+      'purchasing.pricebook.estimates.view',
+      'purchasing.pricebook.margins.view',
+      'wms.projects.view:all',
+    ],
     children: toSidebarChildren(executiveMenu),
   },
   {

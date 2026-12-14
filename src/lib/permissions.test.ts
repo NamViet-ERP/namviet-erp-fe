@@ -129,11 +129,34 @@ describe('routePermissions', () => {
     expect(getRequiredPermissionsForPath('/operations/estimate-procurement/abc')).toEqual([
       'purchasing.estimates.view',
     ]);
-    expect(getRequiredPermissionsForPath('/purchasing/price-book')).toEqual([
+    const priceBookUnion = [
+      'purchasing.pricebook.items.view',
+      'purchasing.pricebook.matrix.view',
+      'purchasing.rfq.view',
+      'purchasing.pricebook.groups.view',
+      'purchasing.pricebook.estimates.view',
+      'purchasing.pricebook.margins.view',
       'purchasing.pricebook.view',
+    ];
+    expect(getRequiredPermissionsForPath('/purchasing/price-book')).toEqual(priceBookUnion);
+    expect(getRequiredPermissionsForPath('/operations/price-book')).toEqual(priceBookUnion);
+    expect(getRequiredPermissionsForPath('/operations/price-book/items')).toEqual([
+      'purchasing.pricebook.items.view',
     ]);
-    expect(getRequiredPermissionsForPath('/operations/price-book')).toEqual([
-      'purchasing.pricebook.view',
+    expect(getRequiredPermissionsForPath('/operations/price-book/matrix')).toEqual([
+      'purchasing.pricebook.matrix.view',
+    ]);
+    expect(getRequiredPermissionsForPath('/operations/price-book/rfq')).toEqual([
+      'purchasing.rfq.view',
+    ]);
+    expect(getRequiredPermissionsForPath('/operations/price-book/groups')).toEqual([
+      'purchasing.pricebook.groups.view',
+    ]);
+    expect(getRequiredPermissionsForPath('/operations/price-book/estimates')).toEqual([
+      'purchasing.pricebook.estimates.view',
+    ]);
+    expect(getRequiredPermissionsForPath('/operations/price-book/margins')).toEqual([
+      'purchasing.pricebook.margins.view',
     ]);
     expect(getRequiredPermissionsForPath('/purchasing/price-history')).toEqual([
       'purchasing.pricebook.view',
@@ -310,6 +333,11 @@ describe('permission catalog labels', () => {
     expect(getActionType('purchasing.plans.import')).toBe('export');
     expect(getActionType('wms.prices.view')).toBe('price');
     expect(getActionType('purchasing.pricebook.view')).toBe('price');
+    expect(getActionType('purchasing.pricebook.items.view')).toBe('price');
+    expect(getActionType('purchasing.pricebook.matrix.view')).toBe('price');
+    expect(getActionType('purchasing.pricebook.groups.view')).toBe('price');
+    expect(getActionType('purchasing.pricebook.estimates.view')).toBe('price');
+    expect(getActionType('purchasing.pricebook.margins.view')).toBe('price');
     expect(getActionType('purchasing.pricebook.update')).toBe('price');
     expect(getActionType('admin.users.lock')).toBe('lock');
   });

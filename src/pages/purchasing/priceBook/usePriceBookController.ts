@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useSession } from '../../../auth/AuthProvider';
 import { rootCategoryIdOf } from '../../../components/purchasing/MaterialByGroupFields';
 import { showToast } from '../../../components/ui/Toast';
@@ -52,11 +52,22 @@ export const PRICE_BOOK_YEAR_OPTIONS = PRICE_BOOK_YEARS.map(String);
 export const PRICE_BOOK_QUARTER_OPTIONS = ['Quý 1', 'Quý 2', 'Quý 3', 'Quý 4'];
 export const PRICE_BOOK_MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => `Tháng ${i + 1}`);
 
-function parsePriceBookTab(raw: string | null): PriceBookTab {
+const PRICE_BOOK_TAB_ORDER: PriceBookTab[] = ['items', 'matrix', 'rfq', 'groups', 'estimates', 'margins'];
+
+export const PRICE_BOOK_TAB_PERMISSIONS: Record<PriceBookTab, string> = {
+  items: 'purchasing.pricebook.items.view',
+  matrix: 'purchasing.pricebook.matrix.view',
+  rfq: 'purchasing.rfq.view',
+  groups: 'purchasing.pricebook.groups.view',
+  estimates: 'purchasing.pricebook.estimates.view',
+  margins: 'purchasing.pricebook.margins.view',
+};
+
+function parseValidPriceBookTab(raw: string | null | undefined): PriceBookTab | null {
   if (raw === 'items' || raw === 'matrix' || raw === 'rfq' || raw === 'groups' || raw === 'estimates' || raw === 'margins') {
     return raw;
   }
-  return 'items';
+  return null;
 }
 
 export function usePriceBookController() {
@@ -87,20 +98,32 @@ export function usePriceBookController() {
   const canUpdateRfq = has('purchasing.rfq.update');
   const canUpdateBook = has('purchasing.pricebook.update');
 
+  const navigate = useNavigate();
+  const { tab: tabParam } = useParams<{ tab?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = parsePriceBookTab(searchParams.get('tab'));
+  const firstPermittedTab = useMemo<PriceBookTab>(() => {
+    const found = PRICE_BOOK_TAB_ORDER.find(t => has(PRICE_BOOK_TAB_PERMISSIONS[t]));
+    return found ?? 'items';
+  }, [has]);
+  const parsedParamTab = parseValidPriceBookTab(tabParam);
+  const parsedQueryTab = parseValidPriceBookTab(searchParams.get('tab'));
+  const tab: PriceBookTab = parsedParamTab ?? parsedQueryTab ?? firstPermittedTab;
   const detailCode = searchParams.get('code') || null;
   const setTab = useCallback((nextTab: PriceBookTab) => {
-    setSearchParams(
-      prev => {
-        const next = new URLSearchParams(prev);
-        if (nextTab === 'items') next.delete('tab');
-        else next.set('tab', nextTab);
-        return next;
-      },
-      { replace: true },
-    );
-  }, [setSearchParams]);
+    const next = new URLSearchParams(searchParams);
+    next.delete('tab');
+    const qs = next.toString();
+    navigate(`/operations/price-book/${nextTab}${qs ? `?${qs}` : ''}`, { replace: true });
+  }, [navigate, searchParams]);
+  useEffect(() => {
+    if (!tabParam) {
+      const targetTab = parsedQueryTab ?? firstPermittedTab;
+      const next = new URLSearchParams(searchParams);
+      next.delete('tab');
+      const qs = next.toString();
+      navigate(`/operations/price-book/${targetTab}${qs ? `?${qs}` : ''}`, { replace: true });
+    }
+  }, [tabParam, parsedQueryTab, firstPermittedTab, searchParams, navigate]);
   const setDetailCode = useCallback((code: string | null) => {
     setSearchParams(prev => {
       const next = new URLSearchParams(prev);
@@ -402,15 +425,11 @@ export function usePriceBookController() {
       onClose: () => setDetailCode(null),
       onAddRfq: (code: string) => {
         setRfqPresetCode(code);
-        setSearchParams(
-          prev => {
-            const next = new URLSearchParams(prev);
-            next.delete('code');
-            next.set('tab', 'rfq');
-            return next;
-          },
-          { replace: true },
-        );
+        const next = new URLSearchParams(searchParams);
+        next.delete('code');
+        next.delete('tab');
+        const qs = next.toString();
+        navigate(`/operations/price-book/rfq${qs ? `?${qs}` : ''}`, { replace: true });
       },
     },
     adminMarkupModalProps: {

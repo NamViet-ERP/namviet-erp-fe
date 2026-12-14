@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as printSheetModule from '../../lib/purchasing/printPoSheet';
 import { purchaseOrdersService } from '../../services/purchaseOrdersService';
 import { purchasePaymentDocTypesService } from '../../services/purchasePaymentDocTypesService';
 import { purchasePaymentPlansService } from '../../services/purchasePaymentPlansService';
@@ -500,6 +503,22 @@ describe('PurchasePaymentDetailPage characterization', () => {
     expect(purchasePaymentsService.submit).toHaveBeenCalledWith('DNTT-2026-009');
   });
 
+  it('detail mode: draft payment supports Hủy đề nghị and calls cancel endpoint', async () => {
+    const draftPayment = makePayment({ status: 'draft' });
+    vi.mocked(purchasePaymentsService.getByCode).mockResolvedValue(draftPayment);
+    vi.mocked(purchasePaymentsService.cancel).mockResolvedValue({ ...draftPayment, status: 'cancelled' });
+
+    await renderPaymentPage('/purchasing/payments/DNTT-2026-009');
+
+    const cancelBtn = findButtonByText(container, 'Hủy đề nghị');
+    await act(async () => {
+      cancelBtn.click();
+    });
+    await flushQueries();
+
+    expect(purchasePaymentsService.cancel).toHaveBeenCalledWith('DNTT-2026-009');
+  });
+
   it('detail mode: submitted payment supports Ghi nhận đã thanh toán and Hủy đề nghị', async () => {
     const submittedPayment = makePayment({ status: 'submitted' });
     vi.mocked(purchasePaymentsService.getByCode).mockResolvedValue(submittedPayment);
@@ -952,5 +971,73 @@ describe('PurchasePaymentDetailPage characterization', () => {
     await renderPaymentPage('/purchasing/payments/DNTT-2026-009');
 
     expect(container.textContent).toContain('Gộp 50% PO');
+  });
+
+  it('renders strictly A4 portrait paper preview without orientation switcher and prints cleanly via printVoucherSheet', async () => {
+    const draftPayment = makePayment({ status: 'draft' });
+    vi.mocked(purchasePaymentsService.getByCode).mockResolvedValue(draftPayment);
+    const printSpy = vi.spyOn(printSheetModule, 'printVoucherSheet').mockReturnValue(true);
+
+    await renderPaymentPage('/purchasing/payments/DNTT-2026-009');
+
+    const sheet = container.querySelector('.pur-dntt__preview-sheet') as HTMLElement;
+    expect(sheet).toBeTruthy();
+    expect(sheet.getAttribute('data-paper-format')).toBe('a4-portrait');
+    expect(sheet.classList.contains('pur-dntt__preview-sheet--a4')).toBe(true);
+    expect(container.textContent).toContain('Giấy đề nghị thanh toán · chuẩn khổ A4 dọc');
+    expect(container.textContent).toContain('Khổ A4 (210 × 297 mm)');
+
+    expect(container.querySelector('[role="radiogroup"][aria-label="Khổ giấy xem trước"]')).toBeNull();
+    expect(container.textContent).not.toContain('A4 ngang');
+    expect(container.textContent).not.toContain('Tự do');
+
+    const printBtn = findButtonByText(container, 'In');
+    await act(async () => {
+      printBtn.click();
+    });
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    expect(printSpy).toHaveBeenCalledWith(sheet, {
+      documentTitle: 'DNTT-2026-009',
+      pageSize: 'A4 portrait',
+      pageMargin: '12mm',
+    });
+  });
+
+  it('CSS invariants: Mẫu 05-TT does not truncate ref/sign/po-tile text and @media print keeps 4 signature columns on A4', () => {
+    const cssPath = resolve(process.cwd(), 'src/styles/modules/purchasing/payments-and-print.css');
+    const css = readFileSync(cssPath, 'utf8');
+
+    const extractRule = (selectorPattern: RegExp): string => {
+      const m = css.match(selectorPattern);
+      expect(m, `Missing CSS rule for ${selectorPattern}`).toBeTruthy();
+      return m![0];
+    };
+
+    for (const pattern of [
+      /\.pur-dntt__po-tile strong\s*\{[^}]*\}/,
+      /\.dntt05__who strong\s*\{[^}]*\}/,
+      /\.dntt05__ref strong\s*\{[^}]*\}/,
+      /\.dntt05__sign-name\s*\{[^}]*\}/,
+    ]) {
+      const block = extractRule(pattern);
+      expect(block).not.toContain('text-overflow: ellipsis');
+      expect(block).not.toContain('white-space: nowrap');
+      expect(block).toContain('white-space: normal');
+      expect(block).toContain('overflow-wrap: anywhere');
+    }
+
+    const printStart = css.indexOf('@media print {');
+    expect(printStart).toBeGreaterThan(-1);
+    const printSection = css.slice(printStart);
+
+    const deskRule = extractRule(/\.pur-dntt__desk\s*\{[^}]*padding:[^}]*\}/);
+    expect(deskRule).toContain('overflow-x: auto');
+    expect(deskRule).toContain('overflow-y: visible');
+    expect(css).not.toContain('overscroll-behavior: contain');
+
+    expect(printSection).toMatch(/\.dntt05__signs\s*\{[^}]*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
+    expect(printSection).toMatch(/\.dntt05__signs\s*\{[^}]*break-inside:\s*avoid/);
+    expect(printSection).toMatch(/\.dntt05__refs\s*\{[^}]*break-inside:\s*avoid/);
+    expect(printSection).toMatch(/\.dntt05__ref\s*\{[^}]*grid-template-columns:\s*6rem minmax\(0,\s*1fr\)/);
   });
 });

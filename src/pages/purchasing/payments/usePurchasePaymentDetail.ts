@@ -18,6 +18,7 @@ import {
 } from '../../../hooks/usePurchasePayments';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { formatDateCell } from '../../../lib/hrm/formatters';
+import { printVoucherSheet } from '../../../lib/purchasing/printPoSheet';
 import { resolvePaymentDocTypeLabel } from '../../../services/purchasePaymentDocTypesService';
 import type {
   CreatePurchasePaymentVatLineRequest,
@@ -745,7 +746,18 @@ export function usePurchasePaymentDetail() {
   };
 
   const back = () => navigate('/purchasing/payments');
-  const printDoc = () => window.print();
+  const printDoc = () => {
+    const sheet = document.querySelector('.pur-dntt__preview-sheet');
+    if (sheet instanceof HTMLElement) {
+      const ok = printVoucherSheet(sheet, {
+        documentTitle: payment?.code || 'Giay-de-nghi-thanh-toan',
+        pageSize: 'A4 portrait',
+        pageMargin: '12mm',
+      });
+      if (ok) return;
+    }
+    window.print();
+  };
   const viewPayment = (targetCode: string) => navigate(`/purchasing/payments/${encodeURIComponent(targetCode)}`);
 
   return {

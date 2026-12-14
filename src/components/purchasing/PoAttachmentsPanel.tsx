@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Download, FileText, Save, Trash2, Upload } from 'lucide-react';
+import { Download, Eye, FileText, Save, Trash2, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import Button from '../ui/Button';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import Modal from '../ui/Modal';
 import { showToast } from '../ui/Toast';
 import { getApiErrorMessage, saveBlob } from '../../lib/apiClient';
 import { formatDateTimeVi } from '../../lib/hrm/formatters';
@@ -18,6 +19,18 @@ import { PURCHASE_DOC_TYPE_OPTIONS } from '../../lib/purchasing/purchaseDocTypes
 /** Ô hồ sơ trên chi tiết PO — đủ loại Phase 3. */
 const ATTACHMENT_SLOTS = PURCHASE_DOC_TYPE_OPTIONS;
 const OPTIMISTIC_ID_PREFIX = '__optimistic__:';
+
+function isImageFileName(fileName: string): boolean {
+  return /\.(jpe?g|png|webp|gif)$/i.test(fileName);
+}
+
+function isPdfFileName(fileName: string): boolean {
+  return /\.pdf$/i.test(fileName);
+}
+
+function isPreviewableFileName(fileName: string): boolean {
+  return isImageFileName(fileName) || isPdfFileName(fileName);
+}
 
 interface PendingAttachment {
   localId: string;
@@ -43,6 +56,7 @@ interface PoAttachmentSlotProps {
   onRemovePending: (localId: string) => void;
   onDeleteSaved: (attachmentId: string, fileName: string) => void;
   onDownload: (attachmentId: string, fileName: string) => Promise<void>;
+  onPreview: (attachment: PurchaseOrderAttachmentApiDto) => void;
 }
 
 function PoAttachmentSlot({
@@ -56,6 +70,7 @@ function PoAttachmentSlot({
   onRemovePending,
   onDeleteSaved,
   onDownload,
+  onPreview,
 }: PoAttachmentSlotProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const count = items.length + pending.length;
@@ -131,6 +146,7 @@ function PoAttachmentSlot({
           ))}
           {items.map(att => {
             const isOptimistic = att.id.startsWith(OPTIMISTIC_ID_PREFIX);
+            const previewable = !isOptimistic && isPreviewableFileName(att.fileName);
             const metaText = isOptimistic
               ? 'Đang lưu…'
               : `${formatDateTimeVi(att.uploadedAt) ?? '—'}${att.uploadedByName ? ` · ${att.uploadedByName}` : ''}`;
@@ -146,15 +162,40 @@ function PoAttachmentSlot({
                 <div className="po-attach-slot__file">
                   <FileText size={14} strokeWidth={1.75} aria-hidden />
                   <div className="min-w-0 flex-1">
-                    <div className="po-attach-slot__filename" title={att.fileName}>
-                      {att.fileName}
-                    </div>
+                    {previewable ? (
+                      <button
+                        type="button"
+                        className="po-attach-slot__filename po-attach-slot__filename--link"
+                        title={`Xem nhanh ${att.fileName}`}
+                        disabled={busy}
+                        onClick={() => onPreview(att)}
+                      >
+                        {att.fileName}
+                      </button>
+                    ) : (
+                      <div className="po-attach-slot__filename" title={att.fileName}>
+                        {att.fileName}
+                      </div>
+                    )}
                     <div className="po-attach-slot__meta" title={metaText}>
                       {metaText}
                     </div>
                   </div>
                 </div>
                 <div className="po-attach-slot__actions">
+                  {previewable ? (
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      size="sm"
+                      title={`Xem nhanh ${att.fileName}`}
+                      aria-label={`Xem nhanh ${att.fileName}`}
+                      disabled={busy}
+                      onClick={() => onPreview(att)}
+                    >
+                      <Eye size={13} strokeWidth={1.75} aria-hidden />
+                    </Button>
+                  ) : null}
                   <Button
                     type="button"
                     variant="outlined"
@@ -203,6 +244,24 @@ export default function PoAttachmentsPanel({
   const [pending, setPending] = useState<PendingAttachment[]>([]);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; fileName: string } | null>(null);
+  const [previewTarget, setPreviewTarget] = useState<PurchaseOrderAttachmentApiDto | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+  const previewReqSeqRef = useRef(0);
+
+  const revokePreviewUrl = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+  };
+
+  useEffect(() => () => {
+    previewReqSeqRef.current += 1;
+    revokePreviewUrl();
+  }, []);
 
   const hasUnsaved = pending.length > 0;
 
@@ -329,6 +388,41 @@ export default function PoAttachmentsPanel({
     }
   };
 
+  const closePreview = () => {
+    previewReqSeqRef.current += 1;
+    revokePreviewUrl();
+    setPreviewTarget(null);
+    setPreviewUrl(null);
+    setPreviewLoading(false);
+    setPreviewError(null);
+  };
+
+  const handlePreview = (attachment: PurchaseOrderAttachmentApiDto) => {
+    const reqSeq = ++previewReqSeqRef.current;
+    revokePreviewUrl();
+    setPreviewTarget(attachment);
+    setPreviewUrl(null);
+    setPreviewError(null);
+    setPreviewLoading(true);
+
+    void (async () => {
+      try {
+        const blob = await purchaseOrdersService.downloadAttachment(poCode, attachment.id);
+        if (reqSeq !== previewReqSeqRef.current) return;
+        const url = URL.createObjectURL(blob);
+        previewUrlRef.current = url;
+        setPreviewUrl(url);
+      } catch (err) {
+        if (reqSeq !== previewReqSeqRef.current) return;
+        setPreviewError(getApiErrorMessage(err, 'Không tải được xem trước hồ sơ.'));
+      } finally {
+        if (reqSeq === previewReqSeqRef.current) {
+          setPreviewLoading(false);
+        }
+      }
+    })();
+  };
+
   const totalInSlots = ATTACHMENT_SLOTS.reduce((sum, slot) => {
     const saved = attachments.filter(a => a.docType === slot.value).length;
     const draft = pending.filter(p => p.docType === slot.value).length;
@@ -378,6 +472,7 @@ export default function PoAttachmentsPanel({
               onRemovePending={removePending}
               onDeleteSaved={(id, fileName) => setDeleteTarget({ id, fileName })}
               onDownload={handleDownload}
+              onPreview={handlePreview}
             />
           ))}
         </div>
@@ -394,6 +489,61 @@ export default function PoAttachmentsPanel({
         confirmLabel="Xóa"
         variant="danger"
       />
+
+      <Modal
+        isOpen={Boolean(previewTarget)}
+        onClose={closePreview}
+        title={previewTarget?.fileName ?? 'Xem nhanh hồ sơ'}
+        size="lg"
+        footer={previewTarget ? (
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="outlined"
+              size="sm"
+              onClick={closePreview}
+            >
+              Đóng
+            </Button>
+            <Button
+              type="button"
+              variant="filled"
+              size="sm"
+              leftIcon={Download}
+              disabled={saving}
+              onClick={() => {
+                void handleDownload(previewTarget.id, previewTarget.fileName);
+              }}
+            >
+              Tải xuống
+            </Button>
+          </div>
+        ) : null}
+      >
+        {previewTarget ? (
+          <div className="po-installment-doc__preview">
+            {previewLoading ? (
+              <p className="pur-detail__muted">Đang tải xem trước…</p>
+            ) : previewError ? (
+              <p className="pur-detail__muted">{previewError}</p>
+            ) : previewUrl ? (
+              isImageFileName(previewTarget.fileName) ? (
+                <img
+                  src={previewUrl}
+                  alt={previewTarget.fileName}
+                  className="po-installment-doc__preview-img"
+                />
+              ) : (
+                <iframe
+                  src={previewUrl}
+                  title={previewTarget.fileName}
+                  className="po-attach-preview__pdf"
+                />
+              )
+            ) : null}
+          </div>
+        ) : null}
+      </Modal>
     </section>
   );
 }

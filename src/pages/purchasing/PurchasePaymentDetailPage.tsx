@@ -95,6 +95,18 @@ export default function PurchasePaymentDetailPage() {
                   {vm.createPending ? 'Đang lưu…' : 'Lưu DNTT'}
                 </Button>
               ) : null}
+              {!vm.isCreate && (vm.payment?.status === 'draft' || vm.payment?.status === 'submitted') && vm.canCancel ? (
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="sm"
+                  leftIcon={XCircle}
+                  disabled={vm.cancelPending}
+                  onClick={() => { void vm.onCancelPayment(); }}
+                >
+                  {vm.cancelPending ? 'Đang hủy…' : 'Hủy đề nghị'}
+                </Button>
+              ) : null}
               {!vm.isCreate && vm.payment?.status === 'draft' && vm.canSubmit ? (
                 <Button
                   type="button"
@@ -107,33 +119,17 @@ export default function PurchasePaymentDetailPage() {
                   {vm.submitPending ? 'Đang gửi…' : 'Gửi đề nghị'}
                 </Button>
               ) : null}
-              {!vm.isCreate && vm.payment?.status === 'submitted' ? (
-                <>
-                  {vm.canCancel ? (
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      size="sm"
-                      leftIcon={XCircle}
-                      disabled={vm.cancelPending}
-                      onClick={() => { void vm.onCancelPayment(); }}
-                    >
-                      {vm.cancelPending ? 'Đang hủy…' : 'Hủy đề nghị'}
-                    </Button>
-                  ) : null}
-                  {vm.canPay ? (
-                    <Button
-                      type="button"
-                      variant="filled"
-                      size="sm"
-                      leftIcon={CircleCheck}
-                      disabled={vm.payPending}
-                      onClick={() => { void vm.onPayPayment(); }}
-                    >
-                      {vm.payPending ? 'Đang xử lý…' : 'Ghi nhận đã thanh toán'}
-                    </Button>
-                  ) : null}
-                </>
+              {!vm.isCreate && vm.payment?.status === 'submitted' && vm.canPay ? (
+                <Button
+                  type="button"
+                  variant="filled"
+                  size="sm"
+                  leftIcon={CircleCheck}
+                  disabled={vm.payPending}
+                  onClick={() => { void vm.onPayPayment(); }}
+                >
+                  {vm.payPending ? 'Đang xử lý…' : 'Ghi nhận đã thanh toán'}
+                </Button>
               ) : null}
             </div>
           )}
@@ -213,15 +209,21 @@ export default function PurchasePaymentDetailPage() {
               <Eye size={15} strokeWidth={1.75} aria-hidden />
               <div>
                 <strong>Xem trước phiếu</strong>
-                <span>Giấy đề nghị thanh toán · cập nhật theo form</span>
+                <span>Giấy đề nghị thanh toán · chuẩn khổ A4 dọc</span>
               </div>
             </div>
-            <Button type="button" variant="outlined" size="sm" leftIcon={Printer} onClick={vm.printDoc}>
-              In
-            </Button>
+            <div className="pur-dntt__preview-actions">
+              <span className="pur-dntt__paper-badge">Khổ A4 (210 × 297 mm)</span>
+              <Button type="button" variant="outlined" size="sm" leftIcon={Printer} onClick={vm.printDoc}>
+                In
+              </Button>
+            </div>
           </div>
           <div className="pur-dntt__desk">
-            <div className="pur-dntt__preview-sheet">
+            <div
+              className="pur-dntt__preview-sheet pur-dntt__preview-sheet--a4"
+              data-paper-format="a4-portrait"
+            >
               <DnttVoucherPreview
                 model={vm.previewModel}
                 vatGroups={vm.vatGroups}

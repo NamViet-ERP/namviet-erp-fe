@@ -40,7 +40,7 @@ export default function MaterialImageField({
 
   const labelClass = variant === 'hrm'
     ? 'hrm-field__label block mb-1.5 font-medium'
-    : 'hrm-label block mb-1.5 font-medium';
+    : 'form-label';
 
   return (
     <div className={['border-t border-[var(--color-border)] pt-3', className].filter(Boolean).join(' ')}>
