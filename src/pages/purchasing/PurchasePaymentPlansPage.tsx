@@ -55,7 +55,7 @@ export default function PurchasePaymentPlansPage() {
     paymentStatus: paymentStatus || undefined,
   }), [page, pageSize, search, projectCode, paymentStatus]);
 
-  const { data, isLoading, isError, error, refetch } = usePurchasePaymentPlans(listParams);
+  const { data, isLoading, isFetching, isError, error, refetch } = usePurchasePaymentPlans(listParams);
 
   const items = useMemo(() => data?.items ?? [], [data?.items]);
   const totalCount = data?.totalCount ?? 0;
@@ -98,12 +98,13 @@ export default function PurchasePaymentPlansPage() {
         title="Kế hoạch thanh toán"
         subtitle="Theo dõi đợt thanh toán theo PO đã duyệt — tạo DNTT tuần tự theo từng đợt"
         actions={(
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outlined"
               size="sm"
               leftIcon={RefreshCw}
+              loading={isFetching && !isLoading}
               onClick={() => { void refetch(); }}
               aria-label="Tải lại"
             >

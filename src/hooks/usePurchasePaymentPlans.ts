@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   purchasePaymentPlansService,
   type PurchasePaymentPlanListParams,
@@ -9,6 +9,7 @@ export function usePurchasePaymentPlans(params: PurchasePaymentPlanListParams = 
   return useQuery({
     queryKey: [...queryKeys.purchasePaymentPlans.all, params] as const,
     queryFn: () => purchasePaymentPlansService.list(params),
+    placeholderData: keepPreviousData,
   });
 }
 

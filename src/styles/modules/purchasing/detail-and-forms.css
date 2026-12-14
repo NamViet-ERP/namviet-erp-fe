@@ -408,7 +408,7 @@
 
   .pur-pay-plan__col-po { width: 8.75rem; }
   .pur-pay-plan__col-supplier { width: 12.5rem; }
-  .pur-pay-plan__col-project { width: auto; }
+  .pur-pay-plan__col-project { width: 13.5rem; }
   .pur-pay-plan__col-stage { width: 12.5rem; }
   .pur-pay-plan__col-total { width: 10rem; }
   .pur-pay-plan__col-actions { width: 7rem; }
@@ -480,6 +480,11 @@
     text-decoration: underline;
   }
 
+  .pur-pay-plan__th-project,
+  .pur-pay-plan__td-project {
+    overflow: hidden;
+  }
+
   .pur-pay-plan__project {
     display: flex;
     flex-direction: column;
@@ -492,6 +497,8 @@
     font-weight: var(--fw-bold);
     font-variant-numeric: tabular-nums;
     color: var(--md-on-surface);
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .pur-pay-plan__project-name {
