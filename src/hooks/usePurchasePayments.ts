@@ -55,6 +55,7 @@ export function useCreatePurchasePayment() {
         vatPercent: body.vatPercent ?? null,
         vatAmount: Math.round(safeVatAmount),
         vatScope: body.vatScope,
+        vatBasePercent: body.vatBasePercent ?? null,
         amount: Math.round(safeAmount),
         dueDate: body.dueDate,
         status: 'draft',
@@ -62,17 +63,23 @@ export function useCreatePurchasePayment() {
         createdAt: new Date().toISOString(),
       };
 
-      qc.setQueriesData<PurchasePaymentPagedApiDto>(
-        { queryKey: queryKeys.purchasePayments.all },
-        old => {
-          if (!old || !Array.isArray(old.items)) return old;
-          return {
-            ...old,
-            items: [optimisticItem, ...old.items],
-            totalCount: (old.totalCount ?? old.items.length) + 1,
-          };
-        },
-      );
+      const targetPoCode = body.poCode.trim().toUpperCase();
+      for (const [key, old] of previousLists) {
+        if (!old || !Array.isArray(old.items)) continue;
+        const lastSegment = key[key.length - 1];
+        const params =
+          lastSegment && typeof lastSegment === 'object'
+            ? (lastSegment as PurchasePaymentListParams)
+            : undefined;
+        const poMatches = !params?.poCode || params.poCode.trim().toUpperCase() === targetPoCode;
+        const statusMatches = !params?.status || params.status.trim().toLowerCase() === 'draft';
+        if (!poMatches || !statusMatches) continue;
+        qc.setQueryData<PurchasePaymentPagedApiDto>(key, {
+          ...old,
+          items: [optimisticItem, ...old.items],
+          totalCount: (old.totalCount ?? old.items.length) + 1,
+        });
+      }
       qc.setQueryData(queryKeys.purchasePayments.detail(optimisticCode), optimisticItem);
 
       return { previousLists, optimisticCode };

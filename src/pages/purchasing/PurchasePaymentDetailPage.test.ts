@@ -639,7 +639,7 @@ describe('PurchasePaymentDetailPage characterization', () => {
     expect(vatAmountInput.value).toBe('30.000.000');
     expect(totalInput.value).toBe('180.000.000');
     expect(container.textContent).toContain('Tiền hàng đợt này (trước VAT)');
-    expect(container.textContent).toContain('Cơ sở tính VAT (Toàn bộ PO)');
+    expect(container.textContent).toContain('Tiền hàng tính VAT (Toàn bộ PO)');
     expect(container.textContent).toContain('300.000.000\u00a0VNĐ');
 
     // Expand per-item VAT table
@@ -672,9 +672,11 @@ describe('PurchasePaymentDetailPage characterization', () => {
     expect(container.textContent).not.toContain('7% · Riêng');
 
     const previewArticle = container.querySelector('article.dntt05');
+    expect(previewArticle?.textContent).toContain('Tổng giá trị PO (2 dòng)');
+    expect(previewArticle?.textContent).toContain('Tiền trước VAT — Đợt 1/2 (50% PO)');
     expect(previewArticle?.textContent).toContain('150.000.000\u00a0VNĐ');
-    expect(previewArticle?.textContent).toContain('VAT 10% (1 dòng)');
-    expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng)');
+    expect(previewArticle?.textContent).toContain('VAT 10% (1 dòng · tính trên 100% PO)');
+    expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng · tính trên 100% PO)');
     // Verify dedicated VAT column shows per-line rate & amount
     const previewHeaders = Array.from(previewArticle?.querySelectorAll('thead th') ?? []).map(th => th.textContent?.trim());
     expect(previewHeaders).toEqual(['STT', 'Nội dung thanh toán', 'VAT', 'Số tiền']);
@@ -693,8 +695,8 @@ describe('PurchasePaymentDetailPage characterization', () => {
     });
     expect(vatAmountInput.value).toBe('23.000.000');
     expect(totalInput.value).toBe('173.000.000');
-    expect(previewArticle?.textContent).toContain('VAT 8% (1 dòng)');
-    expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng)');
+    expect(previewArticle?.textContent).toContain('VAT 8% (1 dòng · tính trên 100% PO)');
+    expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng · tính trên 100% PO)');
 
     const saveBtn = findButtonByText(container, 'Lưu DNTT');
     await act(async () => {
@@ -760,8 +762,8 @@ describe('PurchasePaymentDetailPage characterization', () => {
     expect(container.textContent).toContain('VAT 7% (1 dòng)');
 
     const previewArticle = container.querySelector('article.dntt05');
-    expect(previewArticle?.textContent).toContain('VAT 10% (1 dòng)');
-    expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng)');
+    expect(previewArticle?.textContent).toContain('VAT 10% (1 dòng · tính trên 100% PO)');
+    expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng · tính trên 100% PO)');
     const previewHeaders = Array.from(previewArticle?.querySelectorAll('thead th') ?? []).map(th => th.textContent?.trim());
     expect(previewHeaders).toEqual(['STT', 'Nội dung thanh toán', 'VAT', 'Số tiền']);
     const lineRows = Array.from(previewArticle?.querySelectorAll('tbody tr') ?? []);
@@ -905,8 +907,11 @@ describe('PurchasePaymentDetailPage characterization', () => {
     expect(vatAmountInput.value).toBe('18.500.000');
     expect(totalInput.value).toBe('138.500.000');
     const previewArticle = container.querySelector('article.dntt05');
+    expect(previewArticle?.textContent).toContain('Tổng giá trị PO (2 dòng)');
+    expect(previewArticle?.textContent).toContain('Tiền trước VAT — Đợt 2/4 (30% PO)');
     expect(previewArticle?.textContent).toContain('120.000.000\u00a0VNĐ');
     expect(previewArticle?.textContent).toContain('138.500.000\u00a0VNĐ');
+    expect(previewArticle?.textContent).toContain('tính trên 50% PO');
 
     const saveBtn = findButtonByText(container, 'Lưu DNTT');
     await act(async () => {

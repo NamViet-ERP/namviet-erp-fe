@@ -340,7 +340,7 @@ export default function PurchasePaymentEditorCard({
               {vatScope !== 'stage' ? (
                 <div className="flex items-center justify-between gap-2 text-xs text-[var(--md-on-surface-variant)]">
                   <span className="whitespace-nowrap">
-                    Cơ sở tính VAT ({vatScope === 'full_po' ? 'Toàn bộ PO' : `${customVatBasePercentInput || 0}% PO`})
+                    Tiền hàng tính VAT ({vatScope === 'full_po' ? 'Toàn bộ PO' : `${customVatBasePercentInput || 0}% PO`})
                   </span>
                   <span className="font-medium text-[var(--md-on-surface)] tabular-nums whitespace-nowrap">
                     {formatCurrencyFull(vatBaseAmountNum ?? preVatAmountNum)}

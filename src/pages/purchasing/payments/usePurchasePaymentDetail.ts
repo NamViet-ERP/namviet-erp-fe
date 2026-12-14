@@ -592,6 +592,19 @@ export function usePurchasePaymentDetail() {
       order?.projectCode || order?.projectName
         ? formatProjectNameWithCode(order?.projectCode, order?.projectName)
         : '';
+    const detailStageInstallment = !isCreate && payment?.stageNumber != null
+      ? (order?.installments ?? []).find(inst => inst.stageNumber === payment.stageNumber)
+      : undefined;
+    const effectiveStageNumber = isCreate ? nextStage?.stageNumber : payment?.stageNumber;
+    const effectiveTotalStages = isCreate ? nextStage?.totalStages : order?.installments?.length;
+    const effectiveStagePercent = isCreate ? nextStage?.percent : detailStageInstallment?.percent;
+    const effectiveVatBasePercent = isCreate
+      ? (vatScope === 'full_po'
+          ? 100
+          : vatScope === 'custom'
+            ? parsedCustomVatBasePercent
+            : nextStage?.percent)
+      : (payment?.vatBasePercent ?? (payment?.vatScope === 'full_po' ? 100 : null));
     return {
       code: payment?.code,
       dateLabel: payment?.createdAt
@@ -603,6 +616,11 @@ export function usePurchasePaymentDetail() {
       invoiceNo: invoiceNo || undefined,
       dueDate: dueDate || undefined,
       preVatAmount: stagePreVatNum,
+      poTotalAmount: order?.totalAmount,
+      stageNumber: effectiveStageNumber,
+      totalStages: effectiveTotalStages,
+      stagePercent: effectiveStagePercent,
+      vatBasePercent: effectiveVatBasePercent,
       vatPercent: vatGroups.length > 1 ? null : vatPercentValue,
       vatAmount: vatAmountNum,
       vatScope,
@@ -613,7 +631,7 @@ export function usePurchasePaymentDetail() {
       requesterName: payment?.createdByName || sessionUser?.name || undefined,
       lines,
     };
-  }, [isCreate, payment, order, poCode, invoiceNo, dueDate, stagePreVatNum, vatPercentValue, vatAmountNum, vatScope, vatGroups, vatLineRows, amountNum, note, sessionUser?.name]);
+  }, [isCreate, payment, order, nextStage, parsedCustomVatBasePercent, poCode, invoiceNo, dueDate, stagePreVatNum, vatPercentValue, vatAmountNum, vatScope, vatGroups, vatLineRows, amountNum, note, sessionUser?.name]);
 
   const canSave = isCreate && canCreate && Boolean(poCode.trim()) && Boolean(nextStage) && !docsGateBlocked && amountNum > 0;
 
