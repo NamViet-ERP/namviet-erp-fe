@@ -9,6 +9,7 @@ import {
   useToggleAdminUserStatus,
 } from '../../../hooks/useAdminUsers';
 import { useActiveRoleOptions } from '../../../hooks/useRoles';
+import { useDepartments } from '../../../hooks/useDepartments';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { isCurrentAdminUserRow } from '../../../lib/admin/isCurrentAdminUser';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
@@ -22,7 +23,6 @@ import { showToast } from '../../../components/ui/Toast';
 
 export type QuickFilter = 'all' | 'pending';
 export type AccountStatusFilter = '' | 'pending' | 'active' | 'locked';
-export type SourceFilter = '' | 'employee' | 'manual';
 export type AccountKpi = 'total' | 'pending' | 'active' | 'locked';
 
 export interface AdminUserKpiItem {
@@ -33,9 +33,10 @@ export interface AdminUserKpiItem {
   accent: CardAccent;
 }
 
-export const SOURCE_FILTER_OPTIONS = [
-  { value: 'employee', label: 'Nhân viên HR' },
-  { value: 'manual', label: 'Tài khoản hệ thống' },
+export const STATUS_FILTER_OPTIONS = [
+  { value: 'active', label: 'Hoạt động' },
+  { value: 'locked', label: 'Đã khóa' },
+  { value: 'pending', label: 'Chờ cấp' },
 ] as const;
 
 function currentKpi(quick: QuickFilter, status: AccountStatusFilter): AccountKpi {
@@ -51,7 +52,6 @@ export function useAdminUsersController() {
   const [search, setSearch] = useState('');
   const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
   const [accountStatusFilter, setAccountStatusFilter] = useState<AccountStatusFilter>('');
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('');
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
@@ -68,15 +68,28 @@ export function useAdminUsersController() {
       search: search || undefined,
       pendingOnly: quickFilter === 'pending',
       accountStatus: accountStatusFilter || undefined,
-      source: sourceFilter || undefined,
       department: departmentFilter || undefined,
     }),
-    [page, pageSize, search, quickFilter, accountStatusFilter, sourceFilter, departmentFilter],
+    [page, pageSize, search, quickFilter, accountStatusFilter, departmentFilter],
   );
 
   const { data, isPending, isError, error } = useAdminUsers(listParams);
   const { data: roleOptions = [] } = useActiveRoleOptions();
+  const { data: departments = [] } = useDepartments(false);
   const toggleMutation = useToggleAdminUserStatus(listParams);
+
+  const departmentOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const opts: Array<{ value: string; label: string }> = [];
+    for (const d of departments) {
+      const name = d.name.trim();
+      if (!name || seen.has(name)) continue;
+      seen.add(name);
+      opts.push({ value: name, label: name });
+    }
+    opts.sort((a, b) => a.label.localeCompare(b.label, 'vi'));
+    return opts;
+  }, [departments]);
 
   const users = data?.items ?? [];
   const summary = data?.summary;
@@ -84,9 +97,10 @@ export function useAdminUsersController() {
   const totalPages = data?.totalPages ?? 1;
   const displayPage = totalPages > 0 ? Math.min(page, totalPages) : page;
   const activeKpi = currentKpi(quickFilter, accountStatusFilter);
+  const statusFilterValue = quickFilter === 'pending' ? 'pending' : accountStatusFilter;
 
   const hasFilters = Boolean(
-    search || departmentFilter || accountStatusFilter || sourceFilter || quickFilter !== 'all',
+    search || departmentFilter || accountStatusFilter || quickFilter !== 'all',
   );
 
   const sessionUser = getSessionUser();
@@ -106,8 +120,14 @@ export function useAdminUsersController() {
     setPage(1);
   };
 
-  const handleSourceChange = (value: string) => {
-    setSourceFilter(value as SourceFilter);
+  const handleStatusChange = (value: string) => {
+    if (value === 'pending') {
+      setQuickFilter('pending');
+      setAccountStatusFilter('');
+    } else {
+      setQuickFilter('all');
+      setAccountStatusFilter(value as AccountStatusFilter);
+    }
     setPage(1);
   };
 
@@ -120,7 +140,6 @@ export function useAdminUsersController() {
     setSearch('');
     setDepartmentFilter('');
     setAccountStatusFilter('');
-    setSourceFilter('');
     setQuickFilter('all');
     setPage(1);
   };
@@ -181,9 +200,10 @@ export function useAdminUsersController() {
 
   const handleLockConfirm = async () => {
     if (!lockConfirmTarget) return;
+    const target = lockConfirmTarget;
+    setLockConfirmTarget(null);
     try {
-      await executeToggle(lockConfirmTarget, false);
-      setLockConfirmTarget(null);
+      await executeToggle(target, false);
     } catch {
       /* toast shown in executeToggle */
     }
@@ -199,7 +219,8 @@ export function useAdminUsersController() {
   return {
     search,
     departmentFilter,
-    sourceFilter,
+    departmentOptions,
+    statusFilterValue,
     pageSize,
     users,
     totalCount,
@@ -226,7 +247,7 @@ export function useAdminUsersController() {
     setPage,
     handleSearchChange,
     handleDepartmentChange,
-    handleSourceChange,
+    handleStatusChange,
     handlePageSizeChange,
     resetFilters,
     applyKpi,

@@ -7,6 +7,7 @@ import EmptyState from '../ui/EmptyState';
 import StatusBadge from '../ui/StatusBadge';
 import { showToast } from '../ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { getInteractiveRowProps } from '../../lib/a11y/interactiveRow';
 import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { useAdminUsers } from '../../hooks/useAdminUsers';
 import {
@@ -18,7 +19,7 @@ import {
   useRemoveDepartmentUser,
   useUpdateDepartment,
 } from '../../hooks/useDepartments';
-import type { DepartmentApiDto } from '../../services/departmentsService';
+import type { DepartmentApiDto, DepartmentUserDto } from '../../services/departmentsService';
 
 type DeptForm = { code: string; name: string; block: string };
 
@@ -149,27 +150,29 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
       block: form.block.trim() || null,
       parentId: null as number | null,
     };
+    const editingTarget = editing;
+    setFormOpen(false);
     try {
-      if (editing) {
-        await updateMutation.mutateAsync({ id: editing.id, body });
+      if (editingTarget) {
+        await updateMutation.mutateAsync({ id: editingTarget.id, body });
         showToast('success', 'Đã cập nhật phòng ban.');
       } else {
         await createMutation.mutateAsync(body);
         showToast('success', 'Đã tạo phòng ban.');
       }
-      setFormOpen(false);
     } catch (err) {
       showToast('error', getApiErrorMessage(err, 'Không thể lưu phòng ban.'));
     }
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    const target = deleteTarget;
+    if (!target) return;
+    setDeleteTarget(null);
+    if (selectedDeptId === target.id) setSelectedDeptId(null);
     try {
-      await deleteMutation.mutateAsync(deleteTarget.id);
-      showToast('success', `Đã xóa phòng ban ${deleteTarget.name}.`);
-      if (selectedDeptId === deleteTarget.id) setSelectedDeptId(null);
-      setDeleteTarget(null);
+      await deleteMutation.mutateAsync(target.id);
+      showToast('success', `Đã xóa phòng ban ${target.name}.`);
     } catch (err) {
       showToast('error', getApiErrorMessage(err, 'Không thể xóa phòng ban.'));
     }
@@ -180,14 +183,28 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
       showToast('warning', 'Chọn ít nhất một tài khoản người dùng.');
       return;
     }
+    const targetDept = assignTarget;
+    const idsToAssign = [...selectedUserIds];
+    const idSet = new Set(idsToAssign);
+    const optimisticUsers: DepartmentUserDto[] = assignCandidates
+      .filter(c => idSet.has(c.userId))
+      .map(c => ({
+        id: c.userId,
+        employeeCode: c.employeeCode,
+        name: c.fullName,
+        email: c.email,
+        role: c.role,
+        isActive: c.isActive,
+      }));
+    setSelectedUserIds([]);
+    setAssignTarget(null);
     try {
       const result = await assignUsersMutation.mutateAsync({
-        id: assignTarget.id,
-        userIds: selectedUserIds,
+        id: targetDept.id,
+        userIds: idsToAssign,
+        optimisticUsers,
       });
-      showToast('success', `Đã gán ${result.assigned} nhân sự vào ${assignTarget.name}.`);
-      setSelectedUserIds([]);
-      setAssignTarget(null);
+      showToast('success', `Đã gán ${result.assigned} nhân sự vào ${targetDept.name}.`);
     } catch (err) {
       showToast('error', getApiErrorMessage(err, 'Không thể gán nhân sự vào phòng ban.'));
     }
@@ -624,25 +641,38 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
                   <td className="table-cell" colSpan={6}>Không còn tài khoản phù hợp để thêm vào phòng ban.</td>
                 </tr>
               ) : (
-                assignCandidates.map(candidate => (
-                  <tr key={candidate.userId} className="table-row">
-                    <td className="table-cell">
-                      <input
-                        type="checkbox"
-                        checked={selectedUserIds.includes(candidate.userId)}
-                        onChange={() => toggleUser(candidate.userId)}
-                        aria-label={`Chọn ${candidate.fullName}`}
-                      />
-                    </td>
-                    <td className="table-cell" style={{ fontFamily: 'var(--font-mono)' }}>
-                      {candidate.employeeCode || '—'}
-                    </td>
-                    <td className="table-cell font-medium">{candidate.fullName}</td>
-                    <td className="table-cell">{candidate.email || '—'}</td>
-                    <td className="table-cell">{candidate.role || '—'}</td>
-                    <td className="table-cell">{candidate.department || 'Chưa phân phòng'}</td>
-                  </tr>
-                ))
+                assignCandidates.map(candidate => {
+                  const isSelected = selectedUserIds.includes(candidate.userId);
+                  return (
+                    <tr
+                      key={candidate.userId}
+                      onClick={() => toggleUser(candidate.userId)}
+                      {...getInteractiveRowProps(() => toggleUser(candidate.userId))}
+                      className={`table-row cursor-pointer select-none transition-colors ${
+                        isSelected
+                          ? 'bg-[var(--md-primary-container)]/35'
+                          : 'hover:bg-[var(--md-surface-container-low)]'
+                      }`}
+                    >
+                      <td className="table-cell">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleUser(candidate.userId)}
+                          onClick={e => e.stopPropagation()}
+                          aria-label={`Chọn ${candidate.fullName}`}
+                        />
+                      </td>
+                      <td className="table-cell" style={{ fontFamily: 'var(--font-mono)' }}>
+                        {candidate.employeeCode || '—'}
+                      </td>
+                      <td className="table-cell font-medium">{candidate.fullName}</td>
+                      <td className="table-cell">{candidate.email || '—'}</td>
+                      <td className="table-cell">{candidate.role || '—'}</td>
+                      <td className="table-cell">{candidate.department || 'Chưa phân phòng'}</td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

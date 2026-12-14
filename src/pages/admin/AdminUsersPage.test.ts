@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminUsersService, type AdminUserRow } from '../../services/adminUsersService';
+import { departmentsService } from '../../services/departmentsService';
 import { rolesService } from '../../services/rolesService';
 import AdminUsersPage from './AdminUsersPage';
 
@@ -28,6 +29,12 @@ vi.mock('../../services/adminUsersService', () => ({
 vi.mock('../../services/rolesService', () => ({
   rolesService: {
     listActiveOptions: vi.fn(),
+  },
+}));
+
+vi.mock('../../services/departmentsService', () => ({
+  departmentsService: {
+    list: vi.fn(),
   },
 }));
 
@@ -107,6 +114,30 @@ describe('AdminUsersPage Wave 6A', () => {
       { value: 'procurement_staff', label: 'Nhân viên Mua hàng' },
       { value: 'admin', label: 'Quản trị hệ thống' },
     ]);
+    vi.mocked(departmentsService.list).mockResolvedValue([
+      {
+        id: 1,
+        code: 'KHO',
+        name: 'Kho & Vật tư',
+        block: 'Vận hành',
+        parentId: null,
+        isActive: true,
+        employeeCount: 1,
+        userCount: 1,
+        children: [],
+      },
+      {
+        id: 2,
+        code: 'MH',
+        name: 'Phòng Mua hàng',
+        block: 'Vận hành',
+        parentId: null,
+        isActive: true,
+        employeeCount: 1,
+        userCount: 1,
+        children: [],
+      },
+    ]);
 
     client = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -158,19 +189,41 @@ describe('AdminUsersPage Wave 6A', () => {
     expect(container.querySelector('.erp-table-shell')).not.toBeNull();
     expect(container.querySelector('.pagination-bar--embedded')).not.toBeNull();
 
-    const sourceSelect = container.querySelector('select.hrm-filter-select[aria-label="Lọc nguồn"]') as HTMLSelectElement;
-    expect(sourceSelect).not.toBeNull();
+    const deptSelect = container.querySelector('select.hrm-filter-select[aria-label="Lọc bộ phận"]') as HTMLSelectElement;
+    expect(deptSelect).not.toBeNull();
+    const statusSelect = container.querySelector('select.hrm-filter-select[aria-label="Lọc trạng thái"]') as HTMLSelectElement;
+    expect(statusSelect).not.toBeNull();
     expect(container.querySelectorAll('button.btn-primary, button.btn-outline')).toHaveLength(0);
 
-    // Filter by source using SelectField
+    // Filter by department using SelectField
     await act(async () => {
-      sourceSelect.value = 'manual';
-      sourceSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      deptSelect.value = 'Kho & Vật tư';
+      deptSelect.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 25));
     });
-    expect(adminUsersService.list).toHaveBeenCalledWith(expect.objectContaining({ source: 'manual', page: 1 }));
+    expect(adminUsersService.list).toHaveBeenCalledWith(expect.objectContaining({ department: 'Kho & Vật tư', page: 1 }));
+
+    // Filter by status 'active' using SelectField
+    await act(async () => {
+      statusSelect.value = 'active';
+      statusSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 25));
+    });
+    expect(adminUsersService.list).toHaveBeenCalledWith(expect.objectContaining({ accountStatus: 'active', page: 1 }));
+
+    // Filter by status 'pending' using SelectField
+    await act(async () => {
+      statusSelect.value = 'pending';
+      statusSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 25));
+    });
+    expect(adminUsersService.list).toHaveBeenCalledWith(expect.objectContaining({ pendingOnly: true, page: 1 }));
 
     // Filter by KPI card "Chờ cấp"
     const pendingKpiBtn = container.querySelector('button[aria-label^="Chờ cấp:"]') as HTMLButtonElement;
@@ -182,6 +235,44 @@ describe('AdminUsersPage Wave 6A', () => {
       await new Promise(resolve => setTimeout(resolve, 25));
     });
     expect(adminUsersService.list).toHaveBeenCalledWith(expect.objectContaining({ pendingOnly: true, page: 1 }));
+    expect(statusSelect.value).toBe('pending');
+  });
+
+  it('optimistically closes lock dialog and flips row status while toggleStatus is pending, then rolls back on error', async () => {
+    let rejectToggle!: (err: Error) => void;
+    vi.mocked(adminUsersService.toggleStatus).mockImplementation(
+      () => new Promise((_, rej) => { rejectToggle = rej; }),
+    );
+    await renderPage();
+
+    const firstRow = container.querySelector('tbody tr') as HTMLTableRowElement;
+    expect(firstRow.textContent).toContain('Hoạt động');
+
+    const switchBtn = container.querySelector('[role="switch"]') as HTMLButtonElement;
+    await act(async () => {
+      switchBtn.click();
+    });
+    const alertDialog = document.body.querySelector('[role="alertdialog"]') as HTMLElement;
+    expect(alertDialog).not.toBeNull();
+
+    await act(async () => {
+      const confirmLockBtn = [...alertDialog.querySelectorAll('button')].find(
+        b => b.textContent?.trim() === 'Khóa tài khoản',
+      ) as HTMLButtonElement;
+      confirmLockBtn.click();
+      await Promise.resolve();
+    });
+
+    // Dialog closes immediately and row status flips optimistically before promise settles
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(firstRow.textContent).toContain('Khóa');
+
+    // Reject -> rolls back to Hoạt động
+    await act(async () => {
+      rejectToggle(new Error('Toggle failed'));
+      await new Promise(resolve => setTimeout(resolve, 25));
+    });
+    expect(firstRow.textContent).toContain('Hoạt động');
   });
 
   it('opens create, provision, reset password modals and lock confirm dialog with Button primitives', async () => {

@@ -242,4 +242,99 @@ describe('DepartmentsSettingsPanel (MISA-style System Users)', () => {
       parentId: null,
     });
   });
+
+  it('toggles candidate row on tr click without double-toggling checkbox click', async () => {
+    await renderPanel();
+
+    const assignBtn = container.querySelector('button[aria-label="Thêm nhân sự vào Phòng Cung ứng"]') as HTMLButtonElement;
+    await act(async () => {
+      assignBtn.click();
+    });
+
+    const checkbox = document.body.querySelector('input[aria-label="Chọn Trần Thị B"]') as HTMLInputElement;
+    const row = checkbox.closest('tr') as HTMLTableRowElement;
+    const nameCell = Array.from(row.querySelectorAll('td')).find(td => td.textContent === 'Trần Thị B') as HTMLTableCellElement;
+    expect(nameCell).toBeTruthy();
+
+    // Clicking the Họ tên cell selects the row
+    await act(async () => {
+      nameCell.click();
+    });
+    expect(checkbox.checked).toBe(true);
+    expect(
+      Array.from(document.body.querySelectorAll('button')).some(b => b.textContent?.includes('Thêm nhân sự (1)')),
+    ).toBe(true);
+
+    // Clicking the Họ tên cell again deselects the row
+    await act(async () => {
+      nameCell.click();
+    });
+    expect(checkbox.checked).toBe(false);
+    expect(
+      Array.from(document.body.querySelectorAll('button')).some(b => b.textContent?.includes('Thêm nhân sự (1)')),
+    ).toBe(false);
+
+    // Clicking the checkbox directly toggles only once (no double-toggle via tr bubbling)
+    await act(async () => {
+      checkbox.click();
+    });
+    expect(checkbox.checked).toBe(true);
+    expect(
+      Array.from(document.body.querySelectorAll('button')).some(b => b.textContent?.includes('Thêm nhân sự (1)')),
+    ).toBe(true);
+
+    // Keyboard Enter/Space on row toggles selection
+    expect(row.tabIndex).toBe(0);
+    await act(async () => {
+      row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(checkbox.checked).toBe(false);
+    await act(async () => {
+      row.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    });
+    expect(checkbox.checked).toBe(true);
+  });
+
+  it('optimistically closes modal and adds member while pending, and rolls back on error', async () => {
+    let rejectAssign!: (err: Error) => void;
+    vi.mocked(departmentsService.assignUsers).mockImplementation(
+      () => new Promise((_, rej) => { rejectAssign = rej; }),
+    );
+
+    await renderPanel();
+
+    const assignBtn = container.querySelector('button[aria-label="Thêm nhân sự vào Phòng Cung ứng"]') as HTMLButtonElement;
+    await act(async () => {
+      assignBtn.click();
+    });
+
+    const checkbox = document.body.querySelector('input[aria-label="Chọn Trần Thị B"]') as HTMLInputElement;
+    const row = checkbox.closest('tr') as HTMLTableRowElement;
+    await act(async () => {
+      row.click();
+    });
+
+    const submitAssignBtn = Array.from(document.body.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Thêm nhân sự (1)'),
+    ) as HTMLButtonElement;
+    expect(submitAssignBtn).toBeTruthy();
+
+    await act(async () => {
+      submitAssignBtn.click();
+      await Promise.resolve();
+    });
+
+    // Modal closed immediately
+    expect(document.body.querySelector('input[aria-label="Tìm nhân sự để thêm vào phòng ban"]')).toBeNull();
+    // Trần Thị B appears immediately in department members list while request is pending
+    expect(container.textContent).toContain('Trần Thị B');
+
+    // Reject API call -> rolled back from members list
+    await act(async () => {
+      rejectAssign(new Error('Assign failed'));
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+
+    expect(container.textContent).not.toContain('Trần Thị B');
+  });
 });

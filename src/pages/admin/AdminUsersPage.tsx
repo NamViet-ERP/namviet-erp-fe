@@ -12,7 +12,7 @@ import SectionCard from '../../components/ui/SectionCard';
 import SelectField from '../../components/ui/SelectField';
 import AdminUsersTable from './users/AdminUsersTable';
 import {
-  SOURCE_FILTER_OPTIONS,
+  STATUS_FILTER_OPTIONS,
   useAdminUsersController,
 } from './users/useAdminUsersController';
 
@@ -58,22 +58,25 @@ export default function AdminUsersPage() {
               onChange={vm.handleSearchChange}
               placeholder="Tìm theo tên, mã NV, email..."
             />
-            <input
-              className="hrm-filter-input-inline"
-              value={vm.departmentFilter}
-              onChange={e => vm.handleDepartmentChange(e.target.value)}
-              placeholder="Bộ phận"
+            <SelectField
+              variant="hrm"
+              className="hrm-filter-select-wrap"
+              selectClassName="hrm-filter-select"
               aria-label="Lọc bộ phận"
+              placeholder="Tất cả bộ phận"
+              value={vm.departmentFilter}
+              onChange={vm.handleDepartmentChange}
+              options={vm.departmentOptions}
             />
             <SelectField
               variant="hrm"
               className="hrm-filter-select-wrap"
               selectClassName="hrm-filter-select"
-              aria-label="Lọc nguồn"
-              placeholder="Tất cả nguồn"
-              value={vm.sourceFilter}
-              onChange={vm.handleSourceChange}
-              options={SOURCE_FILTER_OPTIONS}
+              aria-label="Lọc trạng thái"
+              placeholder="Tất cả trạng thái"
+              value={vm.statusFilterValue}
+              onChange={vm.handleStatusChange}
+              options={STATUS_FILTER_OPTIONS}
             />
             {vm.hasFilters && (
               <button type="button" onClick={vm.resetFilters} className="hrm-filter-reset">

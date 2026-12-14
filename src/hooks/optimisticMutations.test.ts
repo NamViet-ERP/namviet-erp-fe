@@ -2,6 +2,12 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  adminUsersService,
+  type AdminUserListParams,
+  type AdminUserPagedResult,
+  type AdminUserRow,
+} from '../services/adminUsersService';
 import { departmentsService, type DepartmentApiDto, type DepartmentUserDto } from '../services/departmentsService';
 import { queryKeys } from '../services/queryKeys';
 import {
@@ -9,6 +15,7 @@ import {
   type SupplierPriceBookListResponseDto,
   type SupplierPriceBookSettingsDto,
 } from '../services/supplierPriceBookService';
+import { adminUsersListQueryKey, useToggleAdminUserStatus } from './useAdminUsers';
 import {
   useAssignDepartmentUsers,
   useCreateDepartment,
@@ -53,6 +60,19 @@ vi.mock('../services/supplierPriceBookService', async () => {
       deactivate: vi.fn(),
       remove: vi.fn(),
       updateSettings: vi.fn(),
+    },
+  };
+});
+
+vi.mock('../services/adminUsersService', async () => {
+  const actual = await vi.importActual<typeof import('../services/adminUsersService')>(
+    '../services/adminUsersService',
+  );
+  return {
+    ...actual,
+    adminUsersService: {
+      ...actual.adminUsersService,
+      toggleStatus: vi.fn(),
     },
   };
 });
@@ -172,15 +192,25 @@ describe('Optimistic UI mutations (useDepartments & useSupplierPriceBook)', () =
     const assignHook = renderHook(() => useAssignDepartmentUsers());
     let assignPromise!: Promise<unknown>;
     await act(async () => {
-      assignPromise = assignHook.current.mutateAsync({ id: 1, userIds: ['u2', 'u3'] });
+      assignPromise = assignHook.current.mutateAsync({
+        id: 1,
+        userIds: ['u2', 'u3'],
+        optimisticUsers: [
+          { id: 'u2', employeeCode: 'E02', name: 'Trần Thị B', email: 'b@nv.vn', role: 'KHO', isActive: true },
+          { id: 'u3', employeeCode: 'E03', name: 'Lê Văn C', email: 'c@nv.vn', role: 'CU', isActive: true },
+        ],
+      });
       await Promise.resolve();
     });
     expect(qc.getQueryData<DepartmentApiDto[]>(listKey)?.[0].userCount).toBe(4);
+    expect(qc.getQueryData<DepartmentUserDto[]>(usersKey)).toHaveLength(3);
+    expect(qc.getQueryData<DepartmentUserDto[]>(usersKey)?.map(u => u.id)).toEqual(['u1', 'u2', 'u3']);
     await act(async () => {
       rejectAssign(new Error('Assign failed'));
       await assignPromise.catch(() => {});
     });
     expect(qc.getQueryData<DepartmentApiDto[]>(listKey)?.[0].userCount).toBe(2);
+    expect(qc.getQueryData<DepartmentUserDto[]>(usersKey)).toEqual(initialUsers);
 
     let rejectRemoveUser!: (err: Error) => void;
     vi.mocked(departmentsService.removeUser).mockImplementation(
@@ -365,5 +395,73 @@ describe('Optimistic UI mutations (useDepartments & useSupplierPriceBook)', () =
     expect(qc.getQueryData<SupplierPriceBookSettingsDto>(queryKeys.supplierPriceBook.settings)).toEqual(
       initialSettings,
     );
+  });
+
+  it('useToggleAdminUserStatus optimistically updates list, detail, and summary counts and rolls back on error', async () => {
+    const listParams: AdminUserListParams = { page: 1, pageSize: 15 };
+    const listKey = adminUsersListQueryKey(listParams);
+    const detailKey = queryKeys.adminUsers.detail('acc-014', 'employee');
+
+    const initialRow: AdminUserRow = {
+      id: 'emp-014',
+      toggleId: 'acc-014',
+      accountUserId: 'acc-014',
+      source: 'employee',
+      hasAccount: true,
+      employeeCode: 'NV-2026-014',
+      fullName: 'Nguyễn Minh Tuấn',
+      email: 'tuan.nm@mayzer.vn',
+      phone: '0908123456',
+      department: 'Kho & Vật tư',
+      position: 'Thủ kho công trình',
+      role: 'Thủ kho',
+      roleCode: 'storekeeper',
+      statusLabel: 'Hoạt động',
+      isActive: true,
+      canToggle: true,
+      canProvision: false,
+      createdAt: '2026-02-10T08:00:00Z',
+    };
+
+    const initialPaged: AdminUserPagedResult = {
+      items: [initialRow],
+      totalCount: 1,
+      page: 1,
+      pageSize: 15,
+      totalPages: 1,
+      summary: { total: 1, pending: 0, active: 1, inactive: 0 },
+    };
+
+    qc.setQueryData(listKey, initialPaged);
+    qc.setQueryData(detailKey, initialRow);
+
+    let rejectToggle!: (err: Error) => void;
+    vi.mocked(adminUsersService.toggleStatus).mockImplementation(
+      () => new Promise((_, rej) => { rejectToggle = rej; }),
+    );
+
+    const toggleHook = renderHook(() => useToggleAdminUserStatus(listParams));
+    let p!: Promise<unknown>;
+    await act(async () => {
+      p = toggleHook.current.mutateAsync({ toggleId: 'acc-014', enabled: false, source: 'employee' });
+      await Promise.resolve();
+    });
+
+    const optimisticList = qc.getQueryData<AdminUserPagedResult>(listKey);
+    expect(optimisticList?.items[0].isActive).toBe(false);
+    expect(optimisticList?.items[0].statusLabel).toBe('Khóa');
+    expect(optimisticList?.summary).toEqual({ total: 1, pending: 0, active: 0, inactive: 1 });
+
+    const optimisticDetail = qc.getQueryData<AdminUserRow>(detailKey);
+    expect(optimisticDetail?.isActive).toBe(false);
+    expect(optimisticDetail?.statusLabel).toBe('Khóa');
+
+    await act(async () => {
+      rejectToggle(new Error('Toggle failed'));
+      await p.catch(() => {});
+    });
+
+    expect(qc.getQueryData<AdminUserPagedResult>(listKey)).toEqual(initialPaged);
+    expect(qc.getQueryData<AdminUserRow>(detailKey)).toEqual(initialRow);
   });
 });

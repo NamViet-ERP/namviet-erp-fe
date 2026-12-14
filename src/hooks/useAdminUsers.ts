@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import {
   adminUsersService,
@@ -17,6 +17,35 @@ import {
 import { queryKeys } from '../services/queryKeys';
 
 const adminUsersQueryKey = queryKeys.adminUsers.all;
+
+type QuerySnapshots = Array<[readonly unknown[], unknown]>;
+
+function restoreSnapshots(qc: QueryClient, snapshots?: QuerySnapshots) {
+  snapshots?.forEach(([queryKey, data]) => {
+    qc.setQueryData(queryKey, data);
+  });
+}
+
+function patchPagedRow(
+  qc: QueryClient,
+  toggleId: string,
+  source: AdminUserSource,
+  updater: (row: AdminUserRow) => AdminUserRow,
+) {
+  qc.setQueriesData<AdminUserPagedResult>({ queryKey: adminUsersQueryKey }, old => {
+    if (!old?.items) return old;
+    return {
+      ...old,
+      items: old.items.map(row =>
+        row.toggleId === toggleId && row.source === source ? updater(row) : row,
+      ),
+    };
+  });
+  qc.setQueryData(
+    queryKeys.adminUsers.detail(toggleId, source),
+    (old: AdminUserRow | undefined) => (old ? updater(old) : old),
+  );
+}
 
 export function adminUsersListQueryKey(params: AdminUserListParams) {
   return [...adminUsersQueryKey, params] as const;
@@ -93,8 +122,54 @@ export function useCreateAdminUser() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (dto: CreateManualAccountDto) => adminUsersService.create(dto),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: adminUsersQueryKey });
+    onMutate: async (dto: CreateManualAccountDto) => {
+      await qc.cancelQueries({ queryKey: adminUsersQueryKey });
+      const snapshots = qc.getQueriesData({ queryKey: adminUsersQueryKey });
+      const tempId = `temp-${Date.now()}`;
+      const optimisticRow: AdminUserRow = {
+        id: tempId,
+        toggleId: tempId,
+        source: 'manual',
+        hasAccount: true,
+        employeeCode: dto.employeeCode ?? '',
+        fullName: dto.name,
+        email: dto.email,
+        phone: dto.phone ?? '',
+        department: dto.department ?? '',
+        departmentId: dto.departmentId ?? null,
+        position: dto.position ?? '',
+        role: dto.role,
+        roleCode: dto.role,
+        statusLabel: 'Hoạt động',
+        isActive: true,
+        canToggle: true,
+        canProvision: false,
+        createdAt: new Date().toISOString(),
+      };
+      qc.setQueriesData<AdminUserPagedResult>({ queryKey: adminUsersQueryKey }, old => {
+        if (!old?.items) return old;
+        const totalCount = old.totalCount + 1;
+        return {
+          ...old,
+          items: [optimisticRow, ...old.items],
+          totalCount,
+          totalPages: Math.max(1, Math.ceil(totalCount / old.pageSize)),
+          summary: old.summary
+            ? {
+                ...old.summary,
+                total: old.summary.total + 1,
+                active: old.summary.active + 1,
+              }
+            : old.summary,
+        };
+      });
+      return { snapshots };
+    },
+    onError: (_err, _vars, context) => {
+      restoreSnapshots(qc, context?.snapshots);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: adminUsersQueryKey });
     },
   });
 }
@@ -127,20 +202,24 @@ export function useChangeAdminUserRole() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (dto: ChangeAdminUserRoleDto) => adminUsersService.changeRole(dto),
+    onMutate: async (dto: ChangeAdminUserRoleDto) => {
+      await qc.cancelQueries({ queryKey: adminUsersQueryKey });
+      const snapshots = qc.getQueriesData({ queryKey: adminUsersQueryKey });
+      patchPagedRow(qc, dto.toggleId, dto.source, row => ({
+        ...row,
+        role: dto.role,
+        roleCode: dto.role,
+      }));
+      return { snapshots };
+    },
     onSuccess: (user, variables) => {
-      qc.setQueriesData<AdminUserPagedResult>({ queryKey: adminUsersQueryKey }, old => {
-        if (!old?.items) return old;
-        return {
-          ...old,
-          items: old.items.map(row =>
-            row.toggleId === variables.toggleId && row.source === variables.source ? user : row,
-          ),
-        };
-      });
-      qc.setQueryData(
-        queryKeys.adminUsers.detail(variables.toggleId, variables.source),
-        user,
-      );
+      patchPagedRow(qc, variables.toggleId, variables.source, () => user);
+    },
+    onError: (_err, _vars, context) => {
+      restoreSnapshots(qc, context?.snapshots);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: adminUsersQueryKey });
     },
   });
 }
@@ -149,20 +228,24 @@ export function useUpdateAdminUserProfile() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (dto: UpdateAdminUserProfileDto) => adminUsersService.updateProfile(dto),
+    onMutate: async (dto: UpdateAdminUserProfileDto) => {
+      await qc.cancelQueries({ queryKey: adminUsersQueryKey });
+      const snapshots = qc.getQueriesData({ queryKey: adminUsersQueryKey });
+      patchPagedRow(qc, dto.toggleId, dto.source, row => ({
+        ...row,
+        fullName: dto.name,
+        email: dto.email,
+      }));
+      return { snapshots };
+    },
     onSuccess: (user, variables) => {
-      qc.setQueriesData<AdminUserPagedResult>({ queryKey: adminUsersQueryKey }, old => {
-        if (!old?.items) return old;
-        return {
-          ...old,
-          items: old.items.map(row =>
-            row.toggleId === variables.toggleId && row.source === variables.source ? user : row,
-          ),
-        };
-      });
-      qc.setQueryData(
-        queryKeys.adminUsers.detail(variables.toggleId, variables.source),
-        user,
-      );
+      patchPagedRow(qc, variables.toggleId, variables.source, () => user);
+    },
+    onError: (_err, _vars, context) => {
+      restoreSnapshots(qc, context?.snapshots);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: adminUsersQueryKey });
     },
   });
 }
@@ -171,21 +254,24 @@ export function useSetAdminUserDepartment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (dto: UpdateAdminUserDepartmentDto) => adminUsersService.setDepartment(dto),
+    onMutate: async (dto: UpdateAdminUserDepartmentDto) => {
+      await qc.cancelQueries({ queryKey: adminUsersQueryKey });
+      const snapshots = qc.getQueriesData({ queryKey: adminUsersQueryKey });
+      patchPagedRow(qc, dto.toggleId, dto.source, row => ({
+        ...row,
+        departmentId: dto.departmentId,
+      }));
+      return { snapshots };
+    },
     onSuccess: (user, variables) => {
-      qc.setQueriesData<AdminUserPagedResult>({ queryKey: adminUsersQueryKey }, old => {
-        if (!old?.items) return old;
-        return {
-          ...old,
-          items: old.items.map(row =>
-            row.toggleId === variables.toggleId && row.source === variables.source ? user : row,
-          ),
-        };
-      });
-      qc.setQueryData(
-        queryKeys.adminUsers.detail(variables.toggleId, variables.source),
-        user,
-      );
+      patchPagedRow(qc, variables.toggleId, variables.source, () => user);
       qc.invalidateQueries({ queryKey: queryKeys.hrDepartments.all });
+    },
+    onError: (_err, _vars, context) => {
+      restoreSnapshots(qc, context?.snapshots);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: adminUsersQueryKey });
     },
   });
 }
@@ -202,7 +288,10 @@ export function useToggleAdminUserStatus(listParams?: AdminUserListParams) {
       enabled: boolean;
       source: AdminUserSource;
     }) => adminUsersService.toggleStatus(toggleId, enabled, source),
-    onSuccess: (_data, { toggleId, enabled, source }) => {
+    onMutate: async ({ toggleId, enabled, source }) => {
+      await qc.cancelQueries({ queryKey: adminUsersQueryKey });
+      const snapshots = qc.getQueriesData({ queryKey: adminUsersQueryKey });
+
       if (listParams) {
         qc.setQueryData<AdminUserPagedResult>(adminUsersListQueryKey(listParams), old =>
           patchPagedToggle(old, toggleId, enabled, source, listParams),
@@ -224,6 +313,14 @@ export function useToggleAdminUserStatus(listParams?: AdminUserListParams) {
           };
         },
       );
+
+      return { snapshots };
+    },
+    onError: (_err, _vars, context) => {
+      restoreSnapshots(qc, context?.snapshots);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: adminUsersQueryKey });
     },
   });
 }

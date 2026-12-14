@@ -149,9 +149,15 @@ export function useAssignDepartmentEmployees() {
 export function useAssignDepartmentUsers() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, userIds }: { id: number; userIds: string[] }) =>
-      departmentsService.assignUsers(id, userIds),
-    onMutate: async ({ id, userIds }) => {
+    mutationFn: ({
+      id,
+      userIds,
+    }: {
+      id: number;
+      userIds: string[];
+      optimisticUsers?: DepartmentUserDto[];
+    }) => departmentsService.assignUsers(id, userIds),
+    onMutate: async ({ id, userIds, optimisticUsers }) => {
       await qc.cancelQueries({ queryKey: keys.all });
       const snapshots = qc.getQueriesData({ queryKey: keys.all });
       qc.setQueriesData<DepartmentApiDto[]>({ queryKey: keys.listPrefix }, old =>
@@ -159,6 +165,14 @@ export function useAssignDepartmentUsers() {
           d.id === id ? { ...d, userCount: (d.userCount ?? 0) + userIds.length } : d,
         ),
       );
+      if (optimisticUsers && optimisticUsers.length > 0) {
+        qc.setQueryData<DepartmentUserDto[]>(keys.users(id), old => {
+          const current = old ?? [];
+          const existingIds = new Set(current.map(u => u.id.toLowerCase()));
+          const additions = optimisticUsers.filter(u => !existingIds.has(u.id.toLowerCase()));
+          return [...current, ...additions];
+        });
+      }
       return { snapshots };
     },
     onError: (_err, _vars, context) => {
