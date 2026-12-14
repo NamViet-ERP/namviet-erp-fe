@@ -449,6 +449,53 @@
     overflow: hidden;
   }
 
+  @media (min-width: 640px) {
+    .pur-erp--pay-plan .pur-pay-plan__th-total,
+    .erp-table-shell__sticky-float .pur-pay-plan__th-total,
+    .erp-table-shell__sticky-table .pur-pay-plan__th-total,
+    .pur-erp--pay-plan .pur-pay-plan__td-total {
+      position: sticky;
+      right: 7rem;
+      z-index: 2;
+      background-clip: padding-box;
+    }
+
+    .pur-erp--pay-plan thead .pur-pay-plan__th-total,
+    .erp-table-shell__sticky-float .pur-pay-plan__th-total,
+    .erp-table-shell__sticky-table .pur-pay-plan__th-total {
+      z-index: 4;
+      background: var(--nv-table-header-bg);
+      box-shadow:
+        -1px 0 0 var(--table-header-border, color-mix(in srgb, var(--nv-table-header-text) 16%, transparent)),
+        -6px 0 12px -6px color-mix(in srgb, var(--nv-navy) 22%, transparent);
+    }
+
+    .pur-erp--pay-plan tbody td.pur-pay-plan__td-total {
+      background: var(--md-surface-container, var(--md-surface));
+      box-shadow:
+        -1px 0 0 var(--table-border, var(--md-outline-variant02)),
+        -6px 0 12px -6px color-mix(in srgb, var(--nv-navy) 18%, transparent);
+    }
+
+    .pur-erp--pay-plan tbody tr:nth-child(even) > td.pur-pay-plan__td-total {
+      background: color-mix(in srgb, var(--md-primary) 4%, var(--md-surface-container, var(--md-surface)));
+    }
+
+    .pur-erp--pay-plan tbody tr:hover > td.pur-pay-plan__td-total {
+      background: color-mix(in srgb, var(--md-primary) 7%, var(--md-surface-container, var(--md-surface)));
+    }
+
+    .pur-erp--pay-plan thead .pur-pay-plan__th-actions.table-sticky-col-end,
+    .erp-table-shell__sticky-float .pur-pay-plan__th-actions.table-sticky-col-end,
+    .erp-table-shell__sticky-table .pur-pay-plan__th-actions.table-sticky-col-end {
+      box-shadow: -1px 0 0 var(--table-header-border, color-mix(in srgb, var(--nv-table-header-text) 16%, transparent));
+    }
+
+    .pur-erp--pay-plan tbody td.pur-pay-plan__td-actions.table-sticky-col-end {
+      box-shadow: -1px 0 0 var(--table-border, var(--md-outline-variant02));
+    }
+  }
+
   .pur-pay-plan__th-actions {
     text-align: center;
     white-space: nowrap;
