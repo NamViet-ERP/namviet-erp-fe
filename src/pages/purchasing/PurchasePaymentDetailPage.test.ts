@@ -635,12 +635,15 @@ describe('PurchasePaymentDetailPage characterization', () => {
     const vatAmountInput = container.querySelector('input[aria-label="Tiền VAT"]') as HTMLInputElement;
     const totalInput = container.querySelector('input[aria-label="Số tiền đề nghị"]') as HTMLInputElement;
 
-    expect(preVatInput.value).toBe('300.000.000');
+    expect(preVatInput.value).toBe('150.000.000');
     expect(vatAmountInput.value).toBe('30.000.000');
-    expect(totalInput.value).toBe('330.000.000');
+    expect(totalInput.value).toBe('180.000.000');
+    expect(container.textContent).toContain('Tiền hàng đợt này (trước VAT)');
+    expect(container.textContent).toContain('Cơ sở tính VAT (Toàn bộ PO)');
+    expect(container.textContent).toContain('300.000.000\u00a0VNĐ');
 
     // Expand per-item VAT table
-    const expandBtn = findButtonByText(container, 'Phân bổ VAT riêng theo từng vật tư (2/2 dòng đang theo 10%)');
+    const expandBtn = findButtonByText(container, 'Phân bổ VAT riêng theo từng vật tư (2 dòng đang theo 10%)');
     await act(async () => {
       expandBtn.click();
     });
@@ -662,22 +665,34 @@ describe('PurchasePaymentDetailPage characterization', () => {
       setInputValue(line2VatInput, '7');
     });
 
-    // 200M * 10% + 100M * 7% = 27M VAT, Total = 327M
+    // 200M * 10% + 100M * 7% = 27M VAT, Total = 150M (stage) + 27M = 177M
     expect(vatAmountInput.value).toBe('27.000.000');
-    expect(totalInput.value).toBe('327.000.000');
-    expect(container.textContent).toContain('1/2 dòng đang theo 10%');
+    expect(totalInput.value).toBe('177.000.000');
+    expect(container.textContent).toContain('Đang chỉnh riêng 1/2 dòng');
+    expect(container.textContent).not.toContain('7% · Riêng');
 
     const previewArticle = container.querySelector('article.dntt05');
+    expect(previewArticle?.textContent).toContain('150.000.000\u00a0VNĐ');
     expect(previewArticle?.textContent).toContain('VAT 10% (1 dòng)');
     expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng)');
+    // Verify dedicated VAT column shows per-line rate & amount
+    const previewHeaders = Array.from(previewArticle?.querySelectorAll('thead th') ?? []).map(th => th.textContent?.trim());
+    expect(previewHeaders).toEqual(['STT', 'Nội dung thanh toán', 'VAT', 'Số tiền']);
+    const lineRows = Array.from(previewArticle?.querySelectorAll('tbody tr') ?? []);
+    expect(lineRows[0]?.textContent).toContain('10%');
+    expect(lineRows[0]?.textContent).toContain('20.000.000\u00a0VNĐ');
+    expect(lineRows[1]?.textContent).toContain('7%');
+    expect(lineRows[1]?.textContent).toContain('7.000.000\u00a0VNĐ');
+    const footerLabelCells = Array.from(previewArticle?.querySelectorAll('tfoot td.dntt05__total-label') ?? []);
+    expect(footerLabelCells.every(td => td.getAttribute('colspan') === '3')).toBe(true);
 
-    // Change header VAT to 8% -> line 1 becomes 8% (16M), line 2 stays 7% (7M) => total VAT = 23M
+    // Change header VAT to 8% -> line 1 becomes 8% (16M), line 2 stays 7% (7M) => total VAT = 23M, Total = 150M + 23M = 173M
     const vat8Btn = findButtonByText(container, '8%');
     await act(async () => {
       vat8Btn.click();
     });
     expect(vatAmountInput.value).toBe('23.000.000');
-    expect(totalInput.value).toBe('323.000.000');
+    expect(totalInput.value).toBe('173.000.000');
     expect(previewArticle?.textContent).toContain('VAT 8% (1 dòng)');
     expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng)');
 
@@ -690,7 +705,7 @@ describe('PurchasePaymentDetailPage characterization', () => {
     expect(purchasePaymentsService.create).toHaveBeenCalledWith({
       poCode: 'PO-2026-041',
       invoiceNo: null,
-      amount: 323_000_000,
+      amount: 173_000_000,
       vatPercent: 8,
       vatAmount: 23_000_000,
       dueDate: '2026-12-10',
@@ -704,6 +719,26 @@ describe('PurchasePaymentDetailPage characterization', () => {
   });
 
   it('detail mode: hydrates mixed vatLines and renders breakdown in editor and DnttVoucherPreview', async () => {
+    vi.mocked(purchaseOrdersService.getByCode).mockResolvedValue({
+      ...sampleOrderDetail,
+      totalAmount: 300_000_000,
+      lines: [
+        {
+          ...sampleOrderDetail.lines[0],
+          id: 1,
+          name: 'Thép hình I300',
+          lineAmount: 200_000_000,
+        },
+        {
+          ...sampleOrderDetail.lines[0],
+          id: 2,
+          materialCode: 'VT-ONG-D28',
+          sku: 'ONG-D28',
+          name: 'Ống đồng D28',
+          lineAmount: 100_000_000,
+        },
+      ],
+    });
     const mixedPayment = makePayment({
       status: 'draft',
       preVatAmount: 300_000_000,
@@ -727,6 +762,13 @@ describe('PurchasePaymentDetailPage characterization', () => {
     const previewArticle = container.querySelector('article.dntt05');
     expect(previewArticle?.textContent).toContain('VAT 10% (1 dòng)');
     expect(previewArticle?.textContent).toContain('VAT 7% (1 dòng)');
+    const previewHeaders = Array.from(previewArticle?.querySelectorAll('thead th') ?? []).map(th => th.textContent?.trim());
+    expect(previewHeaders).toEqual(['STT', 'Nội dung thanh toán', 'VAT', 'Số tiền']);
+    const lineRows = Array.from(previewArticle?.querySelectorAll('tbody tr') ?? []);
+    expect(lineRows[0]?.textContent).toContain('10%');
+    expect(lineRows[0]?.textContent).toContain('20.000.000\u00a0VNĐ');
+    expect(lineRows[1]?.textContent).toContain('7%');
+    expect(lineRows[1]?.textContent).toContain('7.000.000\u00a0VNĐ');
   });
 
   it('create mode: supports multi-stage VAT grouping (Gộp đợt) for 4-stage PO where Stage 1 had 0% VAT', async () => {
@@ -804,21 +846,44 @@ describe('PurchasePaymentDetailPage characterization', () => {
       mergeBtn.click();
     });
 
-    // Click "+ Đợt 1 · 20% (0% VAT)" to merge Stage 1 (20%) + Stage 2 (30%) = 50%
-    const stage1Chip = findButtonByText(container, '+ Đợt 1 · 20% (0% VAT)');
+    // Click "Đợt 1 · 20% (0% VAT)" to merge Stage 1 (20%) + Stage 2 (30%) = 50%
+    const stage1Chip = findButtonByText(container, 'Đợt 1 · 20% (0% VAT)');
+    expect(stage1Chip.textContent).not.toContain('+ ');
+    expect(stage1Chip.getAttribute('aria-pressed')).toBe('false');
     await act(async () => {
       stage1Chip.click();
     });
 
-    const basePctInput = container.querySelector('input[aria-label="Cơ sở VAT (%)"]') as HTMLInputElement;
+    const stage1ChipAfter = findButtonByText(container, 'Đợt 1 · 20% (0% VAT)');
+    const stage2ChipAfter = findButtonByText(container, 'Đợt 2 · 30% (Đợt này)');
+    const stage3Chip = findButtonByText(container, 'Đợt 3 · 30% (Chưa đến)');
+    const stage4Chip = findButtonByText(container, 'Đợt 4 · 20% (Chưa đến)');
+    expect(stage1ChipAfter.textContent).toContain('✓ Đợt 1 · 20% (0% VAT)');
+    expect(stage1ChipAfter.getAttribute('aria-pressed')).toBe('true');
+    expect(stage1ChipAfter.className).toContain('bg-[var(--md-primary)]');
+    expect(stage2ChipAfter.textContent).toContain('✓ Đợt 2 · 30% (Đợt này)');
+    expect(stage2ChipAfter.getAttribute('aria-pressed')).toBe('true');
+    expect(stage2ChipAfter.disabled).toBe(true);
+    expect(stage3Chip.disabled).toBe(true);
+    expect(stage4Chip.disabled).toBe(true);
+    await act(async () => {
+      stage2ChipAfter.click();
+      stage3Chip.click();
+      stage4Chip.click();
+    });
+    expect(container.textContent).toContain('Đang tính VAT cho: Đợt 1 (20%) + Đợt 2 (30%) = 50% PO');
+    expect(container.textContent).toContain('Tính VAT trên (% giá trị PO)');
+    expect(container.textContent).toContain('= 200.000.000\u00a0VNĐ');
+
+    const basePctInput = container.querySelector('input[aria-label="Tính VAT trên (% giá trị PO)"]') as HTMLInputElement;
     const preVatInput = container.querySelector('input[aria-label="Tiền hàng đợt (trước VAT)"]') as HTMLInputElement;
     const vatAmountInput = container.querySelector('input[aria-label="Tiền VAT"]') as HTMLInputElement;
     const totalInput = container.querySelector('input[aria-label="Số tiền đề nghị"]') as HTMLInputElement;
 
     expect(basePctInput.value).toBe('50');
-    expect(preVatInput.value).toBe('200.000.000');
+    expect(preVatInput.value).toBe('120.000.000');
     expect(vatAmountInput.value).toBe('20.000.000');
-    expect(totalInput.value).toBe('220.000.000');
+    expect(totalInput.value).toBe('140.000.000');
 
     // Expand per-item VAT and override line 2 (50M base) to 7%
     const expandBtn = findButtonByText(container, 'Phân bổ VAT riêng theo từng vật tư');
@@ -836,9 +901,12 @@ describe('PurchasePaymentDetailPage characterization', () => {
       setInputValue(line2VatInput, '7');
     });
 
-    // 150M * 10% (15M) + 50M * 7% (3.5M) = 18.5M VAT => 218.5M total
+    // 150M * 10% (15M) + 50M * 7% (3.5M) = 18.5M VAT => Total = 120M (stage) + 18.5M = 138.5M
     expect(vatAmountInput.value).toBe('18.500.000');
-    expect(totalInput.value).toBe('218.500.000');
+    expect(totalInput.value).toBe('138.500.000');
+    const previewArticle = container.querySelector('article.dntt05');
+    expect(previewArticle?.textContent).toContain('120.000.000\u00a0VNĐ');
+    expect(previewArticle?.textContent).toContain('138.500.000\u00a0VNĐ');
 
     const saveBtn = findButtonByText(container, 'Lưu DNTT');
     await act(async () => {
@@ -849,7 +917,7 @@ describe('PurchasePaymentDetailPage characterization', () => {
     expect(purchasePaymentsService.create).toHaveBeenCalledWith({
       poCode: 'PO-2026-041',
       invoiceNo: null,
-      amount: 218_500_000,
+      amount: 138_500_000,
       vatPercent: 10,
       vatAmount: 18_500_000,
       dueDate: '2026-12-10',

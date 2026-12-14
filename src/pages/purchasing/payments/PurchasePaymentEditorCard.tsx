@@ -54,6 +54,7 @@ interface PurchasePaymentEditorCardProps {
   amount: string;
   amountNum: number;
   preVatAmountNum: number;
+  vatBaseAmountNum?: number;
   vatPercent: number | null;
   vatAmountInput: string;
   vatAmountNum: number;
@@ -102,6 +103,7 @@ export default function PurchasePaymentEditorCard({
   amount,
   amountNum,
   preVatAmountNum,
+  vatBaseAmountNum,
   vatPercent,
   vatAmountInput,
   vatAmountNum,
@@ -235,13 +237,7 @@ export default function PurchasePaymentEditorCard({
           </div>
 
           <FormField
-            label={
-              vatScope === 'full_po'
-                ? 'Tiền hàng toàn bộ PO (trước VAT)'
-                : vatScope === 'custom'
-                  ? `Tiền hàng tính VAT (${customVatBasePercentInput || 0}% PO)`
-                  : 'Tiền hàng đợt (trước VAT)'
-            }
+            label="Tiền hàng đợt này (trước VAT)"
             className="pur-dntt__ff"
           >
             <div className="pur-dntt__amount-wrap">
@@ -341,66 +337,130 @@ export default function PurchasePaymentEditorCard({
                 </div>
               </div>
 
-              {vatScope === 'custom' && stageVatStatuses.length >= 2 ? (
-                <div className="space-y-2 rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5">
-                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Chọn các đợt gộp VAT">
-                    {stageVatStatuses.map(st => {
-                      const selected = selectedVatStages.includes(st.stageNumber);
-                      if (st.hasPaidVat && !st.isCurrent) {
+              {vatScope !== 'stage' ? (
+                <div className="flex items-center justify-between gap-2 text-xs text-[var(--md-on-surface-variant)]">
+                  <span className="whitespace-nowrap">
+                    Cơ sở tính VAT ({vatScope === 'full_po' ? 'Toàn bộ PO' : `${customVatBasePercentInput || 0}% PO`})
+                  </span>
+                  <span className="font-medium text-[var(--md-on-surface)] tabular-nums whitespace-nowrap">
+                    {formatCurrencyFull(vatBaseAmountNum ?? preVatAmountNum)}
+                  </span>
+                </div>
+              ) : null}
+
+              {vatScope === 'custom' && stageVatStatuses.length >= 2 ? (() => {
+                const selectedStageObjects = stageVatStatuses.filter(s =>
+                  selectedVatStages.includes(s.stageNumber),
+                );
+                const selectedStagesTotalPct = Math.round(
+                  selectedStageObjects.reduce((sum, s) => sum + s.percent, 0) * 100,
+                ) / 100;
+                const parsedCustomPct = Number(customVatBasePercentInput);
+                const safeCustomPct = Number.isFinite(parsedCustomPct) && parsedCustomPct >= 0
+                  ? Math.min(100, parsedCustomPct)
+                  : 0;
+                const customBaseAmountVnd = Math.round(
+                  ((order?.totalAmount ?? 0) * safeCustomPct) / 100,
+                );
+                return (
+                  <div className="space-y-2 rounded-md border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Chọn các đợt gộp VAT">
+                      {stageVatStatuses.map(st => {
+                        const selected = selectedVatStages.includes(st.stageNumber);
+                        if (st.hasPaidVat && !st.isCurrent) {
+                          return (
+                            <button
+                              key={st.stageNumber}
+                              type="button"
+                              disabled
+                              className="px-2 py-1 rounded-full text-xs font-medium bg-[var(--md-surface-container)] text-[var(--md-on-surface-variant)] opacity-60 cursor-not-allowed whitespace-nowrap"
+                            >
+                              Đợt {st.stageNumber} · {st.percent}% (Đã tính VAT)
+                            </button>
+                          );
+                        }
+                        if (st.isFuture) {
+                          return (
+                            <button
+                              key={st.stageNumber}
+                              type="button"
+                              disabled
+                              className="px-2 py-1 rounded-full text-xs font-medium bg-[var(--md-surface-container)] text-[var(--md-on-surface-variant)] opacity-60 cursor-not-allowed whitespace-nowrap"
+                            >
+                              Đợt {st.stageNumber} · {st.percent}% (Chưa đến)
+                            </button>
+                          );
+                        }
+                        if (st.isCurrent) {
+                          return (
+                            <button
+                              key={st.stageNumber}
+                              type="button"
+                              disabled
+                              aria-pressed="true"
+                              className="px-2.5 py-1 rounded-full text-xs bg-[var(--md-primary)] text-[var(--md-on-primary)] border border-[var(--md-primary)] font-semibold cursor-default whitespace-nowrap"
+                            >
+                              ✓ Đợt {st.stageNumber} · {st.percent}% (Đợt này)
+                            </button>
+                          );
+                        }
+                        const label = `Đợt ${st.stageNumber} · ${st.percent}% (0% VAT)`;
                         return (
                           <button
                             key={st.stageNumber}
                             type="button"
-                            disabled
-                            className="px-2 py-1 rounded-full text-xs font-medium bg-[var(--md-surface-container)] text-[var(--md-on-surface-variant)] opacity-60 cursor-not-allowed whitespace-nowrap"
+                            onClick={() => onToggleVatStage(st.stageNumber)}
+                            aria-pressed={selected}
+                            className={`px-2.5 py-1 rounded-full text-xs transition-colors whitespace-nowrap ${
+                              selected
+                                ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)] border border-[var(--md-primary)] font-semibold'
+                                : 'bg-[var(--md-surface)] text-[var(--md-on-surface-variant)] border border-[var(--md-outline-variant)] font-medium hover:bg-[var(--md-surface-container-high)]'
+                            }`}
                           >
-                            Đợt {st.stageNumber} · {st.percent}% (Đã tính VAT)
+                            {selected ? `✓ ${label}` : label}
                           </button>
                         );
-                      }
-                      const label = st.isCurrent
-                        ? `Đợt ${st.stageNumber} · ${st.percent}% (Đợt này)`
-                        : !st.isFuture
-                          ? `+ Đợt ${st.stageNumber} · ${st.percent}% (0% VAT)`
-                          : `Đợt ${st.stageNumber} · ${st.percent}%`;
-                      return (
-                        <button
-                          key={st.stageNumber}
-                          type="button"
-                          onClick={() => onToggleVatStage(st.stageNumber)}
-                          aria-pressed={selected}
-                          className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
-                            selected
-                              ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] border border-[var(--md-primary)]'
-                              : 'bg-[var(--md-surface-container-low)] text-[var(--md-on-surface-variant)] border border-[var(--md-outline-variant)] hover:bg-[var(--md-surface-container-high)]'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
+                      })}
+                    </div>
+                    {selectedStageObjects.length > 0 ? (
+                      <p className="text-xs text-[var(--md-on-surface-variant)]">
+                        Đang tính VAT cho:{' '}
+                        <span className="font-medium text-[var(--md-on-surface)]">
+                          {selectedStageObjects.map(s => `Đợt ${s.stageNumber} (${s.percent}%)`).join(' + ')}
+                          {' = '}
+                          {selectedStagesTotalPct}% PO
+                        </span>
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label
+                        htmlFor="custom-vat-base-percent"
+                        className="text-xs text-[var(--md-on-surface-variant)] whitespace-nowrap"
+                      >
+                        Tính VAT trên (% giá trị PO)
+                      </label>
+                      <div className="inline-flex items-center gap-1.5 shrink-0">
+                        <input
+                          id="custom-vat-base-percent"
+                          type="number"
+                          min={0}
+                          max={100}
+                          step="0.1"
+                          className="form-input form-input-sm !w-20 text-right tabular-nums shrink-0"
+                          style={{ width: '5.25rem' }}
+                          value={customVatBasePercentInput}
+                          onChange={e => onCustomVatBasePercentChange(e.target.value)}
+                          aria-label="Tính VAT trên (% giá trị PO)"
+                        />
+                        <span className="text-xs text-[var(--md-on-surface-variant)]">%</span>
+                        <span className="text-xs font-medium text-[var(--md-on-surface)] tabular-nums whitespace-nowrap">
+                          = {formatCurrencyFull(customBaseAmountVnd)}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="custom-vat-base-percent"
-                      className="text-xs text-[var(--md-on-surface-variant)] whitespace-nowrap"
-                    >
-                      Cơ sở VAT (%)
-                    </label>
-                    <input
-                      id="custom-vat-base-percent"
-                      type="number"
-                      min={0}
-                      max={100}
-                      step="0.1"
-                      className="form-input form-input-sm w-24 text-right tabular-nums"
-                      value={customVatBasePercentInput}
-                      onChange={e => onCustomVatBasePercentChange(e.target.value)}
-                      aria-label="Cơ sở VAT (%)"
-                    />
-                  </div>
-                </div>
-              ) : null}
+                );
+              })() : null}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <FormField label="Thuế suất VAT (%)">
@@ -428,7 +488,9 @@ export default function PurchasePaymentEditorCard({
                 </FormField>
               </div>
 
-              {vatLineRows.length > 0 ? (
+              {vatLineRows.length > 0 ? (() => {
+                const overriddenCount = vatLineRows.filter(r => r.isOverridden).length;
+                return (
                 <div className="pt-1 border-t border-[var(--md-outline-variant)]">
                   <button
                     type="button"
@@ -437,8 +499,9 @@ export default function PurchasePaymentEditorCard({
                     className="flex w-full items-center justify-between gap-2 py-1 text-left text-xs font-medium text-[var(--md-primary)] hover:underline"
                   >
                     <span>
-                      Phân bổ VAT riêng theo từng vật tư (
-                      {vatLineRows.filter(r => !r.isOverridden).length}/{vatLineRows.length} dòng đang theo {vatPercent ?? 0}%)
+                      {overriddenCount > 0
+                        ? `Phân bổ VAT riêng theo từng vật tư (Đang chỉnh riêng ${overriddenCount}/${vatLineRows.length} dòng)`
+                        : `Phân bổ VAT riêng theo từng vật tư (${vatLineRows.length} dòng đang theo ${vatPercent ?? 0}%)`}
                     </span>
                     {vatLinesExpanded ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
                   </button>
@@ -469,7 +532,7 @@ export default function PurchasePaymentEditorCard({
                                 {row.isOverridden ? (
                                   <div className="inline-flex items-center justify-end gap-1">
                                     <span className="px-1.5 py-0.5 rounded-full text-xs font-medium bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] whitespace-nowrap">
-                                      {row.vatRate}% · Riêng
+                                      Riêng
                                     </span>
                                     <input
                                       type="number"
@@ -515,7 +578,8 @@ export default function PurchasePaymentEditorCard({
                     </div>
                   ) : null}
                 </div>
-              ) : null}
+                );
+              })() : null}
             </div>
           ) : (
             <div className="pur-dntt__ff space-y-2">

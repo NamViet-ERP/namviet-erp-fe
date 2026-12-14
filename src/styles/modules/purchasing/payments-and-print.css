@@ -934,6 +934,7 @@
   text-align: center;
 }
 .dntt05__col-stt { width: 2.4rem; }
+.dntt05__col-vat { width: 6.5rem; }
 .dntt05__col-amt { width: 7.5rem; }
 .dntt05__center { text-align: center; }
 .dntt05__num {
@@ -942,6 +943,7 @@
   white-space: nowrap;
 }
 .dntt05__line-name { font-weight: var(--fw-semibold); }
+.dntt05__line-vat-rate { font-weight: var(--fw-semibold); }
 .dntt05__line-meta {
   margin-top: 0.12rem;
   font-size: var(--fs-micro);

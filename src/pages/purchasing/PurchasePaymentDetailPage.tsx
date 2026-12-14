@@ -180,6 +180,7 @@ export default function PurchasePaymentDetailPage() {
           amount={vm.amount}
           amountNum={vm.amountNum}
           preVatAmountNum={vm.preVatAmountNum}
+          vatBaseAmountNum={vm.vatBaseAmountNum}
           vatPercent={vm.vatPercent}
           vatAmountInput={vm.vatAmountInput}
           vatAmountNum={vm.vatAmountNum}

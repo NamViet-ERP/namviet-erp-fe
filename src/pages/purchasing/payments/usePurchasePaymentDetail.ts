@@ -325,7 +325,7 @@ export function usePurchasePaymentDetail() {
     return Math.round(payment?.amount ?? 0);
   }, [isCreate, nextStage, payment]);
 
-  const preVatAmountNum = useMemo(() => {
+  const vatBaseAmountNum = useMemo(() => {
     if (!isCreate) return stagePreVatNum;
     return computeEffectivePreVatAmount({
       vatScope,
@@ -368,12 +368,12 @@ export function usePurchasePaymentDetail() {
 
   const amountNum = useMemo(() => {
     if (isCreate) {
-      return preVatAmountNum > 0 ? Math.round(preVatAmountNum + vatAmountNum) : 0;
+      return stagePreVatNum > 0 ? Math.round(stagePreVatNum + vatAmountNum) : 0;
     }
     const n = parseCurrencyInput(amount);
     if (n > 0) return Math.round(n);
     return Math.round(payment?.amount ?? 0);
-  }, [isCreate, preVatAmountNum, vatAmountNum, amount, payment?.amount]);
+  }, [isCreate, stagePreVatNum, vatAmountNum, amount, payment?.amount]);
 
   const selectVatPreset = (preset: number | 'custom') => {
     if (preset === 'custom') {
@@ -395,7 +395,7 @@ export function usePurchasePaymentDetail() {
       setVatAmountInput(formatCurrencyInput(nextVat));
       return;
     }
-    const nextVat = Math.round((preVatAmountNum * preset) / 100);
+    const nextVat = Math.round((vatBaseAmountNum * preset) / 100);
     setVatAmountInput(formatCurrencyInput(nextVat));
   };
 
@@ -433,7 +433,7 @@ export function usePurchasePaymentDetail() {
       setVatAmountInput(formatCurrencyInput(nextRows.reduce((sum, r) => sum + r.vatAmount, 0)));
       return;
     }
-    const nextVat = Math.round((preVatAmountNum * clamped) / 100);
+    const nextVat = Math.round((vatBaseAmountNum * clamped) / 100);
     setVatAmountInput(formatCurrencyInput(nextVat));
   };
 
@@ -501,7 +501,7 @@ export function usePurchasePaymentDetail() {
 
   const toggleVatStage = (stageNumber: number) => {
     const target = stageVatStatuses.find(s => s.stageNumber === stageNumber);
-    if (!target || (target.hasPaidVat && !target.isCurrent)) return;
+    if (!target || target.isFuture || target.isCurrent || target.hasPaidVat) return;
 
     const currentStageNumber = nextStage?.stageNumber ?? null;
     const exists = selectedVatStages.includes(stageNumber);
@@ -573,14 +573,21 @@ export function usePurchasePaymentDetail() {
   };
 
   const previewModel: DnttPreviewModel = useMemo(() => {
-    const lines = (order?.lines ?? []).map(l => ({
-      name: l.name,
-      code: l.materialCode || l.sku || undefined,
-      unit: l.unit,
-      qty: l.ordered,
-      unitPrice: l.poPrice,
-      amount: l.lineAmount,
-    }));
+    const lines = (order?.lines ?? []).map((l, idx) => {
+      const vatLine = isCreate
+        ? (vatLineRows.find(r => r.poItemId === l.id) ?? vatLineRows[idx])
+        : (payment?.vatLines?.find(r => r.poItemId === l.id) ?? payment?.vatLines?.[idx]);
+      return {
+        name: l.name,
+        code: l.materialCode || l.sku || undefined,
+        unit: l.unit,
+        qty: l.ordered,
+        unitPrice: l.poPrice,
+        amount: l.lineAmount,
+        vatRate: vatLine?.vatRate ?? null,
+        vatAmount: vatLine?.vatAmount ?? null,
+      };
+    });
     const projectLabel =
       order?.projectCode || order?.projectName
         ? formatProjectNameWithCode(order?.projectCode, order?.projectName)
@@ -595,7 +602,7 @@ export function usePurchasePaymentDetail() {
       supplierName: order?.supplierName || payment?.supplierName || '',
       invoiceNo: invoiceNo || undefined,
       dueDate: dueDate || undefined,
-      preVatAmount: preVatAmountNum,
+      preVatAmount: stagePreVatNum,
       vatPercent: vatGroups.length > 1 ? null : vatPercentValue,
       vatAmount: vatAmountNum,
       vatScope,
@@ -606,7 +613,7 @@ export function usePurchasePaymentDetail() {
       requesterName: payment?.createdByName || sessionUser?.name || undefined,
       lines,
     };
-  }, [payment, order, poCode, invoiceNo, dueDate, preVatAmountNum, vatPercentValue, vatAmountNum, vatScope, vatGroups, amountNum, note, sessionUser?.name]);
+  }, [isCreate, payment, order, poCode, invoiceNo, dueDate, stagePreVatNum, vatPercentValue, vatAmountNum, vatScope, vatGroups, vatLineRows, amountNum, note, sessionUser?.name]);
 
   const canSave = isCreate && canCreate && Boolean(poCode.trim()) && Boolean(nextStage) && !docsGateBlocked && amountNum > 0;
 
@@ -735,7 +742,8 @@ export function usePurchasePaymentDetail() {
     invoiceNo,
     setInvoiceNo,
     amount,
-    preVatAmountNum,
+    preVatAmountNum: stagePreVatNum,
+    vatBaseAmountNum,
     vatPercent,
     vatAmountInput,
     vatAmountNum,

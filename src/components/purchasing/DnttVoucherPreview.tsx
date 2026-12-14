@@ -24,6 +24,8 @@ export interface DnttPreviewLine {
   unitPrice: number;
   amount: number;
   code?: string;
+  vatRate?: number | null;
+  vatAmount?: number | null;
 }
 
 export interface DnttPreviewModel {
@@ -80,6 +82,8 @@ export default function DnttVoucherPreview({
   const effectiveVatScope = vatScope ?? model.vatScope;
   const hasMixedVatRates = effectiveVatGroups.length > 1;
   const showVatBreakdown = (model.vatAmount ?? 0) > 0 || model.vatPercent != null || hasMixedVatRates;
+  const hasVatColumn = showVatBreakdown && hasLines;
+  const footerLabelColSpan = hasVatColumn ? 3 : 2;
   const preVatDisplay = Math.round(model.preVatAmount ?? Math.max(0, model.amount - (model.vatAmount ?? 0)));
   const vatDisplay = Math.round(model.vatAmount ?? 0);
   const totalDisplay = Math.round(model.amount);
@@ -163,6 +167,7 @@ export default function DnttVoucherPreview({
           <tr>
             <th className="dntt05__col-stt">STT</th>
             <th>Nội dung thanh toán</th>
+            {hasVatColumn ? <th className="dntt05__col-vat">VAT</th> : null}
             <th className="dntt05__col-amt">Số tiền</th>
           </tr>
         </thead>
@@ -179,6 +184,20 @@ export default function DnttVoucherPreview({
                       .join(' · ')}
                   </div>
                 </td>
+                {hasVatColumn ? (
+                  <td className="dntt05__num">
+                    {line.vatRate != null ? (
+                      <>
+                        <div className="dntt05__line-vat-rate">{line.vatRate}%</div>
+                        {line.vatAmount != null ? (
+                          <div className="dntt05__line-meta tabular-nums">
+                            {formatCurrencyFull(line.vatAmount)}
+                          </div>
+                        ) : null}
+                      </>
+                    ) : '—'}
+                  </td>
+                ) : null}
                 <td className="dntt05__num">{formatCurrencyFull(line.amount)}</td>
               </tr>
             ))
@@ -194,7 +213,7 @@ export default function DnttVoucherPreview({
           {showVatBreakdown ? (
             <>
               <tr>
-                <td colSpan={2} className="dntt05__total-label">
+                <td colSpan={footerLabelColSpan} className="dntt05__total-label">
                   Tiền trước VAT{effectiveVatScope === 'full_po' ? ' (Toàn bộ PO)' : ''}
                 </td>
                 <td className="dntt05__num">{preVatDisplay > 0 ? formatCurrencyFull(preVatDisplay) : '—'}</td>
@@ -202,7 +221,7 @@ export default function DnttVoucherPreview({
               {hasMixedVatRates ? (
                 effectiveVatGroups.map(group => (
                   <tr key={group.rate}>
-                    <td colSpan={2} className="dntt05__total-label">
+                    <td colSpan={footerLabelColSpan} className="dntt05__total-label">
                       VAT {group.rate}% ({group.count} dòng)
                     </td>
                     <td className="dntt05__num tabular-nums">{formatCurrencyFull(group.vatAmount)}</td>
@@ -210,20 +229,20 @@ export default function DnttVoucherPreview({
                 ))
               ) : (
                 <tr>
-                  <td colSpan={2} className="dntt05__total-label">
+                  <td colSpan={footerLabelColSpan} className="dntt05__total-label">
                     Thuế VAT{model.vatPercent != null ? ` (${model.vatPercent}%)` : ''}
                   </td>
                   <td className="dntt05__num">{formatCurrencyFull(vatDisplay)}</td>
                 </tr>
               )}
               <tr>
-                <td colSpan={2} className="dntt05__total-label">Tổng thanh toán (sau VAT)</td>
+                <td colSpan={footerLabelColSpan} className="dntt05__total-label">Tổng thanh toán (sau VAT)</td>
                 <td className="dntt05__num dntt05__total-amt">{amountLabel}</td>
               </tr>
             </>
           ) : (
             <tr>
-              <td colSpan={2} className="dntt05__total-label">Tổng số tiền đề nghị thanh toán</td>
+              <td colSpan={footerLabelColSpan} className="dntt05__total-label">Tổng số tiền đề nghị thanh toán</td>
               <td className="dntt05__num dntt05__total-amt">{amountLabel}</td>
             </tr>
           )}
