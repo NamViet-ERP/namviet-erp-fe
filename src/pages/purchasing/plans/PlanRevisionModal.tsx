@@ -1,0 +1,976 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Plus, Send, Trash2, XCircle } from 'lucide-react';
+import PurchaseItemAutocomplete, {
+  type UnifiedPurchaseItem,
+} from '../../../components/purchasing/PurchaseItemAutocomplete';
+import Button from '../../../components/ui/Button';
+import CurrencyInput from '../../../components/ui/CurrencyInput';
+import Modal from '../../../components/ui/Modal';
+import QtyStepper from '../../../components/ui/QtyStepper';
+import StatusBadge from '../../../components/ui/StatusBadge';
+import { showToast } from '../../../components/ui/Toast';
+import { useMaterials } from '../../../hooks/useMaterials';
+import {
+  useApproveL1PurchasePlanRevision,
+  useApproveL2PurchasePlanRevision,
+  useDeletePurchasePlanRevision,
+  useRejectPurchasePlanRevision,
+  useSubmitPurchasePlanRevision,
+  useUpdatePurchasePlanRevision,
+} from '../../../hooks/usePurchasePlans';
+import { useServiceExpenseItems } from '../../../hooks/useServiceExpenseItems';
+import { showApiErrorToast } from '../../../lib/apiErrorToast';
+import { formatDateTimeVi } from '../../../lib/hrm/formatters';
+import type {
+  PurchasePlanRevisionApiDto,
+  PurchasePlanRevisionLineApiDto,
+  PurchasePlanRevisionLineDiffApiDto,
+  UpdatePurchasePlanRevisionLineRequest,
+} from '../../../types/api/purchasingApi';
+import { parseCurrencyInput } from '../../../utils/currencyInput';
+import { formatCurrencyFull } from '../../../utils/formatCurrency';
+import {
+  planRevisionChangeLabel,
+  planRevisionChangeTone,
+  planRevisionStatusLabel,
+  planRevisionStatusTone,
+} from './planRevisionHelpers';
+
+type EditablePlanLineState = {
+  key: string;
+  planLineId: number | null;
+  lineType: string;
+  systemName?: string | null;
+  category?: string | null;
+  materialCode: string;
+  productName: string;
+  spec?: string | null;
+  description?: string | null;
+  unit: string;
+  quantity: string;
+  kgPerUnit?: number | null;
+  budgetUnitPrice: string;
+  requiredDate?: string | null;
+  expectedDeliveryDate?: string | null;
+  lineNote: string;
+  orderedQty: number;
+  receivedQty: number;
+  defectQty: number;
+  factoryIssuedQty: number;
+  beforeQuantity?: number | null;
+  beforeBudgetUnitPrice?: number | null;
+  beforeBudgetAmount?: number | null;
+  changeType: string;
+  removed: boolean;
+};
+
+function computePlanLineBudgetAmount(
+  qty: number,
+  unitPrice: number,
+  kgPerUnit?: number | null,
+): number {
+  if (!Number.isFinite(qty) || !Number.isFinite(unitPrice) || qty <= 0 || unitPrice <= 0) {
+    return 0;
+  }
+  const raw = kgPerUnit != null && kgPerUnit > 0 ? qty * kgPerUnit * unitPrice : qty * unitPrice;
+  return Math.round(raw * 100) / 100;
+}
+
+function formatQty(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '0';
+  return Number.isInteger(value)
+    ? String(value)
+    : value.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+}
+
+function toEditableLines(
+  lines: readonly PurchasePlanRevisionLineApiDto[],
+  diffLines: readonly PurchasePlanRevisionLineDiffApiDto[],
+): EditablePlanLineState[] {
+  const diffByPlanLineId = new Map<number, PurchasePlanRevisionLineDiffApiDto>();
+  for (const d of diffLines) {
+    if (d.planLineId != null) {
+      diffByPlanLineId.set(d.planLineId, d);
+    }
+  }
+
+  return lines.map((line, idx) => {
+    const diff = line.planLineId != null ? diffByPlanLineId.get(line.planLineId) : undefined;
+    const isNew = line.planLineId == null;
+    return {
+      key: line.planLineId != null ? `pl-${line.planLineId}` : `new-${idx}`,
+      planLineId: line.planLineId ?? null,
+      lineType: line.lineType || 'material',
+      systemName: line.systemName,
+      category: line.category,
+      materialCode: line.materialCode ?? '',
+      productName: line.productName ?? '',
+      spec: line.spec,
+      description: line.description,
+      unit: line.unit ?? '',
+      quantity: String(line.quantity ?? 0),
+      kgPerUnit: line.kgPerUnit,
+      budgetUnitPrice: String(line.budgetUnitPrice ?? 0),
+      requiredDate: line.requiredDate,
+      expectedDeliveryDate: line.expectedDeliveryDate,
+      lineNote: line.lineNote ?? '',
+      orderedQty: line.orderedQty ?? 0,
+      receivedQty: line.receivedQty ?? 0,
+      defectQty: line.defectQty ?? 0,
+      factoryIssuedQty: line.factoryIssuedQty ?? 0,
+      beforeQuantity: diff?.beforeQuantity ?? (isNew ? null : line.quantity),
+      beforeBudgetUnitPrice: diff?.beforeBudgetUnitPrice ?? (isNew ? null : (line.budgetUnitPrice ?? 0)),
+      beforeBudgetAmount:
+        diff?.beforeBudgetAmount
+        ?? (isNew
+          ? null
+          : (line.budgetAmount
+            ?? computePlanLineBudgetAmount(line.quantity ?? 0, line.budgetUnitPrice ?? 0, line.kgPerUnit))),
+      changeType: diff?.changeType ?? (isNew ? 'added' : 'unchanged'),
+      removed: (diff?.changeType ?? '').toLowerCase() === 'removed',
+    };
+  });
+}
+
+function computeEffectiveChangeType(line: EditablePlanLineState): string {
+  if (line.removed) return 'removed';
+  if (line.planLineId == null || (line.changeType ?? '').toLowerCase() === 'added') return 'added';
+  const qty = Number(String(line.quantity).replace(',', '.')) || 0;
+  const price = parseCurrencyInput(line.budgetUnitPrice);
+  const qtyChanged = line.beforeQuantity != null && Math.abs(qty - line.beforeQuantity) > 1e-6;
+  const priceChanged =
+    line.beforeBudgetUnitPrice != null && Math.abs(price - line.beforeBudgetUnitPrice) > 1e-6;
+  return qtyChanged || priceChanged ? 'modified' : 'unchanged';
+}
+
+function getLineMinQty(line: {
+  orderedQty: number;
+  receivedQty: number;
+  defectQty: number;
+  factoryIssuedQty: number;
+}): number {
+  return Math.max(
+    0,
+    (line.orderedQty ?? 0) + (line.factoryIssuedQty ?? 0),
+    (line.receivedQty ?? 0) + (line.defectQty ?? 0),
+  );
+}
+
+function hasLineExecution(line: {
+  orderedQty: number;
+  receivedQty: number;
+  defectQty: number;
+  factoryIssuedQty: number;
+}): boolean {
+  return (
+    (line.orderedQty ?? 0)
+    + (line.receivedQty ?? 0)
+    + (line.defectQty ?? 0)
+    + (line.factoryIssuedQty ?? 0)
+  ) > 0;
+}
+
+export interface PlanRevisionModalProps {
+  isOpen: boolean;
+  planCode: string;
+  kind?: string | null;
+  revision: PurchasePlanRevisionApiDto | null;
+  canUpdate: boolean;
+  canSubmit: boolean;
+  canApproveL1: boolean;
+  canApproveL2: boolean;
+  canReject: boolean;
+  canDelete?: boolean;
+  onClose: () => void;
+  onRevisionUpdated?: (revision: PurchasePlanRevisionApiDto) => void;
+  onRevisionDeleted?: () => void;
+}
+
+export function PlanRevisionModal({
+  isOpen,
+  planCode,
+  kind,
+  revision,
+  canUpdate,
+  canSubmit,
+  canApproveL1,
+  canApproveL2,
+  canReject,
+  canDelete,
+  onClose,
+  onRevisionUpdated,
+  onRevisionDeleted,
+}: PlanRevisionModalProps) {
+  const updateMutation = useUpdatePurchasePlanRevision();
+  const submitMutation = useSubmitPurchasePlanRevision();
+  const approveL1Mutation = useApproveL1PurchasePlanRevision();
+  const approveL2Mutation = useApproveL2PurchasePlanRevision();
+  const rejectMutation = useRejectPurchasePlanRevision();
+  const deleteMutation = useDeletePurchasePlanRevision();
+
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  const [lineStates, setLineStates] = useState<EditablePlanLineState[]>([]);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
+
+  useEffect(() => {
+    if (!revision) return;
+    setReason(revision.reason ?? '');
+    setNote(revision.note ?? '');
+    setLineStates(toEditableLines(revision.lines ?? [], revision.diffLines ?? []));
+    setRejectOpen(false);
+    setRejectReason('');
+  }, [revision]);
+
+  const statusKey = (revision?.status ?? '').trim().toLowerCase();
+  const isDraftOrRejected = statusKey === 'draft' || statusKey === 'rejected';
+  const isPendingL1 = statusKey === 'pending_l1';
+  const isPendingL2 = statusKey === 'pending_l2';
+  const canEdit = Boolean(revision && canUpdate && isDraftOrRejected);
+  const canDeleteDraft = canDelete ?? canUpdate;
+
+  const { data: materialsPage } = useMaterials({ all: true }, { enabled: isOpen && canEdit });
+  const { data: serviceItemsPage } = useServiceExpenseItems(
+    { all: true },
+    { enabled: isOpen && canEdit },
+  );
+  const materials = materialsPage?.items ?? [];
+  const serviceItems = serviceItemsPage?.items ?? [];
+
+  const busy =
+    updateMutation.isPending
+    || submitMutation.isPending
+    || approveL1Mutation.isPending
+    || approveL2Mutation.isPending
+    || rejectMutation.isPending
+    || deleteMutation.isPending;
+
+  const computedTotalAfter = useMemo(() => {
+    if (!revision) return 0;
+    if (!canEdit) return revision.budgetTotal ?? 0;
+    return lineStates.reduce((sum, line) => {
+      if (line.removed) return sum;
+      const qty = Number(String(line.quantity).replace(',', '.')) || 0;
+      const price = parseCurrencyInput(line.budgetUnitPrice);
+      return sum + computePlanLineBudgetAmount(qty, price, line.kgPerUnit);
+    }, 0);
+  }, [canEdit, lineStates, revision]);
+
+  if (!revision) return null;
+
+  const isAdhoc = (kind ?? '').trim().toLowerCase() === 'adhoc';
+  const kindLabel = isAdhoc ? 'MHPS' : 'KHMH';
+  const totalBefore = revision.previousBudgetTotal ?? 0;
+  const diffAmount = computedTotalAfter - totalBefore;
+  const diffPercent = totalBefore > 0
+    ? Math.round((diffAmount / totalBefore) * 10000) / 100
+    : null;
+
+  const validateLines = (): string | null => {
+    const activeLines = lineStates.filter(l => !l.removed);
+    if (activeLines.length === 0) {
+      return 'Kế hoạch phải có ít nhất 1 dòng hàng.';
+    }
+    for (const line of activeLines) {
+      if (!line.productName.trim()) {
+        return 'Vui lòng chọn vật tư / dịch vụ cho tất cả các dòng.';
+      }
+      const qtyNum = Number(String(line.quantity).replace(',', '.')) || 0;
+      if (qtyNum <= 0) {
+        return `Số lượng của "${line.productName}" phải lớn hơn 0.`;
+      }
+      const minQty = getLineMinQty(line);
+      if (minQty > 0 && qtyNum < minQty) {
+        return `Số lượng "${line.productName}" không được nhỏ hơn mức đã thực hiện (${formatQty(minQty)}).`;
+      }
+    }
+    return null;
+  };
+
+  const buildUpdatePayload = () => {
+    const linesPayload: UpdatePurchasePlanRevisionLineRequest[] = lineStates
+      .filter(l => !l.removed)
+      .map(l => ({
+        planLineId: l.planLineId ?? null,
+        lineType: l.lineType || 'material',
+        systemName: l.systemName ?? null,
+        category: l.category ?? null,
+        materialCode: l.materialCode.trim() || null,
+        productName: l.productName.trim(),
+        spec: l.spec ?? null,
+        description: l.description ?? null,
+        unit: l.unit.trim() || 'Cái',
+        quantity: Number(String(l.quantity).replace(',', '.')) || 0,
+        kgPerUnit: l.kgPerUnit ?? null,
+        budgetUnitPrice: parseCurrencyInput(l.budgetUnitPrice),
+        requiredDate: l.requiredDate ?? null,
+        expectedDeliveryDate: l.expectedDeliveryDate ?? null,
+        lineNote: l.lineNote.trim() || null,
+      }));
+    return {
+      reason: reason.trim() || null,
+      note: note.trim() || null,
+      lines: linesPayload,
+    };
+  };
+
+  const handleSaveDraft = async () => {
+    const lineError = validateLines();
+    if (lineError) {
+      showToast('error', lineError);
+      return;
+    }
+    try {
+      const updated = await updateMutation.mutateAsync({
+        code: planCode,
+        revisionId: revision.id,
+        body: buildUpdatePayload(),
+      });
+      showToast('success', `Đã lưu nháp điều chỉnh v${updated.revisionNumber}.`);
+      onRevisionUpdated?.(updated);
+    } catch (err) {
+      showApiErrorToast(err, `Không lưu được bản nháp điều chỉnh ${kindLabel}.`);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!reason.trim()) {
+      showToast('error', 'Vui lòng nhập lý do điều chỉnh trước khi gửi duyệt.');
+      return;
+    }
+    const lineError = validateLines();
+    if (lineError) {
+      showToast('error', lineError);
+      return;
+    }
+    try {
+      if (canEdit) {
+        await updateMutation.mutateAsync({
+          code: planCode,
+          revisionId: revision.id,
+          body: buildUpdatePayload(),
+        });
+      }
+      const updated = await submitMutation.mutateAsync({
+        code: planCode,
+        revisionId: revision.id,
+      });
+      showToast('success', `Đã gửi duyệt điều chỉnh v${updated.revisionNumber}.`);
+      onRevisionUpdated?.(updated);
+    } catch (err) {
+      showApiErrorToast(err, `Không gửi duyệt được điều chỉnh ${kindLabel}.`);
+    }
+  };
+
+  const handleApproveL1 = async () => {
+    try {
+      const updated = await approveL1Mutation.mutateAsync({
+        code: planCode,
+        revisionId: revision.id,
+      });
+      showToast('success', `Đã duyệt cấp 1 điều chỉnh v${updated.revisionNumber}.`);
+      onRevisionUpdated?.(updated);
+    } catch (err) {
+      showApiErrorToast(err, `Không duyệt cấp 1 được điều chỉnh ${kindLabel}.`);
+    }
+  };
+
+  const handleApproveL2 = async () => {
+    try {
+      const updated = await approveL2Mutation.mutateAsync({
+        code: planCode,
+        revisionId: revision.id,
+      });
+      showToast('success', `Đã duyệt cấp 2 và áp dụng v${updated.revisionNumber} vào ${kindLabel}.`);
+      onRevisionUpdated?.(updated);
+    } catch (err) {
+      showApiErrorToast(err, `Không duyệt cấp 2 được điều chỉnh ${kindLabel}.`);
+    }
+  };
+
+  const handleConfirmReject = async () => {
+    try {
+      const updated = await rejectMutation.mutateAsync({
+        code: planCode,
+        revisionId: revision.id,
+        reason: rejectReason.trim() || undefined,
+      });
+      showToast('success', `Đã từ chối điều chỉnh v${updated.revisionNumber}.`);
+      setRejectOpen(false);
+      setRejectReason('');
+      onRevisionUpdated?.(updated);
+    } catch (err) {
+      showApiErrorToast(err, `Không từ chối được điều chỉnh ${kindLabel}.`);
+    }
+  };
+
+  const handleDelete = async () => {
+    try {
+      await deleteMutation.mutateAsync({
+        code: planCode,
+        revisionId: revision.id,
+      });
+      showToast('success', `Đã xóa bản nháp v${revision.revisionNumber}.`);
+      onRevisionDeleted?.();
+      onClose();
+    } catch (err) {
+      showApiErrorToast(err, `Không xóa được bản nháp điều chỉnh ${kindLabel}.`);
+    }
+  };
+
+  const updateLine = (key: string, patch: Partial<EditablePlanLineState>) => {
+    setLineStates(prev => prev.map(l => (l.key === key ? { ...l, ...patch } : l)));
+  };
+
+  const handleSelectItem = (key: string, item: UnifiedPurchaseItem) => {
+    setLineStates(prev =>
+      prev.map(l => {
+        if (l.key !== key) return l;
+        const currentPrice = parseCurrencyInput(l.budgetUnitPrice);
+        return {
+          ...l,
+          materialCode: item.code,
+          productName: item.name,
+          unit: item.unit || l.unit || 'Cái',
+          lineType: item.lineType,
+          budgetUnitPrice:
+            currentPrice === 0 && item.referencePrice != null
+              ? String(item.referencePrice)
+              : l.budgetUnitPrice,
+        };
+      }),
+    );
+  };
+
+  const handleAddLine = () => {
+    const newKey = `added-${Date.now()}-${lineStates.length}`;
+    setLineStates(prev => [
+      ...prev,
+      {
+        key: newKey,
+        planLineId: null,
+        lineType: 'material',
+        materialCode: '',
+        productName: '',
+        unit: '',
+        quantity: '1',
+        budgetUnitPrice: '0',
+        lineNote: '',
+        orderedQty: 0,
+        receivedQty: 0,
+        defectQty: 0,
+        factoryIssuedQty: 0,
+        beforeQuantity: null,
+        beforeBudgetUnitPrice: null,
+        beforeBudgetAmount: null,
+        changeType: 'added',
+        removed: false,
+      },
+    ]);
+  };
+
+  const showReadOnlyDiff = !canEdit && (revision.diffLines?.length ?? 0) > 0;
+
+  const footer = (
+    <div className="flex w-full flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {isDraftOrRejected && canDeleteDraft ? (
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            leftIcon={Trash2}
+            disabled={busy}
+            onClick={() => { void handleDelete(); }}
+          >
+            Xóa bản nháp
+          </Button>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={onClose}>
+          Đóng
+        </Button>
+        {isDraftOrRejected && canUpdate ? (
+          <Button
+            type="button"
+            variant="outlined"
+            size="sm"
+            disabled={busy}
+            onClick={() => { void handleSaveDraft(); }}
+          >
+            Lưu nháp
+          </Button>
+        ) : null}
+        {isDraftOrRejected && canSubmit ? (
+          <Button
+            type="button"
+            variant="filled"
+            size="sm"
+            leftIcon={Send}
+            disabled={busy}
+            onClick={() => { void handleSubmit(); }}
+          >
+            Gửi duyệt
+          </Button>
+        ) : null}
+        {isPendingL1 && canReject ? (
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            leftIcon={XCircle}
+            disabled={busy}
+            onClick={() => setRejectOpen(v => !v)}
+          >
+            Từ chối
+          </Button>
+        ) : null}
+        {isPendingL1 && canApproveL1 ? (
+          <Button
+            type="button"
+            variant="filled"
+            size="sm"
+            leftIcon={Check}
+            disabled={busy}
+            onClick={() => { void handleApproveL1(); }}
+          >
+            Duyệt cấp 1
+          </Button>
+        ) : null}
+        {isPendingL2 && canReject ? (
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            leftIcon={XCircle}
+            disabled={busy}
+            onClick={() => setRejectOpen(v => !v)}
+          >
+            Từ chối
+          </Button>
+        ) : null}
+        {isPendingL2 && canApproveL2 ? (
+          <Button
+            type="button"
+            variant="filled"
+            size="sm"
+            leftIcon={Check}
+            disabled={busy}
+            onClick={() => { void handleApproveL2(); }}
+          >
+            Duyệt cấp 2 (Áp dụng)
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="wide"
+      headerCompact
+      title={`Điều chỉnh ${kindLabel} ${revision.planCode || planCode} · v${revision.revisionNumber}`}
+      titleAdornment={(
+        <StatusBadge
+          tone={planRevisionStatusTone(revision.status)}
+          label={planRevisionStatusLabel(revision.status)}
+        />
+      )}
+      subtitle={(
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
+          <span>
+            Tổng dự toán trước → sau:{' '}
+            <strong className="text-slate-800">{formatCurrencyFull(totalBefore)}</strong>
+            {' → '}
+            <strong className="text-slate-900">{formatCurrencyFull(computedTotalAfter)}</strong>
+          </span>
+          <span
+            className={
+              diffAmount > 0
+                ? 'font-medium text-rose-700'
+                : diffAmount < 0
+                  ? 'font-medium text-emerald-700'
+                  : 'text-slate-500'
+            }
+          >
+            {diffAmount === 0
+              ? 'Không đổi'
+              : `${diffAmount > 0 ? '+' : '-'}${formatCurrencyFull(Math.abs(diffAmount))}${diffPercent != null ? ` (${diffPercent > 0 ? '+' : ''}${diffPercent}%)` : ''}`}
+          </span>
+        </div>
+      )}
+      footer={footer}
+    >
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div>
+            <label htmlFor="plan-rev-reason" className="mb-1 block text-xs font-medium text-slate-700">
+              Lý do điều chỉnh {canEdit ? <span className="text-rose-600">*</span> : null}
+            </label>
+            {canEdit ? (
+              <textarea
+                id="plan-rev-reason"
+                className="form-input w-full text-sm"
+                rows={2}
+                placeholder={`Nhập lý do điều chỉnh ${kindLabel} (bắt buộc khi gửi duyệt)`}
+                value={reason}
+                onChange={e => setReason(e.target.value)}
+              />
+            ) : (
+              <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
+                {revision.reason || '—'}
+              </p>
+            )}
+          </div>
+          <div>
+            <label htmlFor="plan-rev-note" className="mb-1 block text-xs font-medium text-slate-700">
+              Ghi chú điều chỉnh
+            </label>
+            {canEdit ? (
+              <textarea
+                id="plan-rev-note"
+                className="form-input w-full text-sm"
+                rows={2}
+                placeholder="Ghi chú thêm (tuỳ chọn)"
+                value={note}
+                onChange={e => setNote(e.target.value)}
+              />
+            ) : (
+              <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
+                {revision.note || '—'}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-xs text-slate-600 sm:grid-cols-3">
+          <div>
+            <span className="font-medium text-slate-500">Người lập: </span>
+            <span className="text-slate-800">{revision.createdByName || '—'}</span>
+            {revision.createdAt ? (
+              <span className="ml-1 text-slate-400">({formatDateTimeVi(revision.createdAt) ?? revision.createdAt})</span>
+            ) : null}
+          </div>
+          <div>
+            <span className="font-medium text-slate-500">Duyệt L1: </span>
+            <span className="text-slate-800">{revision.l1ApprovedByName || '—'}</span>
+            {revision.l1ApprovedAt ? (
+              <span className="ml-1 text-slate-400">({formatDateTimeVi(revision.l1ApprovedAt) ?? revision.l1ApprovedAt})</span>
+            ) : null}
+          </div>
+          <div>
+            <span className="font-medium text-slate-500">Duyệt L2: </span>
+            <span className="text-slate-800">{revision.l2ApprovedByName || '—'}</span>
+            {revision.l2ApprovedAt ? (
+              <span className="ml-1 text-slate-400">({formatDateTimeVi(revision.l2ApprovedAt) ?? revision.l2ApprovedAt})</span>
+            ) : null}
+          </div>
+        </div>
+
+        {revision.rejectReason ? (
+          <div
+            role="alert"
+            className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800"
+          >
+            <strong>Lý do từ chối: </strong>
+            {revision.rejectedByName ? `${revision.rejectedByName} — ` : ''}
+            {revision.rejectReason}
+          </div>
+        ) : null}
+
+        {rejectOpen && (isPendingL1 || isPendingL2) && canReject ? (
+          <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50/70 p-3">
+            <label htmlFor="plan-rev-reject-reason" className="block text-xs font-medium text-rose-900">
+              Lý do từ chối điều chỉnh
+            </label>
+            <textarea
+              id="plan-rev-reject-reason"
+              className="form-input w-full text-sm"
+              rows={2}
+              placeholder="Nhập lý do từ chối..."
+              value={rejectReason}
+              onChange={e => setRejectReason(e.target.value)}
+            />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outlined" size="sm" onClick={() => setRejectOpen(false)}>
+                Hủy
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                disabled={busy}
+                onClick={() => { void handleConfirmReject(); }}
+              >
+                Xác nhận từ chối
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {canEdit ? (
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-600">
+              Danh sách dòng điều chỉnh ({lineStates.filter(l => !l.removed).length} dòng)
+            </span>
+            <Button
+              type="button"
+              variant="outlined"
+              size="sm"
+              leftIcon={Plus}
+              disabled={busy}
+              onClick={handleAddLine}
+            >
+              Thêm dòng hàng
+            </Button>
+          </div>
+        ) : null}
+
+        <div className="overflow-x-auto rounded-lg border border-slate-200">
+          <table className="pur-erp__table w-full min-w-[960px]">
+            <thead>
+              <tr>
+                <th className="whitespace-nowrap">Mã vật tư</th>
+                <th className="whitespace-nowrap">Tên hàng</th>
+                <th className="whitespace-nowrap">ĐVT</th>
+                <th className="pur-erp__th-num whitespace-nowrap">SL (Trước → Sau)</th>
+                <th className="pur-erp__th-num whitespace-nowrap">Đơn giá DT (Trước → Sau)</th>
+                <th className="pur-erp__th-num whitespace-nowrap">Thành tiền (Trước → Sau)</th>
+                <th className="whitespace-nowrap">Ghi chú</th>
+                <th className="pur-erp__th-status whitespace-nowrap">Thay đổi</th>
+                {canEdit ? <th className="pur-erp__th-actions whitespace-nowrap">Xóa</th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {showReadOnlyDiff ? (
+                revision.diffLines.map((diff, idx) => {
+                  const isRemoved = (diff.changeType ?? '').toLowerCase() === 'removed';
+                  return (
+                    <tr
+                      key={`${diff.planLineId ?? 'new'}-${idx}`}
+                      className={isRemoved ? 'bg-rose-50/40 line-through opacity-70' : undefined}
+                    >
+                      <td className="whitespace-nowrap font-mono text-xs">
+                        {diff.materialCode?.trim() || '—'}
+                      </td>
+                      <td className="min-w-[180px] text-sm font-medium text-slate-800">
+                        {diff.productName}
+                      </td>
+                      <td className="whitespace-nowrap text-xs text-slate-600">
+                        {diff.unit || '—'}
+                      </td>
+                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                        {diff.beforeQuantity != null ? `${formatQty(diff.beforeQuantity)} → ` : ''}
+                        <strong>{formatQty(diff.afterQuantity ?? 0)}</strong>
+                      </td>
+                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                        {diff.beforeBudgetUnitPrice != null
+                          ? `${formatCurrencyFull(diff.beforeBudgetUnitPrice)} → `
+                          : ''}
+                        <strong>{formatCurrencyFull(diff.afterBudgetUnitPrice ?? 0)}</strong>
+                      </td>
+                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                        {diff.beforeBudgetAmount != null ? (
+                          <div className="text-xs text-slate-500">
+                            {`${formatCurrencyFull(diff.beforeBudgetAmount)} →`}
+                          </div>
+                        ) : null}
+                        <div className="font-medium text-slate-900">
+                          {formatCurrencyFull(diff.afterBudgetAmount ?? 0)}
+                        </div>
+                      </td>
+                      <td className="min-w-[140px] text-xs text-slate-600">
+                        {diff.afterLineNote || diff.beforeLineNote || '—'}
+                      </td>
+                      <td className="pur-erp__td-status whitespace-nowrap">
+                        <StatusBadge
+                          tone={planRevisionChangeTone(diff.changeType)}
+                          label={planRevisionChangeLabel(diff.changeType)}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : lineStates.length === 0 ? (
+                <tr>
+                  <td colSpan={canEdit ? 9 : 8} className="py-6 text-center text-sm text-slate-500">
+                    Không có dòng hàng trong phiên bản điều chỉnh này.
+                  </td>
+                </tr>
+              ) : (
+                lineStates.map(line => {
+                  const qtyNum = Number(String(line.quantity).replace(',', '.')) || 0;
+                  const priceNum = parseCurrencyInput(line.budgetUnitPrice);
+                  const lineAmountAfter = line.removed
+                    ? 0
+                    : computePlanLineBudgetAmount(qtyNum, priceNum, line.kgPerUnit);
+                  const lineAmountBefore = line.beforeBudgetAmount ?? 0;
+                  const minQty = getLineMinQty(line);
+                  const executed = hasLineExecution(line);
+                  const effectiveChange = computeEffectiveChangeType(line);
+
+                  return (
+                    <tr
+                      key={line.key}
+                      className={line.removed ? 'bg-rose-50/40 line-through opacity-70' : undefined}
+                    >
+                      <td className="whitespace-nowrap font-mono text-xs">
+                        {line.materialCode.trim() || '—'}
+                      </td>
+                      <td className="min-w-[220px]">
+                        {canEdit && !line.removed ? (
+                          <div className="space-y-1">
+                            <PurchaseItemAutocomplete
+                              value={line.materialCode}
+                              materials={materials}
+                              serviceItems={serviceItems}
+                              fallbackLabel={line.productName}
+                              disabled={executed}
+                              onSelect={item => handleSelectItem(line.key, item)}
+                            />
+                            {executed ? (
+                              <div className="flex flex-wrap gap-1">
+                                {line.orderedQty > 0 ? (
+                                  <span className="pur-erp__pill pur-erp__pill--info whitespace-nowrap text-[11px]">
+                                    {`Đã đặt: ${formatQty(line.orderedQty)}`}
+                                  </span>
+                                ) : null}
+                                {line.factoryIssuedQty > 0 ? (
+                                  <span className="pur-erp__pill pur-erp__pill--warning whitespace-nowrap text-[11px]">
+                                    {`Xuất NM: ${formatQty(line.factoryIssuedQty)}`}
+                                  </span>
+                                ) : null}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <span className="text-sm font-medium text-slate-800">
+                            {line.productName || '—'}
+                          </span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap text-xs text-slate-600">{line.unit || '—'}</td>
+                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                        {canEdit && !line.removed ? (
+                          <div className="flex flex-col items-end gap-1">
+                            {line.beforeQuantity != null ? (
+                              <span className="text-[11px] text-slate-500">
+                                {`Trước: ${formatQty(line.beforeQuantity)}`}
+                              </span>
+                            ) : null}
+                            <QtyStepper
+                              value={line.quantity}
+                              onChange={val => updateLine(line.key, { quantity: val })}
+                              min={minQty}
+                              allowDecimal
+                              ariaLabel={`Số lượng ${line.productName || line.key}`}
+                            />
+                            {minQty > 0 ? (
+                              <span className="text-[10px] text-amber-700">
+                                {`Tối thiểu: ${formatQty(minQty)}`}
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <span>
+                            {line.beforeQuantity != null ? `${formatQty(line.beforeQuantity)} → ` : ''}
+                            <strong>{formatQty(line.removed ? 0 : qtyNum)}</strong>
+                          </span>
+                        )}
+                      </td>
+                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                        {canEdit && !line.removed ? (
+                          <div className="flex flex-col items-end gap-1">
+                            {line.beforeBudgetUnitPrice != null ? (
+                              <span className="text-[11px] text-slate-500">
+                                {`Trước: ${formatCurrencyFull(line.beforeBudgetUnitPrice)}`}
+                              </span>
+                            ) : null}
+                            <CurrencyInput
+                              value={line.budgetUnitPrice}
+                              onChange={raw => updateLine(line.key, { budgetUnitPrice: raw })}
+                              ariaLabel={`Đơn giá DT ${line.productName || line.key}`}
+                              compact
+                              className="w-36"
+                            />
+                          </div>
+                        ) : (
+                          <span>
+                            {line.beforeBudgetUnitPrice != null
+                              ? `${formatCurrencyFull(line.beforeBudgetUnitPrice)} → `
+                              : ''}
+                            <strong>{formatCurrencyFull(line.removed ? 0 : priceNum)}</strong>
+                          </span>
+                        )}
+                      </td>
+                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                        <div className="text-xs text-slate-500">
+                          {line.beforeBudgetAmount != null ? `${formatCurrencyFull(lineAmountBefore)} →` : ''}
+                        </div>
+                        <div className="font-medium text-slate-900">
+                          {formatCurrencyFull(Number.isFinite(lineAmountAfter) ? lineAmountAfter : 0)}
+                        </div>
+                      </td>
+                      <td className="min-w-[140px]">
+                        {canEdit && !line.removed ? (
+                          <input
+                            type="text"
+                            className="form-input w-full text-xs"
+                            aria-label={`Ghi chú ${line.productName || line.key}`}
+                            value={line.lineNote}
+                            onChange={e => updateLine(line.key, { lineNote: e.target.value })}
+                          />
+                        ) : (
+                          <span className="text-xs text-slate-600">{line.lineNote || '—'}</span>
+                        )}
+                      </td>
+                      <td className="pur-erp__td-status whitespace-nowrap">
+                        <StatusBadge
+                          tone={planRevisionChangeTone(effectiveChange)}
+                          label={planRevisionChangeLabel(effectiveChange)}
+                        />
+                      </td>
+                      {canEdit ? (
+                        <td className="pur-erp__td-actions whitespace-nowrap text-center">
+                          {line.removed ? (
+                            <Button
+                              type="button"
+                              variant="outlined"
+                              size="sm"
+                              onClick={() => updateLine(line.key, { removed: false })}
+                            >
+                              Hoàn tác
+                            </Button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+                              aria-label={`Xóa dòng ${line.productName || line.key}`}
+                              disabled={executed}
+                              title={
+                                executed
+                                  ? 'Không thể xóa dòng đã đặt hàng, nhập kho hoặc xuất nhà máy'
+                                  : 'Xóa dòng hàng khỏi bản điều chỉnh'
+                              }
+                              onClick={() => updateLine(line.key, { removed: true })}
+                            >
+                              <Trash2 size={14} aria-hidden />
+                            </button>
+                          )}
+                        </td>
+                      ) : null}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </Modal>
+  );
+}

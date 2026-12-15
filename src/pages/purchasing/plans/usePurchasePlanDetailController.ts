@@ -6,11 +6,12 @@ import { usePermission } from '../../../hooks/usePermission';
 import {
   useApprovePurchasePlanL1,
   useApprovePurchasePlanL2,
+  useCreatePurchasePlanRevision,
   useDeletePurchasePlan,
   usePurchasePlan,
+  usePurchasePlanRevisions,
   useRejectPurchasePlan,
   useRemakePurchasePlan,
-  useRevisePurchasePlan,
   useSubmitPurchasePlan,
   useSupplierMaterialRisks,
   useUnapprovePurchasePlan,
@@ -19,8 +20,12 @@ import {
 import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../../lib/wms/stockTerminology';
-import type { SupplierMaterialRiskPairRequest } from '../../../types/api/purchasingApi';
+import type {
+  PurchasePlanRevisionApiDto,
+  SupplierMaterialRiskPairRequest,
+} from '../../../types/api/purchasingApi';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
+import { findActiveOpenPlanRevision } from './planRevisionHelpers';
 import { planApprovalMeta } from './planStatusHelpers';
 
 function formatPlanMoney(v: number | null | undefined): string {
@@ -38,6 +43,12 @@ export function usePurchasePlanDetailController() {
 
   const planQuery = usePurchasePlan(code);
   const plan = planQuery.data;
+  const revisionsQuery = usePurchasePlanRevisions(code);
+  const inPlaceRevisions = useMemo(() => revisionsQuery.data ?? [], [revisionsQuery.data]);
+  const activeOpenRevision = useMemo(
+    () => findActiveOpenPlanRevision(inPlaceRevisions),
+    [inPlaceRevisions],
+  );
 
   const updateMutation = useUpdatePurchasePlan();
   const deleteMutation = useDeletePurchasePlan();
@@ -47,7 +58,7 @@ export function usePurchasePlanDetailController() {
   const unapproveMutation = useUnapprovePurchasePlan();
   const rejectMutation = useRejectPurchasePlan();
   const remakeMutation = useRemakePurchasePlan();
-  const reviseMutation = useRevisePurchasePlan();
+  const createRevisionMutation = useCreatePurchasePlanRevision();
 
   const [confirmClose, setConfirmClose] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -55,6 +66,28 @@ export function usePurchasePlanDetailController() {
   const [editOpen, setEditOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [selectedRevisionId, setSelectedRevisionId] = useState<number | null>(null);
+  const [revisionFallback, setRevisionFallback] = useState<PurchasePlanRevisionApiDto | null>(null);
+
+  const selectedRevision = useMemo(() => {
+    if (selectedRevisionId == null) return null;
+    return inPlaceRevisions.find(r => r.id === selectedRevisionId) ?? revisionFallback;
+  }, [inPlaceRevisions, revisionFallback, selectedRevisionId]);
+
+  const openRevision = (rev: PurchasePlanRevisionApiDto) => {
+    setRevisionFallback(rev);
+    setSelectedRevisionId(rev.id);
+  };
+
+  const closeRevision = () => {
+    setSelectedRevisionId(null);
+    setRevisionFallback(null);
+  };
+
+  const handleRevisionUpdated = (rev: PurchasePlanRevisionApiDto) => {
+    setRevisionFallback(rev);
+    setSelectedRevisionId(rev.id);
+  };
 
   const isAdmin = useIsAdmin();
 
@@ -87,7 +120,7 @@ export function usePurchasePlanDetailController() {
     || unapproveMutation.isPending
     || rejectMutation.isPending
     || remakeMutation.isPending
-    || reviseMutation.isPending;
+    || createRevisionMutation.isPending;
 
   const runAction = async (okMsg: string, fn: () => Promise<unknown>) => {
     try {
@@ -187,13 +220,20 @@ export function usePurchasePlanDetailController() {
 
   const handleRevise = () => {
     if (!plan) return;
+    if (activeOpenRevision) {
+      openRevision(activeOpenRevision);
+      return;
+    }
     void (async () => {
       try {
-        const revised = await reviseMutation.mutateAsync(plan.code);
-        showToast('success', `Đã tạo phiên bản điều chỉnh ${revised.code}.`);
-        navigate(`${detailBase}/${encodeURIComponent(revised.code)}`);
+        const created = await createRevisionMutation.mutateAsync({
+          code: plan.code,
+          body: {},
+        });
+        showToast('success', `Đã tạo bản nháp điều chỉnh v${created.revisionNumber}.`);
+        openRevision(created);
       } catch (err) {
-        showApiErrorToast(err, 'Không tạo được phiên bản điều chỉnh.');
+        showApiErrorToast(err, 'Không tạo được bản điều chỉnh kế hoạch.');
       }
     })();
   };
@@ -297,5 +337,13 @@ export function usePurchasePlanDetailController() {
     confirmDelete,
     handleRemake,
     handleRevise,
+    inPlaceRevisions,
+    activeOpenRevision,
+    selectedRevisionId,
+    selectedRevision,
+    createRevisionPending: createRevisionMutation.isPending,
+    openRevision,
+    closeRevision,
+    handleRevisionUpdated,
   };
 }

@@ -15,6 +15,8 @@ import { PoDetailLinesTable } from './PoDetailLinesTable';
 import { PoDetailSummaryCard } from './PoDetailSummaryCard';
 import { PoInstallmentsSection } from './PoInstallmentsSection';
 import { PoRelatedImportsSection } from './PoRelatedImportsSection';
+import { PoRevisionModal } from './PoRevisionModal';
+import { PoRevisionsBar } from './PoRevisionsBar';
 import { PoServiceAcceptanceSection } from './PoServiceAcceptanceSection';
 import { computePoLineAmount } from './poDetailHelpers';
 import { usePurchaseOrderDetail } from './usePurchaseOrderDetail';
@@ -72,6 +74,12 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
                 d.setCancelReason('');
                 d.setCancelDialogOpen(true);
               }}
+              currentRevisionNumber={d.order?.currentRevisionNumber ?? 1}
+              hasRevisions={d.revisions.length > 0}
+              activeRevision={d.activeRevision ?? null}
+              revisionBusy={d.createRevisionPending}
+              onCreateRevision={() => { void d.startRevision(); }}
+              onOpenRevision={d.openRevision}
             />
           )}
         />
@@ -91,6 +99,13 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
           </section>
         ) : (
           <>
+            <PoRevisionsBar
+              revisions={d.revisions}
+              currentRevisionNumber={d.order.currentRevisionNumber ?? 1}
+              selectedRevisionId={d.selectedRevisionId}
+              onSelectRevision={d.openRevision}
+            />
+
             {(() => {
               let livePlanTotalAmount: number | undefined;
               let liveTotalAmount: number | undefined;
@@ -147,6 +162,7 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
             })()}
 
             <PoDetailLinesTable
+              key={code}
               lines={d.lines}
               editing={d.editing}
               editLines={d.editLines}
@@ -279,6 +295,20 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
           <PoVoucherPreview model={d.printModel} />
         </div>
       ) : null}
+
+      <PoRevisionModal
+        isOpen={Boolean(d.selectedRevision)}
+        poCode={d.order?.code ?? code}
+        revision={d.selectedRevision}
+        canUpdate={d.canUpdate}
+        canSubmit={d.canSubmit}
+        canApproveL1={d.canApproveL1}
+        canApproveL2={d.canApproveL2}
+        canReject={d.canReject}
+        onClose={d.closeRevision}
+        onRevisionUpdated={d.handleRevisionUpdated}
+        onRevisionDeleted={d.closeRevision}
+      />
     </PageShell>
   );
 }

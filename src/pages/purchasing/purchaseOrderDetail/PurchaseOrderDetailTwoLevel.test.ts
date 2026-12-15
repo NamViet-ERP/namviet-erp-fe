@@ -42,6 +42,8 @@ vi.mock('../../../services/purchaseOrdersService', () => ({
     place: vi.fn(),
     cancel: vi.fn(),
     update: vi.fn(),
+    listRevisions: vi.fn().mockResolvedValue([]),
+    createRevision: vi.fn(),
   },
 }));
 
@@ -138,6 +140,7 @@ describe('PurchaseOrderDetailView 2-level approval & price comparison', () => {
 
   async function renderDetail(order: PurchaseOrderDetailApiDto) {
     vi.mocked(purchaseOrdersService.getByCode).mockResolvedValue(order);
+    vi.mocked(purchaseOrdersService.listRevisions).mockResolvedValue([]);
     await act(async () => {
       root.render(
         createElement(

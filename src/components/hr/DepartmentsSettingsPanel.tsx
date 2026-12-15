@@ -586,7 +586,8 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
         isOpen={Boolean(assignTarget)}
         onClose={() => setAssignTarget(null)}
         title={assignTarget ? `Thêm nhân sự vào phòng ban · ${assignTarget.name}` : 'Thêm nhân sự vào phòng ban'}
-        size="lg"
+        size="wide"
+        headerCompact
         footer={(
           <>
             <button type="button" className="btn btn-outline" onClick={() => setAssignTarget(null)}>Đóng</button>
@@ -611,11 +612,14 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
           placeholder="Tìm theo họ tên, mã nhân viên, email..."
           aria-label="Tìm nhân sự để thêm vào phòng ban"
         />
-        <div className="wms-inventory-table-wrap" style={{ maxHeight: '22rem', overflow: 'auto' }}>
+        <div
+          className="wms-inventory-table-wrap"
+          style={{ maxHeight: 'min(58vh, 28rem)', overflowY: 'auto', overflowX: 'auto' }}
+        >
           <table className="wms-inventory-table">
-            <thead>
+            <thead className="sticky top-0 z-[1]">
               <tr>
-                <th className="table-header-cell" style={{ width: '2.5rem' }}>
+                <th className="table-header-cell w-11 whitespace-nowrap">
                   <input
                     type="checkbox"
                     checked={allVisibleSelected}
@@ -624,11 +628,11 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
                     disabled={assignCandidates.length === 0}
                   />
                 </th>
-                <th className="table-header-cell">Mã NV / TK</th>
-                <th className="table-header-cell">Họ tên</th>
-                <th className="table-header-cell">Email</th>
-                <th className="table-header-cell">Vai trò</th>
-                <th className="table-header-cell">Phòng hiện tại</th>
+                <th className="table-header-cell whitespace-nowrap">Mã NV / TK</th>
+                <th className="table-header-cell min-w-[11rem] whitespace-nowrap">Họ tên</th>
+                <th className="table-header-cell min-w-[14rem] whitespace-nowrap">Email</th>
+                <th className="table-header-cell min-w-[8rem] whitespace-nowrap">Vai trò</th>
+                <th className="table-header-cell min-w-[10rem] whitespace-nowrap">Phòng hiện tại</th>
               </tr>
             </thead>
             <tbody>
@@ -654,7 +658,7 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
                           : 'hover:bg-[var(--md-surface-container-low)]'
                       }`}
                     >
-                      <td className="table-cell">
+                      <td className="table-cell w-11 whitespace-nowrap">
                         <input
                           type="checkbox"
                           checked={isSelected}
@@ -663,13 +667,13 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
                           aria-label={`Chọn ${candidate.fullName}`}
                         />
                       </td>
-                      <td className="table-cell" style={{ fontFamily: 'var(--font-mono)' }}>
+                      <td className="table-cell whitespace-nowrap" style={{ fontFamily: 'var(--font-mono)' }}>
                         {candidate.employeeCode || '—'}
                       </td>
-                      <td className="table-cell font-medium">{candidate.fullName}</td>
-                      <td className="table-cell">{candidate.email || '—'}</td>
-                      <td className="table-cell">{candidate.role || '—'}</td>
-                      <td className="table-cell">{candidate.department || 'Chưa phân phòng'}</td>
+                      <td className="table-cell min-w-[11rem] whitespace-nowrap font-medium">{candidate.fullName}</td>
+                      <td className="table-cell min-w-[14rem] whitespace-nowrap">{candidate.email || '—'}</td>
+                      <td className="table-cell min-w-[8rem] whitespace-nowrap">{candidate.role || '—'}</td>
+                      <td className="table-cell min-w-[10rem] whitespace-nowrap">{candidate.department || 'Chưa phân phòng'}</td>
                     </tr>
                   );
                 })

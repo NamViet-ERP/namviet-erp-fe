@@ -254,14 +254,20 @@ describe('PoInstallmentsSection image upload and preview', () => {
 
     const dialog = document.body.querySelector('[role="dialog"]');
     expect(dialog).toBeTruthy();
+    expect(dialog?.getAttribute('aria-label')).toBe('Xem trước ảnh');
     expect(dialog?.textContent).toContain('bbgh-ky-nhan-cong-truong.jpg');
-    const previewImg = dialog?.querySelector('img.po-installment-doc__preview-img') as HTMLImageElement;
+    const previewImg = dialog?.querySelector('img') as HTMLImageElement;
     expect(previewImg).toBeTruthy();
     expect(previewImg.getAttribute('src')).toBe('blob:bbgh-preview-1');
 
-    const modalDownloadBtn = Array.from(dialog?.querySelectorAll('button') ?? []).find(b =>
-      b.textContent?.includes('Tải xuống'),
-    ) as HTMLButtonElement;
+    const zoomInBtn = dialog?.querySelector('button[aria-label="Phóng to"]') as HTMLButtonElement;
+    expect(zoomInBtn).toBeTruthy();
+    await act(async () => {
+      zoomInBtn.click();
+    });
+    expect(dialog?.textContent).toContain('125%');
+
+    const modalDownloadBtn = dialog?.querySelector('button[aria-label="Tải ảnh về"]') as HTMLButtonElement;
     expect(modalDownloadBtn).toBeTruthy();
     await act(async () => {
       modalDownloadBtn.click();
@@ -269,10 +275,9 @@ describe('PoInstallmentsSection image upload and preview', () => {
     await flush();
     expect(saveBlob).toHaveBeenCalledWith(imgBlob, 'bbgh-ky-nhan-cong-truong.jpg');
 
-    // Close modal & click non-image PDF link -> downloads directly without modal
-    const closeBtn = Array.from(dialog?.querySelectorAll('button') ?? []).find(b =>
-      b.textContent?.includes('Đóng'),
-    ) as HTMLButtonElement;
+    // Close lightbox & click non-image PDF link -> downloads directly without modal
+    const closeBtn = dialog?.querySelector('button[aria-label="Đóng xem trước"]') as HTMLButtonElement;
+    expect(closeBtn).toBeTruthy();
     await act(async () => {
       closeBtn.click();
     });

@@ -658,6 +658,349 @@
     text-decoration: underline;
   }
 
+  /* ── Image Lightbox (Google Drive / Google Photos–style preview) ── */
+  .image-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    background: rgba(15, 23, 42, 0.90);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--nv-header-on-bg);
+    outline: none;
+  }
+
+  .image-lightbox__header {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 1.25rem 1.5rem;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0) 100%);
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  .image-lightbox__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    flex: 1;
+    pointer-events: auto;
+  }
+
+  .image-lightbox__file-icon {
+    flex-shrink: 0;
+    color: rgba(226, 232, 240, 0.78);
+  }
+
+  .image-lightbox__filename {
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--nv-header-on-bg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+
+  .image-lightbox__counter {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: rgba(241, 245, 249, 0.9);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .image-lightbox__header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    pointer-events: auto;
+  }
+
+  .image-lightbox__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--nv-header-on-bg);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+  }
+
+  .image-lightbox__btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+
+  .image-lightbox__btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .image-lightbox__btn:focus-visible,
+  .image-lightbox__pill-btn:focus-visible,
+  .image-lightbox__zoom-btn:focus-visible,
+  .image-lightbox__thumb:focus-visible,
+  .image-lightbox__nav:focus-visible {
+    outline: 2px solid var(--md-primary);
+    outline-offset: 2px;
+  }
+
+  .image-lightbox__btn--close:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.32);
+    border-color: rgba(248, 113, 113, 0.6);
+  }
+
+  .image-lightbox__stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0.5rem 4rem;
+  }
+
+  .image-lightbox__viewport {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .image-lightbox__img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+    touch-action: none;
+    cursor: zoom-in;
+    border-radius: 6px;
+    transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+    will-change: transform;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .image-lightbox__img--zoomed {
+    cursor: grab;
+  }
+
+  .image-lightbox__img--dragging {
+    cursor: grabbing;
+    transition: none;
+  }
+
+  .image-lightbox__nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.68);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--nv-header-on-bg);
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+
+  .image-lightbox__nav:hover {
+    background: rgba(30, 41, 59, 0.9);
+    border-color: rgba(255, 255, 255, 0.32);
+  }
+
+  .image-lightbox__nav--prev {
+    left: 1rem;
+  }
+
+  .image-lightbox__nav--next {
+    right: 1rem;
+  }
+
+  .image-lightbox__bottom {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem 1.25rem;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  .image-lightbox__thumbs {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    max-width: min(100%, 42rem);
+    padding: 0.25rem;
+    overflow-x: auto;
+    pointer-events: auto;
+  }
+
+  .image-lightbox__thumb {
+    position: relative;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    overflow: hidden;
+    background: rgba(15, 23, 42, 0.6);
+    opacity: 0.55;
+    cursor: pointer;
+    transition: opacity 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+  }
+
+  .image-lightbox__thumb:hover {
+    opacity: 1;
+  }
+
+  .image-lightbox__thumb--active {
+    opacity: 1;
+    border-color: var(--md-on-primary);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4), 0 6px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  .image-lightbox__thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .image-lightbox__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.375rem 0.625rem;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
+  }
+
+  .image-lightbox__pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--nv-header-on-bg);
+    cursor: pointer;
+    transition: background 140ms ease;
+  }
+
+  .image-lightbox__pill-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .image-lightbox__pill-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .image-lightbox__zoom-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.25rem;
+    height: 2rem;
+    padding: 0 0.5rem;
+    border: none;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--nv-header-on-bg);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background 140ms ease;
+  }
+
+  .image-lightbox__zoom-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .image-lightbox__divider {
+    width: 1px;
+    height: 1.25rem;
+    margin: 0 0.25rem;
+    background: rgba(255, 255, 255, 0.16);
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 639px) {
+    .image-lightbox__header {
+      gap: 0.5rem;
+      padding: 0.625rem 0.75rem 1rem;
+    }
+
+    .image-lightbox__stage {
+      padding: 0.5rem;
+    }
+
+    .image-lightbox__nav {
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+
+    .image-lightbox__nav--prev {
+      left: 0.5rem;
+    }
+
+    .image-lightbox__nav--next {
+      right: 0.5rem;
+    }
+
+    .image-lightbox__bottom {
+      padding: 0.5rem 0.75rem 1rem;
+    }
+  }
+
   .form-table.import-items-table .import-cell-stack {
     display: flex;
     flex-direction: column;

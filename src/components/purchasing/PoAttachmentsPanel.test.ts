@@ -149,31 +149,46 @@ describe('PoAttachmentsPanel quick preview modal', () => {
     expect(purchaseOrdersService.downloadAttachment).toHaveBeenCalledWith('PO-2026-041', 'att-img-1');
     const dialog1 = document.body.querySelector('[role="dialog"]');
     expect(dialog1).toBeTruthy();
+    expect(dialog1?.getAttribute('aria-label')).toBe('Xem trước ảnh');
     const imgEl = dialog1?.querySelector('img') as HTMLImageElement;
     expect(imgEl).toBeTruthy();
     expect(imgEl.getAttribute('src')).toBe('blob:po-att-1');
 
-    // Download from modal
-    const modalDownloadBtn = Array.from(dialog1?.querySelectorAll('button') ?? []).find(b =>
-      b.textContent?.includes('Tải xuống'),
-    ) as HTMLButtonElement;
+    // Zoom in control works in PO attachment lightbox
+    const zoomInBtn = dialog1?.querySelector('button[aria-label="Phóng to"]') as HTMLButtonElement;
+    expect(zoomInBtn).toBeTruthy();
+    await act(async () => {
+      zoomInBtn.click();
+    });
+    expect(dialog1?.textContent).toContain('125%');
+
+    // Download from lightbox
+    const modalDownloadBtn = dialog1?.querySelector('button[aria-label="Tải ảnh về"]') as HTMLButtonElement;
+    expect(modalDownloadBtn).toBeTruthy();
     await act(async () => {
       modalDownloadBtn.click();
     });
     await flush();
     expect(saveBlob).toHaveBeenCalledWith(imgBlob, 'bbgh-cong-truong.jpg');
 
-    // Close modal -> revokes blob:po-att-1
-    const closeBtn = Array.from(dialog1?.querySelectorAll('button') ?? []).find(b =>
-      b.textContent?.includes('Đóng'),
-    ) as HTMLButtonElement;
+    // Close lightbox -> revokes blob:po-att-1
+    const closeBtn = dialog1?.querySelector('button[aria-label="Đóng xem trước"]') as HTMLButtonElement;
+    expect(closeBtn).toBeTruthy();
     await act(async () => {
       closeBtn.click();
     });
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:po-att-1');
     expect(document.body.querySelector('[role="dialog"]')).toBeNull();
 
-    // Click Eye button on PDF -> renders iframe with blob:po-att-2
+    // Click Eye button on PDF when popup is allowed -> opens in new tab without Modal
+    const mockTab = {
+      opener: {} as Window | null,
+      closed: false,
+      location: { href: '' },
+      close: vi.fn(),
+    };
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(mockTab as unknown as Window);
+
     const pdfEyeBtn = container.querySelector('button[aria-label="Xem nhanh co-xuat-xu.pdf"]') as HTMLButtonElement;
     expect(pdfEyeBtn).toBeTruthy();
     await act(async () => {
@@ -181,17 +196,80 @@ describe('PoAttachmentsPanel quick preview modal', () => {
     });
     await flush();
 
-    const dialog2 = document.body.querySelector('[role="dialog"]');
-    expect(dialog2).toBeTruthy();
-    const iframeEl = dialog2?.querySelector('iframe') as HTMLIFrameElement;
-    expect(iframeEl).toBeTruthy();
-    expect(iframeEl.getAttribute('src')).toBe('blob:po-att-2');
+    expect(openSpy).toHaveBeenCalledWith('', '_blank');
+    expect(mockTab.opener).toBeNull();
+    expect(purchaseOrdersService.downloadAttachment).toHaveBeenCalledWith('PO-2026-041', 'att-pdf-2');
+    expect(mockTab.location.href).toBe('blob:po-att-2');
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
 
     // Unmount revokes blob:po-att-2
     await act(async () => {
       root.unmount();
     });
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:po-att-2');
+    root = createRoot(container);
+  });
+
+  it('falls back to wide PDF Modal with iframe and "Mở tab mới" button when popup is blocked', async () => {
+    const attachments: PurchaseOrderAttachmentApiDto[] = [
+      {
+        id: 'att-pdf-2',
+        poCode: 'PO-2026-041',
+        docType: 'co',
+        fileName: 'co-xuat-xu.pdf',
+        storageKey: 'purchasing/orders/PO-2026-041/co/2.pdf',
+        uploadedAt: '2026-12-14T08:10:00Z',
+        uploadedByName: 'Nguyễn Văn Hoàng',
+      },
+    ];
+    const pdfBlob = new Blob([new Uint8Array([0x25, 0x50, 0x44, 0x46])], { type: 'application/pdf' });
+
+    vi.mocked(purchaseOrdersService.listAttachments).mockResolvedValue(attachments);
+    vi.mocked(purchaseOrdersService.downloadAttachment).mockResolvedValue(pdfBlob);
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PoAttachmentsPanel, {
+            poCode: 'PO-2026-041',
+            canUpload: true,
+          }),
+        ),
+      );
+    });
+    await flush();
+
+    const pdfEyeBtn = container.querySelector('button[aria-label="Xem nhanh co-xuat-xu.pdf"]') as HTMLButtonElement;
+    expect(pdfEyeBtn).toBeTruthy();
+    await act(async () => {
+      pdfEyeBtn.click();
+    });
+    await flush();
+
+    expect(openSpy).toHaveBeenCalledWith('', '_blank');
+    const dialog = document.body.querySelector('[role="dialog"]');
+    expect(dialog).toBeTruthy();
+    const iframeEl = dialog?.querySelector('iframe') as HTMLIFrameElement;
+    expect(iframeEl).toBeTruthy();
+    expect(iframeEl.getAttribute('src')).toBe('blob:po-att-1#navpanes=0&view=FitH');
+
+    const openNewTabBtn = Array.from(dialog?.querySelectorAll('button') ?? []).find(b =>
+      b.textContent?.includes('Mở tab mới'),
+    ) as HTMLButtonElement;
+    expect(openNewTabBtn).toBeTruthy();
+    await act(async () => {
+      openNewTabBtn.click();
+    });
+    expect(openSpy).toHaveBeenCalledWith('blob:po-att-1', '_blank', 'noopener,noreferrer');
+
+    // Unmount revokes blob:po-att-1
+    await act(async () => {
+      root.unmount();
+    });
+    expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:po-att-1');
     root = createRoot(container);
   });
 

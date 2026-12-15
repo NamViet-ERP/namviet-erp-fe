@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
 import EmptyState from '../../../components/ui/EmptyState';
+import Pagination from '../../../components/ui/Pagination';
 import QtyStepper from '../../../components/ui/QtyStepper';
+import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
@@ -23,16 +26,29 @@ export function PoDetailLinesTable({
   editLines,
   onEditLinesChange,
 }: Props) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
+
+  const totalPages = Math.max(1, Math.ceil(lines.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const visibleLines = lines.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   return (
     <section className="pur-detail__card" aria-label="Dòng hàng">
       <h2 className="purchasing-section-title">Dòng hàng</h2>
       {lines.length === 0 ? (
         <EmptyState message="Đơn hàng chưa có dòng." />
       ) : (
-        <div className="pur-detail__table-wrap overflow-x-auto table-scroll">
-          <table className="pur-erp__table pur-detail__lines-table pur-detail__lines-table--po">
-            <colgroup>
-              <col className="pur-po-col pur-po-col--name" />
+        <>
+          <div className="pur-detail__table-wrap overflow-x-auto table-scroll">
+            <table
+              className={`pur-erp__table pur-detail__lines-table pur-detail__lines-table--po${
+                editing ? ' pur-detail__lines-table--po-editing' : ''
+              }`}
+            >
+              <colgroup>
+                <col className="pur-po-col pur-po-col--code" />
+                <col className="pur-po-col pur-po-col--name" />
               <col className="pur-po-col pur-po-col--spec" />
               <col className="pur-po-col pur-po-col--unit" />
               <col className="pur-po-col pur-po-col--qty" />
@@ -50,6 +66,7 @@ export function PoDetailLinesTable({
             </colgroup>
             <thead>
               <tr>
+                <th className="pur-detail__th pur-detail__th--base">Mã vật tư</th>
                 <th className="pur-detail__th pur-detail__th--base">Tên hàng</th>
                 <th className="pur-detail__th pur-detail__th--base">Quy cách</th>
                 <th className="pur-detail__th pur-detail__th--base">Đơn vị tính</th>
@@ -68,7 +85,7 @@ export function PoDetailLinesTable({
               </tr>
             </thead>
             <tbody>
-              {lines.map(line => {
+              {visibleLines.map(line => {
                 const draft = editLines[line.id];
                 const qty = editing
                   ? (Number(String(draft?.qty ?? line.ordered).replace(',', '.')) || 0)
@@ -107,10 +124,13 @@ export function PoDetailLinesTable({
                   : null;
                 return (
                   <tr key={line.id}>
+                    <td className="tabular-nums">
+                      {line.materialCode?.trim() || line.sku?.trim() || '—'}
+                    </td>
                     <td>{line.name}</td>
                     <td>{line.spec || '—'}</td>
                     <td>{line.unit || '—'}</td>
-                    <td className="pur-erp__td-num">
+                    <td className="pur-erp__td-num tabular-nums">
                       {editing ? (
                         <QtyStepper
                           allowDecimal
@@ -127,21 +147,21 @@ export function PoDetailLinesTable({
                         />
                       ) : line.ordered}
                     </td>
-                    <td className="pur-erp__td-num tabular-nums font-mono text-[var(--md-on-surface-variant)]">
+                    <td className="pur-erp__td-num tabular-nums">
                       {effectiveKg != null && effectiveKg > 0
                         ? effectiveKg.toLocaleString('vi-VN', { maximumFractionDigits: 4 })
                         : '—'}
                     </td>
                     <td
-                      className="pur-erp__td-num tabular-nums font-mono text-[var(--md-on-surface-variant)]"
+                      className="pur-erp__td-num tabular-nums"
                       title={budgetTooltip}
                     >
                       {planUnitPrice > 0 ? formatCurrencyFull(planUnitPrice) : '—'}
                     </td>
-                    <td className="pur-erp__td-num tabular-nums font-mono text-[var(--md-on-surface-variant)]">
+                    <td className="pur-erp__td-num tabular-nums">
                       {formatCurrencyFull(planLineAmount)}
                     </td>
-                    <td className="pur-erp__td-num">
+                    <td className="pur-erp__td-num tabular-nums">
                       {editing ? (
                         <CurrencyInput
                           compact
@@ -154,21 +174,21 @@ export function PoDetailLinesTable({
                         />
                       ) : formatCurrencyFull(line.poPrice)}
                     </td>
-                    <td className="pur-erp__td-num tabular-nums font-mono font-semibold">{formatCurrencyFull(amount)}</td>
-                    <td className="pur-erp__td-num tabular-nums font-mono">
+                    <td className="pur-erp__td-num tabular-nums">{formatCurrencyFull(amount)}</td>
+                    <td className="pur-erp__td-num tabular-nums">
                       {hasVariance ? (
                         <div
                           className={
                             variance < 0
-                              ? 'text-[var(--md-success)] font-medium'
-                              : 'text-[var(--md-error)] font-medium'
+                              ? 'text-[var(--md-success)]'
+                              : 'text-[var(--md-error)]'
                           }
                         >
                           <div>{`${variance > 0 ? '+' : '-'}${formatCurrencyFull(Math.abs(variance))}`}</div>
                           {formattedPct ? <div className="text-xs">{formattedPct}</div> : null}
                         </div>
                       ) : (
-                        <span className="text-[var(--md-on-surface-variant)]">—</span>
+                        <span>—</span>
                       )}
                     </td>
                     <td>
@@ -188,8 +208,8 @@ export function PoDetailLinesTable({
                         />
                       ) : formatDateCell(line.expectedDeliveryDate ?? undefined)}
                     </td>
-                    <td className="pur-erp__td-num">{line.received}</td>
-                    <td className="pur-erp__td-num">
+                    <td className="pur-erp__td-num tabular-nums">{line.received}</td>
+                    <td className="pur-erp__td-num tabular-nums">
                       {editing ? (
                         <QtyStepper
                           min={0}
@@ -242,7 +262,21 @@ export function PoDetailLinesTable({
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+          <Pagination
+            embedded
+            currentPage={safePage}
+            totalPages={totalPages}
+            totalItems={lines.length}
+            pageSize={pageSize}
+            itemLabel="dòng"
+            onPageChange={setPage}
+            onPageSizeChange={size => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
+        </>
       )}
     </section>
   );

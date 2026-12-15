@@ -6,9 +6,11 @@ import {
 import { queryKeys } from '../services/queryKeys';
 import type {
   CreatePurchasePlanRequest,
+  CreatePurchasePlanRevisionRequest,
   PurchasePlanImportConfirmRequest,
   SupplierMaterialRiskLookupRequest,
   UpdatePurchasePlanRequest,
+  UpdatePurchasePlanRevisionRequest,
 } from '../types/api/purchasingApi';
 
 export function usePurchasePlans(
@@ -188,6 +190,89 @@ export function useRevisePurchasePlan() {
       invalidatePlan(qc, sourceCode);
       qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.detail(created.code) });
     },
+  });
+}
+
+function invalidatePlanRevisions(qc: ReturnType<typeof useQueryClient>, code: string) {
+  qc.invalidateQueries({ queryKey: queryKeys.purchasePlans.revisions(code) });
+  invalidatePlan(qc, code);
+}
+
+export function usePurchasePlanRevisions(code: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.purchasePlans.revisions(code ?? ''),
+    queryFn: () => purchasePlansService.listRevisions(code as string),
+    enabled: Boolean(code),
+  });
+}
+
+export function useCreatePurchasePlanRevision() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, body }: { code: string; body?: CreatePurchasePlanRevisionRequest }) =>
+      purchasePlansService.createRevision(code, body),
+    onSuccess: (_rev, vars) => invalidatePlanRevisions(qc, vars.code),
+  });
+}
+
+export function useUpdatePurchasePlanRevision() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      code,
+      revisionId,
+      body,
+    }: {
+      code: string;
+      revisionId: number;
+      body: UpdatePurchasePlanRevisionRequest;
+    }) => purchasePlansService.updateRevision(code, revisionId, body),
+    onSuccess: (_rev, vars) => invalidatePlanRevisions(qc, vars.code),
+  });
+}
+
+export function useSubmitPurchasePlanRevision() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, revisionId }: { code: string; revisionId: number }) =>
+      purchasePlansService.submitRevision(code, revisionId),
+    onSuccess: (_rev, vars) => invalidatePlanRevisions(qc, vars.code),
+  });
+}
+
+export function useApproveL1PurchasePlanRevision() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, revisionId }: { code: string; revisionId: number }) =>
+      purchasePlansService.approveRevisionL1(code, revisionId),
+    onSuccess: (_rev, vars) => invalidatePlanRevisions(qc, vars.code),
+  });
+}
+
+export function useApproveL2PurchasePlanRevision() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, revisionId }: { code: string; revisionId: number }) =>
+      purchasePlansService.approveRevisionL2(code, revisionId),
+    onSuccess: (_rev, vars) => invalidatePlanRevisions(qc, vars.code),
+  });
+}
+
+export function useRejectPurchasePlanRevision() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, revisionId, reason }: { code: string; revisionId: number; reason?: string | null }) =>
+      purchasePlansService.rejectRevision(code, revisionId, reason),
+    onSuccess: (_rev, vars) => invalidatePlanRevisions(qc, vars.code),
+  });
+}
+
+export function useDeletePurchasePlanRevision() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ code, revisionId }: { code: string; revisionId: number }) =>
+      purchasePlansService.deleteRevision(code, revisionId),
+    onSuccess: (_res, vars) => invalidatePlanRevisions(qc, vars.code),
   });
 }
 

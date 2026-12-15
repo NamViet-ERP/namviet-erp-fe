@@ -145,6 +145,20 @@ describe('PendingLocalEvidence characterization', () => {
     expect(container.textContent).toContain('thep-hinh-bai-1.jpg');
     expect(container.textContent).toContain('1.5 KB');
 
+    const openBtn = container.querySelector('.pending-evidence__photo-open') as HTMLButtonElement;
+    await act(async () => {
+      openBtn.click();
+    });
+    const dialog = document.body.querySelector('[role="dialog"][aria-label="Xem trước ảnh"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.textContent).toContain('thep-hinh-bai-1.jpg');
+    expect(dialog?.querySelector('button[aria-label="Tải ảnh về"]')).toBeNull();
+
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    });
+    expect(document.body.querySelector('[role="dialog"][aria-label="Xem trước ảnh"]')).toBeNull();
+
     const removeBtn = container.querySelector(
       'button[aria-label="Xóa ảnh van-cong-nghiep.png"]',
     ) as HTMLButtonElement;
@@ -230,11 +244,25 @@ describe('PendingLocalEvidence characterization', () => {
     await act(async () => {
       openBtn.click();
     });
+    const dialog = document.body.querySelector('[role="dialog"][aria-label="Xem trước ảnh"]');
+    expect(dialog).not.toBeNull();
+    expect(defectsService.downloadAttachment).not.toHaveBeenCalled();
+
+    const downloadBtn = dialog?.querySelector('button[aria-label="Tải ảnh về"]') as HTMLButtonElement;
+    expect(downloadBtn).not.toBeNull();
+    await act(async () => {
+      downloadBtn.click();
+    });
     expect(defectsService.downloadAttachment).toHaveBeenCalledWith(
       'HL-2026-009',
       'def-photo-1',
       'anh-van-bi-dong-nut-vo.jpg',
     );
+
+    await act(async () => {
+      (dialog?.querySelector('button[aria-label="Đóng xem trước"]') as HTMLButtonElement).click();
+    });
+    expect(document.body.querySelector('[role="dialog"][aria-label="Xem trước ảnh"]')).toBeNull();
 
     const deleteBtn = container.querySelector(
       'button[aria-label="Xóa ảnh anh-van-bi-dong-nut-vo.jpg"]',
@@ -287,7 +315,19 @@ describe('PendingLocalEvidence characterization', () => {
     await act(async () => {
       (openButtons[0] as HTMLButtonElement).click();
     });
+    const dialog = document.body.querySelector('[role="dialog"][aria-label="Xem trước ảnh"]');
+    expect(dialog).not.toBeNull();
+    expect(onDownload).not.toHaveBeenCalled();
+
+    const downloadBtn = dialog?.querySelector('button[aria-label="Tải ảnh về"]') as HTMLButtonElement;
+    await act(async () => {
+      downloadBtn.click();
+    });
     expect(onDownload).toHaveBeenCalledWith('att-photo-1', 'anh-nhan-ong-thep-duc.jpg');
+
+    await act(async () => {
+      (dialog?.querySelector('button[aria-label="Đóng xem trước"]') as HTMLButtonElement).click();
+    });
 
     const deleteBtn = container.querySelector(
       'button[aria-label="Xóa ảnh anh-bich-thep-mop-meo.png"]',
@@ -336,7 +376,115 @@ describe('PendingLocalEvidence characterization', () => {
     await act(async () => {
       openBtn.click();
     });
+    const dialog = document.body.querySelector('[role="dialog"][aria-label="Xem trước ảnh"]');
+    expect(dialog).not.toBeNull();
+    expect(onDownload).not.toHaveBeenCalled();
+
+    const downloadBtn = dialog?.querySelector('button[aria-label="Tải ảnh về"]') as HTMLButtonElement;
+    await act(async () => {
+      downloadBtn.click();
+    });
     expect(onDownload).toHaveBeenCalledWith('att-photo-1', 'anh-nhan-ong-thep-duc.jpg');
+  });
+
+  it('ImageLightbox supports zoom in/out/reset, prev/next navigation, and Escape closes without propagating', async () => {
+    const attachments = buildImportAttachments();
+    vi.mocked(importsService.downloadAttachment).mockResolvedValue(new Blob(['ok'], { type: 'image/png' }));
+
+    await act(async () => {
+      root.render(
+        createElement(SavedImportPhotoGrid, {
+          importId: 'IMP-2026-020',
+          attachments,
+          kinds: ['photo', 'defect_photo'],
+        }),
+      );
+    });
+    await flush();
+
+    const openButtons = container.querySelectorAll('.pending-evidence__photo-open');
+    expect(openButtons.length).toBe(2);
+    await act(async () => {
+      (openButtons[0] as HTMLButtonElement).click();
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"][aria-label="Xem trước ảnh"]')!;
+    expect(dialog).not.toBeNull();
+    expect(dialog.textContent).toContain('1 / 2');
+    expect(dialog.textContent).toContain('100%');
+
+    const zoomInBtn = dialog.querySelector('button[aria-label="Phóng to"]') as HTMLButtonElement;
+    const zoomOutBtn = dialog.querySelector('button[aria-label="Thu nhỏ"]') as HTMLButtonElement;
+    const resetBtn = dialog.querySelector('button[aria-label="Đặt lại thu phóng"]') as HTMLButtonElement;
+    const rotateBtn = dialog.querySelector('button[aria-label="Xoay ảnh 90 độ"]') as HTMLButtonElement;
+    const openNewTabBtn = dialog.querySelector('button[aria-label="Mở ảnh ở tab mới"]') as HTMLButtonElement;
+    const nextBtn = dialog.querySelector('button[aria-label="Ảnh tiếp theo"]') as HTMLButtonElement;
+    const prevBtn = dialog.querySelector('button[aria-label="Ảnh trước"]') as HTMLButtonElement;
+    const activeImg = () => dialog.querySelector('.image-lightbox__img') as HTMLImageElement;
+
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    await act(async () => {
+      openNewTabBtn.click();
+    });
+    expect(openSpy).toHaveBeenCalledWith(activeImg().src, '_blank', 'noopener,noreferrer');
+
+    await act(async () => {
+      rotateBtn.click();
+    });
+    expect(activeImg().style.transform).toContain('rotate(90deg)');
+
+    await act(async () => {
+      zoomInBtn.click();
+    });
+    expect(dialog.textContent).toContain('125%');
+
+    await act(async () => {
+      zoomOutBtn.click();
+    });
+    expect(dialog.textContent).toContain('100%');
+
+    await act(async () => {
+      zoomOutBtn.click();
+    });
+    expect(dialog.textContent).toContain('75%');
+
+    await act(async () => {
+      resetBtn.click();
+    });
+    expect(dialog.textContent).toContain('100%');
+
+    await act(async () => {
+      nextBtn.click();
+    });
+    expect(dialog.textContent).toContain('2 / 2');
+    expect(dialog.textContent).toContain('anh-bich-thep-mop-meo.png');
+    expect(activeImg().style.transform).toContain('rotate(0deg)');
+
+    await act(async () => {
+      prevBtn.click();
+    });
+    expect(dialog.textContent).toContain('1 / 2');
+    expect(dialog.textContent).toContain('anh-nhan-ong-thep-duc.jpg');
+
+    const thumbButtons = dialog.querySelectorAll('.image-lightbox__thumb');
+    expect(thumbButtons.length).toBe(2);
+    await act(async () => {
+      (thumbButtons[1] as HTMLButtonElement).click();
+    });
+    expect(dialog.textContent).toContain('2 / 2');
+    expect(dialog.textContent).toContain('anh-bich-thep-mop-meo.png');
+
+    const documentEscListener = vi.fn();
+    document.addEventListener('keydown', documentEscListener);
+    try {
+      await act(async () => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      });
+      expect(document.body.querySelector('[role="dialog"][aria-label="Xem trước ảnh"]')).toBeNull();
+      expect(documentEscListener).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener('keydown', documentEscListener);
+    }
   });
 
   it('SavedDefectDocList and SavedImportDocList filter documents, render empty state, trigger download and optional delete', async () => {

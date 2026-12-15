@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Download, Eye, FileText, Save, Trash2, Upload } from 'lucide-react';
+import { Download, ExternalLink, Eye, FileText, Save, Trash2, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import Button from '../ui/Button';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import { ImageLightbox } from '../ui/ImageLightbox';
 import Modal from '../ui/Modal';
 import { showToast } from '../ui/Toast';
 import { getApiErrorMessage, saveBlob } from '../../lib/apiClient';
@@ -249,6 +250,7 @@ export default function PoAttachmentsPanel({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const previewUrlRef = useRef<string | null>(null);
+  const pdfTabUrlsRef = useRef<string[]>([]);
   const previewReqSeqRef = useRef(0);
 
   const revokePreviewUrl = () => {
@@ -261,6 +263,10 @@ export default function PoAttachmentsPanel({
   useEffect(() => () => {
     previewReqSeqRef.current += 1;
     revokePreviewUrl();
+    for (const url of pdfTabUrlsRef.current) {
+      URL.revokeObjectURL(url);
+    }
+    pdfTabUrlsRef.current = [];
   }, []);
 
   const hasUnsaved = pending.length > 0;
@@ -398,6 +404,26 @@ export default function PoAttachmentsPanel({
   };
 
   const handlePreview = (attachment: PurchaseOrderAttachmentApiDto) => {
+    if (isPdfFileName(attachment.fileName)) {
+      const tab = window.open('', '_blank');
+      if (tab) {
+        tab.opener = null;
+        void (async () => {
+          try {
+            const blob = await purchaseOrdersService.downloadAttachment(poCode, attachment.id);
+            if (tab.closed) return;
+            const url = URL.createObjectURL(blob);
+            pdfTabUrlsRef.current.push(url);
+            tab.location.href = url;
+          } catch (err) {
+            if (!tab.closed) tab.close();
+            showToast('error', getApiErrorMessage(err, 'Không mở được tệp PDF.'));
+          }
+        })();
+        return;
+      }
+    }
+
     const reqSeq = ++previewReqSeqRef.current;
     revokePreviewUrl();
     setPreviewTarget(attachment);
@@ -428,6 +454,11 @@ export default function PoAttachmentsPanel({
     const draft = pending.filter(p => p.docType === slot.value).length;
     return sum + saved + draft;
   }, 0);
+
+  const isPreviewImage = Boolean(previewTarget && isImageFileName(previewTarget.fileName));
+  const isPdfPreview = Boolean(previewTarget && isPdfFileName(previewTarget.fileName));
+  const showImageLightbox = Boolean(previewTarget && isPreviewImage && previewUrl);
+  const showPreviewModal = Boolean(previewTarget && !showImageLightbox);
 
   return (
     <section className="pur-detail__card" aria-label="Hồ sơ đính kèm">
@@ -490,13 +521,24 @@ export default function PoAttachmentsPanel({
         variant="danger"
       />
 
+      <ImageLightbox
+        isOpen={showImageLightbox}
+        items={showImageLightbox && previewTarget && previewUrl
+          ? [{ id: previewTarget.id, url: previewUrl, fileName: previewTarget.fileName }]
+          : []}
+        activeIndex={0}
+        onClose={closePreview}
+        onDownload={item => { void handleDownload(item.id, item.fileName); }}
+      />
+
       <Modal
-        isOpen={Boolean(previewTarget)}
+        isOpen={showPreviewModal}
         onClose={closePreview}
         title={previewTarget?.fileName ?? 'Xem nhanh hồ sơ'}
-        size="lg"
+        size={isPdfPreview ? 'wide' : 'lg'}
+        headerCompact={isPdfPreview}
         footer={previewTarget ? (
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex w-full items-center justify-end gap-2">
             <Button
               type="button"
               variant="outlined"
@@ -505,6 +547,19 @@ export default function PoAttachmentsPanel({
             >
               Đóng
             </Button>
+            {isPdfPreview && previewUrl ? (
+              <Button
+                type="button"
+                variant="outlined"
+                size="sm"
+                leftIcon={ExternalLink}
+                onClick={() => {
+                  window.open(previewUrl, '_blank', 'noopener,noreferrer');
+                }}
+              >
+                Mở tab mới
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="filled"
@@ -521,25 +576,21 @@ export default function PoAttachmentsPanel({
         ) : null}
       >
         {previewTarget ? (
-          <div className="po-installment-doc__preview">
+          <div
+            className={isPdfPreview
+              ? 'po-installment-doc__preview po-installment-doc__preview--pdf'
+              : 'po-installment-doc__preview'}
+          >
             {previewLoading ? (
               <p className="pur-detail__muted">Đang tải xem trước…</p>
             ) : previewError ? (
               <p className="pur-detail__muted">{previewError}</p>
-            ) : previewUrl ? (
-              isImageFileName(previewTarget.fileName) ? (
-                <img
-                  src={previewUrl}
-                  alt={previewTarget.fileName}
-                  className="po-installment-doc__preview-img"
-                />
-              ) : (
-                <iframe
-                  src={previewUrl}
-                  title={previewTarget.fileName}
-                  className="po-attach-preview__pdf"
-                />
-              )
+            ) : previewUrl && !isPreviewImage ? (
+              <iframe
+                src={isPdfPreview ? `${previewUrl}#navpanes=0&view=FitH` : previewUrl}
+                title={previewTarget.fileName}
+                className="po-attach-preview__pdf"
+              />
             ) : null}
           </div>
         ) : null}

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Download, FileText, Image as ImageIcon, Trash2, Upload } from 'lucide-react';
 import Button from '../../../components/ui/Button';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
+import { ImageLightbox } from '../../../components/ui/ImageLightbox';
 import Modal from '../../../components/ui/Modal';
 import { showToast } from '../../../components/ui/Toast';
 import { usePurchasePaymentDocTypes } from '../../../hooks/usePurchasePaymentDocTypes';
@@ -69,6 +70,21 @@ function PoInstallmentStage({
     () => installment.documents.filter(isImageDocument),
     [installment.documents],
   );
+  const lightboxItems = useMemo(
+    () => imageDocs
+      .filter(doc => Boolean(imageUrls[doc.id]))
+      .map(doc => ({
+        id: String(doc.id),
+        url: imageUrls[doc.id],
+        fileName: doc.fileName,
+      })),
+    [imageDocs, imageUrls],
+  );
+  const activeLightboxIndex = previewDoc
+    ? lightboxItems.findIndex(item => item.id === String(previewDoc.id))
+    : -1;
+  const showImageLightbox = activeLightboxIndex >= 0;
+  const showFallbackModal = Boolean(previewDoc && !showImageLightbox);
   const imageDocsRef = useRef(imageDocs);
   imageDocsRef.current = imageDocs;
   const imageDocIdsKey = imageDocs.map(doc => doc.id).join(',');
@@ -378,8 +394,25 @@ function PoInstallmentStage({
         variant="danger"
       />
 
+      <ImageLightbox
+        isOpen={showImageLightbox}
+        items={lightboxItems}
+        activeIndex={activeLightboxIndex >= 0 ? activeLightboxIndex : 0}
+        onChangeIndex={index => {
+          const targetItem = lightboxItems[index];
+          if (!targetItem) return;
+          const found = imageDocs.find(d => String(d.id) === targetItem.id);
+          if (found) setPreviewDoc(found);
+        }}
+        onClose={() => setPreviewDoc(null)}
+        onDownload={item => {
+          const found = imageDocs.find(d => String(d.id) === item.id);
+          if (found) void download(found);
+        }}
+      />
+
       <Modal
-        isOpen={Boolean(previewDoc)}
+        isOpen={showFallbackModal}
         onClose={() => setPreviewDoc(null)}
         title={previewDoc?.fileName ?? 'Xem ảnh chứng từ'}
         size="lg"
@@ -408,13 +441,7 @@ function PoInstallmentStage({
       >
         {previewDoc ? (
           <div className="po-installment-doc__preview">
-            {imageUrls[previewDoc.id] ? (
-              <img
-                src={imageUrls[previewDoc.id]}
-                alt={previewDoc.fileName}
-                className="po-installment-doc__preview-img"
-              />
-            ) : imageFailed[previewDoc.id] ? (
+            {imageFailed[previewDoc.id] ? (
               <p className="pur-detail__muted">
                 Không tải được ảnh xem trước. Bạn có thể bấm Tải xuống để mở tệp.
               </p>

@@ -6,6 +6,7 @@ import { defectsService } from '../../services/defectsService';
 import { importsService } from '../../services/importsService';
 import { exportReturnsService } from '../../services/exportReturnsService';
 import { ApiError } from '../../lib/apiClient';
+import { ImageLightbox, type ImageLightboxItem } from '../ui/ImageLightbox';
 
 function formatBytes(size: number): string {
   if (size < 1024) return `${size} B`;
@@ -35,20 +36,41 @@ function RemoveEvidenceButton({ label, onClick }: { label: string; onClick: () =
 
 export function PendingPhotoGrid({ files, onRemove }: { files: File[]; onRemove: (index: number) => void }) {
   const urls = useObjectUrls(files);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const lightboxItems = useMemo<ImageLightboxItem[]>(
+    () => files.map((file, idx) => ({ id: `${file.name}-${file.size}-${idx}`, url: urls[idx], fileName: file.name })),
+    [files, urls],
+  );
   if (files.length === 0) return null;
   return (
-    <ul className="pending-evidence__photos" aria-label="Ảnh đã chọn">
-      {files.map((file, idx) => (
-        <li key={`${file.name}-${file.size}-${idx}`} className="pending-evidence__photo">
-          <img src={urls[idx]} alt={file.name} className="pending-evidence__photo-img" />
-          <div className="pending-evidence__photo-meta">
-            <span className="pending-evidence__name" title={file.name}>{file.name}</span>
-            <span className="pending-evidence__size">{formatBytes(file.size)}</span>
-          </div>
-          <RemoveEvidenceButton label={`Xóa ảnh ${file.name}`} onClick={() => onRemove(idx)} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="pending-evidence__photos" aria-label="Ảnh đã chọn">
+        {files.map((file, idx) => (
+          <li key={`${file.name}-${file.size}-${idx}`} className="pending-evidence__photo">
+            <button
+              type="button"
+              className="pending-evidence__photo-open"
+              onClick={() => setPreviewIndex(idx)}
+              title={`Xem trước ${file.name}`}
+            >
+              <img src={urls[idx]} alt={file.name} className="pending-evidence__photo-img" />
+            </button>
+            <div className="pending-evidence__photo-meta">
+              <span className="pending-evidence__name" title={file.name}>{file.name}</span>
+              <span className="pending-evidence__size">{formatBytes(file.size)}</span>
+            </div>
+            <RemoveEvidenceButton label={`Xóa ảnh ${file.name}`} onClick={() => onRemove(idx)} />
+          </li>
+        ))}
+      </ul>
+      <ImageLightbox
+        isOpen={previewIndex !== null}
+        items={lightboxItems}
+        activeIndex={previewIndex ?? 0}
+        onChangeIndex={setPreviewIndex}
+        onClose={() => setPreviewIndex(null)}
+      />
+    </>
   );
 }
 
@@ -107,6 +129,15 @@ function SavedBlobPhotoGrid({
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState<Record<string, 'missing' | 'error'>>({});
   const [reloadToken, setReloadToken] = useState(0);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+
+  const lightboxItems = useMemo<ImageLightboxItem[]>(
+    () =>
+      photos
+        .filter(p => Boolean(urls[p.id]))
+        .map(p => ({ id: p.id, url: urls[p.id], fileName: p.fileName })),
+    [photos, urls],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -145,32 +176,50 @@ function SavedBlobPhotoGrid({
   if (photos.length === 0) return <p className="pending-evidence__empty">Chưa có ảnh.</p>;
 
   return (
-    <ul className="pending-evidence__photos" aria-label={ariaLabel}>
-      {photos.map(att => (
-        <li key={att.id} className="pending-evidence__photo">
-          {urls[att.id] ? (
-            <button type="button" className="pending-evidence__photo-open" onClick={() => onOpen?.(att.id, att.fileName)} title={`Tải ${att.fileName}`}>
-              <img src={urls[att.id]} alt={att.fileName} className="pending-evidence__photo-img" />
-            </button>
-          ) : failed[att.id] ? (
-            <button
-              type="button"
-              className="pending-evidence__photo-img pending-evidence__photo-img--failed"
-              onClick={() => setReloadToken(t => t + 1)}
-              title={failed[att.id] === 'missing' ? 'Ảnh không còn trên máy chủ (mã 404). Bấm để thử lại.' : 'Thử tải lại ảnh'}
-            >
-              {failed[att.id] === 'missing' ? 'Ảnh không còn trên máy chủ' : 'Không tải được — bấm thử lại'}
-            </button>
-          ) : (
-            <div className="pending-evidence__photo-img pending-evidence__photo-img--loading">Đang tải…</div>
-          )}
-          <div className="pending-evidence__photo-meta">
-            <span className="pending-evidence__name" title={att.fileName}>{att.fileName}</span>
-          </div>
-          {canEdit && onDelete ? <RemoveEvidenceButton label={`Xóa ảnh ${att.fileName}`} onClick={() => onDelete(att.id)} /> : null}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="pending-evidence__photos" aria-label={ariaLabel}>
+        {photos.map(att => (
+          <li key={att.id} className="pending-evidence__photo">
+            {urls[att.id] ? (
+              <button
+                type="button"
+                className="pending-evidence__photo-open"
+                onClick={() => {
+                  const idx = lightboxItems.findIndex(item => item.id === att.id);
+                  if (idx >= 0) setPreviewIndex(idx);
+                }}
+                title={`Xem trước ${att.fileName}`}
+              >
+                <img src={urls[att.id]} alt={att.fileName} className="pending-evidence__photo-img" />
+              </button>
+            ) : failed[att.id] ? (
+              <button
+                type="button"
+                className="pending-evidence__photo-img pending-evidence__photo-img--failed"
+                onClick={() => setReloadToken(t => t + 1)}
+                title={failed[att.id] === 'missing' ? 'Ảnh không còn trên máy chủ (mã 404). Bấm để thử lại.' : 'Thử tải lại ảnh'}
+              >
+                {failed[att.id] === 'missing' ? 'Ảnh không còn trên máy chủ' : 'Không tải được — bấm thử lại'}
+              </button>
+            ) : (
+              <div className="pending-evidence__photo-img pending-evidence__photo-img--loading">Đang tải…</div>
+            )}
+            <div className="pending-evidence__photo-meta">
+              <span className="pending-evidence__name" title={att.fileName}>{att.fileName}</span>
+            </div>
+            {canEdit && onDelete ? <RemoveEvidenceButton label={`Xóa ảnh ${att.fileName}`} onClick={() => onDelete(att.id)} /> : null}
+          </li>
+        ))}
+      </ul>
+      <ImageLightbox
+        isOpen={previewIndex !== null}
+        items={lightboxItems}
+        activeIndex={previewIndex ?? 0}
+        onChangeIndex={setPreviewIndex}
+        onClose={() => setPreviewIndex(null)}
+        onDownload={onOpen ? item => onOpen(item.id, item.fileName) : undefined}
+      />
+    </>
   );
 }
 

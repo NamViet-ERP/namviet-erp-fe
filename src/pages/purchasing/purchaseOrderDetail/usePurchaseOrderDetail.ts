@@ -7,13 +7,17 @@ import {
   useApprovePurchaseOrderL1,
   useApprovePurchaseOrderL2,
   useCancelPurchaseOrder,
+  useCreatePoRevision,
   usePlacePurchaseOrder,
   usePurchaseOrder,
+  usePurchaseOrderRevisions,
   useRejectPurchaseOrder,
   useSubmitPurchaseOrder,
   useUnapprovePurchaseOrder,
   useUpdatePurchaseOrder,
 } from '../../../hooks/usePurchaseOrders';
+import type { PurchaseOrderRevisionApiDto } from '../../../types/api/purchasingApi';
+import { findActivePoRevision } from './poRevisionHelpers';
 import { useSuppliers } from '../../../hooks/useSuppliers';
 import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { usePermission } from '../../../hooks/usePermission';
@@ -42,6 +46,10 @@ export type PoEditLineDraft = {
 export function usePurchaseOrderDetail(code: string) {
   const navigate = useNavigate();
   const { data: order, isLoading, isError, error, refetch } = usePurchaseOrder(code);
+  const revisionsQuery = usePurchaseOrderRevisions(code);
+  const revisions = useMemo(() => revisionsQuery.data ?? [], [revisionsQuery.data]);
+  const createRevisionMutation = useCreatePoRevision();
+  const activeRevision = useMemo(() => findActivePoRevision(revisions), [revisions]);
   const submitMutation = useSubmitPurchaseOrder();
   const approveL1Mutation = useApprovePurchaseOrderL1();
   const approveL2Mutation = useApprovePurchaseOrderL2();
@@ -89,6 +97,41 @@ export function usePurchaseOrderDetail(code: string) {
   const [editOrderDate, setEditOrderDate] = useState('');
   const [editSupplierId, setEditSupplierId] = useState<number | null>(null);
   const [editLines, setEditLines] = useState<Record<number, PoEditLineDraft>>({});
+  const [selectedRevisionId, setSelectedRevisionId] = useState<number | null>(null);
+  const [revisionFallback, setRevisionFallback] = useState<PurchaseOrderRevisionApiDto | null>(null);
+  const selectedRevision = useMemo(() => {
+    if (selectedRevisionId == null) return null;
+    return revisions.find(r => r.id === selectedRevisionId) ?? revisionFallback;
+  }, [revisionFallback, revisions, selectedRevisionId]);
+
+  const openRevision = (rev: PurchaseOrderRevisionApiDto) => {
+    setRevisionFallback(rev);
+    setSelectedRevisionId(rev.id);
+  };
+
+  const closeRevision = () => {
+    setSelectedRevisionId(null);
+    setRevisionFallback(null);
+  };
+
+  const handleRevisionUpdated = (rev: PurchaseOrderRevisionApiDto) => {
+    setRevisionFallback(rev);
+    setSelectedRevisionId(rev.id);
+  };
+
+  const startRevision = async () => {
+    if (!order) return;
+    try {
+      const created = await createRevisionMutation.mutateAsync({
+        code: order.code,
+        body: {},
+      });
+      showToast('success', `Đã tạo bản nháp điều chỉnh v${created.revisionNumber}.`);
+      openRevision(created);
+    } catch (err) {
+      showApiErrorToast(err, 'Không tạo được bản điều chỉnh PO.');
+    }
+  };
 
   const suppliersQuery = useSuppliers({ all: true }, { enabled: editing });
   const supplierOptions = suppliersQuery.data?.items ?? [];
@@ -382,5 +425,14 @@ export function usePurchaseOrderDetail(code: string) {
     isFactoryOrder,
     ordersListPath,
     navigate,
+    revisions,
+    activeRevision,
+    selectedRevision,
+    selectedRevisionId,
+    openRevision,
+    closeRevision,
+    handleRevisionUpdated,
+    startRevision,
+    createRevisionPending: createRevisionMutation.isPending,
   };
 }

@@ -8,6 +8,8 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import TableShell from '../../components/ui/TableShell';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { PlanRevisionModal } from './plans/PlanRevisionModal';
+import { PlanRevisionsBar } from './plans/PlanRevisionsBar';
 import PurchasePlanDetailActions from './plans/PurchasePlanDetailActions';
 import PurchasePlanDetailLinesTable from './plans/PurchasePlanDetailLinesTable';
 import {
@@ -77,12 +79,16 @@ export default function PurchasePlanDetailPage() {
   const projectSubtitle = vm.isFactory
     ? 'Kho Nhà máy (Vật tư phụ)'
     : (plan.projectName || plan.projectCode || undefined);
-  const hasRevisionHistory = Boolean(
+  const hasLegacyRevisions = Boolean(
     (plan.revisions && plan.revisions.length > 0)
     || plan.supersedesPlanCode
     || plan.supersededByPlanCode
     || (plan.revisionNumber ?? 1) > 1,
   );
+  const hasInPlaceRevisions = Boolean(
+    vm.inPlaceRevisions.length > 0 || (plan.currentRevisionNumber ?? 1) > 1,
+  );
+  const hasRevisionHistory = hasLegacyRevisions || hasInPlaceRevisions;
 
   return (
     <PageShell variant="detail" className="w-full pur-detail">
@@ -95,10 +101,14 @@ export default function PurchasePlanDetailPage() {
         actions={(
           <PurchasePlanDetailActions
             status={plan.status}
+            kind={plan.kind ?? (vm.isAdhoc ? 'adhoc' : 'plan')}
             revisionNumber={plan.revisionNumber}
+            currentRevisionNumber={plan.currentRevisionNumber}
             supersededByPlanCode={plan.supersededByPlanCode}
             isLatestRevision={plan.isLatestRevision}
             actionBusy={vm.actionBusy}
+            revisionBusy={vm.createRevisionPending}
+            activeOpenRevision={vm.activeOpenRevision}
             canSubmit={vm.canSubmit}
             canApproveL1={vm.canApproveL1}
             canApproveL2={vm.canApproveL2}
@@ -116,11 +126,22 @@ export default function PurchasePlanDetailPage() {
             onOpenDelete={() => vm.setDeleteOpen(true)}
             onRemake={vm.handleRemake}
             onRevise={vm.handleRevise}
+            onOpenRevision={vm.openRevision}
             onReopen={() => { void vm.setPlanStatus('approved'); }}
             onOpenClose={() => vm.setConfirmClose(true)}
           />
         )}
       />
+
+      {hasInPlaceRevisions ? (
+        <PlanRevisionsBar
+          revisions={vm.inPlaceRevisions}
+          currentRevisionNumber={plan.currentRevisionNumber ?? 1}
+          selectedRevisionId={vm.selectedRevisionId}
+          kind={plan.kind ?? (vm.isAdhoc ? 'adhoc' : 'plan')}
+          onSelectRevision={vm.openRevision}
+        />
+      ) : null}
 
       <PurchasePlanVersionStrip
         currentCode={plan.code}
@@ -268,6 +289,21 @@ export default function PurchasePlanDetailPage() {
           vm.setEditOpen(false);
           void vm.refetch();
         }}
+      />
+
+      <PlanRevisionModal
+        isOpen={Boolean(vm.selectedRevision)}
+        planCode={plan.code}
+        kind={plan.kind ?? (vm.isAdhoc ? 'adhoc' : 'plan')}
+        revision={vm.selectedRevision}
+        canUpdate={vm.canUpdate}
+        canSubmit={vm.canSubmit}
+        canApproveL1={vm.canApproveL1}
+        canApproveL2={vm.canApproveL2}
+        canReject={vm.canReject}
+        onClose={vm.closeRevision}
+        onRevisionUpdated={vm.handleRevisionUpdated}
+        onRevisionDeleted={vm.closeRevision}
       />
     </PageShell>
   );

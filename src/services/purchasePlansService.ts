@@ -2,16 +2,19 @@ import { apiClient } from '../lib/apiClient';
 import type { ClearAllResultDto } from '../types/wms';
 import type {
   CreatePurchasePlanRequest,
+  CreatePurchasePlanRevisionRequest,
   PurchasePlanDetailApiDto,
   PurchasePlanImportConfirmRequest,
   PurchasePlanImportPreviewApiDto,
   PurchasePlanKind,
   PurchasePlanPagedApiDto,
+  PurchasePlanRevisionApiDto,
   PurchaseTargetScope,
   RejectPurchasePlanRequest,
   SupplierMaterialRiskApiDto,
   SupplierMaterialRiskLookupRequest,
   UpdatePurchasePlanRequest,
+  UpdatePurchasePlanRevisionRequest,
 } from '../types/api/purchasingApi';
 import type { PurchasePlanVarianceApiDto } from '../types/api/purchasePlanVarianceApi';
 
@@ -97,6 +100,66 @@ export const purchasePlansService = {
 
   async revise(code: string): Promise<PurchasePlanDetailApiDto> {
     return apiClient.post<PurchasePlanDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}/revise`);
+  },
+
+  async listRevisions(code: string): Promise<PurchasePlanRevisionApiDto[]> {
+    return apiClient.get<PurchasePlanRevisionApiDto[]>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/revisions`,
+    );
+  },
+
+  async createRevision(
+    code: string,
+    body: CreatePurchasePlanRevisionRequest = {},
+  ): Promise<PurchasePlanRevisionApiDto> {
+    return apiClient.post<PurchasePlanRevisionApiDto>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/revisions`,
+      body,
+    );
+  },
+
+  async updateRevision(
+    code: string,
+    revisionId: number,
+    body: UpdatePurchasePlanRevisionRequest,
+  ): Promise<PurchasePlanRevisionApiDto> {
+    return apiClient.put<PurchasePlanRevisionApiDto>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/revisions/${revisionId}`,
+      body,
+    );
+  },
+
+  async submitRevision(code: string, revisionId: number): Promise<PurchasePlanRevisionApiDto> {
+    return apiClient.post<PurchasePlanRevisionApiDto>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/revisions/${revisionId}/submit`,
+    );
+  },
+
+  async approveRevisionL1(code: string, revisionId: number): Promise<PurchasePlanRevisionApiDto> {
+    return apiClient.post<PurchasePlanRevisionApiDto>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/revisions/${revisionId}/approve-l1`,
+    );
+  },
+
+  async approveRevisionL2(code: string, revisionId: number): Promise<PurchasePlanRevisionApiDto> {
+    return apiClient.post<PurchasePlanRevisionApiDto>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/revisions/${revisionId}/approve-l2`,
+    );
+  },
+
+  async rejectRevision(
+    code: string,
+    revisionId: number,
+    reason?: string | null,
+  ): Promise<PurchasePlanRevisionApiDto> {
+    return apiClient.post<PurchasePlanRevisionApiDto>(
+      `${ENDPOINT}/${encodeURIComponent(code)}/revisions/${revisionId}/reject`,
+      { reason: reason ?? null },
+    );
+  },
+
+  async deleteRevision(code: string, revisionId: number): Promise<void> {
+    await apiClient.delete(`${ENDPOINT}/${encodeURIComponent(code)}/revisions/${revisionId}`);
   },
 
   async downloadImportTemplate(): Promise<Blob> {

@@ -182,6 +182,7 @@ export const queryKeys = {
   purchasePlans: {
     all: ['purchasePlans'] as const,
     detail: (code: string) => ['purchasePlans', code] as const,
+    revisions: (code: string) => ['purchasePlans', code, 'revisions'] as const,
     variance: (planCode?: string, projectCode?: string) =>
       ['purchasePlans', 'variance', planCode ?? '', projectCode ?? ''] as const,
   },
@@ -210,6 +211,7 @@ export const queryKeys = {
     detail: (code: string) => ['purchaseOrders', code] as const,
     attachments: (code: string) => ['purchaseOrders', code, 'attachments'] as const,
     comments: (code: string) => ['purchaseOrders', code, 'comments'] as const,
+    revisions: (code: string) => ['purchaseOrders', code, 'revisions'] as const,
   },
   purchasePayments: {
     all: ['purchasePayments'] as const,

@@ -11,14 +11,19 @@ import {
   XCircle,
 } from 'lucide-react';
 import Button from '../../../components/ui/Button';
+import type { PurchasePlanRevisionApiDto } from '../../../types/api/purchasingApi';
 import { planStatusBadgeClass, planStatusLabel } from './planStatusHelpers';
 
 interface PurchasePlanDetailActionsProps {
   status: string;
+  kind?: string | null;
   revisionNumber?: number;
+  currentRevisionNumber?: number;
   supersededByPlanCode?: string | null;
   isLatestRevision?: boolean;
   actionBusy: boolean;
+  revisionBusy?: boolean;
+  activeOpenRevision?: PurchasePlanRevisionApiDto | null;
   canSubmit: boolean;
   canApproveL1: boolean;
   canApproveL2: boolean;
@@ -36,16 +41,21 @@ interface PurchasePlanDetailActionsProps {
   onOpenDelete?: () => void;
   onRemake: () => void;
   onRevise: () => void;
+  onOpenRevision?: (revision: PurchasePlanRevisionApiDto) => void;
   onReopen: () => void;
   onOpenClose: () => void;
 }
 
 export default function PurchasePlanDetailActions({
   status,
+  kind,
   revisionNumber,
+  currentRevisionNumber,
   supersededByPlanCode,
   isLatestRevision,
   actionBusy,
+  revisionBusy = false,
+  activeOpenRevision = null,
   canSubmit,
   canApproveL1,
   canApproveL2,
@@ -63,6 +73,7 @@ export default function PurchasePlanDetailActions({
   onOpenDelete,
   onRemake,
   onRevise,
+  onOpenRevision,
   onReopen,
   onOpenClose,
 }: PurchasePlanDetailActionsProps) {
@@ -72,14 +83,16 @@ export default function PurchasePlanDetailActions({
   const isApproved = status === 'approved' || status === 'active';
   const isRejected = status === 'rejected';
   const isClosed = status === 'closed';
-  const showRevisionBadge = (revisionNumber ?? 1) > 1 || Boolean(supersededByPlanCode);
+  const isAdhoc = (kind ?? '').trim().toLowerCase() === 'adhoc';
+  const displayVersion = currentRevisionNumber ?? revisionNumber ?? 1;
+  const showRevisionBadge = displayVersion > 1 || Boolean(supersededByPlanCode);
   const canShowRevise = status === 'approved' && isLatestRevision !== false && canRevise;
 
   return (
     <div className="pur-detail__actions">
       {showRevisionBadge ? (
         <span className="pur-erp__pill pur-erp__pill--info" title="Phiên bản kế hoạch">
-          {`v${revisionNumber ?? 1}`}
+          {`v${displayVersion}`}
         </span>
       ) : null}
       <span className={planStatusBadgeClass(status)}>
@@ -171,16 +184,30 @@ export default function PurchasePlanDetailActions({
           Mở lại kế hoạch
         </Button>
       ) : null}
-      {canShowRevise ? (
+      {canShowRevise && activeOpenRevision ? (
         <Button
           type="button"
           variant="outlined"
           size="sm"
           leftIcon={FileDiff}
-          disabled={actionBusy}
+          disabled={actionBusy || revisionBusy}
+          onClick={() => onOpenRevision?.(activeOpenRevision)}
+        >
+          {`Xem điều chỉnh v${activeOpenRevision.revisionNumber}`}
+        </Button>
+      ) : null}
+      {canShowRevise && !activeOpenRevision ? (
+        <Button
+          type="button"
+          variant="outlined"
+          size="sm"
+          leftIcon={FileDiff}
+          disabled={actionBusy || revisionBusy}
           onClick={onRevise}
         >
-          Điều chỉnh KHMH
+          {revisionBusy
+            ? 'Đang tạo bản điều chỉnh…'
+            : (isAdhoc ? 'Điều chỉnh MHPS' : 'Điều chỉnh KHMH')}
         </Button>
       ) : null}
       {isApproved ? (

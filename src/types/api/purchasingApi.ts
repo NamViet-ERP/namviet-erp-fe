@@ -54,6 +54,7 @@ export type PurchasePlanApiDto = Omit<Schemas['PurchasePlanDto'], 'projectCode' 
   targetScope?: PurchaseTargetScope | string;
   targetWarehouseId?: string | null;
   revisionNumber?: number;
+  currentRevisionNumber?: number;
   rootPlanCode?: string | null;
   supersedesPlanCode?: string | null;
   supersededByPlanCode?: string | null;
@@ -86,6 +87,7 @@ export type PurchasePlanDetailApiDto = Omit<
   lines: PurchasePlanLineApiDto[];
   relatedOrders?: PurchasePlanRelatedPoApiDto[] | null;
   revisionNumber?: number;
+  currentRevisionNumber?: number;
   rootPlanCode?: string | null;
   supersedesPlanCode?: string | null;
   supersededByPlanCode?: string | null;
@@ -93,6 +95,119 @@ export type PurchasePlanDetailApiDto = Omit<
   revisions?: PurchasePlanRevisionSummaryApiDto[] | null;
   isUsed?: boolean;
 };
+
+export type PurchasePlanRevisionStatus =
+  | 'draft'
+  | 'pending_l1'
+  | 'pending_l2'
+  | 'approved'
+  | 'rejected';
+
+export type PurchasePlanRevisionChangeType = 'unchanged' | 'modified' | 'added' | 'removed';
+
+export interface PurchasePlanRevisionLineApiDto {
+  planLineId?: number | null;
+  lineNo: number;
+  lineType: PurchasePlanLineType | string;
+  systemName?: string | null;
+  category?: string | null;
+  materialCode?: string | null;
+  productName: string;
+  spec?: string | null;
+  description?: string | null;
+  unit: string;
+  quantity: number;
+  kgPerUnit?: number | null;
+  budgetUnitPrice?: number | null;
+  budgetAmount?: number | null;
+  requiredDate?: string | null;
+  expectedDeliveryDate?: string | null;
+  lineNote?: string | null;
+  orderedQty: number;
+  receivedQty: number;
+  defectQty: number;
+  factoryIssuedQty: number;
+}
+
+export interface PurchasePlanRevisionLineDiffApiDto {
+  changeType: PurchasePlanRevisionChangeType | string;
+  planLineId?: number | null;
+  materialCode?: string | null;
+  productName: string;
+  unit: string;
+  beforeQuantity?: number | null;
+  afterQuantity?: number | null;
+  beforeBudgetUnitPrice?: number | null;
+  afterBudgetUnitPrice?: number | null;
+  beforeBudgetAmount?: number | null;
+  afterBudgetAmount?: number | null;
+  beforeLineType?: string | null;
+  afterLineType?: string | null;
+  beforeLineNote?: string | null;
+  afterLineNote?: string | null;
+}
+
+export interface PurchasePlanRevisionApiDto {
+  id: number;
+  planCode: string;
+  revisionNumber: number;
+  status: PurchasePlanRevisionStatus | string;
+  reason?: string | null;
+  note?: string | null;
+  budgetTotal: number;
+  previousBudgetTotal: number;
+  lines: PurchasePlanRevisionLineApiDto[];
+  diffLines: PurchasePlanRevisionLineDiffApiDto[];
+  createdById?: string | null;
+  createdByName?: string | null;
+  createdAt: string;
+  submittedById?: string | null;
+  submittedByName?: string | null;
+  submittedAt?: string | null;
+  l1ApprovedById?: string | null;
+  l1ApprovedByName?: string | null;
+  l1ApprovedAt?: string | null;
+  l2ApprovedById?: string | null;
+  l2ApprovedByName?: string | null;
+  l2ApprovedAt?: string | null;
+  rejectedById?: string | null;
+  rejectedByName?: string | null;
+  rejectedAt?: string | null;
+  rejectReason?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface CreatePurchasePlanRevisionRequest {
+  reason?: string | null;
+}
+
+export interface UpdatePurchasePlanRevisionLineRequest {
+  planLineId?: number | null;
+  lineType?: PurchasePlanLineType | string | null;
+  systemName?: string | null;
+  category?: string | null;
+  materialCode?: string | null;
+  productName: string;
+  spec?: string | null;
+  description?: string | null;
+  unit: string;
+  quantity: number;
+  kgPerUnit?: number | null;
+  budgetUnitPrice?: number | null;
+  requiredDate?: string | null;
+  expectedDeliveryDate?: string | null;
+  lineNote?: string | null;
+}
+
+export interface UpdatePurchasePlanRevisionRequest {
+  reason?: string | null;
+  note?: string | null;
+  lines: UpdatePurchasePlanRevisionLineRequest[];
+}
+
+export interface RejectPurchasePlanRevisionRequest {
+  reason?: string | null;
+}
 export type PurchasePlanPagedApiDto = Omit<Schemas['PurchasePlanPagedResponse'], 'items'> & {
   items: PurchasePlanApiDto[];
 };
@@ -148,6 +263,7 @@ export type PurchaseOrderApiDto = Omit<
   targetWarehouseId?: string | null;
   planTotalAmount?: number;
   priceVarianceAmount?: number;
+  currentRevisionNumber?: number;
 };
 export type PurchaseOrderLineApiDto = Omit<
   Schemas['PurchaseOrderLineDto'],
@@ -171,8 +287,96 @@ export type PurchaseOrderDetailApiDto = Omit<
   targetWarehouseId?: string | null;
   planTotalAmount?: number;
   priceVarianceAmount?: number;
+  currentRevisionNumber?: number;
   lines: PurchaseOrderLineApiDto[];
 };
+
+export type PurchaseOrderRevisionStatus =
+  | 'draft'
+  | 'pending_l1'
+  | 'pending_l2'
+  | 'approved'
+  | 'rejected'
+  | 'superseded';
+
+export type PurchaseOrderRevisionChangeType =
+  | 'unchanged'
+  | 'modified'
+  | 'added'
+  | 'removed';
+
+export interface PurchaseOrderRevisionLineApiDto {
+  poItemId?: number | null;
+  planLineId?: number | null;
+  materialCode?: string | null;
+  sku?: string | null;
+  name: string;
+  spec?: string | null;
+  unit: string;
+  ordered: number;
+  received: number;
+  defected: number;
+  acceptedServiceQty: number;
+  poPrice: number;
+  estPrice: number;
+  kgPerUnit?: number | null;
+  expectedDeliveryDate?: string | null;
+  warrantyMonths?: number;
+  warrantyAnchorType?: string;
+  note?: string | null;
+  lineAmount: number;
+  prevOrdered?: number | null;
+  prevPoPrice?: number | null;
+  prevLineAmount?: number | null;
+  changeType: PurchaseOrderRevisionChangeType | string;
+}
+
+export interface PurchaseOrderRevisionApiDto {
+  id: number;
+  poCode: string;
+  revisionNumber: number;
+  status: PurchaseOrderRevisionStatus | string;
+  reason?: string | null;
+  orderDate?: string | null;
+  note?: string | null;
+  totalAmount: number;
+  previousTotalAmount: number;
+  lines: PurchaseOrderRevisionLineApiDto[];
+  createdByName?: string | null;
+  createdAt: string;
+  submittedAt?: string | null;
+  l1ApprovedByName?: string | null;
+  l1ApprovedAt?: string | null;
+  l2ApprovedByName?: string | null;
+  l2ApprovedAt?: string | null;
+  rejectedByName?: string | null;
+  rejectedAt?: string | null;
+  rejectReason?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface CreatePurchaseOrderRevisionRequest {
+  reason?: string | null;
+}
+
+export interface UpdatePurchaseOrderRevisionLineRequest {
+  poItemId?: number | null;
+  planLineId?: number | null;
+  qty: number;
+  unitPrice: number;
+  expectedDeliveryDate?: string | null;
+  note?: string | null;
+  warrantyMonths?: number;
+  warrantyAnchorType?: string;
+  kgPerUnit?: number | null;
+}
+
+export interface UpdatePurchaseOrderRevisionRequest {
+  reason?: string | null;
+  orderDate?: string | null;
+  note?: string | null;
+  lines: UpdatePurchaseOrderRevisionLineRequest[];
+}
 export interface AcceptServiceLineRequest {
   poItemId: number;
   acceptedQty: number;

@@ -33,8 +33,24 @@ vi.mock('../../services/purchasePlansService', () => ({
     reject: vi.fn(),
     remake: vi.fn(),
     revise: vi.fn(),
+    listRevisions: vi.fn(),
+    createRevision: vi.fn(),
+    updateRevision: vi.fn(),
+    submitRevision: vi.fn(),
+    approveRevisionL1: vi.fn(),
+    approveRevisionL2: vi.fn(),
+    rejectRevision: vi.fn(),
+    deleteRevision: vi.fn(),
     lookupSupplierMaterialRisks: vi.fn(),
   },
+}));
+
+vi.mock('../../hooks/useMaterials', () => ({
+  useMaterials: () => ({ data: { items: [] } }),
+}));
+
+vi.mock('../../hooks/useServiceExpenseItems', () => ({
+  useServiceExpenseItems: () => ({ data: { items: [] } }),
 }));
 
 vi.mock('../../hooks/usePermission', () => ({
@@ -202,6 +218,7 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.resetAllMocks();
   vi.mocked(useSession).mockReturnValue(nonAdminSession as never);
+  vi.mocked(purchasePlansService.listRevisions).mockResolvedValue([]);
   vi.mocked(purchasePlansService.lookupSupplierMaterialRisks).mockResolvedValue([
     {
       materialCode: 'VT-THEP-I300',
@@ -492,23 +509,46 @@ describe('PurchasePlanDetailPage characterization', () => {
     expect(container.textContent).toContain('Thép hình H222 tiêu chuẩn');
   });
 
-  it('shows Điều chỉnh KHMH for approved latest revision, calls revise(code), and navigates to the new draft revision', async () => {
+  it('shows Điều chỉnh KHMH for approved latest revision, calls createRevision(code), and opens PlanRevisionModal in-place without navigating', async () => {
     const plan = makePlanDetail({
       code: 'KHMH-2026-014',
       status: 'approved',
       revisionNumber: 1,
+      currentRevisionNumber: 1,
       isLatestRevision: true,
     });
-    const revisedPlan = makePlanDetail({
-      code: 'KHMH-2026-014-R2',
-      status: 'draft',
+    const createdRevision = {
+      id: 11,
+      planCode: 'KHMH-2026-014',
       revisionNumber: 2,
-      supersedesPlanCode: 'KHMH-2026-014',
-      rootPlanCode: 'KHMH-2026-014',
-      isLatestRevision: true,
-    });
+      status: 'draft',
+      reason: null,
+      note: null,
+      budgetTotal: 185_000_000,
+      previousBudgetTotal: 185_000_000,
+      createdByName: 'Nguyễn Thị Hương',
+      createdAt: '2026-12-15T08:00:00Z',
+      lines: [
+        {
+          planLineId: 101,
+          lineNo: 1,
+          lineType: 'material',
+          materialCode: 'VT-THEP-I300',
+          productName: 'Thép hình I300x150x6.5x9',
+          unit: 'Cây',
+          quantity: 20,
+          budgetUnitPrice: 6_500_000,
+          budgetAmount: 130_000_000,
+          orderedQty: 20,
+          receivedQty: 12,
+          defectQty: 1,
+          factoryIssuedQty: 0,
+        },
+      ],
+      diffLines: [],
+    };
     vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
-    vi.mocked(purchasePlansService.revise).mockResolvedValue(revisedPlan);
+    vi.mocked(purchasePlansService.createRevision).mockResolvedValue(createdRevision);
     await renderPlanDetail();
 
     const reviseBtn = findButtonByText(container, 'Điều chỉnh KHMH');
@@ -517,8 +557,47 @@ describe('PurchasePlanDetailPage characterization', () => {
     });
     await flushQueries();
 
-    expect(purchasePlansService.revise).toHaveBeenCalledWith('KHMH-2026-014');
-    expect(mockNavigate).toHaveBeenCalledWith('/purchasing/plans/KHMH-2026-014-R2');
+    expect(purchasePlansService.createRevision).toHaveBeenCalledWith('KHMH-2026-014', {});
+    expect(mockNavigate).not.toHaveBeenCalled();
+    const dialog = document.body.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.textContent).toContain('Điều chỉnh KHMH KHMH-2026-014 · v2');
+  });
+
+  it('shows Xem điều chỉnh vN when an open in-place revision exists and Điều chỉnh MHPS for adhoc plans', async () => {
+    const adhocPlan = makePlanDetail({
+      code: 'MHPS-2026-009',
+      kind: 'adhoc',
+      status: 'approved',
+      currentRevisionNumber: 1,
+      isLatestRevision: true,
+    });
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(adhocPlan);
+    vi.mocked(purchasePlansService.listRevisions).mockResolvedValue([
+      {
+        id: 22,
+        planCode: 'MHPS-2026-009',
+        revisionNumber: 2,
+        status: 'pending_l1',
+        reason: 'Bổ sung vật tư phát sinh',
+        budgetTotal: 15_000_000,
+        previousBudgetTotal: 10_000_000,
+        createdAt: '2026-12-15T09:00:00Z',
+        lines: [],
+        diffLines: [],
+      },
+    ]);
+
+    await renderPlanDetail('/purchasing/adhoc/MHPS-2026-009');
+
+    expect(container.textContent).toContain('PHIÊN BẢN MHPS');
+    const viewRevBtn = findButtonByText(container, 'Xem điều chỉnh v2');
+    await act(async () => {
+      viewRevBtn.click();
+    });
+    const dialog = document.body.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.textContent).toContain('Điều chỉnh MHPS MHPS-2026-009 · v2');
   });
 
   it('renders superseded status as Đã thay thế with link to supersededByPlanCode and no edit/approve/close actions', async () => {
