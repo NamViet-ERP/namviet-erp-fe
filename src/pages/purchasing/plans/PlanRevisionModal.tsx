@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Check, Plus, Search, Send, Trash2, XCircle } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Check, ChevronDown, ChevronUp, Plus, Search, Send, Trash2, XCircle } from 'lucide-react';
 import PurchaseItemAutocomplete, {
   type UnifiedPurchaseItem,
 } from '../../../components/purchasing/PurchaseItemAutocomplete';
@@ -43,18 +43,18 @@ type EditablePlanLineState = {
   key: string;
   planLineId: number | null;
   lineType: string;
-  systemName?: string | null;
-  category?: string | null;
+  systemName: string;
+  category: string;
   materialCode: string;
   productName: string;
-  spec?: string | null;
-  description?: string | null;
+  spec: string;
+  description: string;
   unit: string;
   quantity: string;
-  kgPerUnit?: number | null;
+  kgPerUnit: string;
   budgetUnitPrice: string;
-  requiredDate?: string | null;
-  expectedDeliveryDate?: string | null;
+  requiredDate: string;
+  expectedDeliveryDate: string;
   lineNote: string;
   orderedQty: number;
   receivedQty: number;
@@ -65,6 +65,19 @@ type EditablePlanLineState = {
   beforeBudgetAmount?: number | null;
   changeType: string;
   removed: boolean;
+};
+
+function parseOptionalPositiveNum(raw: string): number | null {
+  const normalized = raw.trim().replace(',', '.');
+  if (!normalized) return null;
+  const n = Number(normalized);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+const LINE_TYPE_LABELS: Record<string, string> = {
+  material: 'Vật tư kho',
+  service: 'Dịch vụ',
+  expense: 'Chi phí ngoài',
 };
 
 function computePlanLineBudgetAmount(
@@ -104,18 +117,20 @@ function toEditableLines(
       key: line.planLineId != null ? `pl-${line.planLineId}` : `new-${idx}`,
       planLineId: line.planLineId ?? null,
       lineType: line.lineType || 'material',
-      systemName: line.systemName,
-      category: line.category,
+      systemName: line.systemName ?? '',
+      category: line.category ?? '',
       materialCode: line.materialCode ?? '',
       productName: line.productName ?? '',
-      spec: line.spec,
-      description: line.description,
+      spec: line.spec ?? '',
+      description: line.description ?? '',
       unit: line.unit ?? '',
       quantity: String(line.quantity ?? 0),
-      kgPerUnit: line.kgPerUnit,
+      kgPerUnit: line.kgPerUnit != null ? String(line.kgPerUnit) : '',
       budgetUnitPrice: String(line.budgetUnitPrice ?? 0),
-      requiredDate: line.requiredDate,
-      expectedDeliveryDate: line.expectedDeliveryDate,
+      requiredDate: line.requiredDate ? String(line.requiredDate).slice(0, 10) : '',
+      expectedDeliveryDate: line.expectedDeliveryDate
+        ? String(line.expectedDeliveryDate).slice(0, 10)
+        : '',
       lineNote: line.lineNote ?? '',
       orderedQty: line.orderedQty ?? 0,
       receivedQty: line.receivedQty ?? 0,
@@ -214,6 +229,7 @@ export function PlanRevisionModal({
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [lineStates, setLineStates] = useState<EditablePlanLineState[]>([]);
+  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
   const [searchText, setSearchText] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
@@ -225,6 +241,7 @@ export function PlanRevisionModal({
     setReason(revision.reason ?? '');
     setNote(revision.note ?? '');
     setLineStates(toEditableLines(revision.lines ?? [], revision.diffLines ?? []));
+    setExpandedKeys({});
     setSearchText('');
     setPage(1);
     setPageSize(DEFAULT_LIST_PAGE_SIZE);
@@ -262,7 +279,7 @@ export function PlanRevisionModal({
       if (line.removed) return sum;
       const qty = Number(String(line.quantity).replace(',', '.')) || 0;
       const price = parseCurrencyInput(line.budgetUnitPrice);
-      return sum + computePlanLineBudgetAmount(qty, price, line.kgPerUnit);
+      return sum + computePlanLineBudgetAmount(qty, price, parseOptionalPositiveNum(line.kgPerUnit));
     }, 0);
   }, [canEdit, lineStates, revision]);
 
@@ -304,6 +321,23 @@ export function PlanRevisionModal({
     [filteredLineStates, pageSize, safePage],
   );
 
+  const revisionLineByPlanLineId = useMemo(() => {
+    const map = new Map<number, PurchasePlanRevisionLineApiDto>();
+    for (const l of revision?.lines ?? []) {
+      if (l.planLineId != null) map.set(l.planLineId, l);
+    }
+    return map;
+  }, [revision?.lines]);
+
+  const revisionLineByKey = useMemo(() => {
+    const map = new Map<string, PurchasePlanRevisionLineApiDto>();
+    for (const l of revision?.lines ?? []) {
+      const k = `${(l.materialCode ?? '').trim().toLowerCase()}|${(l.productName ?? '').trim().toLowerCase()}`;
+      if (!map.has(k)) map.set(k, l);
+    }
+    return map;
+  }, [revision?.lines]);
+
   if (!revision) return null;
 
   const isAdhoc = (kind ?? '').trim().toLowerCase() === 'adhoc';
@@ -341,18 +375,18 @@ export function PlanRevisionModal({
       .map(l => ({
         planLineId: l.planLineId ?? null,
         lineType: l.lineType || 'material',
-        systemName: l.systemName ?? null,
-        category: l.category ?? null,
+        systemName: l.systemName.trim() || null,
+        category: l.category.trim() || null,
         materialCode: l.materialCode.trim() || null,
         productName: l.productName.trim(),
-        spec: l.spec ?? null,
-        description: l.description ?? null,
+        spec: l.spec.trim() || null,
+        description: l.description.trim() || null,
         unit: l.unit.trim() || 'Cái',
         quantity: Number(String(l.quantity).replace(',', '.')) || 0,
-        kgPerUnit: l.kgPerUnit ?? null,
+        kgPerUnit: parseOptionalPositiveNum(l.kgPerUnit),
         budgetUnitPrice: parseCurrencyInput(l.budgetUnitPrice),
-        requiredDate: l.requiredDate ?? null,
-        expectedDeliveryDate: l.expectedDeliveryDate ?? null,
+        requiredDate: l.requiredDate.trim() || null,
+        expectedDeliveryDate: l.expectedDeliveryDate.trim() || null,
         lineNote: l.lineNote.trim() || null,
       }));
     return {
@@ -499,11 +533,18 @@ export function PlanRevisionModal({
         key: newKey,
         planLineId: null,
         lineType: 'material',
+        systemName: '',
+        category: '',
         materialCode: '',
         productName: '',
+        spec: '',
+        description: '',
         unit: '',
         quantity: '1',
+        kgPerUnit: '',
         budgetUnitPrice: '0',
+        requiredDate: '',
+        expectedDeliveryDate: '',
         lineNote: '',
         orderedQty: 0,
         receivedQty: 0,
@@ -516,8 +557,13 @@ export function PlanRevisionModal({
         removed: false,
       },
     ]);
+    setExpandedKeys(prev => ({ ...prev, [newKey]: true }));
     setSearchText('');
     setPage(Math.max(1, Math.ceil(nextLength / pageSize)));
+  };
+
+  const toggleExpand = (key: string) => {
+    setExpandedKeys(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
   const footer = (
@@ -619,7 +665,8 @@ export function PlanRevisionModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      size="wide"
+      size="full"
+      className="!max-w-[min(1520px,calc(100vw-24px))] !w-[min(1520px,calc(100vw-24px))]"
       headerCompact
       title={`Điều chỉnh ${kindLabel} ${revision.planCode || planCode} · v${revision.revisionNumber}`}
       titleAdornment={(
@@ -816,27 +863,35 @@ export function PlanRevisionModal({
                 <th className="pur-erp__th-num whitespace-nowrap">Thành tiền (Trước → Sau)</th>
                 <th className="whitespace-nowrap">Ghi chú</th>
                 <th className="pur-erp__th-status whitespace-nowrap">Thay đổi</th>
-                {canEdit ? (
-                  <th className="pur-erp__th-actions sticky right-0 z-10 whitespace-nowrap border-l border-slate-200 bg-slate-50">
-                    Xóa
-                  </th>
-                ) : null}
+                <th className="pur-erp__th-actions sticky right-0 z-10 whitespace-nowrap border-l border-slate-200 bg-slate-50">
+                  {canEdit ? 'Thao tác' : 'Chi tiết'}
+                </th>
               </tr>
             </thead>
             <tbody>
               {showReadOnlyDiff ? (
                 visibleDiffLines.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-6 text-center text-sm text-slate-500">
+                    <td colSpan={9} className="py-6 text-center text-sm text-slate-500">
                       Không tìm thấy dòng hàng phù hợp.
                     </td>
                   </tr>
                 ) : (
-                  visibleDiffLines.map((diff, idx) => {
+                  visibleDiffLines.flatMap((diff, idx) => {
                     const isRemoved = (diff.changeType ?? '').toLowerCase() === 'removed';
-                    return (
+                    const rowKey = `diff-${diff.planLineId ?? 'new'}-${idx}`;
+                    const isExpanded = Boolean(expandedKeys[rowKey]);
+                    const matchedLine =
+                      (diff.planLineId != null ? revisionLineByPlanLineId.get(diff.planLineId) : undefined)
+                      ?? revisionLineByKey.get(
+                        `${(diff.materialCode ?? '').trim().toLowerCase()}|${(diff.productName ?? '').trim().toLowerCase()}`,
+                      );
+                    const detailLineType =
+                      diff.afterLineType ?? diff.beforeLineType ?? matchedLine?.lineType ?? 'material';
+
+                    const rows: ReactNode[] = [
                       <tr
-                        key={`${diff.planLineId ?? 'new'}-${idx}`}
+                        key={rowKey}
                         className={isRemoved ? 'bg-rose-50/40 line-through opacity-70' : undefined}
                       >
                         <td className="whitespace-nowrap font-mono text-xs">
@@ -877,31 +932,109 @@ export function PlanRevisionModal({
                             label={planRevisionChangeLabel(diff.changeType)}
                           />
                         </td>
-                      </tr>
-                    );
+                        <td
+                          className={`pur-erp__td-actions sticky right-0 z-10 whitespace-nowrap border-l border-slate-200 text-center ${
+                            isRemoved ? 'bg-rose-50' : 'bg-white'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm text-slate-600"
+                            aria-expanded={isExpanded}
+                            aria-label={`Chi tiết dòng ${diff.productName || rowKey}`}
+                            onClick={() => toggleExpand(rowKey)}
+                          >
+                            {isExpanded ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
+                          </button>
+                        </td>
+                      </tr>,
+                    ];
+
+                    if (isExpanded) {
+                      rows.push(
+                        <tr key={`${rowKey}-detail`} className="bg-slate-50/70">
+                          <td colSpan={9} className="p-0">
+                            <div className="grid grid-cols-1 gap-3 p-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                              <div>
+                                <div className="mb-1 font-medium text-slate-500">Phân loại dòng</div>
+                                <div className="text-slate-800">
+                                  {LINE_TYPE_LABELS[detailLineType] ?? detailLineType}
+                                </div>
+                              </div>
+                              <div>
+                                <div className="mb-1 font-medium text-slate-500">ĐVT</div>
+                                <div className="text-slate-800">{diff.unit || matchedLine?.unit || '—'}</div>
+                              </div>
+                              <div>
+                                <div className="mb-1 font-medium text-slate-500">Hệ</div>
+                                <div className="text-slate-800">{matchedLine?.systemName || '—'}</div>
+                              </div>
+                              <div>
+                                <div className="mb-1 font-medium text-slate-500">Danh mục / Nhóm</div>
+                                <div className="text-slate-800">{matchedLine?.category || '—'}</div>
+                              </div>
+                              <div>
+                                <div className="mb-1 font-medium text-slate-500">Quy cách</div>
+                                <div className="text-slate-800">{matchedLine?.spec || '—'}</div>
+                              </div>
+                              <div>
+                                <div className="mb-1 font-medium text-slate-500">Diễn giải</div>
+                                <div className="text-slate-800">{matchedLine?.description || '—'}</div>
+                              </div>
+                              <div>
+                                <div className="mb-1 font-medium text-slate-500">KG/ĐVT</div>
+                                <div className="text-slate-800 tabular-nums">
+                                  {matchedLine?.kgPerUnit != null ? formatQty(matchedLine.kgPerUnit) : '—'}
+                                </div>
+                              </div>
+                              <div>
+                                <div className="mb-1 font-medium text-slate-500">Ngày cần hàng</div>
+                                <div className="text-slate-800 tabular-nums">
+                                  {matchedLine?.requiredDate ? String(matchedLine.requiredDate).slice(0, 10) : '—'}
+                                </div>
+                              </div>
+                              <div>
+                                <div className="mb-1 font-medium text-slate-500">Ngày giao dự kiến</div>
+                                <div className="text-slate-800 tabular-nums">
+                                  {matchedLine?.expectedDeliveryDate
+                                    ? String(matchedLine.expectedDeliveryDate).slice(0, 10)
+                                    : '—'}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>,
+                      );
+                    }
+
+                    return rows;
                   })
                 )
               ) : visibleLineStates.length === 0 ? (
                 <tr>
-                  <td colSpan={canEdit ? 9 : 8} className="py-6 text-center text-sm text-slate-500">
+                  <td colSpan={9} className="py-6 text-center text-sm text-slate-500">
                     {lineStates.length === 0
                       ? 'Không có dòng hàng trong phiên bản điều chỉnh này.'
                       : 'Không tìm thấy dòng hàng phù hợp.'}
                   </td>
                 </tr>
               ) : (
-                visibleLineStates.map(line => {
+                visibleLineStates.flatMap(line => {
                   const qtyNum = Number(String(line.quantity).replace(',', '.')) || 0;
                   const priceNum = parseCurrencyInput(line.budgetUnitPrice);
                   const lineAmountAfter = line.removed
                     ? 0
-                    : computePlanLineBudgetAmount(qtyNum, priceNum, line.kgPerUnit);
+                    : computePlanLineBudgetAmount(qtyNum, priceNum, parseOptionalPositiveNum(line.kgPerUnit));
                   const lineAmountBefore = line.beforeBudgetAmount ?? 0;
                   const minQty = getLineMinQty(line);
                   const executed = hasLineExecution(line);
                   const effectiveChange = computeEffectiveChangeType(line);
+                  const isExpanded = Boolean(expandedKeys[line.key]);
+                  const canEditLineDetails = canEdit && !line.removed;
+                  const canEditUnit =
+                    canEditLineDetails && (line.lineType !== 'material' || !line.materialCode.trim());
 
-                  return (
+                  const rows: ReactNode[] = [
                     <tr
                       key={line.key}
                       className={line.removed ? 'bg-rose-50/40 line-through opacity-70' : undefined}
@@ -910,7 +1043,7 @@ export function PlanRevisionModal({
                         {line.materialCode.trim() || '—'}
                       </td>
                       <td className="min-w-[180px]">
-                        {canEdit && !line.removed ? (
+                        {canEditLineDetails ? (
                           <div className="space-y-1">
                             <PurchaseItemAutocomplete
                               value={line.materialCode}
@@ -943,7 +1076,7 @@ export function PlanRevisionModal({
                       </td>
                       <td className="whitespace-nowrap text-xs text-slate-600">{line.unit || '—'}</td>
                       <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
-                        {canEdit && !line.removed ? (
+                        {canEditLineDetails ? (
                           <div className="flex flex-col items-end gap-1">
                             {line.beforeQuantity != null ? (
                               <span className="text-[11px] text-slate-500">
@@ -971,7 +1104,7 @@ export function PlanRevisionModal({
                         )}
                       </td>
                       <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
-                        {canEdit && !line.removed ? (
+                        {canEditLineDetails ? (
                           <div className="flex flex-col items-end gap-1">
                             {line.beforeBudgetUnitPrice != null ? (
                               <span className="text-[11px] text-slate-500">
@@ -1004,7 +1137,7 @@ export function PlanRevisionModal({
                         </div>
                       </td>
                       <td className="min-w-[110px]">
-                        {canEdit && !line.removed ? (
+                        {canEditLineDetails ? (
                           <input
                             type="text"
                             className="form-input w-full text-xs"
@@ -1022,41 +1155,226 @@ export function PlanRevisionModal({
                           label={planRevisionChangeLabel(effectiveChange)}
                         />
                       </td>
-                      {canEdit ? (
-                        <td
-                          className={`pur-erp__td-actions sticky right-0 z-10 whitespace-nowrap border-l border-slate-200 text-center ${
-                            line.removed ? 'bg-rose-50' : 'bg-white'
-                          }`}
-                        >
-                          {line.removed ? (
-                            <Button
-                              type="button"
-                              variant="outlined"
-                              size="sm"
-                              onClick={() => updateLine(line.key, { removed: false })}
-                            >
-                              Hoàn tác
-                            </Button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="btn btn-outline btn-sm text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
-                              aria-label={`Xóa dòng ${line.productName || line.key}`}
-                              disabled={executed}
-                              title={
-                                executed
-                                  ? 'Không thể xóa dòng đã đặt hàng, nhập kho hoặc xuất nhà máy'
-                                  : 'Xóa dòng hàng khỏi bản điều chỉnh'
-                              }
-                              onClick={() => updateLine(line.key, { removed: true })}
-                            >
-                              <Trash2 size={14} aria-hidden />
-                            </button>
-                          )}
+                      <td
+                        className={`pur-erp__td-actions sticky right-0 z-10 whitespace-nowrap border-l border-slate-200 text-center ${
+                          line.removed ? 'bg-rose-50' : 'bg-white'
+                        }`}
+                      >
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm text-slate-600"
+                            aria-expanded={isExpanded}
+                            aria-label={`Chi tiết dòng ${line.productName || line.key}`}
+                            title={isExpanded ? 'Thu gọn chi tiết dòng' : 'Xem / sửa chi tiết dòng'}
+                            onClick={() => toggleExpand(line.key)}
+                          >
+                            {isExpanded ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
+                          </button>
+                          {canEdit ? (
+                            line.removed ? (
+                              <Button
+                                type="button"
+                                variant="outlined"
+                                size="sm"
+                                onClick={() => updateLine(line.key, { removed: false })}
+                              >
+                                Hoàn tác
+                              </Button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-outline btn-sm text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                aria-label={`Xóa dòng ${line.productName || line.key}`}
+                                disabled={executed}
+                                title={
+                                  executed
+                                    ? 'Không thể xóa dòng đã đặt hàng, nhập kho hoặc xuất nhà máy'
+                                    : 'Xóa dòng hàng khỏi bản điều chỉnh'
+                                }
+                                onClick={() => updateLine(line.key, { removed: true })}
+                              >
+                                <Trash2 size={14} aria-hidden />
+                              </button>
+                            )
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>,
+                  ];
+
+                  if (isExpanded) {
+                    rows.push(
+                      <tr key={`${line.key}-detail`} className="bg-slate-50/70">
+                        <td colSpan={9} className="p-0">
+                          <div className="grid grid-cols-1 gap-3 p-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                            <div>
+                              <label className="mb-1 block font-medium text-slate-600">
+                                Phân loại dòng
+                              </label>
+                              {canEditLineDetails ? (
+                                <select
+                                  className="form-input w-full text-xs"
+                                  aria-label={`Phân loại dòng ${line.productName || line.key}`}
+                                  disabled={executed}
+                                  value={line.lineType}
+                                  onChange={e => updateLine(line.key, { lineType: e.target.value })}
+                                >
+                                  <option value="material">Vật tư kho</option>
+                                  <option value="service">Dịch vụ</option>
+                                  <option value="expense">Chi phí ngoài</option>
+                                </select>
+                              ) : (
+                                <div className="text-slate-800">
+                                  {LINE_TYPE_LABELS[line.lineType] ?? line.lineType}
+                                </div>
+                              )}
+                            </div>
+                            <div>
+                              <label className="mb-1 block font-medium text-slate-600">
+                                ĐVT
+                              </label>
+                              {canEditUnit ? (
+                                <input
+                                  type="text"
+                                  className="form-input w-full text-xs"
+                                  aria-label={`ĐVT ${line.productName || line.key}`}
+                                  value={line.unit}
+                                  onChange={e => updateLine(line.key, { unit: e.target.value })}
+                                />
+                              ) : (
+                                <div className="text-slate-800">{line.unit || '—'}</div>
+                              )}
+                            </div>
+                            <div>
+                              <label className="mb-1 block font-medium text-slate-600">
+                                Hệ
+                              </label>
+                              {canEditLineDetails ? (
+                                <input
+                                  type="text"
+                                  className="form-input w-full text-xs"
+                                  aria-label={`Hệ ${line.productName || line.key}`}
+                                  value={line.systemName}
+                                  onChange={e => updateLine(line.key, { systemName: e.target.value })}
+                                />
+                              ) : (
+                                <div className="text-slate-800">{line.systemName || '—'}</div>
+                              )}
+                            </div>
+                            <div>
+                              <label className="mb-1 block font-medium text-slate-600">
+                                Danh mục / Nhóm
+                              </label>
+                              {canEditLineDetails ? (
+                                <input
+                                  type="text"
+                                  className="form-input w-full text-xs"
+                                  aria-label={`Danh mục / Nhóm ${line.productName || line.key}`}
+                                  value={line.category}
+                                  onChange={e => updateLine(line.key, { category: e.target.value })}
+                                />
+                              ) : (
+                                <div className="text-slate-800">{line.category || '—'}</div>
+                              )}
+                            </div>
+                            <div>
+                              <label className="mb-1 block font-medium text-slate-600">
+                                Quy cách
+                              </label>
+                              {canEditLineDetails ? (
+                                <input
+                                  type="text"
+                                  className="form-input w-full text-xs"
+                                  aria-label={`Quy cách ${line.productName || line.key}`}
+                                  value={line.spec}
+                                  onChange={e => updateLine(line.key, { spec: e.target.value })}
+                                />
+                              ) : (
+                                <div className="text-slate-800">{line.spec || '—'}</div>
+                              )}
+                            </div>
+                            <div>
+                              <label className="mb-1 block font-medium text-slate-600">
+                                Diễn giải
+                              </label>
+                              {canEditLineDetails ? (
+                                <input
+                                  type="text"
+                                  className="form-input w-full text-xs"
+                                  aria-label={`Diễn giải ${line.productName || line.key}`}
+                                  value={line.description}
+                                  onChange={e => updateLine(line.key, { description: e.target.value })}
+                                />
+                              ) : (
+                                <div className="text-slate-800">{line.description || '—'}</div>
+                              )}
+                            </div>
+                            <div>
+                              <label className="mb-1 block font-medium text-slate-600">
+                                KG/ĐVT
+                              </label>
+                              {canEditLineDetails ? (
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  className="form-input w-full text-xs tabular-nums"
+                                  aria-label={`KG/ĐVT ${line.productName || line.key}`}
+                                  value={line.kgPerUnit}
+                                  onChange={e => updateLine(line.key, { kgPerUnit: e.target.value })}
+                                />
+                              ) : (
+                                <div className="text-slate-800 tabular-nums">
+                                  {line.kgPerUnit || '—'}
+                                </div>
+                              )}
+                            </div>
+                            <div>
+                              <label className="mb-1 block font-medium text-slate-600">
+                                Ngày cần hàng
+                              </label>
+                              {canEditLineDetails ? (
+                                <input
+                                  type="date"
+                                  className="form-input w-full text-xs tabular-nums"
+                                  aria-label={`Ngày cần hàng ${line.productName || line.key}`}
+                                  value={line.requiredDate}
+                                  onChange={e => updateLine(line.key, { requiredDate: e.target.value })}
+                                />
+                              ) : (
+                                <div className="text-slate-800 tabular-nums">
+                                  {line.requiredDate || '—'}
+                                </div>
+                              )}
+                            </div>
+                            <div>
+                              <label className="mb-1 block font-medium text-slate-600">
+                                Ngày giao dự kiến
+                              </label>
+                              {canEditLineDetails ? (
+                                <input
+                                  type="date"
+                                  className="form-input w-full text-xs tabular-nums"
+                                  aria-label={`Ngày giao dự kiến ${line.productName || line.key}`}
+                                  value={line.expectedDeliveryDate}
+                                  onChange={e =>
+                                    updateLine(line.key, { expectedDeliveryDate: e.target.value })
+                                  }
+                                />
+                              ) : (
+                                <div className="text-slate-800 tabular-nums">
+                                  {line.expectedDeliveryDate || '—'}
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         </td>
-                      ) : null}
-                    </tr>
-                  );
+                      </tr>,
+                    );
+                  }
+
+                  return rows;
                 })
               )}
             </tbody>

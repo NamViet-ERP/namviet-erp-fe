@@ -148,6 +148,7 @@ export default function PurchasePlanDetailPage() {
         currentStatus={plan.status}
         revisions={plan.revisions}
         listPath={vm.detailBase}
+        label={hasInPlaceRevisions && (plan.revisions?.length ?? 0) > 1 ? 'Lịch sử mã cũ' : undefined}
       />
 
       <section className="pur-detail__card" aria-label="Thông tin kế hoạch">

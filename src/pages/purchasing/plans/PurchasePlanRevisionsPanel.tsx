@@ -16,6 +16,7 @@ interface PurchasePlanVersionStripProps {
   currentStatus: string;
   revisions?: PurchasePlanRevisionSummaryApiDto[] | null;
   listPath: string;
+  label?: string;
 }
 
 function isApprovedStatus(status?: string | null): boolean {
@@ -36,6 +37,7 @@ export function PurchasePlanVersionStrip({
   currentStatus,
   revisions,
   listPath,
+  label = 'Phiên bản KHMH',
 }: PurchasePlanVersionStripProps) {
   const sorted = useMemo(
     () => (revisions && revisions.length > 0 ? sortRevisionsAsc(revisions) : []),
@@ -93,7 +95,7 @@ export function PurchasePlanVersionStrip({
         <div className="pur-rev-strip__group">
           <span className="pur-rev-strip__label">
             <GitBranch size={15} aria-hidden />
-            <span>Phiên bản KHMH</span>
+            <span>{label}</span>
           </span>
           <div className="pur-rev-strip__pills">
             {sorted.map(rev => {

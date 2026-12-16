@@ -303,12 +303,15 @@ describe('Plan Revisions UI', () => {
     });
     expect(dialog.textContent).toContain('Hoàn tác');
 
-    // Add new line
+    // Add new line (auto-expands its detail sub-row)
     const addBtn = findButtonByText(dialog, 'Thêm dòng hàng');
     await act(async () => {
       addBtn.click();
     });
-    expect(dialog.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(dialog.querySelectorAll('tbody td.sticky.right-0')).toHaveLength(3);
+    expect(dialog.querySelectorAll('tbody tr')).toHaveLength(4);
+    const expandBtns = dialog.querySelectorAll('tbody button[aria-expanded]');
+    expect(expandBtns[2]?.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('PlanRevisionModal validates empty reason on submit and quantity below execution floor on save', async () => {
@@ -619,11 +622,11 @@ describe('Plan Revisions UI', () => {
     });
 
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    // Sticky right Xóa header & cell classes
-    const stickyDeleteTh = dialog.querySelector('thead th.sticky.right-0');
-    expect(stickyDeleteTh?.textContent?.trim()).toBe('Xóa');
-    const stickyDeleteTds = dialog.querySelectorAll('tbody td.sticky.right-0');
-    expect(stickyDeleteTds).toHaveLength(15);
+    // Sticky right Thao tác header & cell classes
+    const stickyActionTh = dialog.querySelector('thead th.sticky.right-0');
+    expect(stickyActionTh?.textContent?.trim()).toBe('Thao tác');
+    const stickyActionTds = dialog.querySelectorAll('tbody td.sticky.right-0');
+    expect(stickyActionTds).toHaveLength(15);
 
     // Row 1 (orderedQty=4) delete disabled, Row 2 (0 execution) delete enabled
     const deleteRow1 = dialog.querySelector(
@@ -658,6 +661,188 @@ describe('Plan Revisions UI', () => {
     });
     expect(searchInput.value).toBe('');
     expect(dialog.querySelector('.pagination-bar__count')?.textContent?.trim()).toBe('16–23 / 23 dòng');
-    expect(dialog.querySelectorAll('tbody tr')).toHaveLength(8);
+    // 8 data rows + 1 auto-expanded detail sub-row for the newly added line
+    expect(dialog.querySelectorAll('tbody td.sticky.right-0')).toHaveLength(8);
+  });
+
+  it('PlanRevisionModal uses size="full" (md-dialog--full), expands line details, recalculates kgPerUnit total, and saves detail fields', async () => {
+    const rev = makeRevision({ status: 'draft' });
+    vi.mocked(purchasePlansService.updateRevision).mockResolvedValue(rev);
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PlanRevisionModal, {
+            isOpen: true,
+            planCode: 'KHMH-2026-014',
+            kind: 'plan',
+            revision: rev,
+            canUpdate: true,
+            canSubmit: true,
+            canApproveL1: false,
+            canApproveL2: false,
+            canReject: false,
+            onClose: vi.fn(),
+          }),
+        ),
+      );
+    });
+
+    const dialog = document.body.querySelector('.md-dialog--full') as HTMLElement;
+    expect(dialog).not.toBeNull();
+
+    // Expand Bu lông M16 detail sub-row
+    const expandBtn = dialog.querySelector(
+      'button[aria-label="Chi tiết dòng Bu lông M16"]',
+    ) as HTMLButtonElement;
+    expect(expandBtn.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => {
+      expandBtn.click();
+    });
+    expect(expandBtn.getAttribute('aria-expanded')).toBe('true');
+
+    const detailText = dialog.textContent ?? '';
+    expect(detailText).toContain('Phân loại dòng');
+    expect(detailText).toContain('Hệ');
+    expect(detailText).toContain('Danh mục / Nhóm');
+    expect(detailText).toContain('Quy cách');
+    expect(detailText).toContain('Diễn giải');
+    expect(detailText).toContain('KG/ĐVT');
+    expect(detailText).toContain('Ngày cần hàng');
+    expect(detailText).toContain('Ngày giao dự kiến');
+
+    // Edit detail fields including kgPerUnit = 2 (Bu lông M16: 50 * 2 * 1_000_000 = 100_000_000; total = 60M + 100M = 160M)
+    await act(async () => {
+      setInputValue(
+        dialog.querySelector('input[aria-label="Hệ Bu lông M16"]') as HTMLInputElement,
+        'Hệ kết cấu thép',
+      );
+      setInputValue(
+        dialog.querySelector('input[aria-label="Danh mục / Nhóm Bu lông M16"]') as HTMLInputElement,
+        'Phụ kiện liên kết',
+      );
+      setInputValue(
+        dialog.querySelector('input[aria-label="Quy cách Bu lông M16"]') as HTMLInputElement,
+        'M16x60 Inox 304',
+      );
+      setInputValue(
+        dialog.querySelector('input[aria-label="Diễn giải Bu lông M16"]') as HTMLInputElement,
+        'Liên kết bản mã dầm chính',
+      );
+      setInputValue(
+        dialog.querySelector('input[aria-label="KG/ĐVT Bu lông M16"]') as HTMLInputElement,
+        '2',
+      );
+      setInputValue(
+        dialog.querySelector('input[aria-label="Ngày cần hàng Bu lông M16"]') as HTMLInputElement,
+        '2026-12-20',
+      );
+      setInputValue(
+        dialog.querySelector('input[aria-label="Ngày giao dự kiến Bu lông M16"]') as HTMLInputElement,
+        '2026-12-22',
+      );
+    });
+
+    expect(dialog.textContent).toContain('160.000.000');
+
+    await act(async () => {
+      findButtonByText(dialog, 'Lưu nháp').click();
+    });
+
+    expect(purchasePlansService.updateRevision).toHaveBeenCalledWith(
+      'KHMH-2026-014',
+      10,
+      expect.objectContaining({
+        lines: expect.arrayContaining([
+          expect.objectContaining({
+            planLineId: 102,
+            systemName: 'Hệ kết cấu thép',
+            category: 'Phụ kiện liên kết',
+            spec: 'M16x60 Inox 304',
+            description: 'Liên kết bản mã dầm chính',
+            kgPerUnit: 2,
+            requiredDate: '2026-12-20',
+            expectedDeliveryDate: '2026-12-22',
+          }),
+        ]),
+      }),
+    );
+  });
+
+  it('PlanRevisionModal expands line details in read-only diff mode', async () => {
+    const baseRev = makeRevision({ status: 'approved' });
+    const rev = makeRevision({
+      status: 'approved',
+      lines: [
+        {
+          ...baseRev.lines[0],
+          systemName: 'Hệ điện nhẹ',
+          category: 'Cáp tín hiệu',
+          spec: 'CAT6 UTP',
+          description: 'Kéo trục chính tầng 1-5',
+          kgPerUnit: 1.5,
+          requiredDate: '2026-12-25',
+          expectedDeliveryDate: '2026-12-28',
+        },
+        baseRev.lines[1],
+      ],
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PlanRevisionModal, {
+            isOpen: true,
+            planCode: 'KHMH-2026-014',
+            kind: 'plan',
+            revision: rev,
+            canUpdate: false,
+            canSubmit: false,
+            canApproveL1: false,
+            canApproveL2: false,
+            canReject: false,
+            onClose: vi.fn(),
+          }),
+        ),
+      );
+    });
+
+    const dialog = document.body.querySelector('.md-dialog--full') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.querySelector('thead th.sticky.right-0')?.textContent?.trim()).toBe('Chi tiết');
+
+    const expandBtn = dialog.querySelector(
+      'button[aria-label="Chi tiết dòng Thép hình I300"]',
+    ) as HTMLButtonElement;
+    expect(expandBtn.getAttribute('aria-expanded')).toBe('false');
+
+    await act(async () => {
+      expandBtn.click();
+    });
+    expect(expandBtn.getAttribute('aria-expanded')).toBe('true');
+
+    const detailRow = dialog.querySelectorAll('tbody tr')[1] as HTMLElement;
+    const detailText = detailRow.textContent ?? '';
+    expect(detailText).toContain('Phân loại dòng');
+    expect(detailText).toContain('Vật tư kho');
+    expect(detailText).toContain('Hệ');
+    expect(detailText).toContain('Hệ điện nhẹ');
+    expect(detailText).toContain('Danh mục / Nhóm');
+    expect(detailText).toContain('Cáp tín hiệu');
+    expect(detailText).toContain('Quy cách');
+    expect(detailText).toContain('CAT6 UTP');
+    expect(detailText).toContain('Diễn giải');
+    expect(detailText).toContain('Kéo trục chính tầng 1-5');
+    expect(detailText).toContain('KG/ĐVT');
+    expect(detailText).toContain('1,5');
+    expect(detailText).toContain('Ngày cần hàng');
+    expect(detailText).toContain('2026-12-25');
+    expect(detailText).toContain('Ngày giao dự kiến');
+    expect(detailText).toContain('2026-12-28');
+    expect(detailRow.querySelectorAll('input, select')).toHaveLength(0);
   });
 });

@@ -973,4 +973,56 @@ describe('PurchasePlanDetailPage characterization', () => {
     expect(purchasePlansService.lookupSupplierMaterialRisks).toHaveBeenCalledTimes(1);
     expect(mockNavigate).toHaveBeenCalledWith('/purchasing/plans', { replace: true });
   });
+
+  it('avoids duplicate PHIÊN BẢN KHMH strip label when both legacy revisions and in-place revisions exist', async () => {
+    const plan = makePlanDetail({
+      code: 'KHMH-2026-014-R2',
+      status: 'approved',
+      revisionNumber: 2,
+      currentRevisionNumber: 2,
+      isLatestRevision: true,
+      revisions: [
+        {
+          code: 'KHMH-2026-014',
+          revisionNumber: 1,
+          status: 'superseded',
+          isLatestRevision: false,
+          createdAt: '2026-11-10T08:00:00Z',
+          createdByName: 'Nguyễn Thị Lan Anh',
+          purchaseTotal: 168_000_000,
+        },
+        {
+          code: 'KHMH-2026-014-R2',
+          revisionNumber: 2,
+          status: 'approved',
+          isLatestRevision: true,
+          createdAt: '2026-11-15T10:30:00Z',
+          createdByName: 'Trần Văn Hùng',
+          purchaseTotal: 175_000_000,
+          supersedesPlanCode: 'KHMH-2026-014',
+        },
+      ],
+    });
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
+    vi.mocked(purchasePlansService.listRevisions).mockResolvedValue([
+      {
+        id: 31,
+        planCode: 'KHMH-2026-014-R2',
+        revisionNumber: 2,
+        status: 'approved',
+        budgetTotal: 185_000_000,
+        previousBudgetTotal: 185_000_000,
+        createdAt: '2026-12-15T08:00:00Z',
+        lines: [],
+        diffLines: [],
+      },
+    ]);
+
+    await renderPlanDetail('/purchasing/plans/KHMH-2026-014-R2');
+
+    const stripLabels = [...container.querySelectorAll('.pur-rev-strip__label')].map(el =>
+      el.textContent?.trim(),
+    );
+    expect(stripLabels).toEqual(['PHIÊN BẢN KHMH', 'Lịch sử mã cũ']);
+  });
 });
