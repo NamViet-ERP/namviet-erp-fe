@@ -499,4 +499,165 @@ describe('Plan Revisions UI', () => {
     expect(onDeleted).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('PlanRevisionModal search filters visible rows without losing edits on hidden rows', async () => {
+    const rev = makeRevision({ status: 'draft' });
+    vi.mocked(purchasePlansService.updateRevision).mockResolvedValue(rev);
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PlanRevisionModal, {
+            isOpen: true,
+            planCode: 'KHMH-2026-014',
+            kind: 'plan',
+            revision: rev,
+            canUpdate: true,
+            canSubmit: true,
+            canApproveL1: false,
+            canApproveL2: false,
+            canReject: false,
+            onClose: vi.fn(),
+          }),
+        ),
+      );
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    // Edit quantity on Thép hình I300 (12 -> 18)
+    const qtyInput = dialog.querySelector(
+      'input[aria-label="Số lượng Thép hình I300"]',
+    ) as HTMLInputElement;
+    await act(async () => {
+      setInputValue(qtyInput, '18');
+    });
+
+    // Search for "Bu lông" so Thép hình I300 is hidden
+    const searchInput = dialog.querySelector(
+      'input[aria-label="Tìm mã vật tư, tên hàng"]',
+    ) as HTMLInputElement;
+    await act(async () => {
+      setInputValue(searchInput, 'Bu lông');
+    });
+
+    expect(dialog.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(dialog.textContent).toContain('VT-BULONG-M16');
+    expect(
+      (dialog.querySelector('tbody tr input[role="combobox"]') as HTMLInputElement).value,
+    ).toBe('Bu lông M16');
+    expect(dialog.querySelector('input[aria-label="Số lượng Thép hình I300"]')).toBeNull();
+
+    // Save draft while filtered — must include all lines AND preserve the hidden edit (18)
+    await act(async () => {
+      findButtonByText(dialog, 'Lưu nháp').click();
+    });
+    expect(purchasePlansService.updateRevision).toHaveBeenCalledWith(
+      'KHMH-2026-014',
+      10,
+      expect.objectContaining({
+        lines: expect.arrayContaining([
+          expect.objectContaining({ planLineId: 101, quantity: 18 }),
+          expect.objectContaining({ planLineId: 102, quantity: 50 }),
+        ]),
+      }),
+    );
+
+    // Clear search -> Thép hình I300 reappears with preserved value 18
+    await act(async () => {
+      setInputValue(searchInput, '');
+    });
+    const restoredQtyInput = dialog.querySelector(
+      'input[aria-label="Số lượng Thép hình I300"]',
+    ) as HTMLInputElement;
+    expect(restoredQtyInput.value).toBe('18');
+  });
+
+  it('PlanRevisionModal paginates >15 rows, reveals newly added line, and keeps sticky right Xóa column', async () => {
+    const manyLines = Array.from({ length: 22 }, (_, i) => ({
+      planLineId: 1000 + i,
+      lineNo: i + 1,
+      lineType: 'material',
+      materialCode: `VT-${String(i + 1).padStart(3, '0')}`,
+      productName: `Vật tư test ${i + 1}`,
+      unit: 'Cái',
+      quantity: 10,
+      budgetUnitPrice: 100_000,
+      budgetAmount: 1_000_000,
+      orderedQty: i === 0 ? 4 : 0,
+      receivedQty: 0,
+      defectQty: 0,
+      factoryIssuedQty: 0,
+    }));
+
+    const rev = makeRevision({
+      status: 'draft',
+      lines: manyLines,
+      diffLines: [],
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PlanRevisionModal, {
+            isOpen: true,
+            planCode: 'KHMH-2026-014',
+            kind: 'plan',
+            revision: rev,
+            canUpdate: true,
+            canSubmit: true,
+            canApproveL1: false,
+            canApproveL2: false,
+            canReject: false,
+            onClose: vi.fn(),
+          }),
+        ),
+      );
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    // Sticky right Xóa header & cell classes
+    const stickyDeleteTh = dialog.querySelector('thead th.sticky.right-0');
+    expect(stickyDeleteTh?.textContent?.trim()).toBe('Xóa');
+    const stickyDeleteTds = dialog.querySelectorAll('tbody td.sticky.right-0');
+    expect(stickyDeleteTds).toHaveLength(15);
+
+    // Row 1 (orderedQty=4) delete disabled, Row 2 (0 execution) delete enabled
+    const deleteRow1 = dialog.querySelector(
+      'button[aria-label="Xóa dòng Vật tư test 1"]',
+    ) as HTMLButtonElement;
+    const deleteRow2 = dialog.querySelector(
+      'button[aria-label="Xóa dòng Vật tư test 2"]',
+    ) as HTMLButtonElement;
+    expect(deleteRow1.disabled).toBe(true);
+    expect(deleteRow2.disabled).toBe(false);
+
+    // Pagination page 1 -> 15 rows, page 2 -> 7 rows
+    expect(dialog.querySelector('.pagination-bar__count')?.textContent?.trim()).toBe('1–15 / 22 dòng');
+    const page2Btn = dialog.querySelector('button[aria-label="Trang 2"]') as HTMLButtonElement;
+    await act(async () => {
+      page2Btn.click();
+    });
+    expect(dialog.querySelectorAll('tbody tr')).toHaveLength(7);
+    expect(dialog.querySelector('.pagination-bar__count')?.textContent?.trim()).toBe('16–22 / 22 dòng');
+
+    // Filter to narrow list, then click Thêm dòng hàng -> clears search & jumps to last page showing 23rd line
+    const searchInput = dialog.querySelector(
+      'input[aria-label="Tìm mã vật tư, tên hàng"]',
+    ) as HTMLInputElement;
+    await act(async () => {
+      setInputValue(searchInput, 'VT-001');
+    });
+    expect(dialog.querySelectorAll('tbody tr')).toHaveLength(1);
+
+    await act(async () => {
+      findButtonByText(dialog, 'Thêm dòng hàng').click();
+    });
+    expect(searchInput.value).toBe('');
+    expect(dialog.querySelector('.pagination-bar__count')?.textContent?.trim()).toBe('16–23 / 23 dòng');
+    expect(dialog.querySelectorAll('tbody tr')).toHaveLength(8);
+  });
 });

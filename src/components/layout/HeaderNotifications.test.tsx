@@ -306,4 +306,118 @@ describe('notificationsService.history & Header Notification Bell History Tab', 
     expect(container.textContent).toContain('Hàng về trễ hạn');
     expect(container.textContent).toContain('Hàng sắp về / đến hạn');
   });
+
+  it('renders data-notif-type and category badge labels for both pending and history items', async () => {
+    const pendingCases = [
+      { kind: 'import', label: 'Nhập kho', voucherCode: 'NK-0043' },
+      { kind: 'export', label: 'Xuất kho', voucherCode: 'XK-0012' },
+      { kind: 'transfer', label: 'Chuyển kho', voucherCode: 'DC-0005' },
+      { kind: 'stocktake', label: 'Kiểm kê kho', voucherCode: 'KK-0002' },
+      { kind: 'estimate', label: 'Dự toán', voucherCode: 'DT-0009' },
+      { kind: 'plan', label: 'Kế hoạch mua', voucherCode: 'KH-0011' },
+      { kind: 'order', label: 'Đơn hàng', voucherCode: 'PO-0019' },
+      { kind: 'payment', label: 'Thanh toán', voucherCode: 'TT-0007' },
+      { kind: 'warranty_expiring', label: 'Bảo hành', voucherCode: 'BH-0003' },
+      { kind: 'arrival_overdue', label: 'Trễ hạn', voucherCode: 'PO-0021' },
+      { kind: 'arrival_due', label: 'Sắp về', voucherCode: 'PO-0022' },
+      { kind: 'unknown_kind', label: 'Thông báo', voucherCode: 'TB-0001' },
+    ];
+
+    vi.spyOn(notificationsService, 'pending').mockResolvedValue({
+      totalCount: pendingCases.length,
+      importCount: 1,
+      exportCount: 1,
+      transferCount: 1,
+      stocktakeCount: 1,
+      estimateCount: 1,
+      planCount: 1,
+      orderCount: 1,
+      paymentCount: 1,
+      warrantyExpiringCount: 1,
+      arrivalOverdueCount: 1,
+      arrivalDueCount: 1,
+      items: pendingCases.map((c, idx) => ({
+        id: `pending:${idx}`,
+        kind: c.kind,
+        voucherCode: c.voucherCode,
+        title: `Tiêu đề ${c.label}`,
+        message: '',
+        route: `/test/${idx}`,
+        timeLabel: '10/12/2026',
+        contextLabel: 'Kho tổng',
+        createdByName: 'Nguyễn Văn A',
+      })),
+    });
+
+    vi.spyOn(notificationsService, 'history').mockResolvedValue({
+      items: [
+        {
+          id: 'hist:import',
+          kind: 'import',
+          voucherCode: 'NK-0040',
+          title: 'Đã duyệt phiếu nhập kho',
+          message: 'Đã nhập đủ số lượng',
+          route: '/warehouse/imports/NK-0040',
+          timeLabel: '09/12/2026 14:20',
+          contextLabel: 'Kho tổng',
+          createdByName: 'Trần Minh Quân',
+        },
+        {
+          id: 'hist:export',
+          kind: 'export',
+          voucherCode: 'XK-0010',
+          title: 'Đã xuất kho công trình',
+          message: 'Xuất vật tư cho DA-BD01',
+          route: '/warehouse/exports/XK-0010',
+          timeLabel: '09/12/2026 11:00',
+          contextLabel: 'DA-BD01',
+          createdByName: 'Lê Hoàng Nam',
+        },
+      ],
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(MemoryRouter, null, createElement(Header, { currentModule: 'warehouse' })),
+        ),
+      );
+      await Promise.resolve();
+    });
+
+    const bellBtn = container.querySelector('button[aria-label="Thông báo"]') as HTMLButtonElement;
+    await act(async () => {
+      bellBtn.click();
+      await Promise.resolve();
+    });
+
+    const pendingItems = Array.from(container.querySelectorAll<HTMLButtonElement>('.nv-notif-panel__item'));
+    expect(pendingItems).toHaveLength(pendingCases.length);
+
+    pendingCases.forEach((c, idx) => {
+      const itemEl = pendingItems[idx];
+      const expectedType = c.kind === 'unknown_kind' ? 'info' : c.kind;
+      expect(itemEl.getAttribute('data-notif-type')).toBe(expectedType);
+      const tagEl = itemEl.querySelector('.nv-notif-panel__type-tag');
+      expect(tagEl?.textContent).toBe(c.label);
+    });
+
+    const tabs = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const historyTab = tabs.find(tab => tab.textContent?.includes('Lịch sử'));
+    await act(async () => {
+      historyTab!.click();
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+
+    const historyItems = Array.from(container.querySelectorAll<HTMLButtonElement>('.nv-notif-panel__item'));
+    expect(historyItems).toHaveLength(2);
+    expect(historyItems[0].getAttribute('data-notif-type')).toBe('import');
+    expect(historyItems[0].querySelector('.nv-notif-panel__type-tag')?.textContent).toBe('Nhập kho');
+    expect(historyItems[1].getAttribute('data-notif-type')).toBe('export');
+    expect(historyItems[1].querySelector('.nv-notif-panel__type-tag')?.textContent).toBe('Xuất kho');
+  });
 });

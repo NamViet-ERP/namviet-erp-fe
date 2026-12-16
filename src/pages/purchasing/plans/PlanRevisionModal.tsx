@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Plus, Send, Trash2, XCircle } from 'lucide-react';
+import { Check, Plus, Search, Send, Trash2, XCircle } from 'lucide-react';
 import PurchaseItemAutocomplete, {
   type UnifiedPurchaseItem,
 } from '../../../components/purchasing/PurchaseItemAutocomplete';
 import Button from '../../../components/ui/Button';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
 import Modal from '../../../components/ui/Modal';
+import Pagination from '../../../components/ui/Pagination';
 import QtyStepper from '../../../components/ui/QtyStepper';
 import StatusBadge from '../../../components/ui/StatusBadge';
 import { showToast } from '../../../components/ui/Toast';
+import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
 import { useMaterials } from '../../../hooks/useMaterials';
 import {
   useApproveL1PurchasePlanRevision,
@@ -21,6 +23,7 @@ import {
 import { useServiceExpenseItems } from '../../../hooks/useServiceExpenseItems';
 import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
+import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import type {
   PurchasePlanRevisionApiDto,
   PurchasePlanRevisionLineApiDto,
@@ -211,6 +214,9 @@ export function PlanRevisionModal({
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [lineStates, setLineStates] = useState<EditablePlanLineState[]>([]);
+  const [searchText, setSearchText] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
 
@@ -219,6 +225,9 @@ export function PlanRevisionModal({
     setReason(revision.reason ?? '');
     setNote(revision.note ?? '');
     setLineStates(toEditableLines(revision.lines ?? [], revision.diffLines ?? []));
+    setSearchText('');
+    setPage(1);
+    setPageSize(DEFAULT_LIST_PAGE_SIZE);
     setRejectOpen(false);
     setRejectReason('');
   }, [revision]);
@@ -256,6 +265,44 @@ export function PlanRevisionModal({
       return sum + computePlanLineBudgetAmount(qty, price, line.kgPerUnit);
     }, 0);
   }, [canEdit, lineStates, revision]);
+
+  const showReadOnlyDiff = Boolean(revision && !canEdit && (revision.diffLines?.length ?? 0) > 0);
+  const diffLinesSource = useMemo(() => revision?.diffLines ?? [], [revision?.diffLines]);
+  const totalSourceCount = showReadOnlyDiff ? diffLinesSource.length : lineStates.length;
+
+  const filteredDiffLines = useMemo(() => {
+    if (!showReadOnlyDiff) return [];
+    const q = searchText.trim();
+    if (!q) return diffLinesSource;
+    return diffLinesSource.filter(d =>
+      matchesVietnameseSearch(q, d.materialCode ?? '', d.productName),
+    );
+  }, [diffLinesSource, searchText, showReadOnlyDiff]);
+
+  const filteredLineStates = useMemo(() => {
+    if (showReadOnlyDiff) return [];
+    const q = searchText.trim();
+    if (!q) return lineStates;
+    return lineStates.filter(l =>
+      matchesVietnameseSearch(q, l.materialCode, l.productName),
+    );
+  }, [lineStates, searchText, showReadOnlyDiff]);
+
+  const totalFilteredItems = showReadOnlyDiff
+    ? filteredDiffLines.length
+    : filteredLineStates.length;
+  const totalPages = Math.max(1, Math.ceil(totalFilteredItems / pageSize));
+  const safePage = Math.min(page, totalPages);
+
+  const visibleDiffLines = useMemo(
+    () => filteredDiffLines.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filteredDiffLines, pageSize, safePage],
+  );
+
+  const visibleLineStates = useMemo(
+    () => filteredLineStates.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filteredLineStates, pageSize, safePage],
+  );
 
   if (!revision) return null;
 
@@ -445,6 +492,7 @@ export function PlanRevisionModal({
 
   const handleAddLine = () => {
     const newKey = `added-${Date.now()}-${lineStates.length}`;
+    const nextLength = lineStates.length + 1;
     setLineStates(prev => [
       ...prev,
       {
@@ -468,9 +516,9 @@ export function PlanRevisionModal({
         removed: false,
       },
     ]);
+    setSearchText('');
+    setPage(Math.max(1, Math.ceil(nextLength / pageSize)));
   };
-
-  const showReadOnlyDiff = !canEdit && (revision.diffLines?.length ?? 0) > 0;
 
   const footer = (
     <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -712,26 +760,52 @@ export function PlanRevisionModal({
           </div>
         ) : null}
 
-        {canEdit ? (
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-600">
-              Danh sách dòng điều chỉnh ({lineStates.filter(l => !l.removed).length} dòng)
-            </span>
-            <Button
-              type="button"
-              variant="outlined"
-              size="sm"
-              leftIcon={Plus}
-              disabled={busy}
-              onClick={handleAddLine}
-            >
-              Thêm dòng hàng
-            </Button>
+        {(totalSourceCount > 0 || canEdit) ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {totalSourceCount > 0 ? (
+                <div className="relative">
+                  <Search
+                    size={14}
+                    aria-hidden
+                    className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    type="search"
+                    className="form-input w-64 pl-8 text-xs"
+                    placeholder="Tìm mã vật tư, tên hàng..."
+                    aria-label="Tìm mã vật tư, tên hàng"
+                    value={searchText}
+                    onChange={e => {
+                      setSearchText(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
+              ) : null}
+              <span className="text-xs font-medium text-slate-600">
+                {showReadOnlyDiff
+                  ? `Hiển thị ${visibleDiffLines.length} / ${totalFilteredItems} dòng`
+                  : `Danh sách dòng điều chỉnh (${lineStates.filter(l => !l.removed).length} dòng)`}
+              </span>
+            </div>
+            {canEdit ? (
+              <Button
+                type="button"
+                variant="outlined"
+                size="sm"
+                leftIcon={Plus}
+                disabled={busy}
+                onClick={handleAddLine}
+              >
+                Thêm dòng hàng
+              </Button>
+            ) : null}
           </div>
         ) : null}
 
         <div className="overflow-x-auto rounded-lg border border-slate-200">
-          <table className="pur-erp__table w-full min-w-[960px]">
+          <table className="pur-erp__table w-full min-w-[820px]">
             <thead>
               <tr>
                 <th className="whitespace-nowrap">Mã vật tư</th>
@@ -742,67 +816,81 @@ export function PlanRevisionModal({
                 <th className="pur-erp__th-num whitespace-nowrap">Thành tiền (Trước → Sau)</th>
                 <th className="whitespace-nowrap">Ghi chú</th>
                 <th className="pur-erp__th-status whitespace-nowrap">Thay đổi</th>
-                {canEdit ? <th className="pur-erp__th-actions whitespace-nowrap">Xóa</th> : null}
+                {canEdit ? (
+                  <th className="pur-erp__th-actions sticky right-0 z-10 whitespace-nowrap border-l border-slate-200 bg-slate-50">
+                    Xóa
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
               {showReadOnlyDiff ? (
-                revision.diffLines.map((diff, idx) => {
-                  const isRemoved = (diff.changeType ?? '').toLowerCase() === 'removed';
-                  return (
-                    <tr
-                      key={`${diff.planLineId ?? 'new'}-${idx}`}
-                      className={isRemoved ? 'bg-rose-50/40 line-through opacity-70' : undefined}
-                    >
-                      <td className="whitespace-nowrap font-mono text-xs">
-                        {diff.materialCode?.trim() || '—'}
-                      </td>
-                      <td className="min-w-[180px] text-sm font-medium text-slate-800">
-                        {diff.productName}
-                      </td>
-                      <td className="whitespace-nowrap text-xs text-slate-600">
-                        {diff.unit || '—'}
-                      </td>
-                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
-                        {diff.beforeQuantity != null ? `${formatQty(diff.beforeQuantity)} → ` : ''}
-                        <strong>{formatQty(diff.afterQuantity ?? 0)}</strong>
-                      </td>
-                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
-                        {diff.beforeBudgetUnitPrice != null
-                          ? `${formatCurrencyFull(diff.beforeBudgetUnitPrice)} → `
-                          : ''}
-                        <strong>{formatCurrencyFull(diff.afterBudgetUnitPrice ?? 0)}</strong>
-                      </td>
-                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
-                        {diff.beforeBudgetAmount != null ? (
-                          <div className="text-xs text-slate-500">
-                            {`${formatCurrencyFull(diff.beforeBudgetAmount)} →`}
+                visibleDiffLines.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-6 text-center text-sm text-slate-500">
+                      Không tìm thấy dòng hàng phù hợp.
+                    </td>
+                  </tr>
+                ) : (
+                  visibleDiffLines.map((diff, idx) => {
+                    const isRemoved = (diff.changeType ?? '').toLowerCase() === 'removed';
+                    return (
+                      <tr
+                        key={`${diff.planLineId ?? 'new'}-${idx}`}
+                        className={isRemoved ? 'bg-rose-50/40 line-through opacity-70' : undefined}
+                      >
+                        <td className="whitespace-nowrap font-mono text-xs">
+                          {diff.materialCode?.trim() || '—'}
+                        </td>
+                        <td className="min-w-[180px] text-sm font-medium text-slate-800">
+                          {diff.productName}
+                        </td>
+                        <td className="whitespace-nowrap text-xs text-slate-600">
+                          {diff.unit || '—'}
+                        </td>
+                        <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                          {diff.beforeQuantity != null ? `${formatQty(diff.beforeQuantity)} → ` : ''}
+                          <strong>{formatQty(diff.afterQuantity ?? 0)}</strong>
+                        </td>
+                        <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                          {diff.beforeBudgetUnitPrice != null
+                            ? `${formatCurrencyFull(diff.beforeBudgetUnitPrice)} → `
+                            : ''}
+                          <strong>{formatCurrencyFull(diff.afterBudgetUnitPrice ?? 0)}</strong>
+                        </td>
+                        <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                          {diff.beforeBudgetAmount != null ? (
+                            <div className="text-xs text-slate-500">
+                              {`${formatCurrencyFull(diff.beforeBudgetAmount)} →`}
+                            </div>
+                          ) : null}
+                          <div className="font-medium text-slate-900">
+                            {formatCurrencyFull(diff.afterBudgetAmount ?? 0)}
                           </div>
-                        ) : null}
-                        <div className="font-medium text-slate-900">
-                          {formatCurrencyFull(diff.afterBudgetAmount ?? 0)}
-                        </div>
-                      </td>
-                      <td className="min-w-[140px] text-xs text-slate-600">
-                        {diff.afterLineNote || diff.beforeLineNote || '—'}
-                      </td>
-                      <td className="pur-erp__td-status whitespace-nowrap">
-                        <StatusBadge
-                          tone={planRevisionChangeTone(diff.changeType)}
-                          label={planRevisionChangeLabel(diff.changeType)}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : lineStates.length === 0 ? (
+                        </td>
+                        <td className="min-w-[110px] text-xs text-slate-600">
+                          {diff.afterLineNote || diff.beforeLineNote || '—'}
+                        </td>
+                        <td className="pur-erp__td-status whitespace-nowrap">
+                          <StatusBadge
+                            tone={planRevisionChangeTone(diff.changeType)}
+                            label={planRevisionChangeLabel(diff.changeType)}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })
+                )
+              ) : visibleLineStates.length === 0 ? (
                 <tr>
                   <td colSpan={canEdit ? 9 : 8} className="py-6 text-center text-sm text-slate-500">
-                    Không có dòng hàng trong phiên bản điều chỉnh này.
+                    {lineStates.length === 0
+                      ? 'Không có dòng hàng trong phiên bản điều chỉnh này.'
+                      : 'Không tìm thấy dòng hàng phù hợp.'}
                   </td>
                 </tr>
               ) : (
-                lineStates.map(line => {
+                visibleLineStates.map(line => {
                   const qtyNum = Number(String(line.quantity).replace(',', '.')) || 0;
                   const priceNum = parseCurrencyInput(line.budgetUnitPrice);
                   const lineAmountAfter = line.removed
@@ -821,7 +909,7 @@ export function PlanRevisionModal({
                       <td className="whitespace-nowrap font-mono text-xs">
                         {line.materialCode.trim() || '—'}
                       </td>
-                      <td className="min-w-[220px]">
+                      <td className="min-w-[180px]">
                         {canEdit && !line.removed ? (
                           <div className="space-y-1">
                             <PurchaseItemAutocomplete
@@ -895,7 +983,7 @@ export function PlanRevisionModal({
                               onChange={raw => updateLine(line.key, { budgetUnitPrice: raw })}
                               ariaLabel={`Đơn giá DT ${line.productName || line.key}`}
                               compact
-                              className="w-36"
+                              className="w-28"
                             />
                           </div>
                         ) : (
@@ -915,7 +1003,7 @@ export function PlanRevisionModal({
                           {formatCurrencyFull(Number.isFinite(lineAmountAfter) ? lineAmountAfter : 0)}
                         </div>
                       </td>
-                      <td className="min-w-[140px]">
+                      <td className="min-w-[110px]">
                         {canEdit && !line.removed ? (
                           <input
                             type="text"
@@ -935,7 +1023,11 @@ export function PlanRevisionModal({
                         />
                       </td>
                       {canEdit ? (
-                        <td className="pur-erp__td-actions whitespace-nowrap text-center">
+                        <td
+                          className={`pur-erp__td-actions sticky right-0 z-10 whitespace-nowrap border-l border-slate-200 text-center ${
+                            line.removed ? 'bg-rose-50' : 'bg-white'
+                          }`}
+                        >
                           {line.removed ? (
                             <Button
                               type="button"
@@ -970,6 +1062,22 @@ export function PlanRevisionModal({
             </tbody>
           </table>
         </div>
+
+        {totalSourceCount > 10 ? (
+          <Pagination
+            embedded
+            currentPage={safePage}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            pageSize={pageSize}
+            onPageSizeChange={nextSize => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+            totalItems={totalFilteredItems}
+            itemLabel="dòng"
+          />
+        ) : null}
       </div>
     </Modal>
   );

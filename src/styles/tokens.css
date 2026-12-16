@@ -260,6 +260,21 @@
   --sidebar-bg:          var(--md-surface-container);
   --nv-scrollbar-thumb:  #B0B6C4;
   --nv-scrollbar-thumb-hover: #8A90A0;
+
+  /* ── Notification category accents & high-contrast foregrounds ── */
+  --nv-notif-export-accent:      #EA580C;
+  --nv-notif-export-fg:          #9A3412;
+  --nv-notif-transfer-accent:    #4F46E5;
+  --nv-notif-transfer-fg:        #3730A3;
+  --nv-notif-stocktake-accent:   #0D9488;
+  --nv-notif-stocktake-fg:       #115E59;
+  --nv-notif-estimate-accent:    #9333EA;
+  --nv-notif-estimate-fg:        #6B21A8;
+  --nv-notif-warranty-accent:    #B45309;
+  --nv-notif-warranty-tint:      #D97706;
+  --nv-notif-warranty-fg:        #78350F;
+  --nv-notif-arrival-due-accent: #0284C7;
+  --nv-notif-arrival-due-fg:     #075985;
 }
 
 /* ── Dark knobs — chỉ đổi action / navy / surface ở đây ── */

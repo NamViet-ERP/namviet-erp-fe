@@ -89,10 +89,50 @@ function mapNotifFallbackTitle(kind: string): string {
   return '';
 }
 
+const GENERIC_CATEGORY_LABELS = new Set([
+  'đơn đặt hàng',
+  'đơn hàng',
+  'phiếu nhập hàng',
+  'phiếu nhập kho',
+  'phiếu xuất kho',
+  'phiếu chuyển kho',
+  'phiếu điều chuyển',
+  'phiếu kiểm kê',
+  'khmh',
+  'kế hoạch mua',
+  'kế hoạch mua hàng',
+  'dntt',
+  'đề nghị thanh toán',
+  'dự toán',
+  'dự trù',
+  'bảo hành',
+]);
+
+function isRedundantCategoryContext(contextLabel: string, type: NotifType): boolean {
+  const normalized = contextLabel.trim().toLowerCase();
+  if (!normalized) return true;
+  if (normalized === notifTypeLabel[type].toLowerCase()) return true;
+  return GENERIC_CATEGORY_LABELS.has(normalized);
+}
+
+function formatHistoryMessage(message: string, title: string, voucherCode: string): string {
+  let cleaned = message;
+  const trimmedCode = voucherCode.trim();
+  if (trimmedCode) {
+    const escapedCode = trimmedCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    cleaned = cleaned.replace(new RegExp(`\\[${escapedCode}\\]`, 'gi'), ' ');
+  }
+  cleaned = cleaned.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return '';
+  if (cleaned.toLowerCase() === title.trim().toLowerCase()) return '';
+  return cleaned;
+}
+
 function mapApiNotification(item: WmsNotificationItemApiDto, readIds: Set<string>): Notification {
   const rawKind = item.kind || (item as { type?: string }).type || '';
   const type = mapNotifType(rawKind);
-  const contextLabel = item.contextLabel?.trim() ?? '';
+  const rawContextLabel = item.contextLabel?.trim() ?? '';
+  const contextLabel = isRedundantCategoryContext(rawContextLabel, type) ? '' : rawContextLabel;
   const createdByName = item.createdByName?.trim() ?? '';
   const fallbackActor = (item.message ?? '')
     .replace(item.voucherCode, '')
@@ -149,19 +189,39 @@ interface HistoryNotification {
 
 function mapHistoryNotification(item: WmsNotificationItemApiDto): HistoryNotification {
   const rawKind = item.kind || '';
+  const type = mapNotifType(rawKind);
+  const title = item.title || mapNotifFallbackTitle(rawKind);
+  const voucherCode = item.voucherCode?.trim() ?? '';
+  const rawContextLabel = item.contextLabel?.trim() ?? '';
   return {
     id: item.id,
-    type: mapNotifType(rawKind),
-    title: item.title || mapNotifFallbackTitle(rawKind),
-    voucherCode: item.voucherCode?.trim() ?? '',
-    message: item.message?.trim() ?? '',
-    contextLabel: item.contextLabel?.trim() ?? '',
+    type,
+    title,
+    voucherCode,
+    message: formatHistoryMessage(item.message ?? '', title, voucherCode),
+    contextLabel: isRedundantCategoryContext(rawContextLabel, type) ? '' : rawContextLabel,
     createdByName: item.createdByName?.trim() ?? '',
     time: item.timeLabel,
     icon: mapNotifIcon(rawKind),
     route: item.route?.trim() ?? '',
   };
 }
+
+const notifTypeLabel: Record<NotifType, string> = {
+  import: 'Nhập kho',
+  export: 'Xuất kho',
+  transfer: 'Chuyển kho',
+  stocktake: 'Kiểm kê kho',
+  estimate: 'Dự toán',
+  plan: 'Kế hoạch mua',
+  order: 'Đơn hàng',
+  payment: 'Thanh toán',
+  warranty_expiring: 'Bảo hành',
+  arrival_overdue: 'Trễ hạn',
+  arrival_due: 'Sắp về',
+  warning: 'Cảnh báo',
+  info: 'Thông báo',
+};
 
 /* MD3 tonal containers for notification types — use CSS classes notif-icon--* */
 const notifIconClass: Record<NotifType, string> = {
@@ -564,6 +624,7 @@ export default function Header({
                             <button
                               key={n.id}
                               type="button"
+                              data-notif-type={n.type}
                               aria-label={label}
                               onClick={() => markAsRead(n.id, n.route)}
                               className={`nv-notif-panel__item${n.read ? '' : ' nv-notif-panel__item--unread'}`}
@@ -572,7 +633,10 @@ export default function Header({
                                 <NIcon size={16} />
                               </span>
                               <span className="nv-notif-panel__item-body">
-                                <span className="nv-notif-panel__item-title">{n.title}</span>
+                                <span className="nv-notif-panel__item-head">
+                                  <span className="nv-notif-panel__type-tag">{notifTypeLabel[n.type]}</span>
+                                  <span className="nv-notif-panel__item-title">{n.title}</span>
+                                </span>
                                 {(n.voucherCode || n.contextLabel || n.createdByName) && (
                                   <span className="nv-notif-panel__item-meta">
                                     {n.voucherCode && (
@@ -612,7 +676,7 @@ export default function Header({
                     ) : (
                       historyItems.map(item => {
                         const HIcon = item.icon;
-                        const showMessage = Boolean(item.message && item.message !== item.title);
+                        const showMessage = Boolean(item.message);
                         const label = [item.title, item.voucherCode, item.message, item.contextLabel, item.createdByName, item.time]
                           .filter(Boolean)
                           .join('. ');
@@ -620,6 +684,7 @@ export default function Header({
                           <button
                             key={item.id}
                             type="button"
+                            data-notif-type={item.type}
                             aria-label={label}
                             onClick={() => {
                               if (!item.route) return;
@@ -632,7 +697,10 @@ export default function Header({
                               <HIcon size={16} />
                             </span>
                             <span className="nv-notif-panel__item-body">
-                              <span className="nv-notif-panel__item-title">{item.title}</span>
+                              <span className="nv-notif-panel__item-head">
+                                <span className="nv-notif-panel__type-tag">{notifTypeLabel[item.type]}</span>
+                                <span className="nv-notif-panel__item-title">{item.title}</span>
+                              </span>
                               {showMessage && (
                                 <span className="nv-notif-panel__item-message">{item.message}</span>
                               )}
