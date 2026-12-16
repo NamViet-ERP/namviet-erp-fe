@@ -424,4 +424,107 @@ describe('CreatePurchaseOrderForm', () => {
     expect(purchaseOrdersService.create).not.toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith('warning', 'Vui lòng nhập đơn giá hợp lệ.');
   });
+
+  it('deduplicates supplier dropdown when KHMH lines mix supplierCode and supplierName for the same master supplier', async () => {
+    const dangGiaPhatName = 'CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ XUẤT NHẬP KHẨU ĐẶNG GIA PHÁT';
+    const dangGiaPhatSupplier: SupplierApiDto = {
+      ...sampleSupplier,
+      id: 42,
+      supplierCode: 'NCC-PK-PHUKIEN-DANGGIAPHAT',
+      supplierName: dangGiaPhatName,
+    };
+    vi.mocked(suppliersService.list).mockResolvedValue({
+      items: [dangGiaPhatSupplier],
+      totalCount: 1,
+      page: 1,
+      pageSize: 500,
+      totalPages: 1,
+    });
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue({
+      ...samplePlanSummary,
+      updatedAt: '2026-11-20T09:00:00Z',
+      lines: [
+        makePlanLine({
+          id: 201,
+          lineNo: 1,
+          materialCode: 'VT-PK-01',
+          productName: 'Bản lề cửa thép chống cháy',
+          purchaseSupplierName: 'NCC-PK-PHUKIEN-DANGGIAPHAT',
+        }),
+        makePlanLine({
+          id: 202,
+          lineNo: 2,
+          materialCode: 'VT-PK-02',
+          productName: 'Khóa tay gạt inox 304',
+          purchaseSupplierName: dangGiaPhatName,
+        }),
+      ],
+      relatedOrders: [],
+    });
+
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: qc },
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(CreatePurchaseOrderForm, { onCreated: vi.fn() }),
+          ),
+        ),
+      );
+    });
+    await flush();
+
+    const planInput = container.querySelector<HTMLInputElement>('input[aria-label="Mã kế hoạch mua hàng"]')!;
+    vi.spyOn(planInput, 'getBoundingClientRect').mockReturnValue({
+      width: 280,
+      height: 36,
+      top: 40,
+      left: 40,
+      bottom: 76,
+      right: 320,
+      x: 40,
+      y: 40,
+      toJSON: () => ({}),
+    });
+    await act(async () => {
+      planInput.focus();
+    });
+    await flush();
+
+    const planOption = Array.from(document.body.querySelectorAll('[role="option"]')).find(el =>
+      el.textContent?.includes('KHMH-2026-014'),
+    ) as HTMLElement | undefined;
+    expect(planOption).toBeDefined();
+    await act(async () => {
+      planOption!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    await flush();
+
+    const supplierSelect = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="Nhà cung cấp theo kế hoạch mua hàng"]',
+    )!;
+    const nonEmptyOptions = Array.from(supplierSelect.options)
+      .map(o => o.value)
+      .filter(Boolean);
+    expect(nonEmptyOptions).toEqual([dangGiaPhatName]);
+
+    await act(async () => {
+      setSelectValue(supplierSelect, dangGiaPhatName);
+    });
+    await flush();
+
+    expect(
+      container.querySelector('input[aria-label="Chọn Bản lề cửa thép chống cháy"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('input[aria-label="Chọn Khóa tay gạt inox 304"]'),
+    ).not.toBeNull();
+  });
 });

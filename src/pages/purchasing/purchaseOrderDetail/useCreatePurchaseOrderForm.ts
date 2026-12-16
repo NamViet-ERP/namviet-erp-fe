@@ -10,12 +10,18 @@ import { getApiErrorMessage } from '../../../lib/apiClient';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { isSupplierOrderable } from '../../../lib/suppliers/supplierStatus';
 import { STANDARD_PAYMENT_DOC_TYPE_FALLBACK } from '../../../services/purchasePaymentDocTypesService';
-import { findSupplierByName, suppliersService } from '../../../services/suppliersService';
+import { findSupplierByName, suppliersService, type SupplierApiDto } from '../../../services/suppliersService';
 import { queryKeys } from '../../../services/queryKeys';
 import { useSupplierPayableSnapshot } from '../../../hooks/useSupplierPayables';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { addDaysIso, planKgPerUnitOf, supplierOf, unitPriceOf } from './poDetailHelpers';
 import type { PoInstallmentDraft } from './PoInstallmentCreatePanels';
+
+function resolveCanonicalSupplierName(raw: string, masterSuppliers: SupplierApiDto[]): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  return findSupplierByName(masterSuppliers, trimmed)?.supplierName ?? trimmed;
+}
 
 function createInstallmentDrafts(count: number): PoInstallmentDraft[] {
   const base = Math.floor((100 / count) * 100) / 100;
@@ -54,7 +60,7 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
   });
   const { data: suppliersPage } = useQuery({
     queryKey: queryKeys.warehouseSuppliers.poCreate,
-    queryFn: () => suppliersService.list({ page: 1, pageSize: 200 }),
+    queryFn: () => suppliersService.list({ page: 1, pageSize: 500 }),
   });
   const { data: activeDocTypes } = usePurchasePaymentDocTypes({ activeOnly: true });
   const { maxInstallments } = usePoInstallmentSettings();
@@ -82,16 +88,18 @@ export function useCreatePurchaseOrderForm(onCreated: (code: string) => void) {
     const set = new Set<string>();
     for (const line of allLines) {
       if (line.remainingOrderableQty <= 0) continue;
-      const s = supplierOf(line);
+      const s = resolveCanonicalSupplierName(supplierOf(line), masterSuppliers);
       if (s) set.add(s);
     }
     return [...set].sort((a, b) => a.localeCompare(b, 'vi'));
-  }, [allLines]);
+  }, [allLines, masterSuppliers]);
 
   const supplierLines = useMemo(() => {
     if (!supplierName) return [];
-    return allLines.filter(l => supplierOf(l) === supplierName && l.remainingOrderableQty > 0);
-  }, [allLines, supplierName]);
+    return allLines.filter(
+      l => resolveCanonicalSupplierName(supplierOf(l), masterSuppliers) === supplierName && l.remainingOrderableQty > 0,
+    );
+  }, [allLines, masterSuppliers, supplierName]);
 
   const visibleSupplierLines = useMemo(() => {
     if (!productSearch.trim()) return supplierLines;
