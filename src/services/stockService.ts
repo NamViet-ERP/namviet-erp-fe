@@ -3,6 +3,7 @@ import type {
   OpeningStockImportResultDto,
   OpeningStockPreviewResponseDto,
   StockMatrixRowApiDto,
+  WarehouseProjectInventoryApiDto,
 } from '../types/wms';
 
 const ENDPOINT = '/api/stock/matrix';
@@ -10,6 +11,12 @@ const ENDPOINT = '/api/stock/matrix';
 export const stockService = {
   async getMatrix(): Promise<StockMatrixRowApiDto[]> {
     return apiClient.get<StockMatrixRowApiDto[]>(ENDPOINT);
+  },
+
+  async getWarehouseInventory(warehouseId: string): Promise<WarehouseProjectInventoryApiDto[]> {
+    return apiClient.get<WarehouseProjectInventoryApiDto[]>(
+      `/api/stock/warehouse/${encodeURIComponent(warehouseId)}`,
+    );
   },
 
   async downloadOpeningStockTemplate() {

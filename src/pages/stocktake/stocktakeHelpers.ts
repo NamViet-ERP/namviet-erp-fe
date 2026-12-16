@@ -5,6 +5,35 @@ import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { computeStocktakeDiff } from '../../lib/wms/stockQtyFormat';
 import type { CreateStocktakeDto } from '../../services/stocktakesService';
 import type { Material, Stocktake, StocktakeItem, TabItem } from '../../types';
+import type { WarehouseProjectApiDto } from '../../types/wms';
+
+export const COMPANY_WAREHOUSES = [
+  { id: 'wh-general', name: 'Kho vật tư chính (Kho trung tâm)', shortLabel: 'Kho vật tư chính' },
+  { id: 'wh-factory', name: 'Kho vật tư phụ (Kho Nhà máy)', shortLabel: 'Kho vật tư phụ' },
+] as const;
+
+export function isCompanyWarehouseId(warehouseId?: string | null): boolean {
+  return warehouseId === 'wh-general' || warehouseId === 'wh-factory';
+}
+
+export function getCompanyWarehouseLabel(warehouseId?: string | null): string | undefined {
+  return COMPANY_WAREHOUSES.find(w => w.id === warehouseId)?.name;
+}
+
+export function getCompanyWarehouseShortLabel(warehouseId?: string | null): string | undefined {
+  return COMPANY_WAREHOUSES.find(w => w.id === warehouseId)?.shortLabel;
+}
+
+export function resolveStocktakeWarehouseName(
+  warehouseId: string,
+  projects: Pick<WarehouseProjectApiDto, 'projectCode' | 'projectName'>[],
+): string {
+  return (
+    getCompanyWarehouseLabel(warehouseId) ??
+    projects.find(p => p.projectCode === warehouseId)?.projectName ??
+    warehouseId
+  );
+}
 
 export interface FormItem {
   materialCode: string;

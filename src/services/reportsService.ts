@@ -1,8 +1,11 @@
 import { apiClient } from '../lib/apiClient';
 import { downloadReportExport } from '../lib/wms/reportExportDownload';
 import type {
+  WmsAccountingSummaryReportDto,
   WmsMovementSummaryApiDto,
   WmsPendingReportApiDto,
+  WmsProjectXntDetailRowDto,
+  WmsProjectXntSummaryRowDto,
   WmsStockReportRowApiDto,
 } from '../types/api/wms/opsApi';
 
@@ -11,9 +14,20 @@ export type {
   WmsStockReportRowApiDto,
   WmsPendingVoucherRowApiDto,
   WmsPendingReportApiDto,
+  WmsAccountingStockRowDto,
+  WmsAccountingSummaryReportDto,
+  WmsProjectXntSummaryRowDto,
+  WmsProjectXntDetailRowDto,
 } from '../types/api/wms/opsApi';
 
 const ENDPOINT = '/api/warehouse/reports';
+
+export interface AccountingProjectReportParams {
+  dateFrom?: string;
+  dateTo?: string;
+  projectCode?: string;
+  sourceType?: string;
+}
 
 export const reportsService = {
   movementSummary(params: { dateFrom?: string; dateTo?: string } = {}) {
@@ -33,6 +47,31 @@ export const reportsService = {
     return apiClient.get<WmsPendingReportApiDto>(`${ENDPOINT}/pending`);
   },
 
+  accountingSummary(params: { dateFrom?: string; dateTo?: string } = {}) {
+    return apiClient.get<WmsAccountingSummaryReportDto>(`${ENDPOINT}/accounting-summary`, {
+      dateFrom: params.dateFrom || undefined,
+      dateTo: params.dateTo || undefined,
+    });
+  },
+
+  projectXntSummary(params: AccountingProjectReportParams = {}) {
+    return apiClient.get<WmsProjectXntSummaryRowDto[]>(`${ENDPOINT}/project-summary`, {
+      dateFrom: params.dateFrom || undefined,
+      dateTo: params.dateTo || undefined,
+      projectCode: params.projectCode || undefined,
+      sourceType: params.sourceType || undefined,
+    });
+  },
+
+  projectXntDetail(params: AccountingProjectReportParams = {}) {
+    return apiClient.get<WmsProjectXntDetailRowDto[]>(`${ENDPOINT}/project-detail`, {
+      dateFrom: params.dateFrom || undefined,
+      dateTo: params.dateTo || undefined,
+      projectCode: params.projectCode || undefined,
+      sourceType: params.sourceType || undefined,
+    });
+  },
+
   downloadMovementSummary(params: { dateFrom?: string; dateTo?: string } = {}) {
     return downloadReportExport(`${ENDPOINT}/export/movement-summary`, 'bao-cao-nhap-xuat.xlsx', {
       dateFrom: params.dateFrom,
@@ -48,5 +87,18 @@ export const reportsService = {
 
   downloadPending() {
     return downloadReportExport(`${ENDPOINT}/export/pending`, 'bao-cao-cho-duyet.xlsx');
+  },
+
+  downloadAccountingWorkbook(params: AccountingProjectReportParams = {}) {
+    return downloadReportExport(
+      `${ENDPOINT}/export/accounting-workbook`,
+      'bao-cao-xnt-ke-toan.xlsx',
+      {
+        dateFrom: params.dateFrom || undefined,
+        dateTo: params.dateTo || undefined,
+        projectCode: params.projectCode || undefined,
+        sourceType: params.sourceType || undefined,
+      },
+    );
   },
 };

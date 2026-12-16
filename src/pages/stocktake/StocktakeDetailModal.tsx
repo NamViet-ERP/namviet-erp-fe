@@ -9,7 +9,7 @@ import { printVoucherWithFeedback } from '../../lib/wms/printVoucher';
 import { fmtStocktakeDiff } from '../../lib/wms/stockQtyFormat';
 import { buildStocktakePrintPayload } from '../../lib/wms/voucherPrintBuilders';
 import type { Stocktake } from '../../types';
-import { diffTone } from './stocktakeHelpers';
+import { diffTone, getCompanyWarehouseShortLabel, isCompanyWarehouseId } from './stocktakeHelpers';
 
 interface StocktakeDetailModalProps {
   isOpen: boolean;
@@ -78,8 +78,16 @@ export default function StocktakeDetailModal({
               <p className="font-medium text-sm">{stocktake.date}</p>
             </div>
             <div>
-              <span className="wms-detail-tile__label">Kho dự án</span>
-              <p className="font-medium text-sm">{stocktake.warehouseName}</p>
+              <span className="wms-detail-tile__label">Kho kiểm kê</span>
+              <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                <p className="font-medium text-sm">{stocktake.warehouseName}</p>
+                {isCompanyWarehouseId(stocktake.warehouseId) ? (
+                  <StatusBadge
+                    tone="primary"
+                    label={getCompanyWarehouseShortLabel(stocktake.warehouseId) ?? 'Kho công ty'}
+                  />
+                ) : null}
+              </div>
             </div>
             <div>
               <span className="wms-detail-tile__label">Trạng thái</span>

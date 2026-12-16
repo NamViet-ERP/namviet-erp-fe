@@ -7,6 +7,7 @@ import * as apiClientModule from '../../lib/apiClient';
 import { stocktakesService } from '../../services/stocktakesService';
 import { projectsService } from '../../services/projectsService';
 import { materialsService } from '../../services/materialsService';
+import { stockService } from '../../services/stockService';
 import { showToast } from '../../components/ui/Toast';
 import type { Stocktake } from '../../types';
 import type {
@@ -37,6 +38,13 @@ vi.mock('../../services/projectsService', () => ({
 vi.mock('../../services/materialsService', () => ({
   materialsService: {
     list: vi.fn(),
+  },
+}));
+
+vi.mock('../../services/stockService', () => ({
+  stockService: {
+    getMatrix: vi.fn(),
+    getWarehouseInventory: vi.fn(),
   },
 }));
 
@@ -317,6 +325,13 @@ beforeEach(() => {
     totalPages: 1,
   });
   vi.mocked(projectsService.getInventory).mockResolvedValue(mockProjectInventory);
+  vi.mocked(stockService.getWarehouseInventory).mockResolvedValue([
+    {
+      ...mockProjectInventory[0],
+      projectCode: 'wh-general',
+      actualInventoryQty: 120,
+    },
+  ]);
   vi.mocked(materialsService.list).mockResolvedValue({
     items: mockMaterials,
     totalCount: mockMaterials.length,
@@ -688,5 +703,72 @@ describe('StocktakeListPage characterization', () => {
     });
     await flushQueries();
     expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('supports company warehouses (wh-general & wh-factory) in create modal and displays company badge in list', async () => {
+    vi.mocked(stocktakesService.list).mockResolvedValue([
+      ...mockStocktakes,
+      {
+        id: 'st-wh-01',
+        voucherCode: 'KK-2026-010',
+        date: '16/12/2026',
+        createdBy: 'Nguyễn Văn Hùng',
+        status: 'pending',
+        warehouseId: 'wh-general',
+        warehouseName: 'Kho vật tư chính (Kho trung tâm)',
+        condition: 'counting',
+        isFrozen: true,
+        note: 'Kiểm kê kho trung tâm',
+        items: [],
+      },
+    ]);
+
+    await renderPage();
+
+    expect(container.textContent).toContain('KK-2026-010');
+    expect(container.textContent).toContain('Kho vật tư chính');
+
+    const createBtn = [...container.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('Tạo phiếu kiểm kê'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      createBtn.click();
+    });
+    await flushQueries();
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+
+    const whSelect = dialog.querySelector('select') as HTMLSelectElement;
+    const companyGroup = whSelect.querySelector('optgroup[label="Kho công ty"]');
+    expect(companyGroup).not.toBeNull();
+    expect(companyGroup?.textContent).toContain('Kho vật tư chính (Kho trung tâm)');
+    expect(companyGroup?.textContent).toContain('Kho vật tư phụ (Kho Nhà máy)');
+
+    await act(async () => {
+      setSelectValue(whSelect, 'wh-general');
+    });
+    await flushQueries();
+
+    expect(stockService.getWarehouseInventory).toHaveBeenCalledWith('wh-general');
+    const itemRows = [...dialog.querySelectorAll('tbody tr')];
+    expect(itemRows).toHaveLength(1);
+    const qtyInput = itemRows[0].querySelector('input[type="number"]') as HTMLInputElement;
+    expect(qtyInput.value).toBe('120');
+
+    const submitBtn = [...dialog.querySelectorAll('button')].find(btn =>
+      btn.textContent?.trim() === 'Tạo phiếu kiểm kê',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      submitBtn.click();
+    });
+    await flushQueries();
+
+    expect(stocktakesService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        warehouseId: 'wh-general',
+        warehouseName: 'Kho vật tư chính (Kho trung tâm)',
+      }),
+    );
   });
 });

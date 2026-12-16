@@ -11,6 +11,10 @@ import WarehouseReportsPage from './WarehouseReportsPage';
 const mockMovementSummary = vi.fn();
 const mockStock = vi.fn();
 const mockPending = vi.fn();
+const mockAccountingSummary = vi.fn();
+const mockProjectXntSummary = vi.fn();
+const mockProjectXntDetail = vi.fn();
+const mockDownloadAccountingWorkbook = vi.fn();
 const mockUseCanViewWmsPrices = vi.fn();
 
 vi.mock('../../lib/wms/priceVisibility', () => ({
@@ -22,9 +26,13 @@ vi.mock('../../services/reportsService', () => ({
     movementSummary: (...args: unknown[]) => mockMovementSummary(...args),
     stock: (...args: unknown[]) => mockStock(...args),
     pending: (...args: unknown[]) => mockPending(...args),
+    accountingSummary: (...args: unknown[]) => mockAccountingSummary(...args),
+    projectXntSummary: (...args: unknown[]) => mockProjectXntSummary(...args),
+    projectXntDetail: (...args: unknown[]) => mockProjectXntDetail(...args),
     downloadMovementSummary: vi.fn(),
     downloadStock: vi.fn(),
     downloadPending: vi.fn(),
+    downloadAccountingWorkbook: (...args: unknown[]) => mockDownloadAccountingWorkbook(...args),
   },
 }));
 
@@ -68,6 +76,14 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
       stocktakeCount: 0,
       items: [],
     });
+    mockAccountingSummary.mockResolvedValue({
+      dateFrom: null,
+      dateTo: null,
+      rows: [],
+    });
+    mockProjectXntSummary.mockResolvedValue([]);
+    mockProjectXntDetail.mockResolvedValue([]);
+    mockDownloadAccountingWorkbook.mockResolvedValue(undefined);
   });
 
   afterEach(async () => {
@@ -283,5 +299,191 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
       pathname: '/warehouse/import',
       state: { openVoucherCode: 'NK-0039' },
     });
+  });
+
+  it('renders Accounting XNT tabs, respects price visibility, filters by sourceType, and exports 3-sheet workbook', async () => {
+    mockAccountingSummary.mockResolvedValue({
+      dateFrom: null,
+      dateTo: null,
+      rows: [
+        {
+          warehouseId: 'wh-general',
+          warehouseName: 'Vật tư chính',
+          materialCode: 'VT-THEP-001',
+          materialName: 'Thép hình H300',
+          unit: 'Cây',
+          openingQty: 10,
+          openingValue: 50_000_000,
+          importQty: 5,
+          importValue: 25_000_000,
+          exportQty: 3,
+          exportValue: 15_000_000,
+          closingQty: 12,
+          closingValue: 60_000_000,
+        },
+      ],
+    });
+    mockProjectXntSummary.mockResolvedValue([
+      {
+        projectCode: 'DA-2026-RM2',
+        projectName: 'Dự án Cầu Rạch Miễu 2',
+        materialCode: 'VT-THEP-001',
+        materialName: 'Thép hình H300',
+        unit: 'Cây',
+        sourceType: 'direct',
+        importWarehouseName: 'Đưa thẳng công trình',
+        exportWarehouseName: 'Kho dự án RM2',
+        openingQty: 0,
+        openingValue: 0,
+        importQty: 20,
+        importValue: 100_000_000,
+        exportQty: 10,
+        exportValue: 50_000_000,
+        closingQty: 10,
+        closingValue: 50_000_000,
+      },
+    ]);
+    mockProjectXntDetail.mockResolvedValue([
+      {
+        projectCode: 'DA-2026-RM2',
+        projectName: 'Dự án Cầu Rạch Miễu 2',
+        approvedDate: '15/12/2026',
+        ticketCode: 'NK-2026-010',
+        materialCode: 'VT-THEP-001',
+        materialName: 'Thép hình H300',
+        unit: 'Cây',
+        warehouseName: 'Kho dự án RM2',
+        sourceType: 'warehouse',
+        importQty: 10,
+        importUnitPrice: 5_000_000,
+        importAmount: 50_000_000,
+        exportQty: 0,
+        exportUnitPrice: 0,
+        exportAmount: 0,
+      },
+    ]);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(MemoryRouter, null, createElement(WarehouseReportsPage)),
+        ),
+      );
+    });
+
+    await vi.waitFor(() => {
+      const normalized = container.textContent?.replace(/\u00a0/g, ' ') ?? '';
+      expect(normalized).toContain('Báo cáo Xuất – Nhập – Tồn (Mẫu Kế toán)');
+      expect(normalized).toContain('Vật tư chính');
+      expect(normalized).toContain('60.000.000 VNĐ');
+    });
+
+    // Switch to Tab 2: Tổng XNT dự án
+    const tab2 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
+      btn.textContent?.includes('Tổng XNT dự án'),
+    ) as HTMLButtonElement;
+    expect(tab2).toBeDefined();
+    await act(async () => {
+      tab2.click();
+    });
+
+    await vi.waitFor(() => {
+      expect(mockProjectXntSummary).toHaveBeenCalled();
+      expect(container.textContent).toContain('Dự án Cầu Rạch Miễu 2');
+      expect(container.textContent).toContain('Đưa thẳng công trình');
+    });
+
+    // Click Source Type segmented pill "Đưa thẳng công trình"
+    const directPill = [...container.querySelectorAll('[aria-label="Lọc nguồn vật tư XNT"] button')].find(
+      btn => btn.textContent?.trim() === 'Đưa thẳng công trình',
+    ) as HTMLButtonElement;
+    expect(directPill).toBeDefined();
+    await act(async () => {
+      directPill.click();
+    });
+
+    await vi.waitFor(() => {
+      expect(mockProjectXntSummary).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sourceType: 'direct' }),
+      );
+    });
+
+    // Switch to Tab 3: Chi tiết XNT dự án
+    const tab3 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
+      btn.textContent?.includes('Chi tiết XNT dự án'),
+    ) as HTMLButtonElement;
+    expect(tab3).toBeDefined();
+    await act(async () => {
+      tab3.click();
+    });
+
+    await vi.waitFor(() => {
+      const normalized = container.textContent?.replace(/\u00a0/g, ' ') ?? '';
+      expect(mockProjectXntDetail).toHaveBeenCalled();
+      expect(normalized).toContain('NK-2026-010');
+      expect(normalized).toContain('5.000.000 VNĐ');
+    });
+
+    // Export 3-sheet workbook
+    const exportBtn = [...container.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('Xuất Excel (3 sheet)'),
+    ) as HTMLButtonElement;
+    expect(exportBtn).toBeDefined();
+    await act(async () => {
+      exportBtn.click();
+    });
+    expect(mockDownloadAccountingWorkbook).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides Giá trị / Đơn giá / Thành tiền columns in Accounting XNT tables when user lacks price visibility', async () => {
+    mockUseCanViewWmsPrices.mockReturnValue(false);
+    mockAccountingSummary.mockResolvedValue({
+      dateFrom: null,
+      dateTo: null,
+      rows: [
+        {
+          warehouseId: 'wh-general',
+          warehouseName: 'Vật tư chính',
+          materialCode: 'VT-THEP-001',
+          materialName: 'Thép hình H300',
+          unit: 'Cây',
+          openingQty: 10,
+          openingValue: 50_000_000,
+          importQty: 5,
+          importValue: 25_000_000,
+          exportQty: 3,
+          exportValue: 15_000_000,
+          closingQty: 12,
+          closingValue: 60_000_000,
+        },
+      ],
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(MemoryRouter, null, createElement(WarehouseReportsPage)),
+        ),
+      );
+    });
+
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('Vật tư chính');
+    });
+
+    expect(container.textContent).not.toContain('Giá trị');
+    expect(container.textContent).not.toContain('60.000.000 VNĐ');
   });
 });

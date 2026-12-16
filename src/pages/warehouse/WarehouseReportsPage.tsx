@@ -22,6 +22,7 @@ import { formatCurrencyFull } from '../../utils/formatCurrency';
 import { reportsService } from '../../services/reportsService';
 import { queryKeys } from '../../services/queryKeys';
 import { useProjects } from '../../hooks/useProjects';
+import AccountingXntReportsSection from './reports/AccountingXntReportsSection';
 
 const KIND_LABELS: Record<string, string> = {
   import: 'Nhập kho',
@@ -277,6 +278,8 @@ export default function WarehouseReportsPage() {
           </TableShell>
         </div>
       </SectionCard>
+
+      <AccountingXntReportsSection projects={projects} />
 
       <SectionCard
         ref={pendingSectionRef}

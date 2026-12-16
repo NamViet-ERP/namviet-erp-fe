@@ -40,6 +40,8 @@ import {
   buildStocktakeTabs,
   exportStocktakesCsv,
   filterStocktakes,
+  getCompanyWarehouseShortLabel,
+  isCompanyWarehouseId,
   toStocktakeUpdateDto,
 } from './stocktakeHelpers';
 
@@ -290,7 +292,15 @@ export default function StocktakeListPage() {
               </td>
               <td className="table-cell"><Badge status={st.status} /></td>
               <td className="table-cell font-medium">
-                <div>{st.warehouseName}</div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span>{st.warehouseName}</span>
+                  {isCompanyWarehouseId(st.warehouseId) ? (
+                    <StatusBadge
+                      tone="primary"
+                      label={getCompanyWarehouseShortLabel(st.warehouseId) ?? 'Kho công ty'}
+                    />
+                  ) : null}
+                </div>
                 {st.warehouseId ? <span className="entity-code">{st.warehouseId}</span> : null}
               </td>
               <td className="table-cell"><Badge status={st.condition} /></td>

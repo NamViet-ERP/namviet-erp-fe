@@ -4,7 +4,7 @@ import FormField from './FormField';
 
 export type SelectFieldOption =
   | string
-  | { value: string; label: string; disabled?: boolean };
+  | { value: string; label: string; disabled?: boolean; group?: string };
 
 export interface SelectFieldProps {
   id?: string;
@@ -29,7 +29,9 @@ export interface SelectFieldProps {
 }
 
 function normalizeOption(opt: SelectFieldOption) {
-  return typeof opt === 'string' ? { value: opt, label: opt, disabled: false } : opt;
+  return typeof opt === 'string'
+    ? { value: opt, label: opt, disabled: false, group: undefined }
+    : opt;
 }
 
 /** Canonical labeled `<select>` control supporting standard form (`FormField`) and HRM (`.hrm-field`) layouts. */
@@ -120,11 +122,42 @@ export default function SelectField({
         onBlur={onBlur}
       >
         {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
-        {normalized.map(opt => (
-          <option key={opt.value} value={opt.value} disabled={opt.disabled}>
-            {opt.label}
-          </option>
-        ))}
+        {(() => {
+          const hasGroups = normalized.some(opt => Boolean(opt.group));
+          if (!hasGroups) {
+            return normalized.map(opt => (
+              <option key={opt.value} value={opt.value} disabled={opt.disabled}>
+                {opt.label}
+              </option>
+            ));
+          }
+          const groups: Array<{ label: string | undefined; items: typeof normalized }> = [];
+          for (const opt of normalized) {
+            const last = groups[groups.length - 1];
+            if (last && last.label === opt.group) {
+              last.items.push(opt);
+            } else {
+              groups.push({ label: opt.group, items: [opt] });
+            }
+          }
+          return groups.map((grp, idx) =>
+            grp.label ? (
+              <optgroup key={`${grp.label}-${idx}`} label={grp.label}>
+                {grp.items.map(opt => (
+                  <option key={opt.value} value={opt.value} disabled={opt.disabled}>
+                    {opt.label}
+                  </option>
+                ))}
+              </optgroup>
+            ) : (
+              grp.items.map(opt => (
+                <option key={opt.value} value={opt.value} disabled={opt.disabled}>
+                  {opt.label}
+                </option>
+              ))
+            ),
+          );
+        })()}
         {showLegacy ? <option value={safeTrimmed}>{safeTrimmed}</option> : null}
       </select>
     </div>

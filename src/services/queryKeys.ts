@@ -96,6 +96,7 @@ export const queryKeys = {
   },
   stock: {
     matrix: ['stock', 'matrix'] as const,
+    warehouseInventory: (warehouseId: string) => ['stock', 'warehouse', warehouseId] as const,
   },
   categories: {
     tree: ['categories', 'tree'] as const,
@@ -266,6 +267,12 @@ export const queryKeys = {
       ['wms-reports', 'movement', dateFrom, dateTo] as const,
     stock: (projectCode: string) => ['wms-reports', 'stock', projectCode] as const,
     pending: ['wms-reports', 'pending'] as const,
+    accountingSummary: (dateFrom: string, dateTo: string) =>
+      ['wms-reports', 'accounting-summary', dateFrom, dateTo] as const,
+    projectXntSummary: (dateFrom: string, dateTo: string, projectCode: string, sourceType: string) =>
+      ['wms-reports', 'project-xnt-summary', dateFrom, dateTo, projectCode, sourceType] as const,
+    projectXntDetail: (dateFrom: string, dateTo: string, projectCode: string, sourceType: string) =>
+      ['wms-reports', 'project-xnt-detail', dateFrom, dateTo, projectCode, sourceType] as const,
   },
   lowStockAlerts: {
     all: ['wms-alerts', 'low-stock'] as const,

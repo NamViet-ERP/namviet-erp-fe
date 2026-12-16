@@ -9,15 +9,18 @@ import QtyStepper from '../../components/ui/QtyStepper';
 import SelectField from '../../components/ui/SelectField';
 import { showToast } from '../../components/ui/Toast';
 import { useProjectInventory } from '../../hooks/useProjects';
-import { useCreateStocktake } from '../../hooks/useStocktakes';
+import { useCreateStocktake, useWarehouseInventory } from '../../hooks/useStocktakes';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { fmtStocktakeDiff } from '../../lib/wms/stockQtyFormat';
 import type { Material } from '../../types';
 import type { WarehouseProjectApiDto } from '../../types/wms';
 import {
   buildStocktakeCreateDto,
+  COMPANY_WAREHOUSES,
   createEmptyStocktakeForm,
   diffTone,
+  isCompanyWarehouseId,
+  resolveStocktakeWarehouseName,
   validateStocktakeForm,
   type FormErrors,
   type FormItem,
@@ -42,17 +45,25 @@ export default function StocktakeCreateModal({
   const [errors, setErrors] = useState<FormErrors>({});
   const populatedProjectRef = useRef<string | null>(null);
 
-  const { data: projectInventory = [], isFetching: isInventoryFetching } = useProjectInventory(
-    isOpen && form.projectCode ? form.projectCode : undefined,
+  const isCompanyWarehouse = isCompanyWarehouseId(form.projectCode);
+
+  const { data: projectInventory = [], isFetching: isProjectFetching } = useProjectInventory(
+    isOpen && form.projectCode && !isCompanyWarehouse ? form.projectCode : undefined,
+  );
+  const { data: warehouseInventory = [], isFetching: isWarehouseFetching } = useWarehouseInventory(
+    isOpen && form.projectCode && isCompanyWarehouse ? form.projectCode : undefined,
   );
 
+  const activeInventory = isCompanyWarehouse ? warehouseInventory : projectInventory;
+  const isInventoryFetching = isCompanyWarehouse ? isWarehouseFetching : isProjectFetching;
+
   const inventoryByCode = useMemo(
-    () => new Map(projectInventory.map(row => [row.materialCode, row.actualInventoryQty])),
-    [projectInventory],
+    () => new Map(activeInventory.map(row => [row.materialCode, row.actualInventoryQty])),
+    [activeInventory],
   );
   const inventoryNameByCode = useMemo(
-    () => new Map(projectInventory.map(row => [row.materialCode, row.materialName])),
-    [projectInventory],
+    () => new Map(activeInventory.map(row => [row.materialCode, row.materialName])),
+    [activeInventory],
   );
 
   useEffect(() => {
@@ -62,13 +73,13 @@ export default function StocktakeCreateModal({
     }
     if (populatedProjectRef.current === form.projectCode) return;
 
-    if (projectInventory.length > 0) {
+    if (activeInventory.length > 0) {
       populatedProjectRef.current = form.projectCode;
       setForm(prev =>
         prev.projectCode === form.projectCode
           ? {
               ...prev,
-              items: projectInventory.map(r => ({
+              items: activeInventory.map(r => ({
                 materialCode: r.materialCode,
                 systemQty: String(r.actualInventoryQty ?? 0),
                 actualQty: String(r.actualInventoryQty ?? 0),
@@ -85,7 +96,7 @@ export default function StocktakeCreateModal({
           : prev,
       );
     }
-  }, [isOpen, form.projectCode, projectInventory, isInventoryFetching]);
+  }, [isOpen, form.projectCode, activeInventory, isInventoryFetching]);
 
   const resetAndClose = () => {
     populatedProjectRef.current = null;
@@ -98,7 +109,7 @@ export default function StocktakeCreateModal({
     const errs = validateStocktakeForm(form);
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
-    const whName = projects.find(p => p.projectCode === form.projectCode)?.projectName ?? form.projectCode;
+    const whName = resolveStocktakeWarehouseName(form.projectCode, projects);
     const dto = buildStocktakeCreateDto(form, whName, materials, inventoryNameByCode);
     try {
       const created = await createMutation.mutateAsync(dto);
@@ -158,17 +169,28 @@ export default function StocktakeCreateModal({
       <div className="space-y-4 modal-form-bordered">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <SelectField
-            label="Kho dự án kiểm kê"
+            label="Kho kiểm kê"
             required
             error={errors.projectCode}
-            placeholder="— Chọn kho dự án —"
+            placeholder="— Chọn kho kiểm kê —"
             value={form.projectCode}
             onChange={projectCode => {
               populatedProjectRef.current = null;
               setForm(prev => ({ ...createEmptyStocktakeForm(), projectCode, note: prev.note }));
               setErrors({});
             }}
-            options={projects.map(p => ({ value: p.projectCode, label: formatProjectNameWithCode(p.projectCode, p.projectName) }))}
+            options={[
+              ...COMPANY_WAREHOUSES.map(w => ({
+                value: w.id,
+                label: w.name,
+                group: 'Kho công ty',
+              })),
+              ...projects.map(p => ({
+                value: p.projectCode,
+                label: formatProjectNameWithCode(p.projectCode, p.projectName),
+                group: 'Kho dự án',
+              })),
+            ]}
           />
           <FormField label="Ghi chú">
             <input
@@ -195,14 +217,14 @@ export default function StocktakeCreateModal({
         </div>
 
         {!form.projectCode && (
-          <p className="text-xs text-[var(--md-on-surface-variant)] mb-2">Chọn kho dự án để hiển thị vật tư kiểm kê.</p>
+          <p className="text-xs text-[var(--md-on-surface-variant)] mb-2">Chọn kho kiểm kê để hiển thị vật tư kiểm kê.</p>
         )}
-        {form.projectCode && isInventoryFetching && projectInventory.length === 0 && (
-          <p className="text-xs text-[var(--md-primary)] mb-2">Đang tải danh sách vật tư từ kho dự án...</p>
+        {form.projectCode && isInventoryFetching && activeInventory.length === 0 && (
+          <p className="text-xs text-[var(--md-primary)] mb-2">Đang tải danh sách vật tư từ kho đã chọn...</p>
         )}
-        {form.projectCode && !isInventoryFetching && projectInventory.length === 0 && (
+        {form.projectCode && !isInventoryFetching && activeInventory.length === 0 && (
           <p className="text-xs text-[var(--md-on-surface-variant)] mb-2">
-            Kho dự án này hiện chưa có dữ liệu tồn kho. Bạn có thể bấm &quot;+ Thêm dòng&quot; để thêm thủ công.
+            Kho này hiện chưa có dữ liệu tồn kho. Bạn có thể bấm &quot;+ Thêm dòng&quot; để thêm thủ công.
           </p>
         )}
         {errors.items && <p className="text-[var(--md-error)] text-xs mb-2">{errors.items}</p>}
