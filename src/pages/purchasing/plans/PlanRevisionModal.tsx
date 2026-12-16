@@ -3,6 +3,18 @@ import { Check, ChevronDown, ChevronUp, Plus, Search, Send, Trash2, XCircle } fr
 import PurchaseItemAutocomplete, {
   type UnifiedPurchaseItem,
 } from '../../../components/purchasing/PurchaseItemAutocomplete';
+import PurchasePlanLineDetailRow from '../../../components/purchasing/PurchasePlanLineDetailRow';
+import {
+  currencyToDraft,
+  dateToDraft,
+  emptyLine,
+  numToDraft,
+  parseOptionalCurrency,
+  resolveDraftStageAmount,
+  type DraftLine,
+  type PurchasePlanLineType,
+} from '../../../components/purchasing/createPurchasePlanDraft';
+import { applyDraftLinePatch } from '../../../components/purchasing/useCreatePurchasePlanForm';
 import Button from '../../../components/ui/Button';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
 import Modal from '../../../components/ui/Modal';
@@ -21,6 +33,7 @@ import {
   useUpdatePurchasePlanRevision,
 } from '../../../hooks/usePurchasePlans';
 import { useServiceExpenseItems } from '../../../hooks/useServiceExpenseItems';
+import { useSuppliers } from '../../../hooks/useSuppliers';
 import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
@@ -28,6 +41,7 @@ import type {
   PurchasePlanRevisionApiDto,
   PurchasePlanRevisionLineApiDto,
   PurchasePlanRevisionLineDiffApiDto,
+  SupplierMaterialRiskApiDto,
   UpdatePurchasePlanRevisionLineRequest,
 } from '../../../types/api/purchasingApi';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
@@ -53,6 +67,27 @@ type EditablePlanLineState = {
   quantity: string;
   kgPerUnit: string;
   budgetUnitPrice: string;
+  proposalKgPerUnit: string;
+  proposalUnitPrice: string;
+  proposalAmount: string;
+  proposalSupplierName: string;
+  proposalNote: string;
+  proposalStatus: string;
+  purchaseKgPerUnit: string;
+  purchaseUnitPrice: string;
+  purchaseAmount: string;
+  purchaseSupplierName: string;
+  purchaseNote: string;
+  selectedUnitPrice: string;
+  selectedKgPerUnit: string;
+  selectedAmount: string;
+  selectedSupplierName: string;
+  selectionReason: string;
+  lockProposalAmount: boolean;
+  lockPurchaseAmount: boolean;
+  lockSelectedAmount: boolean;
+  purchaseStatus: string;
+  actualReceiptDate: string;
   requiredDate: string;
   expectedDeliveryDate: string;
   lineNote: string;
@@ -65,7 +100,11 @@ type EditablePlanLineState = {
   beforeBudgetAmount?: number | null;
   changeType: string;
   removed: boolean;
+  initialSignature?: string | null;
+  serverDetailModified?: boolean;
 };
+
+const EMPTY_RISKS: SupplierMaterialRiskApiDto[] = [];
 
 function parseOptionalPositiveNum(raw: string): number | null {
   const normalized = raw.trim().replace(',', '.');
@@ -74,11 +113,182 @@ function parseOptionalPositiveNum(raw: string): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-const LINE_TYPE_LABELS: Record<string, string> = {
-  material: 'Vật tư kho',
-  service: 'Dịch vụ',
-  expense: 'Chi phí ngoài',
-};
+function normalizeLineType(raw?: string | null): PurchasePlanLineType {
+  return raw === 'service' || raw === 'expense' ? raw : 'material';
+}
+
+function serializeLineDetails(line: EditablePlanLineState): string {
+  return JSON.stringify([
+    line.lineType,
+    line.unit.trim(),
+    line.systemName.trim(),
+    line.category.trim(),
+    line.spec.trim(),
+    line.description.trim(),
+    line.kgPerUnit.trim(),
+    line.requiredDate.trim(),
+    line.expectedDeliveryDate.trim(),
+    line.lineNote.trim(),
+    line.proposalKgPerUnit.trim(),
+    line.proposalUnitPrice.trim(),
+    line.proposalSupplierName.trim(),
+    line.proposalNote.trim(),
+    line.proposalStatus.trim(),
+    line.purchaseKgPerUnit.trim(),
+    line.purchaseUnitPrice.trim(),
+    line.purchaseSupplierName.trim(),
+    line.purchaseNote.trim(),
+    line.selectedUnitPrice.trim(),
+    line.selectedKgPerUnit.trim(),
+    line.selectedSupplierName.trim(),
+    line.selectionReason.trim(),
+  ]);
+}
+
+function toDraftLine(line: EditablePlanLineState): DraftLine {
+  const base = emptyLine(normalizeLineType(line.lineType));
+  return {
+    ...base,
+    key: line.key,
+    sourcePlanLineId: line.planLineId,
+    orderedQty: line.orderedQty,
+    materialCode: line.materialCode,
+    productName: line.productName,
+    unit: line.unit,
+    quantity: line.quantity,
+    systemName: line.systemName,
+    category: line.category,
+    spec: line.spec,
+    description: line.description,
+    lineNote: line.lineNote,
+    kgPerUnit: line.kgPerUnit,
+    purchaseStatus: line.purchaseStatus,
+    budgetUnitPrice: line.budgetUnitPrice,
+    proposalKgPerUnit: line.proposalKgPerUnit,
+    proposalUnitPrice: line.proposalUnitPrice,
+    proposalAmount: line.proposalAmount,
+    proposalSupplierName: line.proposalSupplierName,
+    proposalNote: line.proposalNote,
+    proposalStatus: line.proposalStatus,
+    purchaseKgPerUnit: line.purchaseKgPerUnit,
+    purchaseUnitPrice: line.purchaseUnitPrice,
+    purchaseAmount: line.purchaseAmount,
+    purchaseSupplierName: line.purchaseSupplierName,
+    purchaseNote: line.purchaseNote,
+    selectedUnitPrice: line.selectedUnitPrice,
+    selectedKgPerUnit: line.selectedKgPerUnit,
+    selectedAmount: line.selectedAmount,
+    selectedSupplierName: line.selectedSupplierName,
+    selectionReason: line.selectionReason,
+    expectedDeliveryDate: line.expectedDeliveryDate,
+    actualReceiptDate: line.actualReceiptDate,
+    requiredDate: line.requiredDate,
+    lockProposalAmount: line.lockProposalAmount,
+    lockPurchaseAmount: line.lockPurchaseAmount,
+    lockSelectedAmount: line.lockSelectedAmount,
+  };
+}
+
+function toDraftLineFromSnapshot(
+  matchedLine: PurchasePlanRevisionLineApiDto | undefined,
+  diff: PurchasePlanRevisionLineDiffApiDto,
+  rowKey: string,
+): DraftLine {
+  const lineType = normalizeLineType(
+    diff.afterLineType ?? diff.beforeLineType ?? matchedLine?.lineType,
+  );
+  const isMaterial = lineType === 'material';
+  const base = emptyLine(lineType);
+  return {
+    ...base,
+    key: rowKey,
+    sourcePlanLineId: matchedLine?.planLineId ?? diff.planLineId ?? null,
+    orderedQty: matchedLine?.orderedQty ?? 0,
+    materialCode: matchedLine?.materialCode ?? diff.materialCode ?? '',
+    productName: matchedLine?.productName ?? diff.productName ?? '',
+    unit: matchedLine?.unit ?? diff.unit ?? '',
+    quantity: String(matchedLine?.quantity ?? diff.afterQuantity ?? diff.beforeQuantity ?? 0),
+    systemName: matchedLine?.systemName ?? '',
+    category: matchedLine?.category ?? '',
+    spec: matchedLine?.spec ?? '',
+    description: matchedLine?.description ?? '',
+    lineNote: matchedLine?.lineNote ?? diff.afterLineNote ?? diff.beforeLineNote ?? '',
+    kgPerUnit: isMaterial ? numToDraft(matchedLine?.kgPerUnit) : '',
+    budgetUnitPrice: currencyToDraft(
+      matchedLine?.budgetUnitPrice ?? diff.afterBudgetUnitPrice ?? diff.beforeBudgetUnitPrice,
+    ),
+    budgetAmount: currencyToDraft(
+      matchedLine?.budgetAmount ?? diff.afterBudgetAmount ?? diff.beforeBudgetAmount,
+    ),
+    proposalKgPerUnit: isMaterial ? numToDraft(matchedLine?.proposalKgPerUnit) : '',
+    proposalUnitPrice: currencyToDraft(matchedLine?.proposalUnitPrice),
+    proposalAmount: currencyToDraft(matchedLine?.proposalAmount),
+    proposalSupplierName: matchedLine?.proposalSupplierName ?? '',
+    proposalNote: matchedLine?.proposalNote ?? '',
+    proposalStatus: matchedLine?.proposalStatus ?? '',
+    purchaseKgPerUnit: isMaterial ? numToDraft(matchedLine?.purchaseKgPerUnit) : '',
+    purchaseUnitPrice: currencyToDraft(matchedLine?.purchaseUnitPrice),
+    purchaseAmount: currencyToDraft(matchedLine?.purchaseAmount),
+    purchaseSupplierName: matchedLine?.purchaseSupplierName ?? '',
+    purchaseNote: matchedLine?.purchaseNote ?? '',
+    selectedUnitPrice: currencyToDraft(matchedLine?.selectedUnitPrice),
+    selectedKgPerUnit: isMaterial ? numToDraft(matchedLine?.selectedKgPerUnit) : '',
+    selectedAmount: currencyToDraft(matchedLine?.selectedAmount),
+    selectedSupplierName: matchedLine?.selectedSupplierName ?? '',
+    selectionReason: matchedLine?.selectionReason ?? '',
+    requiredDate: dateToDraft(matchedLine?.requiredDate),
+    expectedDeliveryDate: dateToDraft(matchedLine?.expectedDeliveryDate),
+    lockBudgetAmount: true,
+    lockProposalAmount: matchedLine?.proposalAmount != null,
+    lockPurchaseAmount: matchedLine?.purchaseAmount != null,
+    lockSelectedAmount: matchedLine?.selectedAmount != null,
+  };
+}
+
+function applyDraftPatchToEditableLine(
+  line: EditablePlanLineState,
+  patch: Partial<DraftLine>,
+): EditablePlanLineState {
+  const nextDraft = applyDraftLinePatch(toDraftLine(line), patch);
+  return {
+    ...line,
+    lineType: nextDraft.lineType,
+    materialCode: nextDraft.materialCode,
+    productName: nextDraft.productName,
+    unit: nextDraft.unit,
+    quantity: nextDraft.quantity,
+    systemName: nextDraft.systemName,
+    category: nextDraft.category,
+    spec: nextDraft.spec,
+    description: nextDraft.description,
+    lineNote: nextDraft.lineNote,
+    kgPerUnit: nextDraft.kgPerUnit,
+    purchaseStatus: nextDraft.purchaseStatus,
+    budgetUnitPrice: nextDraft.budgetUnitPrice,
+    proposalKgPerUnit: nextDraft.proposalKgPerUnit,
+    proposalUnitPrice: nextDraft.proposalUnitPrice,
+    proposalAmount: nextDraft.proposalAmount,
+    proposalSupplierName: nextDraft.proposalSupplierName,
+    proposalNote: nextDraft.proposalNote,
+    proposalStatus: nextDraft.proposalStatus,
+    purchaseKgPerUnit: nextDraft.purchaseKgPerUnit,
+    purchaseUnitPrice: nextDraft.purchaseUnitPrice,
+    purchaseAmount: nextDraft.purchaseAmount,
+    purchaseSupplierName: nextDraft.purchaseSupplierName,
+    purchaseNote: nextDraft.purchaseNote,
+    selectedUnitPrice: nextDraft.selectedUnitPrice,
+    selectedKgPerUnit: nextDraft.selectedKgPerUnit,
+    selectedAmount: nextDraft.selectedAmount,
+    selectedSupplierName: nextDraft.selectedSupplierName,
+    selectionReason: nextDraft.selectionReason,
+    expectedDeliveryDate: nextDraft.expectedDeliveryDate,
+    actualReceiptDate: nextDraft.actualReceiptDate,
+    requiredDate: nextDraft.requiredDate,
+    lockProposalAmount: nextDraft.lockProposalAmount,
+    lockPurchaseAmount: nextDraft.lockPurchaseAmount,
+    lockSelectedAmount: nextDraft.lockSelectedAmount,
+  };
+}
 
 function computePlanLineBudgetAmount(
   qty: number,
@@ -113,7 +323,20 @@ function toEditableLines(
   return lines.map((line, idx) => {
     const diff = line.planLineId != null ? diffByPlanLineId.get(line.planLineId) : undefined;
     const isNew = line.planLineId == null;
-    return {
+    const isMaterial = normalizeLineType(line.lineType) === 'material';
+    const beforeQuantity = diff?.beforeQuantity ?? (isNew ? null : line.quantity);
+    const beforeBudgetUnitPrice = diff?.beforeBudgetUnitPrice ?? (isNew ? null : (line.budgetUnitPrice ?? 0));
+    const initialQtyMatchesBefore =
+      beforeQuantity == null || Math.abs((line.quantity ?? 0) - beforeQuantity) <= 1e-6;
+    const initialPriceMatchesBefore =
+      beforeBudgetUnitPrice == null
+      || Math.abs((line.budgetUnitPrice ?? 0) - beforeBudgetUnitPrice) <= 1e-6;
+    const serverDetailModified =
+      (diff?.changeType ?? '').toLowerCase() === 'modified'
+      && initialQtyMatchesBefore
+      && initialPriceMatchesBefore;
+
+    const state: EditablePlanLineState = {
       key: line.planLineId != null ? `pl-${line.planLineId}` : `new-${idx}`,
       planLineId: line.planLineId ?? null,
       lineType: line.lineType || 'material',
@@ -125,19 +348,38 @@ function toEditableLines(
       description: line.description ?? '',
       unit: line.unit ?? '',
       quantity: String(line.quantity ?? 0),
-      kgPerUnit: line.kgPerUnit != null ? String(line.kgPerUnit) : '',
+      kgPerUnit: isMaterial ? numToDraft(line.kgPerUnit) : '',
       budgetUnitPrice: String(line.budgetUnitPrice ?? 0),
-      requiredDate: line.requiredDate ? String(line.requiredDate).slice(0, 10) : '',
-      expectedDeliveryDate: line.expectedDeliveryDate
-        ? String(line.expectedDeliveryDate).slice(0, 10)
-        : '',
+      proposalKgPerUnit: isMaterial ? numToDraft(line.proposalKgPerUnit) : '',
+      proposalUnitPrice: currencyToDraft(line.proposalUnitPrice),
+      proposalAmount: currencyToDraft(line.proposalAmount),
+      proposalSupplierName: line.proposalSupplierName ?? '',
+      proposalNote: line.proposalNote ?? '',
+      proposalStatus: line.proposalStatus ?? '',
+      purchaseKgPerUnit: isMaterial ? numToDraft(line.purchaseKgPerUnit) : '',
+      purchaseUnitPrice: currencyToDraft(line.purchaseUnitPrice),
+      purchaseAmount: currencyToDraft(line.purchaseAmount),
+      purchaseSupplierName: line.purchaseSupplierName ?? '',
+      purchaseNote: line.purchaseNote ?? '',
+      selectedUnitPrice: currencyToDraft(line.selectedUnitPrice),
+      selectedKgPerUnit: isMaterial ? numToDraft(line.selectedKgPerUnit) : '',
+      selectedAmount: currencyToDraft(line.selectedAmount),
+      selectedSupplierName: line.selectedSupplierName ?? '',
+      selectionReason: line.selectionReason ?? '',
+      lockProposalAmount: line.proposalAmount != null,
+      lockPurchaseAmount: line.purchaseAmount != null,
+      lockSelectedAmount: line.selectedAmount != null,
+      purchaseStatus: '',
+      actualReceiptDate: '',
+      requiredDate: dateToDraft(line.requiredDate),
+      expectedDeliveryDate: dateToDraft(line.expectedDeliveryDate),
       lineNote: line.lineNote ?? '',
       orderedQty: line.orderedQty ?? 0,
       receivedQty: line.receivedQty ?? 0,
       defectQty: line.defectQty ?? 0,
       factoryIssuedQty: line.factoryIssuedQty ?? 0,
-      beforeQuantity: diff?.beforeQuantity ?? (isNew ? null : line.quantity),
-      beforeBudgetUnitPrice: diff?.beforeBudgetUnitPrice ?? (isNew ? null : (line.budgetUnitPrice ?? 0)),
+      beforeQuantity,
+      beforeBudgetUnitPrice,
       beforeBudgetAmount:
         diff?.beforeBudgetAmount
         ?? (isNew
@@ -146,7 +388,10 @@ function toEditableLines(
             ?? computePlanLineBudgetAmount(line.quantity ?? 0, line.budgetUnitPrice ?? 0, line.kgPerUnit))),
       changeType: diff?.changeType ?? (isNew ? 'added' : 'unchanged'),
       removed: (diff?.changeType ?? '').toLowerCase() === 'removed',
+      serverDetailModified,
     };
+    state.initialSignature = isNew ? null : serializeLineDetails(state);
+    return state;
   });
 }
 
@@ -158,7 +403,10 @@ function computeEffectiveChangeType(line: EditablePlanLineState): string {
   const qtyChanged = line.beforeQuantity != null && Math.abs(qty - line.beforeQuantity) > 1e-6;
   const priceChanged =
     line.beforeBudgetUnitPrice != null && Math.abs(price - line.beforeBudgetUnitPrice) > 1e-6;
-  return qtyChanged || priceChanged ? 'modified' : 'unchanged';
+  const detailChanged =
+    Boolean(line.serverDetailModified)
+    || (line.initialSignature != null && serializeLineDetails(line) !== line.initialSignature);
+  return qtyChanged || priceChanged || detailChanged ? 'modified' : 'unchanged';
 }
 
 function getLineMinQty(line: {
@@ -261,8 +509,10 @@ export function PlanRevisionModal({
     { all: true },
     { enabled: isOpen && canEdit },
   );
+  const { data: suppliersPage } = useSuppliers({ all: true }, { enabled: isOpen });
   const materials = materialsPage?.items ?? [];
   const serviceItems = serviceItemsPage?.items ?? [];
+  const suppliers = useMemo(() => suppliersPage?.items ?? [], [suppliersPage?.items]);
 
   const busy =
     updateMutation.isPending
@@ -372,23 +622,43 @@ export function PlanRevisionModal({
   const buildUpdatePayload = () => {
     const linesPayload: UpdatePurchasePlanRevisionLineRequest[] = lineStates
       .filter(l => !l.removed)
-      .map(l => ({
-        planLineId: l.planLineId ?? null,
-        lineType: l.lineType || 'material',
-        systemName: l.systemName.trim() || null,
-        category: l.category.trim() || null,
-        materialCode: l.materialCode.trim() || null,
-        productName: l.productName.trim(),
-        spec: l.spec.trim() || null,
-        description: l.description.trim() || null,
-        unit: l.unit.trim() || 'Cái',
-        quantity: Number(String(l.quantity).replace(',', '.')) || 0,
-        kgPerUnit: parseOptionalPositiveNum(l.kgPerUnit),
-        budgetUnitPrice: parseCurrencyInput(l.budgetUnitPrice),
-        requiredDate: l.requiredDate.trim() || null,
-        expectedDeliveryDate: l.expectedDeliveryDate.trim() || null,
-        lineNote: l.lineNote.trim() || null,
-      }));
+      .map(l => {
+        const isMaterial = normalizeLineType(l.lineType) === 'material';
+        const draft = toDraftLine(l);
+        return {
+          planLineId: l.planLineId ?? null,
+          lineType: l.lineType || 'material',
+          systemName: l.systemName.trim() || null,
+          category: l.category.trim() || null,
+          materialCode: l.materialCode.trim() || null,
+          productName: l.productName.trim(),
+          spec: l.spec.trim() || null,
+          description: l.description.trim() || null,
+          unit: l.unit.trim() || 'Cái',
+          quantity: Number(String(l.quantity).replace(',', '.')) || 0,
+          kgPerUnit: isMaterial ? parseOptionalPositiveNum(l.kgPerUnit) : null,
+          budgetUnitPrice: parseCurrencyInput(l.budgetUnitPrice),
+          proposalKgPerUnit: isMaterial ? parseOptionalPositiveNum(l.proposalKgPerUnit) : null,
+          proposalUnitPrice: parseOptionalCurrency(l.proposalUnitPrice),
+          proposalAmount: resolveDraftStageAmount(draft, 'proposal', 'excel'),
+          proposalSupplierName: l.proposalSupplierName.trim() || null,
+          proposalNote: l.proposalNote.trim() || null,
+          proposalStatus: l.proposalStatus.trim() || null,
+          purchaseKgPerUnit: isMaterial ? parseOptionalPositiveNum(l.purchaseKgPerUnit) : null,
+          purchaseUnitPrice: parseOptionalCurrency(l.purchaseUnitPrice),
+          purchaseAmount: resolveDraftStageAmount(draft, 'purchase', 'excel'),
+          purchaseSupplierName: l.purchaseSupplierName.trim() || null,
+          purchaseNote: l.purchaseNote.trim() || null,
+          selectedUnitPrice: parseOptionalCurrency(l.selectedUnitPrice),
+          selectedKgPerUnit: isMaterial ? parseOptionalPositiveNum(l.selectedKgPerUnit) : null,
+          selectedAmount: resolveDraftStageAmount(draft, 'selected', 'excel'),
+          selectedSupplierName: l.selectedSupplierName.trim() || null,
+          selectionReason: l.selectionReason.trim() || null,
+          requiredDate: l.requiredDate.trim() || null,
+          expectedDeliveryDate: l.expectedDeliveryDate.trim() || null,
+          lineNote: l.lineNote.trim() || null,
+        };
+      });
     return {
       reason: reason.trim() || null,
       note: note.trim() || null,
@@ -501,7 +771,33 @@ export function PlanRevisionModal({
   };
 
   const updateLine = (key: string, patch: Partial<EditablePlanLineState>) => {
-    setLineStates(prev => prev.map(l => (l.key === key ? { ...l, ...patch } : l)));
+    setLineStates(prev =>
+      prev.map(l => {
+        if (l.key !== key) return l;
+        const draftKeys: Partial<DraftLine> = {};
+        let hasDraftPatch = false;
+        if (patch.quantity !== undefined) {
+          draftKeys.quantity = patch.quantity;
+          hasDraftPatch = true;
+        }
+        if (patch.budgetUnitPrice !== undefined) {
+          draftKeys.budgetUnitPrice = patch.budgetUnitPrice;
+          hasDraftPatch = true;
+        }
+        if (patch.lineType !== undefined) {
+          draftKeys.lineType = normalizeLineType(patch.lineType);
+          hasDraftPatch = true;
+        }
+        const merged = { ...l, ...patch };
+        return hasDraftPatch ? applyDraftPatchToEditableLine(merged, draftKeys) : merged;
+      }),
+    );
+  };
+
+  const updateLineFromDraftPatch = (key: string, patch: Partial<DraftLine>) => {
+    setLineStates(prev =>
+      prev.map(l => (l.key === key ? applyDraftPatchToEditableLine(l, patch) : l)),
+    );
   };
 
   const handleSelectItem = (key: string, item: UnifiedPurchaseItem) => {
@@ -543,6 +839,27 @@ export function PlanRevisionModal({
         quantity: '1',
         kgPerUnit: '',
         budgetUnitPrice: '0',
+        proposalKgPerUnit: '',
+        proposalUnitPrice: '',
+        proposalAmount: '',
+        proposalSupplierName: '',
+        proposalNote: '',
+        proposalStatus: '',
+        purchaseKgPerUnit: '',
+        purchaseUnitPrice: '',
+        purchaseAmount: '',
+        purchaseSupplierName: '',
+        purchaseNote: '',
+        selectedUnitPrice: '',
+        selectedKgPerUnit: '',
+        selectedAmount: '',
+        selectedSupplierName: '',
+        selectionReason: '',
+        lockProposalAmount: false,
+        lockPurchaseAmount: false,
+        lockSelectedAmount: false,
+        purchaseStatus: '',
+        actualReceiptDate: '',
         requiredDate: '',
         expectedDeliveryDate: '',
         lineNote: '',
@@ -555,6 +872,8 @@ export function PlanRevisionModal({
         beforeBudgetAmount: null,
         changeType: 'added',
         removed: false,
+        initialSignature: null,
+        serverDetailModified: false,
       },
     ]);
     setExpandedKeys(prev => ({ ...prev, [newKey]: true }));
@@ -886,8 +1205,6 @@ export function PlanRevisionModal({
                       ?? revisionLineByKey.get(
                         `${(diff.materialCode ?? '').trim().toLowerCase()}|${(diff.productName ?? '').trim().toLowerCase()}`,
                       );
-                    const detailLineType =
-                      diff.afterLineType ?? diff.beforeLineType ?? matchedLine?.lineType ?? 'material';
 
                     const rows: ReactNode[] = [
                       <tr
@@ -952,58 +1269,15 @@ export function PlanRevisionModal({
 
                     if (isExpanded) {
                       rows.push(
-                        <tr key={`${rowKey}-detail`} className="bg-slate-50/70">
-                          <td colSpan={9} className="p-0">
-                            <div className="grid grid-cols-1 gap-3 p-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
-                              <div>
-                                <div className="mb-1 font-medium text-slate-500">Phân loại dòng</div>
-                                <div className="text-slate-800">
-                                  {LINE_TYPE_LABELS[detailLineType] ?? detailLineType}
-                                </div>
-                              </div>
-                              <div>
-                                <div className="mb-1 font-medium text-slate-500">ĐVT</div>
-                                <div className="text-slate-800">{diff.unit || matchedLine?.unit || '—'}</div>
-                              </div>
-                              <div>
-                                <div className="mb-1 font-medium text-slate-500">Hệ</div>
-                                <div className="text-slate-800">{matchedLine?.systemName || '—'}</div>
-                              </div>
-                              <div>
-                                <div className="mb-1 font-medium text-slate-500">Danh mục / Nhóm</div>
-                                <div className="text-slate-800">{matchedLine?.category || '—'}</div>
-                              </div>
-                              <div>
-                                <div className="mb-1 font-medium text-slate-500">Quy cách</div>
-                                <div className="text-slate-800">{matchedLine?.spec || '—'}</div>
-                              </div>
-                              <div>
-                                <div className="mb-1 font-medium text-slate-500">Diễn giải</div>
-                                <div className="text-slate-800">{matchedLine?.description || '—'}</div>
-                              </div>
-                              <div>
-                                <div className="mb-1 font-medium text-slate-500">KG/ĐVT</div>
-                                <div className="text-slate-800 tabular-nums">
-                                  {matchedLine?.kgPerUnit != null ? formatQty(matchedLine.kgPerUnit) : '—'}
-                                </div>
-                              </div>
-                              <div>
-                                <div className="mb-1 font-medium text-slate-500">Ngày cần hàng</div>
-                                <div className="text-slate-800 tabular-nums">
-                                  {matchedLine?.requiredDate ? String(matchedLine.requiredDate).slice(0, 10) : '—'}
-                                </div>
-                              </div>
-                              <div>
-                                <div className="mb-1 font-medium text-slate-500">Ngày giao dự kiến</div>
-                                <div className="text-slate-800 tabular-nums">
-                                  {matchedLine?.expectedDeliveryDate
-                                    ? String(matchedLine.expectedDeliveryDate).slice(0, 10)
-                                    : '—'}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                        </tr>,
+                        <PurchasePlanLineDetailRow
+                          key={`${rowKey}-detail`}
+                          colSpan={9}
+                          line={toDraftLineFromSnapshot(matchedLine, diff, rowKey)}
+                          suppliers={suppliers}
+                          linesLocked
+                          risks={EMPTY_RISKS}
+                          onUpdateLine={() => {}}
+                        />,
                       );
                     }
 
@@ -1074,7 +1348,20 @@ export function PlanRevisionModal({
                           </span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap text-xs text-slate-600">{line.unit || '—'}</td>
+                      <td className="whitespace-nowrap text-xs text-slate-600">
+                        {canEditUnit ? (
+                          <input
+                            type="text"
+                            className="form-input form-input-sm w-20 text-center text-xs"
+                            aria-label={`ĐVT ${line.productName || line.key}`}
+                            value={line.unit}
+                            placeholder={line.lineType === 'material' ? 'Kg' : 'Gói'}
+                            onChange={e => updateLine(line.key, { unit: e.target.value })}
+                          />
+                        ) : (
+                          line.unit || '—'
+                        )}
+                      </td>
                       <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
                         {canEditLineDetails ? (
                           <div className="flex flex-col items-end gap-1">
@@ -1205,172 +1492,15 @@ export function PlanRevisionModal({
 
                   if (isExpanded) {
                     rows.push(
-                      <tr key={`${line.key}-detail`} className="bg-slate-50/70">
-                        <td colSpan={9} className="p-0">
-                          <div className="grid grid-cols-1 gap-3 p-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
-                            <div>
-                              <label className="mb-1 block font-medium text-slate-600">
-                                Phân loại dòng
-                              </label>
-                              {canEditLineDetails ? (
-                                <select
-                                  className="form-input w-full text-xs"
-                                  aria-label={`Phân loại dòng ${line.productName || line.key}`}
-                                  disabled={executed}
-                                  value={line.lineType}
-                                  onChange={e => updateLine(line.key, { lineType: e.target.value })}
-                                >
-                                  <option value="material">Vật tư kho</option>
-                                  <option value="service">Dịch vụ</option>
-                                  <option value="expense">Chi phí ngoài</option>
-                                </select>
-                              ) : (
-                                <div className="text-slate-800">
-                                  {LINE_TYPE_LABELS[line.lineType] ?? line.lineType}
-                                </div>
-                              )}
-                            </div>
-                            <div>
-                              <label className="mb-1 block font-medium text-slate-600">
-                                ĐVT
-                              </label>
-                              {canEditUnit ? (
-                                <input
-                                  type="text"
-                                  className="form-input w-full text-xs"
-                                  aria-label={`ĐVT ${line.productName || line.key}`}
-                                  value={line.unit}
-                                  onChange={e => updateLine(line.key, { unit: e.target.value })}
-                                />
-                              ) : (
-                                <div className="text-slate-800">{line.unit || '—'}</div>
-                              )}
-                            </div>
-                            <div>
-                              <label className="mb-1 block font-medium text-slate-600">
-                                Hệ
-                              </label>
-                              {canEditLineDetails ? (
-                                <input
-                                  type="text"
-                                  className="form-input w-full text-xs"
-                                  aria-label={`Hệ ${line.productName || line.key}`}
-                                  value={line.systemName}
-                                  onChange={e => updateLine(line.key, { systemName: e.target.value })}
-                                />
-                              ) : (
-                                <div className="text-slate-800">{line.systemName || '—'}</div>
-                              )}
-                            </div>
-                            <div>
-                              <label className="mb-1 block font-medium text-slate-600">
-                                Danh mục / Nhóm
-                              </label>
-                              {canEditLineDetails ? (
-                                <input
-                                  type="text"
-                                  className="form-input w-full text-xs"
-                                  aria-label={`Danh mục / Nhóm ${line.productName || line.key}`}
-                                  value={line.category}
-                                  onChange={e => updateLine(line.key, { category: e.target.value })}
-                                />
-                              ) : (
-                                <div className="text-slate-800">{line.category || '—'}</div>
-                              )}
-                            </div>
-                            <div>
-                              <label className="mb-1 block font-medium text-slate-600">
-                                Quy cách
-                              </label>
-                              {canEditLineDetails ? (
-                                <input
-                                  type="text"
-                                  className="form-input w-full text-xs"
-                                  aria-label={`Quy cách ${line.productName || line.key}`}
-                                  value={line.spec}
-                                  onChange={e => updateLine(line.key, { spec: e.target.value })}
-                                />
-                              ) : (
-                                <div className="text-slate-800">{line.spec || '—'}</div>
-                              )}
-                            </div>
-                            <div>
-                              <label className="mb-1 block font-medium text-slate-600">
-                                Diễn giải
-                              </label>
-                              {canEditLineDetails ? (
-                                <input
-                                  type="text"
-                                  className="form-input w-full text-xs"
-                                  aria-label={`Diễn giải ${line.productName || line.key}`}
-                                  value={line.description}
-                                  onChange={e => updateLine(line.key, { description: e.target.value })}
-                                />
-                              ) : (
-                                <div className="text-slate-800">{line.description || '—'}</div>
-                              )}
-                            </div>
-                            <div>
-                              <label className="mb-1 block font-medium text-slate-600">
-                                KG/ĐVT
-                              </label>
-                              {canEditLineDetails ? (
-                                <input
-                                  type="number"
-                                  step="any"
-                                  min="0"
-                                  className="form-input w-full text-xs tabular-nums"
-                                  aria-label={`KG/ĐVT ${line.productName || line.key}`}
-                                  value={line.kgPerUnit}
-                                  onChange={e => updateLine(line.key, { kgPerUnit: e.target.value })}
-                                />
-                              ) : (
-                                <div className="text-slate-800 tabular-nums">
-                                  {line.kgPerUnit || '—'}
-                                </div>
-                              )}
-                            </div>
-                            <div>
-                              <label className="mb-1 block font-medium text-slate-600">
-                                Ngày cần hàng
-                              </label>
-                              {canEditLineDetails ? (
-                                <input
-                                  type="date"
-                                  className="form-input w-full text-xs tabular-nums"
-                                  aria-label={`Ngày cần hàng ${line.productName || line.key}`}
-                                  value={line.requiredDate}
-                                  onChange={e => updateLine(line.key, { requiredDate: e.target.value })}
-                                />
-                              ) : (
-                                <div className="text-slate-800 tabular-nums">
-                                  {line.requiredDate || '—'}
-                                </div>
-                              )}
-                            </div>
-                            <div>
-                              <label className="mb-1 block font-medium text-slate-600">
-                                Ngày giao dự kiến
-                              </label>
-                              {canEditLineDetails ? (
-                                <input
-                                  type="date"
-                                  className="form-input w-full text-xs tabular-nums"
-                                  aria-label={`Ngày giao dự kiến ${line.productName || line.key}`}
-                                  value={line.expectedDeliveryDate}
-                                  onChange={e =>
-                                    updateLine(line.key, { expectedDeliveryDate: e.target.value })
-                                  }
-                                />
-                              ) : (
-                                <div className="text-slate-800 tabular-nums">
-                                  {line.expectedDeliveryDate || '—'}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                      </tr>,
+                      <PurchasePlanLineDetailRow
+                        key={`${line.key}-detail`}
+                        colSpan={9}
+                        line={toDraftLine(line)}
+                        suppliers={suppliers}
+                        linesLocked={!canEdit || line.removed}
+                        risks={EMPTY_RISKS}
+                        onUpdateLine={(_k, patch) => updateLineFromDraftPatch(line.key, patch)}
+                      />,
                     );
                   }
 

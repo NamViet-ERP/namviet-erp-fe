@@ -66,6 +66,27 @@ vi.mock('../../../hooks/useServiceExpenseItems', () => ({
   }),
 }));
 
+vi.mock('../../../hooks/useSuppliers', () => ({
+  useSuppliers: () => ({
+    data: {
+      items: [
+        {
+          id: 1,
+          supplierCode: 'NCC-HOAPHAT',
+          supplierName: 'Công ty CP Thép Hòa Phát',
+          isBlacklisted: false,
+        },
+        {
+          id: 2,
+          supplierCode: 'NCC-VIETPHAT',
+          supplierName: 'Công ty TNHH Vật tư Việt Phát',
+          isBlacklisted: false,
+        },
+      ],
+    },
+  }),
+}));
+
 function makeRevision(
   overrides: Partial<PurchasePlanRevisionApiDto> = {},
 ): PurchasePlanRevisionApiDto {
@@ -665,7 +686,7 @@ describe('Plan Revisions UI', () => {
     expect(dialog.querySelectorAll('tbody td.sticky.right-0')).toHaveLength(8);
   });
 
-  it('PlanRevisionModal uses size="full" (md-dialog--full), expands line details, recalculates kgPerUnit total, and saves detail fields', async () => {
+  it('PlanRevisionModal uses size="full" (md-dialog--full), expands PurchasePlanLineDetailRow 3-card panel, recalculates kgPerUnit total, and saves detail + pricing fields', async () => {
     const rev = makeRevision({ status: 'draft' });
     vi.mocked(purchasePlansService.updateRevision).mockResolvedValue(rev);
 
@@ -703,7 +724,9 @@ describe('Plan Revisions UI', () => {
     });
     expect(expandBtn.getAttribute('aria-expanded')).toBe('true');
 
-    const detailText = dialog.textContent ?? '';
+    const detailRow = dialog.querySelector('tr.pur-create-plan__detail-row') as HTMLElement;
+    expect(detailRow).not.toBeNull();
+    const detailText = detailRow.textContent ?? '';
     expect(detailText).toContain('Phân loại dòng');
     expect(detailText).toContain('Hệ');
     expect(detailText).toContain('Danh mục / Nhóm');
@@ -712,37 +735,82 @@ describe('Plan Revisions UI', () => {
     expect(detailText).toContain('KG/ĐVT');
     expect(detailText).toContain('Ngày cần hàng');
     expect(detailText).toContain('Ngày giao dự kiến');
+    expect(detailText).toContain('Đề xuất mua');
+    expect(detailText).toContain('Giá mua thực tế');
+    expect(detailText).toContain('NCC được chọn');
 
     // Edit detail fields including kgPerUnit = 2 (Bu lông M16: 50 * 2 * 1_000_000 = 100_000_000; total = 60M + 100M = 160M)
     await act(async () => {
       setInputValue(
-        dialog.querySelector('input[aria-label="Hệ Bu lông M16"]') as HTMLInputElement,
+        detailRow.querySelector('input[aria-label="Hệ"]') as HTMLInputElement,
         'Hệ kết cấu thép',
       );
       setInputValue(
-        dialog.querySelector('input[aria-label="Danh mục / Nhóm Bu lông M16"]') as HTMLInputElement,
+        detailRow.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement,
         'Phụ kiện liên kết',
       );
       setInputValue(
-        dialog.querySelector('input[aria-label="Quy cách Bu lông M16"]') as HTMLInputElement,
+        detailRow.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement,
         'M16x60 Inox 304',
       );
       setInputValue(
-        dialog.querySelector('input[aria-label="Diễn giải Bu lông M16"]') as HTMLInputElement,
+        detailRow.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement,
         'Liên kết bản mã dầm chính',
       );
       setInputValue(
-        dialog.querySelector('input[aria-label="KG/ĐVT Bu lông M16"]') as HTMLInputElement,
+        detailRow.querySelector('input[aria-label="KG/ĐVT"]') as HTMLInputElement,
         '2',
       );
       setInputValue(
-        dialog.querySelector('input[aria-label="Ngày cần hàng Bu lông M16"]') as HTMLInputElement,
-        '2026-12-20',
+        detailRow.querySelector('input[aria-label="Đơn giá đề xuất"]') as HTMLInputElement,
+        '950000',
       );
       setInputValue(
-        dialog.querySelector('input[aria-label="Ngày giao dự kiến Bu lông M16"]') as HTMLInputElement,
-        '2026-12-22',
+        detailRow.querySelector('input[aria-label="Giá chọn"]') as HTMLInputElement,
+        '920000',
       );
+      setInputValue(
+        detailRow.querySelector('input[aria-label="Lý do chọn"]') as HTMLInputElement,
+        'Giá cạnh tranh, giao đúng tiến độ',
+      );
+    });
+
+    // Commit supplier autocomplete free-text / selection via focus -> input -> blur
+    const proposalSupplierInput = detailRow.querySelector(
+      'input[aria-label="NCC đề xuất"]',
+    ) as HTMLInputElement;
+    await act(async () => {
+      proposalSupplierInput.focus();
+      setInputValue(proposalSupplierInput, 'Công ty CP Thép Hòa Phát');
+    });
+    await act(async () => {
+      proposalSupplierInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+
+    const selectedSupplierInput = detailRow.querySelector(
+      'input[aria-label="NCC chọn"]',
+    ) as HTMLInputElement;
+    await act(async () => {
+      selectedSupplierInput.focus();
+      setInputValue(selectedSupplierInput, 'Công ty TNHH Vật tư Việt Phát');
+    });
+    await act(async () => {
+      selectedSupplierInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+
+    // Set Ngày cần hàng via HrmDatePicker popover quick input
+    const datePickers = detailRow.querySelectorAll('button.hrm-date-picker__trigger');
+    await act(async () => {
+      (datePickers[0] as HTMLButtonElement).click();
+    });
+    const quickDateInput = document.body.querySelector(
+      'input[aria-label="Nhập ngày theo định dạng dd/MM/yyyy"]',
+    ) as HTMLInputElement;
+    await act(async () => {
+      setInputValue(quickDateInput, '20/12/2026');
+    });
+    await act(async () => {
+      findButtonByText(document.body, 'Áp dụng').click();
     });
 
     expect(dialog.textContent).toContain('160.000.000');
@@ -764,14 +832,20 @@ describe('Plan Revisions UI', () => {
             description: 'Liên kết bản mã dầm chính',
             kgPerUnit: 2,
             requiredDate: '2026-12-20',
-            expectedDeliveryDate: '2026-12-22',
+            proposalUnitPrice: 950_000,
+            proposalAmount: 47_500_000,
+            proposalSupplierName: 'Công ty CP Thép Hòa Phát',
+            selectedUnitPrice: 920_000,
+            selectedAmount: 46_000_000,
+            selectedSupplierName: 'Công ty TNHH Vật tư Việt Phát',
+            selectionReason: 'Giá cạnh tranh, giao đúng tiến độ',
           }),
         ]),
       }),
     );
   });
 
-  it('PlanRevisionModal expands line details in read-only diff mode', async () => {
+  it('PlanRevisionModal expands PurchasePlanLineDetailRow in read-only diff mode', async () => {
     const baseRev = makeRevision({ status: 'approved' });
     const rev = makeRevision({
       status: 'approved',
@@ -785,6 +859,13 @@ describe('Plan Revisions UI', () => {
           kgPerUnit: 1.5,
           requiredDate: '2026-12-25',
           expectedDeliveryDate: '2026-12-28',
+          proposalUnitPrice: 4_800_000,
+          proposalAmount: 57_600_000,
+          proposalSupplierName: 'Công ty CP Thép Hòa Phát',
+          selectedUnitPrice: 4_750_000,
+          selectedAmount: 57_000_000,
+          selectedSupplierName: 'Công ty TNHH Vật tư Việt Phát',
+          selectionReason: 'Đạt chứng chỉ CO/CQ',
         },
         baseRev.lines[1],
       ],
@@ -825,24 +906,22 @@ describe('Plan Revisions UI', () => {
     });
     expect(expandBtn.getAttribute('aria-expanded')).toBe('true');
 
-    const detailRow = dialog.querySelectorAll('tbody tr')[1] as HTMLElement;
+    const detailRow = dialog.querySelector('tr.pur-create-plan__detail-row') as HTMLElement;
+    expect(detailRow).not.toBeNull();
     const detailText = detailRow.textContent ?? '';
     expect(detailText).toContain('Phân loại dòng');
     expect(detailText).toContain('Vật tư kho');
-    expect(detailText).toContain('Hệ');
-    expect(detailText).toContain('Hệ điện nhẹ');
-    expect(detailText).toContain('Danh mục / Nhóm');
-    expect(detailText).toContain('Cáp tín hiệu');
-    expect(detailText).toContain('Quy cách');
-    expect(detailText).toContain('CAT6 UTP');
-    expect(detailText).toContain('Diễn giải');
-    expect(detailText).toContain('Kéo trục chính tầng 1-5');
-    expect(detailText).toContain('KG/ĐVT');
-    expect(detailText).toContain('1,5');
-    expect(detailText).toContain('Ngày cần hàng');
-    expect(detailText).toContain('2026-12-25');
-    expect(detailText).toContain('Ngày giao dự kiến');
-    expect(detailText).toContain('2026-12-28');
-    expect(detailRow.querySelectorAll('input, select')).toHaveLength(0);
+    expect(detailText).toContain('Đề xuất mua');
+    expect(detailText).toContain('Giá mua thực tế');
+    expect(detailText).toContain('NCC được chọn');
+    expect(detailText).toContain('25/12/2026');
+    expect(detailText).toContain('28/12/2026');
+    expect((detailRow.querySelector('input[aria-label="Hệ"]') as HTMLInputElement).value).toBe('Hệ điện nhẹ');
+    expect((detailRow.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('Cáp tín hiệu');
+    expect((detailRow.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('CAT6 UTP');
+    expect((detailRow.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('Kéo trục chính tầng 1-5');
+    expect((detailRow.querySelector('input[aria-label="KG/ĐVT"]') as HTMLInputElement).value).toBe('1.5');
+    expect((detailRow.querySelector('input[aria-label="Lý do chọn"]') as HTMLInputElement).value).toBe('Đạt chứng chỉ CO/CQ');
+    expect([...detailRow.querySelectorAll('input')].every(el => el.disabled)).toBe(true);
   });
 });

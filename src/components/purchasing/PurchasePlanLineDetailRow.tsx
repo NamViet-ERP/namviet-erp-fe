@@ -22,6 +22,7 @@ interface PurchasePlanLineDetailRowProps {
   linesLocked: boolean;
   amountSourceMode?: PlanAmountSourceMode;
   risks: SupplierMaterialRiskApiDto[];
+  colSpan?: number;
   onUpdateLine: (key: string, patch: Partial<DraftLine>) => void;
 }
 
@@ -87,6 +88,7 @@ export default function PurchasePlanLineDetailRow({
   linesLocked,
   amountSourceMode = 'excel',
   risks,
+  colSpan = 8,
   onUpdateLine,
 }: PurchasePlanLineDetailRowProps) {
   const isMaterial = (line.lineType || 'material') === 'material';
@@ -101,7 +103,7 @@ export default function PurchasePlanLineDetailRow({
 
   return (
     <tr className="pur-create-plan__detail-row">
-      <td colSpan={8} className="table-cell">
+      <td colSpan={colSpan} className="table-cell">
         <div className="pur-create-plan__detail">
           <div className="pur-create-plan__detail-grid">
             <FormField label="Phân loại dòng" className="pur-create-plan__ff">
@@ -166,6 +168,7 @@ export default function PurchasePlanLineDetailRow({
                     <FormField label={stage.priceLabel} className="pur-create-plan__ff">
                       <CurrencyInput
                         compact
+                        disabled={linesLocked}
                         ariaLabel={stage.priceLabel}
                         value={line[stage.priceKey]}
                         onChange={(_raw, numeric) => {
