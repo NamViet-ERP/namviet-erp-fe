@@ -39,11 +39,13 @@ export function useImportListController(
   const [pendingSettlement, setPendingSettlement] = useState<ImportApproveSettlementPayload | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Import | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const selfRemovedIdRef = useRef<string | null>(null);
 
   const { data: imports = [], isLoading, isError, error } = useImports({
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
   });
+  const prevImportsRef = useRef(imports);
   const { data: projectsPage } = useProjects({ pageSize: 100, status: 'Active' });
   const approveMutation = useApproveImport();
   const unapproveMutation = useUnapproveImport();
@@ -185,9 +187,40 @@ export function useImportListController(
   };
 
   const openDetail = (imp: Import) => {
+    selfRemovedIdRef.current = null;
     setSelected(imp);
     setShowDetail(true);
   };
+
+  useEffect(() => {
+    if (!showDetail || !selected || isLoading || isError) {
+      if (!isLoading && !isError) {
+        prevImportsRef.current = imports;
+      }
+      return;
+    }
+    const fresh = imports.find(i => i.id === selected.id);
+    if (!fresh) {
+      const isSelfRemoved = selfRemovedIdRef.current === selected.id;
+      selfRemovedIdRef.current = null;
+      setShowDetail(false);
+      setSelected(null);
+      setBudgetConfirmImport(null);
+      setDeleteTarget(null);
+      if (!isSelfRemoved) {
+        showToast(
+          'warning',
+          `Phiếu nhập kho ${selected.voucherCode} đã bị hủy.`,
+        );
+      }
+      prevImportsRef.current = imports;
+      return;
+    }
+    if (imports !== prevImportsRef.current && fresh !== selected) {
+      setSelected(fresh);
+    }
+    prevImportsRef.current = imports;
+  }, [showDetail, selected, imports, isLoading, isError]);
 
   const openDetailRef = useRef(openDetail);
   useEffect(() => {
@@ -263,12 +296,14 @@ export function useImportListController(
   };
 
   const handleUnapprove = async (imp: Import) => {
+    selfRemovedIdRef.current = imp.id;
     try {
       await unapproveMutation.mutateAsync(imp.id);
       showToast('success', `Đã hủy duyệt phiếu ${imp.voucherCode}.`);
       setShowDetail(false);
       setSelected(null);
     } catch (err) {
+      selfRemovedIdRef.current = null;
       showApiErrorToast(err, `Không thể hủy duyệt phiếu ${imp.voucherCode}`);
     }
   };
@@ -281,6 +316,7 @@ export function useImportListController(
       setDeleteTarget(null);
       return;
     }
+    selfRemovedIdRef.current = deleteTarget.id;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
       showToast(
@@ -295,6 +331,7 @@ export function useImportListController(
       }
       setDeleteTarget(null);
     } catch (err) {
+      selfRemovedIdRef.current = null;
       showApiErrorToast(
         err,
         isPendingTarget

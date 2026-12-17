@@ -19,6 +19,7 @@ import {
   buildReceiveLineDrafts,
   hasPoReference,
   missingReasonLineIds,
+  savedSettlementTotals,
   settlementTotals,
   toApproveSettlementPayload,
   validateReceiveSettlement,
@@ -107,7 +108,12 @@ export default function ImportDetailModal({
     setReasonErrorLineIds([]);
   }, [isOpen, selectedId]);
 
-  const totals = useMemo(() => settlementTotals(lineDrafts), [lineDrafts]);
+  const canReceiveHere = Boolean(onApprove) && selected?.status === 'pending';
+  const settlementEditable = canReceiveHere;
+  const totals = useMemo(
+    () => (settlementEditable ? settlementTotals(lineDrafts) : savedSettlementTotals(selected?.items ?? [])),
+    [settlementEditable, lineDrafts, selected?.items],
+  );
   const { has } = usePermission();
   const isAdmin = useIsAdmin();
   const canBypassEvidence =
@@ -128,7 +134,6 @@ export default function ImportDetailModal({
     Boolean(onConvertToDirect)
     && !isDirect
     && (selected.status === 'draft' || selected.status === 'pending');
-  const canReceiveHere = Boolean(onApprove) && selected.status === 'pending';
   const evidenceEditable = canUpdateEvidence && selected.status === 'pending';
   const attachments = selected.attachments ?? [];
   const hasPhoto = attachments.some(a => a.kind === 'photo');
@@ -143,7 +148,6 @@ export default function ImportDetailModal({
     : undefined;
 
   const showSettlement = canReceiveHere || selected.status === 'approved';
-  const settlementEditable = canReceiveHere;
 
   const handleApproveClick = () => {
     if (missingReceiptEvidence({ canBypassEvidence, evaluation: evaluationDraft, hasPhoto, hasDocument })) {

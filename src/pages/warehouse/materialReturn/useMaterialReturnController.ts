@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { showToast } from '../../../components/ui/Toast';
 import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
@@ -33,6 +33,7 @@ export function useMaterialReturnController(initialProjectCode?: string) {
   const [showDetail, setShowDetail] = useState(false);
   const [selected, setSelected] = useState<ExportReturn | null>(null);
   const [editing, setEditing] = useState<ExportReturn | null>(null);
+  const selfRemovedIdRef = useRef<string | null>(null);
 
   const [projectCode, setProjectCode] = useState(initialProjectCode ?? '');
   const [sourceExportId, setSourceExportId] = useState('');
@@ -69,6 +70,7 @@ export function useMaterialReturnController(initialProjectCode?: string) {
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
   });
+  const prevExportReturnsRef = useRef(exportReturns);
 
   const createMutation = useCreateExportReturn();
   const updateMutation = useUpdateExportReturn();
@@ -203,15 +205,44 @@ export function useMaterialReturnController(initialProjectCode?: string) {
   };
 
   const openDetail = async (row: ExportReturn) => {
+    selfRemovedIdRef.current = null;
     setSelected(row);
     setShowDetail(true);
     try {
       const fresh = await exportReturnsService.getById(row.id);
-      setSelected(fresh);
+      setSelected(prev => (prev?.id === row.id ? fresh : prev));
     } catch {
       /* giữ bản list nếu tải chi tiết lỗi */
     }
   };
+
+  useEffect(() => {
+    if (!showDetail || !selected || returnsLoading || returnsError) {
+      if (!returnsLoading && !returnsError) {
+        prevExportReturnsRef.current = exportReturns;
+      }
+      return;
+    }
+    const fresh = exportReturns.find(r => r.id === selected.id);
+    if (!fresh) {
+      const isSelfRemoved = selfRemovedIdRef.current === selected.id;
+      selfRemovedIdRef.current = null;
+      setShowDetail(false);
+      setSelected(null);
+      if (!isSelfRemoved) {
+        showToast(
+          'warning',
+          `Phiếu hoàn trả ${selected.voucherCode} đã bị hủy.`,
+        );
+      }
+      prevExportReturnsRef.current = exportReturns;
+      return;
+    }
+    if (exportReturns !== prevExportReturnsRef.current && fresh !== selected) {
+      setSelected(fresh);
+    }
+    prevExportReturnsRef.current = exportReturns;
+  }, [showDetail, selected, exportReturns, returnsLoading, returnsError]);
 
   const openEdit = (row: ExportReturn) => {
     setEditing(row);
@@ -244,12 +275,14 @@ export function useMaterialReturnController(initialProjectCode?: string) {
   };
 
   const handleUnapprove = async (row: ExportReturn) => {
+    selfRemovedIdRef.current = row.id;
     try {
       await unapproveMutation.mutateAsync(row.id);
       showToast('success', `Đã hủy duyệt phiếu hoàn trả ${row.voucherCode}.`);
       setShowDetail(false);
       setSelected(null);
     } catch (err) {
+      selfRemovedIdRef.current = null;
       showApiErrorToast(err, `Không hủy duyệt được phiếu ${row.voucherCode}.`);
     }
   };

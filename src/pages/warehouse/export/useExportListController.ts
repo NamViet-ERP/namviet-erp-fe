@@ -58,6 +58,10 @@ export function useExportListController(
   const [showDirectDetail, setShowDirectDetail] = useState(false);
   const [isEvidencePending, setIsEvidencePending] = useState(false);
   const [editing, setEditing] = useState<Export | null>(null);
+  const selfRemovedIdRef = useRef<string | null>(null);
+  const selfRemovedDirectIdRef = useRef<string | null>(null);
+  const directExportIdRef = useRef<string | null>(null);
+  const prevDirectExportRef = useRef<Export | null>(null);
 
   const [projectCode, setProjectCode] = useState(initialProjectCode ?? '');
   const [note, setNote] = useState('');
@@ -68,6 +72,8 @@ export function useExportListController(
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
   });
+  const prevExportsRef = useRef(exports);
+  const prevDirectExportsRef = useRef(exports);
   const { data: materialsPage } = useMaterials({ pageSize: 200 });
   const { data: projectsPage } = useProjects({ pageSize: 100, status: 'Active' });
   const { data: projectInventory = [] } = useProjectInventory(projectCode || undefined);
@@ -259,12 +265,16 @@ export function useExportListController(
     if (exp.isDirectProcurement) {
       const linked = exp.linkedTicketCode?.trim();
       if (!linked) {
+        selfRemovedIdRef.current = null;
         setSelected(exp);
         setShowDetail(true);
         return;
       }
       try {
         const imp = await importsService.getById(linked);
+        selfRemovedDirectIdRef.current = null;
+        directExportIdRef.current = exp.id;
+        prevDirectExportRef.current = exp;
         setDirectImport(imp);
         setShowDirectDetail(true);
         setShowDetail(false);
@@ -274,9 +284,83 @@ export function useExportListController(
       }
       return;
     }
+    selfRemovedIdRef.current = null;
     setSelected(exp);
     setShowDetail(true);
   };
+
+  useEffect(() => {
+    if (!showDetail || !selected || isLoading || isError) {
+      if (!isLoading && !isError) {
+        prevExportsRef.current = exports;
+      }
+      return;
+    }
+    const fresh = exports.find(e => e.id === selected.id);
+    if (!fresh) {
+      const isSelfRemoved = selfRemovedIdRef.current === selected.id;
+      selfRemovedIdRef.current = null;
+      setShowDetail(false);
+      setSelected(null);
+      if (!isSelfRemoved) {
+        showToast(
+          'warning',
+          `Phiếu xuất kho ${selected.voucherCode} đã bị hủy.`,
+        );
+      }
+      prevExportsRef.current = exports;
+      return;
+    }
+    if (exports !== prevExportsRef.current && fresh !== selected) {
+      setSelected(fresh);
+    }
+    prevExportsRef.current = exports;
+  }, [showDetail, selected, exports, isLoading, isError]);
+
+  useEffect(() => {
+    if (!showDirectDetail || !directImport || isLoading || isError) {
+      if (!isLoading && !isError) {
+        prevDirectExportsRef.current = exports;
+      }
+      return;
+    }
+    const matching = exports.find(
+      e =>
+        e.isDirectProcurement
+        && (e.id === directExportIdRef.current
+          || e.linkedTicketCode === directImport.id
+          || e.linkedTicketCode === directImport.voucherCode),
+    );
+    if (!matching) {
+      const isSelfRemoved = selfRemovedDirectIdRef.current === directImport.id;
+      selfRemovedDirectIdRef.current = null;
+      directExportIdRef.current = null;
+      prevDirectExportRef.current = null;
+      setShowDirectDetail(false);
+      setDirectImport(null);
+      if (!isSelfRemoved) {
+        showToast(
+          'warning',
+          `Phiếu nhập kho ${directImport.voucherCode} đã bị hủy.`,
+        );
+      }
+      prevDirectExportsRef.current = exports;
+      return;
+    }
+    if (exports !== prevDirectExportsRef.current && matching !== prevDirectExportRef.current) {
+      prevDirectExportRef.current = matching;
+      const targetImportId = directImport.id;
+      void importsService
+        .getById(targetImportId)
+        .then(next => {
+          setDirectImport(prev => (prev?.id === next.id ? next : prev));
+        })
+        .catch(() => {
+          /* keep current detail on transient error */
+        });
+    }
+    prevDirectExportsRef.current = exports;
+  }, [showDirectDetail, directImport, exports, isLoading, isError]);
 
   const handleApprove = async (exp: Export) => {
     if (exp.isDirectProcurement) {
@@ -294,23 +378,27 @@ export function useExportListController(
   };
 
   const handleUnapprove = async (exp: Export) => {
+    selfRemovedIdRef.current = exp.id;
     try {
       await unapproveMutation.mutateAsync(exp.id);
       showToast('success', `Đã hủy duyệt phiếu ${exp.voucherCode}.`);
       setShowDetail(false);
       setSelected(null);
     } catch (err) {
+      selfRemovedIdRef.current = null;
       showApiErrorToast(err, `Không thể hủy duyệt phiếu ${exp.voucherCode}`);
     }
   };
 
   const handleDirectUnapprove = async (imp: Import) => {
+    selfRemovedDirectIdRef.current = imp.id;
     try {
       await unapproveImportMutation.mutateAsync(imp.id);
       showToast('success', `Đã hủy duyệt xuất thẳng ${imp.voucherCode}.`);
       setShowDirectDetail(false);
       setDirectImport(null);
     } catch (err) {
+      selfRemovedDirectIdRef.current = null;
       showApiErrorToast(err, `Không thể hủy duyệt xuất thẳng ${imp.voucherCode}`);
     }
   };

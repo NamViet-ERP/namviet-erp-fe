@@ -65,6 +65,7 @@ export function useTransferListController(
   const [showDetail, setShowDetail] = useState(false);
   const [selected, setSelected] = useState<Transfer | null>(null);
   const [editing, setEditing] = useState<Transfer | null>(null);
+  const selfRemovedIdRef = useRef<string | null>(null);
 
   const [projectCode, setProjectCode] = useState(initialProjectCode ?? '');
   const [toProjectCode, setToProjectCode] = useState('');
@@ -80,6 +81,7 @@ export function useTransferListController(
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
   });
+  const prevTransfersRef = useRef(transfers);
   const { data: materialsPage } = useMaterials({ pageSize: 500 });
   const { data: projectsPage } = useProjects({ pageSize: 100, status: 'Active' });
   const { data: projectInventory = [] } = useProjectInventory(
@@ -405,20 +407,51 @@ export function useTransferListController(
   };
 
   const handleUnapprove = async (tf: Transfer) => {
+    selfRemovedIdRef.current = tf.id;
     try {
       await unapproveMutation.mutateAsync(tf.id);
       showToast('success', `Đã hủy duyệt phiếu ${tf.voucherCode}.`);
       setShowDetail(false);
       setSelected(null);
     } catch (err) {
+      selfRemovedIdRef.current = null;
       showApiErrorToast(err, `Không thể hủy duyệt phiếu ${tf.voucherCode}`);
     }
   };
 
   const openDetail = (tf: Transfer) => {
+    selfRemovedIdRef.current = null;
     setSelected(tf);
     setShowDetail(true);
   };
+
+  useEffect(() => {
+    if (!showDetail || !selected || isLoading || isError) {
+      if (!isLoading && !isError) {
+        prevTransfersRef.current = transfers;
+      }
+      return;
+    }
+    const fresh = transfers.find(t => t.id === selected.id);
+    if (!fresh) {
+      const isSelfRemoved = selfRemovedIdRef.current === selected.id;
+      selfRemovedIdRef.current = null;
+      setShowDetail(false);
+      setSelected(null);
+      if (!isSelfRemoved) {
+        showToast(
+          'warning',
+          `Phiếu điều chuyển ${selected.voucherCode} đã bị hủy.`,
+        );
+      }
+      prevTransfersRef.current = transfers;
+      return;
+    }
+    if (transfers !== prevTransfersRef.current && fresh !== selected) {
+      setSelected(fresh);
+    }
+    prevTransfersRef.current = transfers;
+  }, [showDetail, selected, transfers, isLoading, isError]);
 
   const openDetailRef = useRef(openDetail);
   useEffect(() => {

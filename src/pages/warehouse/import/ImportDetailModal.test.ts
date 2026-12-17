@@ -639,4 +639,47 @@ describe('ImportDetailModal Characterization', () => {
     expect(defectInput.value).toBe('10');
     expect(acceptedInput.value).toBe('0');
   });
+
+  it('approved mode with variance: renders saved accepted/defect/shortage totals in tfoot Tổng cộng row', async () => {
+    const approvedVoucher = buildImportVoucher({
+      voucherCode: 'NK-0059',
+      status: 'approved',
+      warehouseApproval: 'approved',
+      approvedBy: 'Trần Minh Quang',
+      approvedAt: '2026-12-17T08:00:00.000Z',
+      items: [
+        {
+          lineId: 5901,
+          productId: 'VT-BEC-010',
+          sku: 'VT-BEC-010',
+          name: 'Béc phun-DN10',
+          qty: 69,
+          plannedQty: 80,
+          acceptedQty: 69,
+          defectQty: 0,
+          shortageQty: 11,
+          shortageLineReason: 'Điều chỉnh còn có 69 cái',
+          unit: 'Cái',
+          unitPrice: 150_000,
+        },
+      ],
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: approvedVoucher,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+        }),
+      );
+    });
+
+    const dialog = getDialog();
+    const tfootRow = dialog.querySelector('tfoot tr');
+    expect(tfootRow).not.toBeNull();
+    const cells = [...tfootRow!.querySelectorAll('td')].map(td => td.textContent?.trim());
+    expect(cells.slice(0, 5)).toEqual(['Tổng cộng (1 dòng)', '80', '69', '0', '11']);
+  });
 });

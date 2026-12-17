@@ -21,6 +21,7 @@ import Button from '../ui/Button';
 import ErrorBoundary from '../ErrorBoundary';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useEscapeToClose } from '../../hooks/useEscapeToClose';
+import { useRealtimeSync } from '../../hooks/useRealtimeSync';
 import type { SessionCheckResult } from '../../services/authService';
 
 type Module = 'warehouse' | 'stocktake' | 'members' | 'recruitment' | 'admin' | 'technical' | 'cskh' | 'purchasing' | 'suppliers' | 'operations' | 'executive';
@@ -92,6 +93,8 @@ export default function AppLayout() {
     deniedToastShown.current = location.pathname;
     showToast('warning', UI_PERMISSION_DENIED.route, UI_PERMISSION_DENIED.title);
   }, [permissionDenied, location.pathname]);
+
+  useRealtimeSync(sessionState === 'authenticated' && Boolean(sessionUser), location.pathname);
 
   if (sessionState === 'checking') return <PageLoader />;
 

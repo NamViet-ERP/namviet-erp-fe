@@ -1,8 +1,15 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryClient } from '@tanstack/react-query';
 import { ApiError } from './apiClient';
 
-/** Shared TanStack Query client with sensible defaults for this app. */
-export const queryClient = new QueryClient({
+/** Shared TanStack Query client with sensible defaults and global 404/409 cache recovery. */
+export const queryClient: QueryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onError: error => {
+      if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
+        void queryClient.invalidateQueries({ refetchType: 'active' });
+      }
+    },
+  }),
   defaultOptions: {
     queries: {
       staleTime: 60_000,
@@ -14,8 +21,7 @@ export const queryClient = new QueryClient({
         }
         return failureCount < 2;
       },
-      refetchOnWindowFocus: false,
+      refetchOnWindowFocus: true,
     },
   },
 });
-

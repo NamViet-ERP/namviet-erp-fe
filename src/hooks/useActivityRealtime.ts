@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  acquireRealtimeConnection,
   ACTIVITY_HUB_EVENT,
-  createActivityHubConnection,
-  ensureHubStarted,
+  getRealtimeConnected,
+  isRealtimeEnabled,
+  joinRealtimeModule,
+  leaveRealtimeModule,
+  subscribeRealtimeConnectionState,
   type ActivityEventCreatedPayload,
 } from '../lib/activityHub';
 import { getSessionUser } from '../constants/systemUsers';
@@ -21,21 +25,22 @@ function suppressBellToastIfOwnImport(payload: ActivityEventCreatedPayload) {
 }
 
 /**
- * Subscribes to SignalR activity push for a module group.
- * On event: invalidates purchasing dashboard caches (summary/chart/feed).
+ * Subscribes to SignalR activity push for a module group via the shared singleton connection.
+ * On event: invalidates purchasing dashboard and WMS notifications caches.
  * Returns whether the hub is currently connected (used to pause polling).
  */
-const isSignalREnabled = import.meta.env.VITE_ENABLE_SIGNALR === 'true';
-
 export function useActivityRealtime(module: string, enabled = true): { connected: boolean } {
   const queryClient = useQueryClient();
   const [connected, setConnected] = useState(false);
+  const trimmedModule = module.trim();
+  const active = isRealtimeEnabled() && enabled && Boolean(trimmedModule);
 
   useEffect(() => {
-    if (!isSignalREnabled || !enabled || !module.trim()) return;
+    if (!active) return;
 
-    const connection = createActivityHubConnection();
-    let cancelled = false;
+    const { connection, release } = acquireRealtimeConnection();
+    setConnected(getRealtimeConnected());
+    const unsubscribeState = subscribeRealtimeConnectionState(setConnected);
 
     const onCreated = (payload: ActivityEventCreatedPayload) => {
       suppressBellToastIfOwnImport(payload);
@@ -43,53 +48,17 @@ export function useActivityRealtime(module: string, enabled = true): { connected
       void queryClient.invalidateQueries({ queryKey: queryKeys.wmsNotifications.all });
     };
 
-    const wire = async () => {
-      const delays = [0, 2000, 5000, 10000];
-      for (let attempt = 0; attempt < delays.length; attempt++) {
-        if (cancelled) return;
-        if (delays[attempt] > 0) {
-          await new Promise(resolve => setTimeout(resolve, delays[attempt]));
-          if (cancelled) return;
-        }
-        try {
-          await ensureHubStarted(connection);
-          if (cancelled) return;
-          await connection.invoke('JoinModule', module.trim());
-          if (cancelled) return;
-          setConnected(true);
-          return;
-        } catch {
-          if (!cancelled) setConnected(false);
-        }
-      }
-    };
-
     connection.on(ACTIVITY_HUB_EVENT, onCreated);
-    connection.onreconnected(async () => {
-      if (cancelled) return;
-      try {
-        await connection.invoke('JoinModule', module.trim());
-        setConnected(true);
-      } catch {
-        setConnected(false);
-      }
-    });
-    connection.onclose(() => {
-      if (!cancelled) setConnected(false);
-    });
-    connection.onreconnecting(() => {
-      if (!cancelled) setConnected(false);
-    });
-
-    void wire();
+    void joinRealtimeModule(trimmedModule);
 
     return () => {
-      cancelled = true;
       connection.off(ACTIVITY_HUB_EVENT, onCreated);
-      void connection.stop();
+      unsubscribeState();
+      void leaveRealtimeModule(trimmedModule);
+      release();
       setConnected(false);
     };
-  }, [module, enabled, queryClient]);
+  }, [active, trimmedModule, queryClient]);
 
-  return { connected };
+  return { connected: active && connected };
 }

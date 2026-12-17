@@ -5,9 +5,22 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Import } from '../../types';
+import { queryKeys } from '../../services/queryKeys';
 import { importsService } from '../../services/importsService';
 import { projectsService } from '../../services/projectsService';
 import ImportListPageRoute from './ImportListPageApi';
+
+const { showToastMock } = vi.hoisted(() => ({
+  showToastMock: vi.fn(),
+}));
+
+vi.mock('../../components/ui/Toast', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../components/ui/Toast')>();
+  return {
+    ...actual,
+    showToast: showToastMock,
+  };
+});
 
 vi.mock('../../services/importsService', () => ({
   importsService: {
@@ -79,6 +92,7 @@ describe('ImportListPageApi deep-link', () => {
 
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    showToastMock.mockReset();
     vi.mocked(importsService.list).mockResolvedValue(sampleImports);
     vi.mocked(projectsService.list).mockResolvedValue({
       items: [],
@@ -137,5 +151,47 @@ describe('ImportListPageApi deep-link', () => {
       await new Promise(resolve => setTimeout(resolve, 20));
     });
     expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('closes open detail modal for NK-0039 and shows warning toast when a refetch returns empty list', async () => {
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            { initialEntries: [{ pathname: '/warehouse/import', state: { openVoucherCode: 'NK-0039' } }] },
+            createElement(ImportListPageRoute),
+          ),
+        ),
+      );
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.textContent).toContain('NK-0039');
+
+    vi.mocked(importsService.list).mockResolvedValue([]);
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: queryKeys.imports.all });
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(showToastMock).toHaveBeenCalledWith(
+      'warning',
+      'Phiếu nhập kho NK-0039 đã bị hủy.',
+    );
+    const warningCall = showToastMock.mock.calls.find(([type]) => type === 'warning');
+    const toastMessage = String(warningCall?.[1] ?? '');
+    expect(toastMessage).not.toContain('Nguyễn Văn Hùng');
+    expect(toastMessage).not.toContain('Trần Thủ Kho');
+    expect(toastMessage).not.toContain('bởi người khác');
   });
 });

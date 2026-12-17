@@ -7,9 +7,11 @@ import EmptyState from '../ui/EmptyState';
 import StatusBadge from '../ui/StatusBadge';
 import { showToast } from '../ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
-import { getInteractiveRowProps } from '../../lib/a11y/interactiveRow';
 import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { useAdminUsers } from '../../hooks/useAdminUsers';
+import DepartmentAssignUsersModal, {
+  type DepartmentAssignUsersSavePayload,
+} from './DepartmentAssignUsersModal';
 import {
   useAssignDepartmentUsers,
   useCreateDepartment,
@@ -19,7 +21,7 @@ import {
   useRemoveDepartmentUser,
   useUpdateDepartment,
 } from '../../hooks/useDepartments';
-import type { DepartmentApiDto, DepartmentUserDto } from '../../services/departmentsService';
+import type { DepartmentApiDto } from '../../services/departmentsService';
 
 type DeptForm = { code: string; name: string; block: string };
 
@@ -50,8 +52,6 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
 
   const [selectedDeptId, setSelectedDeptId] = useState<number | null>(null);
   const [assignTarget, setAssignTarget] = useState<DepartmentApiDto | null>(null);
-  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
-  const [assignSearch, setAssignSearch] = useState('');
 
   useEffect(() => {
     if (departments.length === 0) {
@@ -87,37 +87,6 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
     pageSize: 200,
   });
 
-  const assignedUserIdSet = useMemo(
-    () => new Set(departmentUsers.map(u => u.id.toLowerCase())),
-    [departmentUsers],
-  );
-
-  const assignCandidates = useMemo(() => {
-    const rows = adminUsersPage?.items ?? [];
-    return rows
-      .map(u => {
-        const userId = u.accountUserId ?? (u.source === 'manual' ? u.id : '');
-        return {
-          userId,
-          employeeCode: u.employeeCode,
-          fullName: u.fullName,
-          email: u.email,
-          department: u.department,
-          role: u.role,
-          isActive: u.isActive,
-        };
-      })
-      .filter(u => Boolean(u.userId))
-      .filter(u => !assignedUserIdSet.has(u.userId.toLowerCase()))
-      .filter(u =>
-        matchesVietnameseSearch(assignSearch, u.fullName, u.employeeCode, u.email, u.department, u.role),
-      );
-  }, [adminUsersPage, assignedUserIdSet, assignSearch]);
-
-  const allVisibleSelected =
-    assignCandidates.length > 0 &&
-    assignCandidates.every(c => selectedUserIds.includes(c.userId));
-
   const openCreate = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
@@ -133,8 +102,6 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
   const openAssignModal = (dept: DepartmentApiDto) => {
     setSelectedDeptId(dept.id);
     setAssignTarget(dept);
-    setSelectedUserIds([]);
-    setAssignSearch('');
   };
 
   const handleSave = async () => {
@@ -178,35 +145,42 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
     }
   };
 
-  const handleAssignUsers = async () => {
-    if (!assignTarget || selectedUserIds.length === 0) {
-      showToast('warning', 'Chọn ít nhất một tài khoản người dùng.');
+  const handleSaveAssignedUsers = async ({
+    addedIds,
+    removedIds,
+    addedOptimisticUsers,
+  }: DepartmentAssignUsersSavePayload) => {
+    if (!assignTarget || (addedIds.length === 0 && removedIds.length === 0)) {
       return;
     }
     const targetDept = assignTarget;
-    const idsToAssign = [...selectedUserIds];
-    const idSet = new Set(idsToAssign);
-    const optimisticUsers: DepartmentUserDto[] = assignCandidates
-      .filter(c => idSet.has(c.userId))
-      .map(c => ({
-        id: c.userId,
-        employeeCode: c.employeeCode,
-        name: c.fullName,
-        email: c.email,
-        role: c.role,
-        isActive: c.isActive,
-      }));
-    setSelectedUserIds([]);
     setAssignTarget(null);
     try {
-      const result = await assignUsersMutation.mutateAsync({
-        id: targetDept.id,
-        userIds: idsToAssign,
-        optimisticUsers,
-      });
-      showToast('success', `Đã gán ${result.assigned} nhân sự vào ${targetDept.name}.`);
+      let assignedCount = 0;
+      if (addedIds.length > 0) {
+        const result = await assignUsersMutation.mutateAsync({
+          id: targetDept.id,
+          userIds: addedIds,
+          optimisticUsers: addedOptimisticUsers,
+        });
+        assignedCount = result.assigned;
+      }
+      for (const userId of removedIds) {
+        await removeUserMutation.mutateAsync({ id: targetDept.id, userId });
+      }
+
+      if (addedIds.length > 0 && removedIds.length > 0) {
+        showToast(
+          'success',
+          `Đã cập nhật ${targetDept.name}: thêm ${assignedCount || addedIds.length}, gỡ ${removedIds.length} nhân sự.`,
+        );
+      } else if (addedIds.length > 0) {
+        showToast('success', `Đã gán ${assignedCount} nhân sự vào ${targetDept.name}.`);
+      } else {
+        showToast('success', `Đã gỡ ${removedIds.length} nhân sự khỏi ${targetDept.name}.`);
+      }
     } catch (err) {
-      showToast('error', getApiErrorMessage(err, 'Không thể gán nhân sự vào phòng ban.'));
+      showToast('error', getApiErrorMessage(err, 'Không thể cập nhật nhân sự phòng ban.'));
     }
   };
 
@@ -216,22 +190,6 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
       showToast('success', `Đã gỡ ${userName} khỏi ${dept.name}.`);
     } catch (err) {
       showToast('error', getApiErrorMessage(err, 'Không thể gỡ nhân sự khỏi phòng ban.'));
-    }
-  };
-
-  const toggleUser = (userId: string) => {
-    setSelectedUserIds(prev =>
-      prev.includes(userId) ? prev.filter(x => x !== userId) : [...prev, userId],
-    );
-  };
-
-  const toggleAllVisible = () => {
-    if (allVisibleSelected) {
-      const visibleSet = new Set(assignCandidates.map(c => c.userId));
-      setSelectedUserIds(prev => prev.filter(id => !visibleSet.has(id)));
-    } else {
-      const merged = new Set([...selectedUserIds, ...assignCandidates.map(c => c.userId)]);
-      setSelectedUserIds(Array.from(merged));
     }
   };
 
@@ -582,106 +540,16 @@ export default function DepartmentsSettingsPanel({ canUpdate }: { canUpdate: boo
         </div>
       </Modal>
 
-      <Modal
-        isOpen={Boolean(assignTarget)}
+      <DepartmentAssignUsersModal
+        key={assignTarget ? `assign-${assignTarget.id}` : 'assign-closed'}
+        department={assignTarget}
+        departmentUsers={departmentUsers}
+        allAdminUsers={adminUsersPage?.items ?? []}
+        isLoadingUsers={adminUsersPending || usersPending}
+        isSaving={assignUsersMutation.isPending || removeUserMutation.isPending}
         onClose={() => setAssignTarget(null)}
-        title={assignTarget ? `Thêm nhân sự vào phòng ban · ${assignTarget.name}` : 'Thêm nhân sự vào phòng ban'}
-        size="wide"
-        headerCompact
-        footer={(
-          <>
-            <button type="button" className="btn btn-outline" onClick={() => setAssignTarget(null)}>Đóng</button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => void handleAssignUsers()}
-              disabled={assignUsersMutation.isPending || selectedUserIds.length === 0}
-            >
-              Thêm nhân sự {selectedUserIds.length > 0 ? `(${selectedUserIds.length})` : ''}
-            </button>
-          </>
-        )}
-      >
-        <p className="hrm-settings-note mb-3">
-          Phòng ban hiện có {departmentUsers.length} tài khoản. Tìm và chọn các tài khoản hệ thống bên dưới để gán vào phòng ban.
-        </p>
-        <input
-          className="hrm-field-input mb-3"
-          value={assignSearch}
-          onChange={e => setAssignSearch(e.target.value)}
-          placeholder="Tìm theo họ tên, mã nhân viên, email..."
-          aria-label="Tìm nhân sự để thêm vào phòng ban"
-        />
-        <div
-          className="wms-inventory-table-wrap"
-          style={{ maxHeight: 'min(58vh, 28rem)', overflowY: 'auto', overflowX: 'auto' }}
-        >
-          <table className="wms-inventory-table">
-            <thead className="sticky top-0 z-[1]">
-              <tr>
-                <th className="table-header-cell w-11 whitespace-nowrap">
-                  <input
-                    type="checkbox"
-                    checked={allVisibleSelected}
-                    onChange={toggleAllVisible}
-                    aria-label="Chọn tất cả nhân sự đang hiển thị"
-                    disabled={assignCandidates.length === 0}
-                  />
-                </th>
-                <th className="table-header-cell whitespace-nowrap">Mã NV / TK</th>
-                <th className="table-header-cell min-w-[11rem] whitespace-nowrap">Họ tên</th>
-                <th className="table-header-cell min-w-[14rem] whitespace-nowrap">Email</th>
-                <th className="table-header-cell min-w-[8rem] whitespace-nowrap">Vai trò</th>
-                <th className="table-header-cell min-w-[10rem] whitespace-nowrap">Phòng hiện tại</th>
-              </tr>
-            </thead>
-            <tbody>
-              {adminUsersPending ? (
-                <tr className="table-row">
-                  <td className="table-cell" colSpan={6}>Đang tải danh sách tài khoản...</td>
-                </tr>
-              ) : assignCandidates.length === 0 ? (
-                <tr className="table-row">
-                  <td className="table-cell" colSpan={6}>Không còn tài khoản phù hợp để thêm vào phòng ban.</td>
-                </tr>
-              ) : (
-                assignCandidates.map(candidate => {
-                  const isSelected = selectedUserIds.includes(candidate.userId);
-                  return (
-                    <tr
-                      key={candidate.userId}
-                      onClick={() => toggleUser(candidate.userId)}
-                      {...getInteractiveRowProps(() => toggleUser(candidate.userId))}
-                      className={`table-row cursor-pointer select-none transition-colors ${
-                        isSelected
-                          ? 'bg-[var(--md-primary-container)]/35'
-                          : 'hover:bg-[var(--md-surface-container-low)]'
-                      }`}
-                    >
-                      <td className="table-cell w-11 whitespace-nowrap">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleUser(candidate.userId)}
-                          onClick={e => e.stopPropagation()}
-                          aria-label={`Chọn ${candidate.fullName}`}
-                        />
-                      </td>
-                      <td className="table-cell whitespace-nowrap" style={{ fontFamily: 'var(--font-mono)' }}>
-                        {candidate.employeeCode || '—'}
-                      </td>
-                      <td className="table-cell min-w-[11rem] whitespace-nowrap font-medium">{candidate.fullName}</td>
-                      <td className="table-cell min-w-[14rem] whitespace-nowrap">{candidate.email || '—'}</td>
-                      <td className="table-cell min-w-[8rem] whitespace-nowrap">{candidate.role || '—'}</td>
-                      <td className="table-cell min-w-[10rem] whitespace-nowrap">{candidate.department || 'Chưa phân phòng'}</td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Modal>
+        onSave={handleSaveAssignedUsers}
+      />
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}

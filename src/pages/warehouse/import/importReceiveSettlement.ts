@@ -181,7 +181,7 @@ export function toApproveSettlementPayload(
 }
 
 export function settlementTotals(drafts: ReceiveLineDraft[]) {
-  return drafts.reduce(
+  const raw = drafts.reduce(
     (acc, d) => {
       acc.accepted += parseQty(d.accepted) || 0;
       acc.defect += parseQty(d.defect) || 0;
@@ -190,6 +190,28 @@ export function settlementTotals(drafts: ReceiveLineDraft[]) {
     },
     { accepted: 0, defect: 0, shortage: 0 },
   );
+  return {
+    accepted: roundQty(raw.accepted),
+    defect: roundQty(raw.defect),
+    shortage: roundQty(raw.shortage),
+  };
+}
+
+export function savedSettlementTotals(items: ImportItem[]) {
+  const raw = items.reduce(
+    (acc, it) => {
+      acc.accepted += Number(it.acceptedQty ?? it.qty) || 0;
+      acc.defect += Number(it.defectQty) || 0;
+      acc.shortage += Number(it.shortageQty) || 0;
+      return acc;
+    },
+    { accepted: 0, defect: 0, shortage: 0 },
+  );
+  return {
+    accepted: roundQty(raw.accepted),
+    defect: roundQty(raw.defect),
+    shortage: roundQty(raw.shortage),
+  };
 }
 
 export function hasPoReference(imp: Import): boolean {

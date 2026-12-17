@@ -91,6 +91,7 @@ export const queryKeys = {
     all: ['roles'] as const,
   },
   rolePermissions: {
+    all: ['rolePermissions'] as const,
     catalog: ['rolePermissions', 'catalog'] as const,
     role: (code: string) => ['rolePermissions', code] as const,
   },
@@ -195,6 +196,7 @@ export const queryKeys = {
       ['purchasing', 'factory', 'project-plan-lines', projectCode] as const,
   },
   arrivalPlans: {
+    all: ['arrivalPlans'] as const,
     list: (
       daysAhead: number | null,
       params?: { projectCode?: string; lineStatus?: string; overdueLookbackDays?: number },
