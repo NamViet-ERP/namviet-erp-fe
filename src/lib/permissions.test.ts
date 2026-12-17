@@ -203,7 +203,7 @@ describe('groupPermissionCatalog', () => {
       'CSKH - Sau bán',
       'Hệ thống',
     ]);
-    expect(groups[0]?.resources[0]?.resourceLabel).toBe('Cá nhân → Hồ sơ cá nhân');
+    expect(groups[0]?.resources[0]?.resourceLabel).toBe('Hồ sơ cá nhân');
     expect(groups[0]?.resources[0]?.entries).toHaveLength(1);
     expect(groups.find(g => g.module === 'Operations')?.resources.map(r => r.resource)).toEqual([
       'Projects',
@@ -272,7 +272,7 @@ describe('groupPermissionCatalog', () => {
     expect(groups[0]?.module).toBe('Warehouse');
     expect(groups[0]?.moduleLabel).toBe('Kho hàng');
     expect(groups[0]?.resources[0]?.resource).toBe('WarehouseProjects');
-    expect(groups[0]?.resources[0]?.resourceLabel).toBe('Kho hàng → Kho dự án');
+    expect(groups[0]?.resources[0]?.resourceLabel).toBe('Kho dự án');
     expect(groups[0]?.resources[0]?.entries.map(e => e.key)).toEqual(['wms.warehouse_projects.update']);
     expect(getActionType('wms.warehouse_projects.update')).toBe('update');
   });
@@ -310,7 +310,7 @@ describe('permission catalog labels', () => {
       'Exports',
       'PricesReports',
     ]);
-    expect(warehouseResources[1]?.resourceLabel).toBe('Kho hàng → Kho dự án');
+    expect(warehouseResources[1]?.resourceLabel).toBe('Kho dự án');
     expect(warehouseResources[1]?.entries.map(e => e.key)).toEqual(['wms.warehouse_projects.view']);
   });
 
@@ -319,18 +319,23 @@ describe('permission catalog labels', () => {
     expect(getActionType('wms.projects.view:all')).toBe('view');
     expect(getActionType('hrm.employees.view:own')).toBe('view');
     expect(getActionType('wms.materials.create')).toBe('create');
+    expect(getActionType('purchasing.plans.remake')).toBe('create');
+    expect(getActionType('purchasing.plans.import')).toBe('import');
     expect(getActionType('wms.materials.update')).toBe('update');
-    expect(getActionType('wms.materials.delete')).toBe('delete');
-    expect(getActionType('wms.imports.cancel_pending')).toBe('delete');
+    expect(getActionType('purchasing.plans.submit')).toBe('submit');
+    expect(getActionType('purchasing.plans.approve_l1')).toBe('approve_l1');
+    expect(getActionType('purchasing.plans.approve_l2')).toBe('approve_l2');
     expect(getActionType('wms.imports.approve')).toBe('approve');
     expect(getActionType('wms.imports.approve_without_evidence')).toBe('approve');
     expect(getActionType('wms.exports.approve_without_evidence')).toBe('approve');
-    expect(getActionType('purchasing.plans.approve_l1')).toBe('approve');
-    expect(getActionType('purchasing.plans.approve_l2')).toBe('approve');
-    expect(getActionType('purchasing.plans.reject')).toBe('approve');
-    expect(getActionType('purchasing.plans.submit')).toBe('approve');
+    expect(getActionType('purchasing.plans.reject')).toBe('reject');
+    expect(getActionType('purchasing.orders.unapprove')).toBe('unapprove');
+    expect(getActionType('purchasing.orders.place')).toBe('place');
+    expect(getActionType('purchasing.payments.pay')).toBe('pay');
     expect(getActionType('wms.reports.export')).toBe('export');
-    expect(getActionType('purchasing.plans.import')).toBe('export');
+    expect(getActionType('wms.materials.delete')).toBe('delete');
+    expect(getActionType('purchasing.orders.cancel')).toBe('delete');
+    expect(getActionType('wms.imports.cancel_pending')).toBe('delete');
     expect(getActionType('wms.prices.view')).toBe('price');
     expect(getActionType('purchasing.pricebook.view')).toBe('price');
     expect(getActionType('purchasing.pricebook.items.view')).toBe('price');
@@ -351,18 +356,75 @@ describe('permission catalog labels', () => {
     expect(viewBadge.label).toBe('XEM');
     expect(viewBadge.isSensitive).toBe(false);
 
-    const createBadge = getActionBadgeInfo('wms.materials.create', 'Tạo vật tư');
-    expect(createBadge.label).toBe('TẠO');
+    expect(getActionBadgeInfo('wms.materials.create', 'Tạo vật tư').label).toBe('TẠO');
+    expect(getActionBadgeInfo('purchasing.plans.remake', 'Tạo lại kế hoạch').label).toBe('TẠO LẠI');
+    expect(getActionBadgeInfo('purchasing.plans.import', 'Nhập Excel kế hoạch').label).toBe('NHẬP');
+    expect(getActionBadgeInfo('wms.materials.update', 'Sửa vật tư').label).toBe('SỬA');
+    expect(getActionBadgeInfo('purchasing.plans.submit', 'Gửi duyệt kế hoạch').label).toBe('GỬI DUYỆT');
+    expect(getActionBadgeInfo('purchasing.orders.approve_l1', 'Duyệt đơn hàng cấp 1').label).toBe('DUYỆT C1');
+    expect(getActionBadgeInfo('purchasing.orders.approve_l2', 'Duyệt đơn hàng cấp 2').label).toBe('DUYỆT C2');
+    expect(getActionBadgeInfo('wms.imports.approve', 'Duyệt phiếu nhập').label).toBe('DUYỆT');
+    expect(getActionBadgeInfo('purchasing.orders.reject', 'Từ chối đơn hàng').label).toBe('TỪ CHỐI');
 
-    const approveBadge = getActionBadgeInfo('wms.imports.approve', 'Duyệt phiếu nhập');
-    expect(approveBadge.label).toBe('DUYỆT');
+    expect(getActionType('wms.imports.unapprove')).toBe('unapprove');
+    expect(getActionType('wms.exports.unapprove')).toBe('unapprove');
+    expect(getActionBadgeInfo('wms.imports.unapprove', 'Hủy duyệt nhập thực tế (nhập kho)').label).toBe('HỦY DUYỆT');
+    expect(getActionBadgeInfo('purchasing.orders.unapprove', 'Hủy duyệt đơn hàng').label).toBe('HỦY DUYỆT');
+    expect(getActionBadgeInfo('purchasing.orders.place', 'Đặt hàng NCC').label).toBe('ĐẶT HÀNG');
+    expect(getActionBadgeInfo('purchasing.payments.pay', 'Xác nhận thanh toán').label).toBe('THANH TOÁN');
 
-    expect(getActionType('wms.imports.unapprove')).toBe('approve');
-    expect(getActionType('wms.exports.unapprove')).toBe('approve');
-    expect(getActionBadgeInfo('wms.imports.unapprove', 'Hủy duyệt nhập thực tế (nhập kho)').label).toBe('DUYỆT');
+    expect(getActionBadgeInfo('wms.imports.cancel_pending', 'Hủy phiếu nhập kho dự kiến').label).toBe('HỦY');
+    expect(getActionBadgeInfo('purchasing.orders.cancel', 'Hủy đơn hàng').label).toBe('HỦY');
+    expect(getActionBadgeInfo('wms.materials.delete', 'Xóa vật tư').label).toBe('XÓA');
+  });
 
-    const cancelPendingBadge = getActionBadgeInfo('wms.imports.cancel_pending', 'Hủy phiếu nhập kho dự kiến');
-    expect(cancelPendingBadge.label).toBe('XÓA');
+  it('sorts entries by document lifecycle in Plans and Orders', () => {
+    const grouped = groupPermissionCatalog([
+      { key: 'purchasing.plans.reject', module: 'Purchasing', resource: 'Plans', label: 'Từ chối KHMH' },
+      { key: 'purchasing.plans.update', module: 'Purchasing', resource: 'Plans', label: 'Sửa KHMH' },
+      { key: 'purchasing.plans.approve_l2', module: 'Purchasing', resource: 'Plans', label: 'Duyệt KHMH C2' },
+      { key: 'purchasing.plans.submit', module: 'Purchasing', resource: 'Plans', label: 'Gửi duyệt KHMH' },
+      { key: 'purchasing.plans.create', module: 'Purchasing', resource: 'Plans', label: 'Tạo KHMH' },
+      { key: 'purchasing.plans.approve_l1', module: 'Purchasing', resource: 'Plans', label: 'Duyệt KHMH C1' },
+      { key: 'purchasing.plans.import', module: 'Purchasing', resource: 'Plans', label: 'Nhập Excel KHMH' },
+      { key: 'purchasing.plans.view', module: 'Purchasing', resource: 'Plans', label: 'Xem KHMH' },
+      { key: 'purchasing.orders.place', module: 'Purchasing', resource: 'Orders', label: 'Đặt hàng' },
+      { key: 'purchasing.orders.reject', module: 'Purchasing', resource: 'Orders', label: 'Từ chối PO' },
+      { key: 'purchasing.orders.approve_l2', module: 'Purchasing', resource: 'Orders', label: 'Duyệt PO C2' },
+      { key: 'purchasing.orders.unapprove', module: 'Purchasing', resource: 'Orders', label: 'Hủy duyệt PO' },
+      { key: 'purchasing.orders.create', module: 'Purchasing', resource: 'Orders', label: 'Tạo PO' },
+      { key: 'purchasing.orders.submit', module: 'Purchasing', resource: 'Orders', label: 'Gửi duyệt PO' },
+      { key: 'purchasing.orders.view', module: 'Purchasing', resource: 'Orders', label: 'Xem PO' },
+      { key: 'purchasing.orders.approve_l1', module: 'Purchasing', resource: 'Orders', label: 'Duyệt PO C1' },
+      { key: 'purchasing.orders.update', module: 'Purchasing', resource: 'Orders', label: 'Sửa PO' },
+    ]);
+
+    const purchasing = grouped.find(g => g.module === 'Purchasing');
+    const plansEntries = purchasing?.resources.find(r => r.resource === 'Plans')?.entries.map(e => e.key);
+    const ordersEntries = purchasing?.resources.find(r => r.resource === 'Orders')?.entries.map(e => e.key);
+
+    expect(plansEntries).toEqual([
+      'purchasing.plans.view',
+      'purchasing.plans.create',
+      'purchasing.plans.import',
+      'purchasing.plans.update',
+      'purchasing.plans.submit',
+      'purchasing.plans.approve_l1',
+      'purchasing.plans.approve_l2',
+      'purchasing.plans.reject',
+    ]);
+
+    expect(ordersEntries).toEqual([
+      'purchasing.orders.view',
+      'purchasing.orders.create',
+      'purchasing.orders.update',
+      'purchasing.orders.submit',
+      'purchasing.orders.approve_l1',
+      'purchasing.orders.approve_l2',
+      'purchasing.orders.reject',
+      'purchasing.orders.unapprove',
+      'purchasing.orders.place',
+    ]);
   });
 
   it('filters permissions by status and action type options', () => {
@@ -371,6 +433,14 @@ describe('permission catalog labels', () => {
       { key: 'wms.projects.create', module: 'WMS', resource: 'Projects', label: 'Tạo dự án' },
       { key: 'wms.prices.view', module: 'WMS', resource: 'Prices', label: 'Xem đơn giá' },
       { key: 'wms.imports.approve', module: 'WMS', resource: 'Imports', label: 'Duyệt nhập' },
+      { key: 'purchasing.orders.import', module: 'Purchasing', resource: 'Orders', label: 'Nhập đơn' },
+      { key: 'purchasing.orders.update', module: 'Purchasing', resource: 'Orders', label: 'Sửa đơn' },
+      { key: 'purchasing.orders.submit', module: 'Purchasing', resource: 'Orders', label: 'Gửi duyệt đơn' },
+      { key: 'purchasing.orders.approve_l1', module: 'Purchasing', resource: 'Orders', label: 'Duyệt đơn C1' },
+      { key: 'purchasing.orders.approve_l2', module: 'Purchasing', resource: 'Orders', label: 'Duyệt đơn C2' },
+      { key: 'purchasing.orders.reject', module: 'Purchasing', resource: 'Orders', label: 'Từ chối đơn' },
+      { key: 'purchasing.orders.unapprove', module: 'Purchasing', resource: 'Orders', label: 'Hủy duyệt đơn' },
+      { key: 'purchasing.orders.place', module: 'Purchasing', resource: 'Orders', label: 'Đặt hàng' },
     ];
     const grouped = groupPermissionCatalog(catalog);
     const selected = new Set(['wms.projects.view:all']);
@@ -391,11 +461,31 @@ describe('permission catalog labels', () => {
     expect(ungrantedKeys).not.toContain('wms.projects.view:all');
     expect(ungrantedKeys).toContain('wms.projects.create');
 
-    // Filter by action type: approve
+    // Filter by action type: create_update includes create, import, update, submit
+    const createUpdateOnly = filterPermissionGroups(grouped, {
+      actionFilter: 'create_update',
+    });
+    const createUpdateKeys = createUpdateOnly.flatMap(g => g.resources.flatMap(r => r.entries.map(e => e.key)));
+    expect(createUpdateKeys).toEqual([
+      'wms.projects.create',
+      'purchasing.orders.import',
+      'purchasing.orders.update',
+      'purchasing.orders.submit',
+    ]);
+
+    // Filter by action type: approve includes approve, approve_l1, approve_l2, reject, unapprove and excludes submit
     const approveOnly = filterPermissionGroups(grouped, {
       actionFilter: 'approve',
     });
-    expect(approveOnly[0]!.resources[0]!.entries[0]!.key).toBe('wms.imports.approve');
+    const approveKeys = approveOnly.flatMap(g => g.resources.flatMap(r => r.entries.map(e => e.key)));
+    expect(approveKeys).toEqual([
+      'purchasing.orders.approve_l1',
+      'purchasing.orders.approve_l2',
+      'purchasing.orders.reject',
+      'purchasing.orders.unapprove',
+      'wms.imports.approve',
+    ]);
+    expect(approveKeys).not.toContain('purchasing.orders.submit');
 
     // Filter by action type: price_report
     const priceOnly = filterPermissionGroups(grouped, {
@@ -403,4 +493,69 @@ describe('permission catalog labels', () => {
     });
     expect(priceOnly[0]!.resources[0]!.entries[0]!.key).toBe('wms.prices.view');
   });
+
+  it('produces clean resource labels and descriptions without URLs, Menu prefixes, or boilerplate', () => {
+    const comprehensiveCatalog = [
+      { key: 'core.dashboard.view', module: 'Overview', resource: 'Dashboard', label: 'Dashboard' },
+      { key: 'core.profile.view', module: 'Core', resource: 'Profile', label: 'Hồ sơ' },
+      { key: 'wms.projects.view:all', module: 'WMS', resource: 'Projects', label: 'Dự án' },
+      { key: 'purchasing.estimates.view', module: 'Purchasing', resource: 'Estimates', label: 'Dự toán' },
+      { key: 'wms.materials.view:all', module: 'WMS', resource: 'Materials', label: 'Vật tư' },
+      { key: 'wms.services.view:all', module: 'WMS', resource: 'Services', label: 'Dịch vụ' },
+      { key: 'wms.categories.view:all', module: 'WMS', resource: 'Categories', label: 'Nhóm VT' },
+      { key: 'purchasing.dashboard.view', module: 'Purchasing', resource: 'Dashboard', label: 'Tổng quan MH' },
+      { key: 'purchasing.plans.view', module: 'Purchasing', resource: 'Plans', label: 'KHMH' },
+      { key: 'purchasing.factory.view', module: 'Purchasing', resource: 'Factory', label: 'MH Nhà máy' },
+      { key: 'purchasing.orders.view', module: 'Purchasing', resource: 'Orders', label: 'Đơn hàng' },
+      { key: 'purchasing.contracts.view', module: 'Purchasing', resource: 'Contracts', label: 'Hợp đồng' },
+      { key: 'purchasing.documents.view', module: 'Purchasing', resource: 'Documents', label: 'Hồ sơ MH' },
+      { key: 'purchasing.payments.view', module: 'Purchasing', resource: 'Payments', label: 'Thanh toán' },
+      { key: 'purchasing.pricebook.view', module: 'Purchasing', resource: 'PriceBook', label: 'Sổ giá' },
+      { key: 'purchasing.warranties.view', module: 'Purchasing', resource: 'Warranties', label: 'Bảo hành' },
+      { key: 'purchasing.settings.view', module: 'Purchasing', resource: 'Settings', label: 'Thiết lập MH' },
+      { key: 'purchasing.suppliers.view', module: 'Suppliers', resource: 'Suppliers', label: 'NCC' },
+      { key: 'purchasing.supplier_price_book.view', module: 'Suppliers', resource: 'SupplierPriceBook', label: 'Sổ giá NCC' },
+      { key: 'wms.dashboard.view', module: 'WMS', resource: 'Dashboard', label: 'Tổng quan kho' },
+      { key: 'wms.warehouse_projects.view', module: 'WMS', resource: 'WarehouseProjects', label: 'Kho dự án' },
+      { key: 'wms.stock.view:all', module: 'WMS', resource: 'Stock', label: 'Tồn kho' },
+      { key: 'purchasing.arrival_plans.view', module: 'Warehouse', resource: 'ArrivalPlans', label: 'KH hàng về' },
+      { key: 'wms.imports.view:all', module: 'WMS', resource: 'Imports', label: 'Nhập kho' },
+      { key: 'wms.exports.view:all', module: 'WMS', resource: 'Exports', label: 'Xuất kho' },
+      { key: 'wms.transfers.view:all', module: 'WMS', resource: 'Transfers', label: 'Chuyển kho' },
+      { key: 'wms.export_returns.view:all', module: 'WMS', resource: 'ExportReturns', label: 'Hoàn trả' },
+      { key: 'wms.stocktakes.view:all', module: 'WMS', resource: 'Stocktakes', label: 'Kiểm kê' },
+      { key: 'wms.defects.view:all', module: 'WMS', resource: 'Defects', label: 'Hàng lỗi' },
+      { key: 'wms.reports.view:all', module: 'WMS', resource: 'Reports', label: 'Báo cáo kho' },
+      { key: 'cskh.dashboard.view', module: 'CSKH', resource: 'Dashboard', label: 'CSKH' },
+      { key: 'admin.users.view:all', module: 'Admin', resource: 'Users', label: 'Users' },
+      { key: 'admin.roles.view:all', module: 'Admin', resource: 'Roles', label: 'Roles' },
+    ];
+
+    const grouped = groupPermissionCatalog(comprehensiveCatalog);
+    const describedKeys = new Set<string>();
+
+    for (const mod of grouped) {
+      for (const res of mod.resources) {
+        expect(res.resourceLabel).not.toContain('→');
+        expect(res.resourceLabel).not.toContain('(/');
+        expect(res.resourceLabel).not.toContain('Menu:');
+        expect(res.resourceLabel).not.toContain('Điều khiển ');
+        if (res.description) {
+          expect(res.description).not.toContain('(/');
+          expect(res.description).not.toContain('Menu:');
+          expect(res.description).not.toContain('Điều khiển ');
+          describedKeys.add(`${mod.module}.${res.resource}`);
+        }
+      }
+    }
+
+    expect([...describedKeys].sort()).toEqual([
+      'Operations.Projects',
+      'Purchasing.Payments',
+      'Purchasing.Plans',
+      'Purchasing.PriceBook',
+      'Suppliers.Suppliers',
+      'Warehouse.PricesReports',
+    ]);
   });
+});

@@ -20,12 +20,20 @@ export interface PermissionModuleGroup {
 export type ActionType =
   | 'view'
   | 'create'
+  | 'import'
   | 'update'
-  | 'delete'
+  | 'submit'
+  | 'approve_l1'
+  | 'approve_l2'
   | 'approve'
+  | 'reject'
+  | 'unapprove'
+  | 'place'
+  | 'pay'
   | 'export'
   | 'price'
   | 'lock'
+  | 'delete'
   | 'other';
 
 export interface ActionBadgeInfo {
@@ -64,181 +72,166 @@ interface ResourceMeta {
 const SIDEBAR_RESOURCE_META: Record<string, Record<string, ResourceMeta>> = {
   Overview: {
     Dashboard: {
-      label: 'Trang chủ → Dashboard tổng',
+      label: 'Dashboard tổng',
       sidebarPath: 'Trang chủ → Dashboard tổng',
     },
     Profile: {
-      label: 'Cá nhân → Hồ sơ cá nhân',
+      label: 'Hồ sơ cá nhân',
       sidebarPath: 'Cá nhân → Hồ sơ cá nhân',
     },
   },
   Operations: {
     Projects: {
-      label: 'Dự án → Tổng quan, Danh sách dự án & Tiến độ cung ứng',
+      label: 'Tổng quan, Danh sách dự án & Tiến độ cung ứng',
       sidebarPath: 'Dự án → Tổng quan, Danh sách dự án & Tiến độ cung ứng',
-      description: 'Điều khiển Tổng quan (/operations/dashboard), Danh sách dự án, Tiến độ cung ứng (/operations/...) và Kho dự án (/warehouse/projects).',
+      description: 'Bao gồm Tổng quan, Danh sách dự án, Tiến độ cung ứng và Kho dự án thuộc phân hệ Dự án.',
     },
     Estimates: {
-      label: 'Dự án → Mua theo dự toán (Dự toán & Chào thầu)',
+      label: 'Mua theo dự toán (Dự toán & Chào thầu)',
       sidebarPath: 'Dự án → Mua theo dự toán (Dự toán & Chào thầu)',
-      description: 'Điều khiển Mua theo dự toán (/operations/estimate-procurement).',
     },
     Materials: {
-      label: 'Dự án → Danh mục vật tư',
+      label: 'Danh mục vật tư',
       sidebarPath: 'Dự án → Danh mục vật tư',
-      description: 'Điều khiển Danh mục vật tư (/operations/materials).',
     },
     Services: {
-      label: 'Dự án → Danh mục Dịch vụ & Chi phí',
+      label: 'Danh mục Dịch vụ & Chi phí',
       sidebarPath: 'Dự án → Danh mục Dịch vụ & Chi phí',
-      description: 'Điều khiển Danh mục Dịch vụ & Chi phí (/operations/services).',
     },
     OpsSettings: {
-      label: 'Dự án → Thiết lập (Nhóm VT, ĐVT, Xuất xứ)',
+      label: 'Thiết lập (Nhóm VT, ĐVT, Xuất xứ)',
       sidebarPath: 'Dự án → Thiết lập (Nhóm VT, ĐVT, Xuất xứ)',
-      description: 'Điều khiển Thiết lập vật tư (/operations/settings/...).',
     },
   },
   Purchasing: {
     Dashboard: {
-      label: 'Mua hàng → Tổng quan',
+      label: 'Tổng quan',
       sidebarPath: 'Mua hàng → Tổng quan',
-      description: 'Điều khiển Tổng quan Mua hàng (/purchasing/dashboard).',
     },
     Plans: {
-      label: 'Mua hàng → Kế hoạch mua hàng & Phát sinh',
+      label: 'Kế hoạch mua hàng & Phát sinh',
       sidebarPath: 'Mua hàng → Kế hoạch mua hàng & Phát sinh',
-      description: 'Điều khiển Kế hoạch mua hàng (/purchasing/plans) và Mua hàng phát sinh (/purchasing/adhoc).',
+      description: 'Bao gồm Kế hoạch mua hàng và Mua hàng phát sinh.',
     },
     Factory: {
-      label: 'Mua hàng → Mua hàng Nhà máy',
+      label: 'Mua hàng Nhà máy',
       sidebarPath: 'Mua hàng → Mua hàng Nhà máy',
-      description: 'Điều khiển Mua hàng Nhà máy (/purchasing/factory).',
     },
     Orders: {
-      label: 'Mua hàng → Đơn hàng',
+      label: 'Đơn hàng',
       sidebarPath: 'Mua hàng → Đơn hàng',
-      description: 'Điều khiển Đơn hàng (/purchasing/orders).',
     },
     Contracts: {
-      label: 'Mua hàng → Hợp đồng',
+      label: 'Hợp đồng',
       sidebarPath: 'Mua hàng → Hợp đồng',
-      description: 'Điều khiển Hợp đồng (/purchasing/contracts).',
     },
     Documents: {
-      label: 'Mua hàng → Hồ sơ mua hàng',
+      label: 'Hồ sơ mua hàng',
       sidebarPath: 'Mua hàng → Hồ sơ mua hàng',
-      description: 'Điều khiển Hồ sơ mua hàng (/purchasing/documents).',
     },
     Payments: {
-      label: 'Mua hàng → Kế hoạch & Đề nghị thanh toán',
+      label: 'Kế hoạch & Đề nghị thanh toán',
       sidebarPath: 'Mua hàng → Kế hoạch & Đề nghị thanh toán',
-      description: 'Điều khiển Kế hoạch thanh toán (/purchasing/payment-plans) và Đề nghị thanh toán (/purchasing/payments).',
+      description: 'Bao gồm Kế hoạch thanh toán và Đề nghị thanh toán.',
     },
     PriceBook: {
-      label: 'Mua hàng → Lịch sử giá & Sổ giá chào thầu',
+      label: 'Lịch sử giá & Sổ giá chào thầu',
       sidebarPath: 'Mua hàng → Lịch sử giá & Điều hành → Sổ giá chào thầu',
-      description: 'Điều khiển Lịch sử giá (Mua hàng) và 6 mục Sổ giá chào thầu (Điều hành): Mặt hàng, So sánh NCC, RFQ, Nhóm hàng, Giá dự toán, Mua vào - Bán ra.',
+      description: 'Bao gồm Lịch sử giá (Mua hàng) và 6 mục Sổ giá chào thầu (Điều hành): Mặt hàng, So sánh NCC, RFQ, Nhóm hàng, Giá dự toán, Mua vào - Bán ra.',
     },
     Warranties: {
-      label: 'Mua hàng → Bảo hành / Khiếu nại',
+      label: 'Bảo hành / Khiếu nại',
       sidebarPath: 'Mua hàng → Bảo hành / Khiếu nại',
-      description: 'Điều khiển Bảo hành / Khiếu nại (/purchasing/warranties).',
     },
     Settings: {
-      label: 'Mua hàng → Thiết lập Mua hàng',
+      label: 'Thiết lập Mua hàng',
       sidebarPath: 'Mua hàng → Thiết lập Mua hàng',
-      description: 'Điều khiển Thiết lập Mua hàng (/purchasing/settings).',
     },
   },
   Suppliers: {
     Suppliers: {
-      label: 'Nhà cung cấp → Toàn bộ phân hệ NCC',
+      label: 'Toàn bộ phân hệ NCC',
       sidebarPath: 'Nhà cung cấp → Toàn bộ phân hệ NCC',
       description: 'Bao gồm Dashboard, Danh sách, Nhóm, Liên hệ, Đánh giá, Công nợ, Chi tiêu và Blacklist NCC.',
     },
     SupplierPriceBook: {
-      label: 'Nhà cung cấp → Sổ giá NCC',
+      label: 'Sổ giá NCC',
       sidebarPath: 'Nhà cung cấp → Sổ giá NCC',
-      description: 'Điều khiển Sổ giá Nhà cung cấp (/suppliers/price-book): xem, tạo/import, duyệt bảng giá.',
     },
   },
   Warehouse: {
     Dashboard: {
-      label: 'Kho hàng → Tổng quan kho',
+      label: 'Tổng quan kho',
       sidebarPath: 'Kho hàng → Tổng quan kho',
     },
     WarehouseProjects: {
-      label: 'Kho hàng → Kho dự án',
+      label: 'Kho dự án',
       sidebarPath: 'Kho hàng → Kho dự án',
-      description: 'Điều khiển Kho dự án (/warehouse/projects) độc lập với phân hệ Dự án.',
     },
     Stock: {
-      label: 'Kho hàng → Tồn kho',
+      label: 'Tồn kho',
       sidebarPath: 'Kho hàng → Tồn kho',
     },
     ArrivalPlans: {
-      label: 'Kho hàng → Kế hoạch hàng về',
+      label: 'Kế hoạch hàng về',
       sidebarPath: 'Kho hàng → Kế hoạch hàng về',
     },
     Imports: {
-      label: 'Kho hàng → Nhập kho',
+      label: 'Nhập kho',
       sidebarPath: 'Kho hàng → Nhập kho',
     },
     Exports: {
-      label: 'Kho hàng → Xuất kho',
+      label: 'Xuất kho',
       sidebarPath: 'Kho hàng → Xuất kho',
     },
     Transfers: {
-      label: 'Kho hàng → Chuyển kho',
+      label: 'Chuyển kho',
       sidebarPath: 'Kho hàng → Chuyển kho',
     },
     ExportReturns: {
-      label: 'Kho hàng → Hoàn trả vật tư',
+      label: 'Hoàn trả vật tư',
       sidebarPath: 'Kho hàng → Hoàn trả vật tư',
     },
     Stocktakes: {
-      label: 'Kho hàng → Kiểm kê kho',
+      label: 'Kiểm kê kho',
       sidebarPath: 'Kho hàng → Kiểm kê kho',
     },
     Defects: {
-      label: 'Kho hàng → Hàng lỗi & Bảo hành',
+      label: 'Hàng lỗi & Bảo hành',
       sidebarPath: 'Kho hàng → Hàng lỗi & Bảo hành',
-      description: 'Điều khiển Hàng lỗi và Bảo hành (/warehouse/defects).',
     },
     PricesReports: {
-      label: 'Kho hàng → Báo cáo kho & Đơn giá',
+      label: 'Báo cáo kho & Đơn giá',
       sidebarPath: 'Kho hàng → Báo cáo kho & Đơn giá',
-      description: 'Điều khiển Báo cáo kho (/warehouse/reports) và quyền xem đơn giá/thành tiền trên Kho & Mua hàng.',
+      description: 'Bao gồm Báo cáo kho và quyền xem đơn giá, thành tiền trên Kho & Mua hàng.',
     },
   },
   CSKH: {
     Dashboard: {
-      label: 'CSKH - Sau bán → Tổng quan & Thiết lập',
+      label: 'Tổng quan & Thiết lập',
       sidebarPath: 'CSKH - Sau bán → Tổng quan & Thiết lập',
-      description: 'Điều khiển phân hệ CSKH - Sau bán (/cskh, /cskh/settings).',
     },
   },
   System: {
     Users: {
-      label: 'Hệ thống → Quản lý người dùng',
+      label: 'Quản lý người dùng',
       sidebarPath: 'Hệ thống → Quản lý người dùng',
     },
     Roles: {
-      label: 'Hệ thống → Thiết lập (Vai trò & Phân quyền)',
+      label: 'Thiết lập (Vai trò & Phân quyền)',
       sidebarPath: 'Hệ thống → Thiết lập (Vai trò & Phân quyền)',
     },
   },
   HRM: {
-    Employees: { label: 'Nhân sự → Hồ sơ nhân sự', sidebarPath: 'Nhân sự → Hồ sơ nhân sự' },
-    Attendance: { label: 'Nhân sự → Chấm công', sidebarPath: 'Nhân sự → Chấm công' },
-    Leaves: { label: 'Nhân sự → Nghỉ phép', sidebarPath: 'Nhân sự → Nghỉ phép' },
-    Kpi: { label: 'Nhân sự → KPI nhân sự', sidebarPath: 'Nhân sự → KPI nhân sự' },
-    Candidates: { label: 'Nhân sự → Quản lý ứng viên & Lịch PV', sidebarPath: 'Nhân sự → Quản lý ứng viên & Lịch PV' },
-    Recruitment: { label: 'Nhân sự → Kế hoạch, Chi phí & Báo cáo tuyển dụng', sidebarPath: 'Nhân sự → Kế hoạch, Chi phí & Báo cáo tuyển dụng' },
-    Insurance: { label: 'Nhân sự → Bảo hiểm', sidebarPath: 'Nhân sự → Bảo hiểm' },
-    Birthdays: { label: 'Nhân sự → Sinh nhật', sidebarPath: 'Nhân sự → Sinh nhật' },
-    Settings: { label: 'Nhân sự → Thiết lập nhân sự', sidebarPath: 'Nhân sự → Thiết lập nhân sự' },
+    Employees: { label: 'Hồ sơ nhân sự', sidebarPath: 'Nhân sự → Hồ sơ nhân sự' },
+    Attendance: { label: 'Chấm công', sidebarPath: 'Nhân sự → Chấm công' },
+    Leaves: { label: 'Nghỉ phép', sidebarPath: 'Nhân sự → Nghỉ phép' },
+    Kpi: { label: 'KPI nhân sự', sidebarPath: 'Nhân sự → KPI nhân sự' },
+    Candidates: { label: 'Quản lý ứng viên & Lịch PV', sidebarPath: 'Nhân sự → Quản lý ứng viên & Lịch PV' },
+    Recruitment: { label: 'Kế hoạch, Chi phí & Báo cáo tuyển dụng', sidebarPath: 'Nhân sự → Kế hoạch, Chi phí & Báo cáo tuyển dụng' },
+    Insurance: { label: 'Bảo hiểm', sidebarPath: 'Nhân sự → Bảo hiểm' },
+    Birthdays: { label: 'Sinh nhật', sidebarPath: 'Nhân sự → Sinh nhật' },
+    Settings: { label: 'Thiết lập nhân sự', sidebarPath: 'Nhân sự → Thiết lập nhân sự' },
   },
 };
 
@@ -421,13 +414,21 @@ function resolveSidebarTarget(entry: PermissionCatalogEntryApiDto): { module: st
 const ACTION_ORDER: Record<ActionType, number> = {
   view: 1,
   create: 2,
-  update: 3,
-  approve: 4,
-  export: 5,
-  price: 6,
-  lock: 7,
-  delete: 8,
-  other: 9,
+  import: 3,
+  update: 4,
+  submit: 5,
+  approve_l1: 6,
+  approve_l2: 7,
+  approve: 8,
+  reject: 9,
+  unapprove: 10,
+  place: 11,
+  pay: 12,
+  export: 13,
+  price: 14,
+  lock: 15,
+  delete: 16,
+  other: 17,
 };
 
 export function getModuleLabel(module: string): string {
@@ -452,38 +453,55 @@ export function getActionType(key: string): ActionType {
   if (lower.endsWith('.view') || lower.endsWith('.view:all') || lower.endsWith('.view:own')) {
     return 'view';
   }
-  if (lower.endsWith('.create')) {
+  if (lower.endsWith('.create') || lower.endsWith('.remake')) {
     return 'create';
+  }
+  if (lower.endsWith('.import')) {
+    return 'import';
   }
   if (lower.endsWith('.update')) {
     return 'update';
   }
-  if (lower.endsWith('.delete') || lower.endsWith('.cancel_pending')) {
-    return 'delete';
+  if (lower.endsWith('.submit')) {
+    return 'submit';
   }
-  if (
-    lower.endsWith('.approve') ||
-    lower.endsWith('.approve_without_evidence') ||
-    lower.endsWith('.approve_l1') ||
-    lower.endsWith('.approve_l2') ||
-    lower.endsWith('.unapprove') ||
-    lower.endsWith('.reject') ||
-    lower.endsWith('.submit')
-  ) {
+  if (lower.endsWith('.approve_l1')) {
+    return 'approve_l1';
+  }
+  if (lower.endsWith('.approve_l2')) {
+    return 'approve_l2';
+  }
+  if (lower.endsWith('.approve') || lower.endsWith('.approve_without_evidence')) {
     return 'approve';
   }
-  if (lower.endsWith('.export') || lower.endsWith('.import')) {
+  if (lower.endsWith('.reject')) {
+    return 'reject';
+  }
+  if (lower.endsWith('.unapprove')) {
+    return 'unapprove';
+  }
+  if (lower.endsWith('.place')) {
+    return 'place';
+  }
+  if (lower.endsWith('.pay')) {
+    return 'pay';
+  }
+  if (lower.endsWith('.export')) {
     return 'export';
   }
   if (lower.endsWith('.lock')) {
     return 'lock';
   }
+  if (lower.endsWith('.delete') || lower.endsWith('.cancel') || lower.endsWith('.cancel_pending')) {
+    return 'delete';
+  }
   return 'other';
 }
 
 export function getActionBadgeInfo(key: string, label?: string): ActionBadgeInfo {
+  const lower = key.toLowerCase();
   const type = getActionType(key);
-  const isSensitive = key === 'wms.prices.view' || key.includes('.prices.');
+  const isSensitive = lower === 'wms.prices.view' || lower.includes('.prices.');
 
   switch (type) {
     case 'price':
@@ -504,12 +522,22 @@ export function getActionBadgeInfo(key: string, label?: string): ActionBadgeInfo
         badgeClass: 'admin-perm-badge admin-perm-badge--view',
         isSensitive: false,
       };
-    case 'create':
+    case 'create': {
+      const isRemake = lower.endsWith('.remake');
       return {
         type,
-        label: 'TẠO',
-        tooltip: 'Quyền tạo mới',
+        label: isRemake ? 'TẠO LẠI' : 'TẠO',
+        tooltip: isRemake ? 'Quyền tạo lại phiếu' : 'Quyền tạo mới',
         badgeClass: 'admin-perm-badge admin-perm-badge--create',
+        isSensitive: false,
+      };
+    }
+    case 'import':
+      return {
+        type,
+        label: 'NHẬP',
+        tooltip: 'Quyền nhập file dữ liệu',
+        badgeClass: 'admin-perm-badge admin-perm-badge--import',
         isSensitive: false,
       };
     case 'update':
@@ -520,12 +548,28 @@ export function getActionBadgeInfo(key: string, label?: string): ActionBadgeInfo
         badgeClass: 'admin-perm-badge admin-perm-badge--update',
         isSensitive: false,
       };
-    case 'delete':
+    case 'submit':
       return {
         type,
-        label: 'XÓA',
-        tooltip: 'Quyền xóa dữ liệu',
-        badgeClass: 'admin-perm-badge admin-perm-badge--delete',
+        label: 'GỬI DUYỆT',
+        tooltip: 'Quyền gửi phiếu lên cấp trên phê duyệt',
+        badgeClass: 'admin-perm-badge admin-perm-badge--submit',
+        isSensitive: false,
+      };
+    case 'approve_l1':
+      return {
+        type,
+        label: 'DUYỆT C1',
+        tooltip: 'Quyền phê duyệt cấp 1',
+        badgeClass: 'admin-perm-badge admin-perm-badge--approve-l1',
+        isSensitive: false,
+      };
+    case 'approve_l2':
+      return {
+        type,
+        label: 'DUYỆT C2',
+        tooltip: 'Quyền phê duyệt cấp 2',
+        badgeClass: 'admin-perm-badge admin-perm-badge--approve-l2',
         isSensitive: false,
       };
     case 'approve':
@@ -536,11 +580,43 @@ export function getActionBadgeInfo(key: string, label?: string): ActionBadgeInfo
         badgeClass: 'admin-perm-badge admin-perm-badge--approve',
         isSensitive: false,
       };
+    case 'reject':
+      return {
+        type,
+        label: 'TỪ CHỐI',
+        tooltip: 'Quyền từ chối phiếu chờ duyệt',
+        badgeClass: 'admin-perm-badge admin-perm-badge--reject',
+        isSensitive: false,
+      };
+    case 'unapprove':
+      return {
+        type,
+        label: 'HỦY DUYỆT',
+        tooltip: 'Quyền hủy duyệt để mở lại phiếu đã duyệt',
+        badgeClass: 'admin-perm-badge admin-perm-badge--unapprove',
+        isSensitive: false,
+      };
+    case 'place':
+      return {
+        type,
+        label: 'ĐẶT HÀNG',
+        tooltip: 'Quyền xác nhận đặt hàng với nhà cung cấp',
+        badgeClass: 'admin-perm-badge admin-perm-badge--place',
+        isSensitive: false,
+      };
+    case 'pay':
+      return {
+        type,
+        label: 'THANH TOÁN',
+        tooltip: 'Quyền xác nhận đã thanh toán',
+        badgeClass: 'admin-perm-badge admin-perm-badge--pay',
+        isSensitive: false,
+      };
     case 'export':
       return {
         type,
-        label: key.endsWith('.import') ? 'NHẬP' : 'XUẤT',
-        tooltip: key.endsWith('.import') ? 'Quyền nhập file dữ liệu' : 'Quyền xuất file / báo cáo',
+        label: 'XUẤT',
+        tooltip: 'Quyền xuất file / báo cáo',
         badgeClass: 'admin-perm-badge admin-perm-badge--export',
         isSensitive: false,
       };
@@ -552,6 +628,16 @@ export function getActionBadgeInfo(key: string, label?: string): ActionBadgeInfo
         badgeClass: 'admin-perm-badge admin-perm-badge--lock',
         isSensitive: false,
       };
+    case 'delete': {
+      const isCancel = lower.endsWith('.cancel') || lower.endsWith('.cancel_pending');
+      return {
+        type,
+        label: isCancel ? 'HỦY' : 'XÓA',
+        tooltip: isCancel ? 'Quyền hủy phiếu' : 'Quyền xóa dữ liệu',
+        badgeClass: 'admin-perm-badge admin-perm-badge--delete',
+        isSensitive: false,
+      };
+    }
     default:
       return {
         type,
@@ -713,8 +799,18 @@ export function filterPermissionGroups(
     if (!hasActionFilter) return true;
     const type = getActionType(key);
     if (actionFilter === 'view') return type === 'view';
-    if (actionFilter === 'create_update') return type === 'create' || type === 'update';
-    if (actionFilter === 'approve') return type === 'approve';
+    if (actionFilter === 'create_update') {
+      return type === 'create' || type === 'update' || type === 'import' || type === 'submit';
+    }
+    if (actionFilter === 'approve') {
+      return (
+        type === 'approve' ||
+        type === 'approve_l1' ||
+        type === 'approve_l2' ||
+        type === 'reject' ||
+        type === 'unapprove'
+      );
+    }
     if (actionFilter === 'price_report') {
       return (
         type === 'price' ||

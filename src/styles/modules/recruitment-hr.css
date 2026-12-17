@@ -1015,6 +1015,7 @@
     font-size: var(--fs-sm);
     font-weight: var(--fw-semibold);
     letter-spacing: 0;
+    text-transform: none;
   }
   .admin-role-permissions-group__desc {
     margin: 2px 0 0 24px;
@@ -1022,6 +1023,7 @@
     font-weight: var(--fw-regular);
     color: var(--md-on-surface-variant);
     line-height: var(--lh-normal);
+    text-transform: none;
   }
   .admin-role-permissions-group__count {
     font-size: var(--fs-micro);
@@ -1063,6 +1065,7 @@
     border-radius: var(--radius-xs);
     line-height: 1.25;
     text-transform: uppercase;
+    white-space: nowrap;
     border: 1px solid transparent;
     user-select: none;
   }
@@ -1076,10 +1079,30 @@
     color: #15803d;
     border-color: #bbf7d0;
   }
+  .admin-perm-badge--import {
+    background: #ecfeff;
+    color: #0e7490;
+    border-color: #a5f3fc;
+  }
   .admin-perm-badge--update {
     background: #fffbeb;
     color: #b45309;
     border-color: #fde68a;
+  }
+  .admin-perm-badge--submit {
+    background: #eef2ff;
+    color: #4338ca;
+    border-color: #c7d2fe;
+  }
+  .admin-perm-badge--approve-l1 {
+    background: #f5f3ff;
+    color: #6d28d9;
+    border-color: #ddd6fe;
+  }
+  .admin-perm-badge--approve-l2 {
+    background: #f3e8ff;
+    color: #581c87;
+    border-color: #c084fc;
   }
   .admin-perm-badge--delete {
     background: #fff1f2;
@@ -1090,6 +1113,26 @@
     background: #faf5ff;
     color: #7e22ce;
     border-color: #e9d5ff;
+  }
+  .admin-perm-badge--reject {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-color: #fca5a5;
+  }
+  .admin-perm-badge--unapprove {
+    background: #fefce8;
+    color: #854d0e;
+    border-color: #fde047;
+  }
+  .admin-perm-badge--place {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-color: #93c5fd;
+  }
+  .admin-perm-badge--pay {
+    background: #ecfdf5;
+    color: #047857;
+    border-color: #6ee7b7;
   }
   .admin-perm-badge--export {
     background: #f0fdfa;
@@ -1305,8 +1348,6 @@
     color: var(--md-on-surface-variant);
     font-size: var(--fs-xs);
     font-weight: var(--fw-semibold);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     border: 1px solid var(--table-border);
   }
   .admin-role-permissions-table__row--on > .table-cell {

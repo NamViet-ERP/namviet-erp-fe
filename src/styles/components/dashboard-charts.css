@@ -67,6 +67,7 @@
   }
   @media (min-width: 768px) {
     .dashboard-grid-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-grid-charts.dashboard-grid-charts--single { grid-template-columns: minmax(0, 1fr); }
   }
   .bento-card--chart {
     display: flex;

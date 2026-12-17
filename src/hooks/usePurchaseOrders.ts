@@ -211,17 +211,6 @@ export function useRejectPurchaseOrder() {
   });
 }
 
-export function useApprovePurchaseOrder() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (code: string) => purchaseOrdersService.approve(code),
-    onMutate: code =>
-      preparePoDetailOptimistic(qc, code, old => ({ ...old, approvalStatus: 'approved' })),
-    onError: (_err, code, ctx) => rollbackPoCaches(qc, code, ctx),
-    onSettled: (_data, _err, code) => invalidatePurchaseOrders(qc, code),
-  });
-}
-
 export function useUnapprovePurchaseOrder() {
   const qc = useQueryClient();
   return useMutation({

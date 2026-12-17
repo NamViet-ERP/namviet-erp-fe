@@ -74,6 +74,7 @@ let client: QueryClient;
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.resetAllMocks();
+  Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
   vi.mocked(serviceExpenseItemsService.list).mockResolvedValue({
     items: mockItems,
     total: mockItems.length,
@@ -207,10 +208,20 @@ describe('ServicesExpensesPage Standard Layout & Actions', () => {
     expect(document.body.textContent).toContain('Thêm dịch vụ / chi phí mới');
 
     // Unit select should exist with options from mocked useMaterialUnits
-    const unitSelect = document.body.querySelector('select.form-select') as HTMLSelectElement;
-    expect(unitSelect).not.toBeNull();
+    const unitTrigger = document.body.querySelector('button[aria-label="Đơn vị tính"]') as HTMLButtonElement | null;
+    expect(unitTrigger).not.toBeNull();
 
-    const options = Array.from(unitSelect.querySelectorAll('option')).map(o => o.value);
+    await act(async () => {
+      unitTrigger?.click();
+    });
+    await flushQueries();
+
+    const unitMenu = document.body.querySelector('.hrm-select__menu[role="listbox"]');
+    expect(unitMenu).not.toBeNull();
+
+    const options = Array.from(unitMenu?.querySelectorAll('[role="option"]') ?? []).map(
+      o => o.textContent?.trim() ?? '',
+    );
     expect(options).toContain('Công');
     expect(options).toContain('Ca');
     expect(options).toContain('Chuyến');

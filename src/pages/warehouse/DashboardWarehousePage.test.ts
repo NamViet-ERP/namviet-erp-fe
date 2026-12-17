@@ -235,7 +235,10 @@ describe('DashboardWarehousePage Characterization', () => {
     await renderDashboard();
 
     expect(container.textContent).not.toContain('Tổng giá trị');
-    expect(container.textContent).toContain('Biểu đồ giá trị nhập/xuất yêu cầu quyền xem giá.');
+    expect(container.textContent).not.toContain('Xu hướng Nhập / Xuất');
+    expect(container.textContent).not.toContain('Biểu đồ giá trị nhập/xuất yêu cầu quyền xem giá.');
+    expect(container.querySelector('.dashboard-grid-charts--single')).not.toBeNull();
+    expect(container.textContent).toContain('Cơ cấu tồn kho');
   });
 
   it('renders empty states for all charts and activity feed when data arrays are empty', async () => {

@@ -771,4 +771,61 @@ describe('StocktakeListPage characterization', () => {
       }),
     );
   });
+
+  it('fetches wh-factory inventory and falls back to 1 blank manual row when warehouse inventory is empty', async () => {
+    vi.mocked(stockService.getWarehouseInventory).mockImplementation(async (warehouseId: string) => {
+      if (warehouseId === 'wh-factory') {
+        return [
+          {
+            ...mockProjectInventory[1],
+            projectCode: 'wh-factory',
+            actualInventoryQty: 35,
+          },
+        ];
+      }
+      return [];
+    });
+
+    await renderPage();
+
+    const createBtn = [...container.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('Tạo phiếu kiểm kê'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      createBtn.click();
+    });
+    await flushQueries();
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+
+    const whSelect = dialog.querySelector('select') as HTMLSelectElement;
+
+    // 1. Select wh-factory -> auto-populates inventory
+    await act(async () => {
+      setSelectValue(whSelect, 'wh-factory');
+    });
+    await flushQueries();
+
+    expect(stockService.getWarehouseInventory).toHaveBeenCalledWith('wh-factory');
+    let itemRows = [...dialog.querySelectorAll('tbody tr')];
+    expect(itemRows).toHaveLength(1);
+    const factoryQtyInput = itemRows[0].querySelector('input[type="number"]') as HTMLInputElement;
+    expect(factoryQtyInput.value).toBe('35');
+
+    // 2. Switch to wh-general (returns []) -> keeps 1 blank manual row without crashing
+    await act(async () => {
+      setSelectValue(whSelect, 'wh-general');
+    });
+    await flushQueries();
+
+    expect(stockService.getWarehouseInventory).toHaveBeenCalledWith('wh-general');
+    itemRows = [...dialog.querySelectorAll('tbody tr')];
+    expect(itemRows).toHaveLength(1);
+    const sysInput = itemRows[0].querySelector('input[readonly]') as HTMLInputElement;
+    expect(sysInput.value).toBe('—');
+    expect(dialog.textContent).toContain(
+      'Kho này hiện chưa có dữ liệu tồn kho. Bạn có thể bấm "+ Thêm dòng" để thêm thủ công.',
+    );
+  });
 });

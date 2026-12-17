@@ -16,6 +16,11 @@ const mockProjectXntSummary = vi.fn();
 const mockProjectXntDetail = vi.fn();
 const mockDownloadAccountingWorkbook = vi.fn();
 const mockUseCanViewWmsPrices = vi.fn();
+const mockShowToast = vi.fn();
+
+vi.mock('../../components/ui/Toast', () => ({
+  showToast: (...args: unknown[]) => mockShowToast(...args),
+}));
 
 vi.mock('../../lib/wms/priceVisibility', () => ({
   useCanViewWmsPrices: () => mockUseCanViewWmsPrices(),
@@ -60,6 +65,7 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     root = createRoot(container);
 
     mockUseCanViewWmsPrices.mockReturnValue(true);
+    mockShowToast.mockReset();
 
     mockMovementSummary.mockResolvedValue({
       importCount: 12,
@@ -485,5 +491,149 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
 
     expect(container.textContent).not.toContain('Giá trị');
     expect(container.textContent).not.toContain('60.000.000 VNĐ');
+  });
+
+  it('renders error alert cleanly without crashing when Accounting XNT APIs reject', async () => {
+    mockAccountingSummary.mockRejectedValue(new Error('Network error summary'));
+    mockProjectXntSummary.mockRejectedValue(new Error('Network error project summary'));
+    mockProjectXntDetail.mockRejectedValue(new Error('Network error project detail'));
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(MemoryRouter, null, createElement(WarehouseReportsPage)),
+        ),
+      );
+    });
+
+    // Tab 1 error
+    await vi.waitFor(() => {
+      const alerts = [...container.querySelectorAll('[role="alert"]')];
+      expect(alerts.length).toBeGreaterThanOrEqual(1);
+    });
+
+    // Tab 2 error
+    const tab2 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
+      btn.textContent?.includes('Tổng XNT dự án'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      tab2.click();
+    });
+    await vi.waitFor(() => {
+      expect(mockProjectXntSummary).toHaveBeenCalled();
+      const alerts = [...container.querySelectorAll('[role="alert"]')];
+      expect(alerts.length).toBeGreaterThanOrEqual(1);
+    });
+
+    // Tab 3 error
+    const tab3 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
+      btn.textContent?.includes('Chi tiết XNT dự án'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      tab3.click();
+    });
+    await vi.waitFor(() => {
+      expect(mockProjectXntDetail).toHaveBeenCalled();
+      const alerts = [...container.querySelectorAll('[role="alert"]')];
+      expect(alerts.length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  it('shows error toast and re-enables Xuất Excel (3 sheet) button when downloadAccountingWorkbook rejects', async () => {
+    mockDownloadAccountingWorkbook.mockRejectedValue(new Error('Export failed'));
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(MemoryRouter, null, createElement(WarehouseReportsPage)),
+        ),
+      );
+    });
+
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('Xuất Excel (3 sheet)');
+    });
+
+    const exportBtn = [...container.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('Xuất Excel (3 sheet)'),
+    ) as HTMLButtonElement;
+    expect(exportBtn).toBeDefined();
+
+    await act(async () => {
+      exportBtn.click();
+    });
+
+    await vi.waitFor(() => {
+      expect(mockDownloadAccountingWorkbook).toHaveBeenCalledTimes(1);
+      expect(mockShowToast).toHaveBeenCalledWith('error', expect.any(String));
+    });
+
+    expect(exportBtn.disabled).toBe(false);
+    expect(exportBtn.textContent).toContain('Xuất Excel (3 sheet)');
+  });
+
+  it('renders honest empty state messages across all 3 Accounting XNT tabs when APIs return empty data', async () => {
+    mockAccountingSummary.mockResolvedValue({ dateFrom: null, dateTo: null, rows: [] });
+    mockProjectXntSummary.mockResolvedValue([]);
+    mockProjectXntDetail.mockResolvedValue([]);
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(MemoryRouter, null, createElement(WarehouseReportsPage)),
+        ),
+      );
+    });
+
+    // Tab 1 empty state
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(
+        'Không có dữ liệu xuất nhập tồn kho công ty trong kỳ đã chọn.',
+      );
+    });
+
+    // Tab 2 empty state
+    const tab2 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
+      btn.textContent?.includes('Tổng XNT dự án'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      tab2.click();
+    });
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(
+        'Không có dữ liệu tổng hợp XNT dự án theo bộ lọc hiện tại.',
+      );
+    });
+
+    // Tab 3 empty state
+    const tab3 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
+      btn.textContent?.includes('Chi tiết XNT dự án'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      tab3.click();
+    });
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(
+        'Không có chứng từ chi tiết XNT dự án theo bộ lọc hiện tại.',
+      );
+    });
   });
 });

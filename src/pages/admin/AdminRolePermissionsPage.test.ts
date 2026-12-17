@@ -45,7 +45,8 @@ const mockCatalog: PermissionCatalogEntryApiDto[] = [
   { key: 'wms.materials.view:all', module: 'WMS', resource: 'Materials', label: 'Xem danh mục vật tư' },
   { key: 'wms.materials.create', module: 'WMS', resource: 'Materials', label: 'Tạo mới vật tư' },
   { key: 'purchasing.orders.view', module: 'Purchasing', resource: 'Orders', label: 'Xem đơn mua hàng' },
-  { key: 'purchasing.orders.approve', module: 'Purchasing', resource: 'Orders', label: 'Duyệt đơn mua hàng' },
+  { key: 'purchasing.orders.approve_l1', module: 'Purchasing', resource: 'Orders', label: 'Duyệt đơn mua hàng cấp 1' },
+  { key: 'purchasing.orders.approve_l2', module: 'Purchasing', resource: 'Orders', label: 'Duyệt đơn mua hàng cấp 2' },
   { key: 'wms.suppliers.view:all', module: 'WMS', resource: 'Suppliers', label: 'Xem danh sách NCC' },
   { key: 'wms.stock.view:all', module: 'WMS', resource: 'Stock', label: 'Xem tồn kho' },
   { key: 'hrm.employees.view:all', module: 'HRM', resource: 'Employees', label: 'Xem hồ sơ nhân sự' },
@@ -126,15 +127,20 @@ describe('AdminRolePermissionsPage characterization', () => {
 
     // Role info & counts
     expect(container.textContent).toContain('Nhân viên Mua hàng');
-    expect(container.textContent).toContain('1/7 quyền đang bật');
+    expect(container.textContent).toContain('1/8 quyền đang bật');
     expect(container.textContent).toContain('Dự án');
     expect(container.textContent).toContain('Mua hàng');
     expect(container.textContent).toContain('Nhà cung cấp');
     expect(container.textContent).toContain('Kho hàng');
 
-    // procurement_staff smart-defaults to Purchasing module
+    // procurement_staff smart-defaults to Purchasing module with clean group title and distinct approval badges
     expect(container.querySelector('#admin-role-permissions-pane-title')?.textContent).toBe('Mua hàng');
+    expect(container.querySelector('.admin-role-permissions-group__title')?.textContent).toContain('Đơn hàng');
+    expect(container.textContent).not.toContain('Menu:');
+    expect(container.textContent).not.toContain('→');
     expect(container.textContent).toContain('Xem đơn mua hàng');
+    expect(container.textContent).toContain('DUYỆT C1');
+    expect(container.textContent).toContain('DUYỆT C2');
 
     // Technical keys hidden by default
     expect(container.querySelectorAll('.admin-role-permissions-tech-key')).toHaveLength(0);
@@ -151,7 +157,7 @@ describe('AdminRolePermissionsPage characterization', () => {
     expect(container.querySelectorAll('.admin-role-permissions-tech-key').length).toBeGreaterThan(0);
     expect(container.textContent).toContain('purchasing.orders.view');
 
-    // Search filter + cross module (also ensures sidebarPath highlight never stringifies JSX to [object Object])
+    // Search filter + cross module (also ensures group label highlight never stringifies JSX to [object Object])
     const searchInput = container.querySelector('input[aria-label="Tìm kiếm quyền"]') as HTMLInputElement;
     expect(searchInput).not.toBeNull();
     const crossCheckbox = container.querySelector('.admin-role-permissions-search-cross-module input[type="checkbox"]') as HTMLInputElement;
@@ -190,7 +196,7 @@ describe('AdminRolePermissionsPage characterization', () => {
       createPermCheckbox.click();
     });
     expect(createPermCheckbox.checked).toBe(true);
-    expect(container.textContent).toContain('2/7 quyền đang bật · Chưa lưu');
+    expect(container.textContent).toContain('2/8 quyền đang bật · Chưa lưu');
 
     // Save changes
     const saveBtn = [...container.querySelectorAll('button')].find(
@@ -276,7 +282,7 @@ describe('AdminRolePermissionsPage characterization', () => {
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 40));
     });
-    expect(container.textContent).toContain('1/7 quyền đang bật');
+    expect(container.textContent).toContain('1/8 quyền đang bật');
 
     const searchInput = container.querySelector('input[aria-label="Tìm kiếm quyền"]') as HTMLInputElement;
     await act(async () => {
@@ -293,9 +299,84 @@ describe('AdminRolePermissionsPage characterization', () => {
     });
 
     expect(container.textContent).toContain('Thủ kho công trình');
-    expect(container.textContent).toContain('2/7 quyền đang bật');
+    expect(container.textContent).toContain('2/8 quyền đang bật');
     expect(container.querySelector('#admin-role-permissions-pane-title')?.textContent).toBe('Kho hàng');
     const updatedSearch = container.querySelector('input[aria-label="Tìm kiếm quyền"]') as HTMLInputElement;
     expect(updatedSearch.value).toBe('');
+  });
+
+  it('renders lifecycle badges, w-28 action column, clean group headers, and action filter chips', async () => {
+    vi.mocked(rolePermissionsService.getCatalog).mockResolvedValueOnce([
+      { key: 'purchasing.plans.view', module: 'Purchasing', resource: 'Plans', label: 'Xem kế hoạch mua hàng' },
+      { key: 'purchasing.plans.create', module: 'Purchasing', resource: 'Plans', label: 'Tạo kế hoạch mua hàng' },
+      { key: 'purchasing.plans.import', module: 'Purchasing', resource: 'Plans', label: 'Nhập Excel kế hoạch mua hàng' },
+      { key: 'purchasing.plans.remake', module: 'Purchasing', resource: 'Plans', label: 'Tạo lại kế hoạch mua hàng' },
+      { key: 'purchasing.orders.view', module: 'Purchasing', resource: 'Orders', label: 'Xem đơn hàng' },
+      { key: 'purchasing.orders.submit', module: 'Purchasing', resource: 'Orders', label: 'Gửi duyệt đơn hàng' },
+      { key: 'purchasing.orders.approve_l1', module: 'Purchasing', resource: 'Orders', label: 'Duyệt đơn hàng cấp 1' },
+      { key: 'purchasing.orders.approve_l2', module: 'Purchasing', resource: 'Orders', label: 'Duyệt đơn hàng cấp 2' },
+      { key: 'purchasing.orders.reject', module: 'Purchasing', resource: 'Orders', label: 'Từ chối đơn hàng' },
+      { key: 'purchasing.orders.unapprove', module: 'Purchasing', resource: 'Orders', label: 'Hủy duyệt đơn hàng' },
+      { key: 'purchasing.orders.place', module: 'Purchasing', resource: 'Orders', label: 'Đặt hàng NCC' },
+      { key: 'purchasing.orders.cancel', module: 'Purchasing', resource: 'Orders', label: 'Hủy đơn hàng' },
+      { key: 'purchasing.payments.pay', module: 'Purchasing', resource: 'Payments', label: 'Xác nhận thanh toán' },
+    ]);
+
+    await renderPage('purchasing');
+
+    const typeHeader = [...container.querySelectorAll('th')].find(th => th.textContent?.trim() === 'Loại');
+    expect(typeHeader?.className).toContain('w-28');
+
+    const groupTitles = [...container.querySelectorAll('.admin-role-permissions-group__title')].map(el => el.textContent?.trim());
+    expect(groupTitles).toEqual([
+      'Kế hoạch mua hàng & Phát sinh',
+      'Đơn hàng',
+      'Kế hoạch & Đề nghị thanh toán',
+    ]);
+    expect(container.textContent).not.toContain('Menu:');
+    expect(container.textContent).not.toContain('(/purchasing');
+    expect(container.textContent).not.toContain('Điều khiển ');
+
+    const badges = [...container.querySelectorAll('.admin-perm-badge')].map(el => el.textContent?.trim());
+    expect(badges).toEqual(
+      expect.arrayContaining([
+        'XEM',
+        'TẠO',
+        'TẠO LẠI',
+        'NHẬP',
+        'GỬI DUYỆT',
+        'DUYỆT C1',
+        'DUYỆT C2',
+        'TỪ CHỐI',
+        'HỦY DUYỆT',
+        'ĐẶT HÀNG',
+        'HỦY',
+        'THANH TOÁN',
+      ]),
+    );
+
+    const createUpdateChip = [...container.querySelectorAll('.admin-role-permissions-chip')].find(
+      b => b.textContent?.trim() === 'Tạo & Sửa',
+    ) as HTMLButtonElement;
+    expect(createUpdateChip).toBeDefined();
+    await act(async () => {
+      createUpdateChip.click();
+    });
+    expect(container.textContent).toContain('Gửi duyệt đơn hàng');
+    expect(container.textContent).toContain('Nhập Excel kế hoạch mua hàng');
+    expect(container.textContent).not.toContain('Duyệt đơn hàng cấp 1');
+
+    const approveChip = [...container.querySelectorAll('.admin-role-permissions-chip')].find(
+      b => b.textContent?.trim() === 'Duyệt',
+    ) as HTMLButtonElement;
+    expect(approveChip).toBeDefined();
+    await act(async () => {
+      approveChip.click();
+    });
+    expect(container.textContent).toContain('Duyệt đơn hàng cấp 1');
+    expect(container.textContent).toContain('Duyệt đơn hàng cấp 2');
+    expect(container.textContent).toContain('Từ chối đơn hàng');
+    expect(container.textContent).toContain('Hủy duyệt đơn hàng');
+    expect(container.textContent).not.toContain('Gửi duyệt đơn hàng');
   });
 });

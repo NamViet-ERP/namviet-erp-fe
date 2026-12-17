@@ -14,7 +14,6 @@ import {
 import type { LucideIcon } from 'lucide-react';
 
 import Button from '../../components/ui/Button';
-import EmptyState from '../../components/ui/EmptyState';
 import EntityCodeLink from '../../components/ui/EntityCodeLink';
 import KpiCard, { type KpiCardTone } from '../../components/ui/KpiCard';
 import MetricsStrip from '../../components/ui/MetricsStrip';
@@ -204,17 +203,13 @@ function DashboardWarehouseContent({
         />
       </MetricsStrip>
 
-      <div className="dashboard-grid-charts">
-        <BentoCard className="bento-card--chart">
-          <SectionHeading sub="6 tháng gần nhất - giá trị">Xu hướng Nhập / Xuất</SectionHeading>
-          {canViewPrices ? (
+      <div className={canViewPrices ? 'dashboard-grid-charts' : 'dashboard-grid-charts dashboard-grid-charts--single'}>
+        {canViewPrices && (
+          <BentoCard className="bento-card--chart">
+            <SectionHeading sub="6 tháng gần nhất - giá trị">Xu hướng Nhập / Xuất</SectionHeading>
             <TrendChart data={data.trendData} />
-          ) : (
-            <div className="chart-panel">
-              <EmptyState message="Biểu đồ giá trị nhập/xuất yêu cầu quyền xem giá." />
-            </div>
-          )}
-        </BentoCard>
+          </BentoCard>
+        )}
 
         <BentoCard className="bento-card--chart">
           <SectionHeading sub="Số lượng tồn theo từng vật tư">Cơ cấu tồn kho</SectionHeading>

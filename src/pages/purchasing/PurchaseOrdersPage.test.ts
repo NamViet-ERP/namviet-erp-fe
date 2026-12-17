@@ -25,7 +25,6 @@ vi.mock('../../services/purchaseOrdersService', () => ({
     approveL1: vi.fn(),
     approveL2: vi.fn(),
     reject: vi.fn(),
-    approve: vi.fn(),
     unapprove: vi.fn(),
     place: vi.fn(),
   },

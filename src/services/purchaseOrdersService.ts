@@ -82,10 +82,6 @@ export const purchaseOrdersService = {
     );
   },
 
-  async approve(code: string): Promise<PurchaseOrderDetailApiDto> {
-    return apiClient.post<PurchaseOrderDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}/approve`);
-  },
-
   async unapprove(code: string): Promise<PurchaseOrderDetailApiDto> {
     return apiClient.post<PurchaseOrderDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(code)}/unapprove`);
   },

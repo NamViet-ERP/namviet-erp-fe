@@ -103,7 +103,7 @@ export default function PermissionMatrixTable({
               <th className="table-header-cell admin-role-permissions-col-on text-center w-14">
                 Bật
               </th>
-              <th className="table-header-cell w-20 text-center">
+              <th className="table-header-cell w-28 text-center">
                 Loại
               </th>
               <th className="table-header-cell">
@@ -244,11 +244,7 @@ export default function PermissionMatrixTable({
                                   aria-hidden
                                 />
                                 <span>
-                                  {resource.sidebarPath ? (
-                                    <>Menu: {highlightMatch(resource.sidebarPath, search)}</>
-                                  ) : (
-                                    highlightMatch(resource.resourceLabel, search)
-                                  )}
+                                  {highlightMatch(resource.resourceLabel, search)}
                                 </span>
                               </span>
                             </label>

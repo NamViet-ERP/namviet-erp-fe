@@ -35,7 +35,6 @@ vi.mock('../../hooks/usePermission', () => ({
   usePermission: () => ({
     has: (perm: string) =>
       perm === 'purchasing.orders.unapprove' ||
-      perm === 'purchasing.orders.approve' ||
       perm === 'purchasing.estimates.view' ||
       perm === 'purchasing.plans.view',
     hasAny: () => true,
@@ -47,7 +46,6 @@ vi.mock('../../services/purchaseOrdersService', () => ({
   purchaseOrdersService: {
     list: vi.fn(),
     getByCode: vi.fn(),
-    approve: vi.fn(),
     unapprove: vi.fn(),
     place: vi.fn(),
     cancel: vi.fn(),
