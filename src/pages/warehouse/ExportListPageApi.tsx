@@ -5,6 +5,7 @@ import { Download, Plus } from 'lucide-react';
 import PermissionGate from '../../components/auth/PermissionGate';
 import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FilterToolbar from '../../components/ui/FilterToolbar';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
@@ -130,6 +131,9 @@ function ExportListPageApi({
           error={vm.error}
           onOpenDetail={exp => { void vm.openDetail(exp); }}
           onEdit={vm.openEdit}
+          onDelete={vm.canDeleteExport ? vm.setDeleteTarget : undefined}
+          canDeleteDraft={vm.canDeleteDraftExport}
+          canCancelPending={vm.canCancelPendingExport}
           onSubmit={vm.handleSubmit}
           onApprove={vm.handleApprove}
           pagination={
@@ -182,6 +186,31 @@ function ExportListPageApi({
         onSubmit={vm.handleSubmit}
         onApprove={vm.handleApprove}
         onUnapprove={vm.handleUnapprove}
+        onDelete={
+          vm.canDeleteExport
+            ? exp => {
+                vm.setShowDetail(false);
+                vm.setDeleteTarget(exp);
+              }
+            : undefined
+        }
+      />
+
+      <ConfirmDialog
+        isOpen={vm.deleteTarget != null}
+        onClose={() => vm.setDeleteTarget(null)}
+        onConfirm={() => { void vm.handleConfirmDelete(); }}
+        title={vm.deleteTarget?.status === 'pending' ? 'Hủy phiếu dự kiến' : 'Xóa phiếu xuất kho'}
+        variant="danger"
+        confirmLabel={vm.deleteTarget?.status === 'pending' ? 'Hủy phiếu' : 'Xóa phiếu'}
+        isLoading={vm.deleteMutation.isPending}
+        message={
+          vm.deleteTarget?.status === 'pending'
+            ? `Hủy phiếu dự kiến ${vm.deleteTarget.voucherCode}? Số lượng giữ chỗ sẽ được giải phóng lại cho tồn kho dự án.`
+            : vm.deleteTarget
+              ? `Xóa phiếu nháp ${vm.deleteTarget.voucherCode}? Thao tác không hoàn tác.`
+              : ''
+        }
       />
 
       <ImportDetailModal

@@ -17,6 +17,7 @@ import { useFrozenProjects } from '../../../hooks/useFrozenProjects';
 import {
   useApproveExport,
   useCreateExport,
+  useDeleteExport,
   useExports,
   useSubmitExport,
   useUnapproveExport,
@@ -59,6 +60,7 @@ export function useExportListController(
   const [showDirectDetail, setShowDirectDetail] = useState(false);
   const [isEvidencePending, setIsEvidencePending] = useState(false);
   const [editing, setEditing] = useState<Export | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Export | null>(null);
   const selfRemovedIdRef = useRef<string | null>(null);
   const selfRemovedDirectIdRef = useRef<string | null>(null);
   const directExportIdRef = useRef<string | null>(null);
@@ -92,10 +94,14 @@ export function useExportListController(
   const approveMutation = useApproveExport();
   const unapproveMutation = useUnapproveExport();
   const submitMutation = useSubmitExport();
+  const deleteMutation = useDeleteExport();
   const approveImportMutation = useApproveImport();
   const unapproveImportMutation = useUnapproveImport();
   const { has } = usePermission();
   const isAdmin = useIsAdmin();
+  const canDeleteDraftExport = isAdmin || has('wms.exports.create');
+  const canCancelPendingExport = isAdmin || has('wms.exports.cancel_pending');
+  const canDeleteExport = canDeleteDraftExport || canCancelPendingExport;
   const canApproveImport = has('wms.imports.approve') || has('wms.exports.approve');
   const canBypassEvidence =
     isAdmin || has('wms.exports.approve_without_evidence') || has('wms.imports.approve_without_evidence');
@@ -410,6 +416,52 @@ export function useExportListController(
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    if (
+      deleteTarget.isDirectProcurement
+      || (deleteTarget.status !== 'draft' && deleteTarget.status !== 'pending')
+    ) {
+      showToast('error', 'Chỉ phiếu nháp hoặc dự kiến mới được xóa.');
+      setDeleteTarget(null);
+      return;
+    }
+    if (deleteTarget.status === 'draft' && !canDeleteDraftExport) {
+      showToast('error', 'Bạn không có quyền xóa phiếu nháp.');
+      setDeleteTarget(null);
+      return;
+    }
+    if (deleteTarget.status === 'pending' && !canCancelPendingExport) {
+      showToast('error', 'Bạn không có quyền hủy phiếu dự kiến.');
+      setDeleteTarget(null);
+      return;
+    }
+    const isPendingTarget = deleteTarget.status === 'pending';
+    selfRemovedIdRef.current = deleteTarget.id;
+    try {
+      await deleteMutation.mutateAsync(deleteTarget.id);
+      showToast(
+        'success',
+        isPendingTarget
+          ? `Đã hủy phiếu dự kiến ${deleteTarget.voucherCode}.`
+          : `Đã xóa ${deleteTarget.voucherCode}.`,
+      );
+      if (selected?.id === deleteTarget.id) {
+        setShowDetail(false);
+        setSelected(null);
+      }
+      setDeleteTarget(null);
+    } catch (err) {
+      selfRemovedIdRef.current = null;
+      showApiErrorToast(
+        err,
+        isPendingTarget
+          ? `Không hủy được phiếu dự kiến ${deleteTarget.voucherCode}.`
+          : 'Không xóa được phiếu xuất.',
+      );
+    }
+  };
+
   const handleDirectUnapprove = async (imp: Import) => {
     selfRemovedDirectIdRef.current = imp.id;
     try {
@@ -591,16 +643,17 @@ export function useExportListController(
     showDirectDetail, setShowDirectDetail,
     isEvidencePending,
     editing,
+    deleteTarget, setDeleteTarget,
     projectCode, note, setNote, items, createErrors,
     isLoading, isError, error,
     projects, stockMaterials, projectInventory, inventoryLoadError,
     frozenByProjectCode,
-    createMutation, updateMutation, approveMutation, unapproveMutation, submitMutation,
+    createMutation, updateMutation, approveMutation, unapproveMutation, submitMutation, deleteMutation,
     approveImportMutation, unapproveImportMutation,
-    canApproveImport, canBypassEvidence, canViewPrices,
+    canDeleteDraftExport, canCancelPendingExport, canDeleteExport, canApproveImport, canBypassEvidence, canViewPrices,
     kindTabs, tabs, filtered, totalPages, paginated,
     materialUnit, resetForm, projectName,
-    handleCreate, handleUpdate, openEdit, handleSubmit, handleApprove, handleUnapprove, openDetail,
+    handleCreate, handleUpdate, openEdit, handleSubmit, handleApprove, handleUnapprove, handleConfirmDelete, openDetail,
     handleDirectApprove, handleDirectUnapprove, handleDirectUpload, handleDirectDeleteAttachment,
     handleDirectDownload, handleDirectSaveEvaluation, handleExportExcel,
     handleProjectCodeChange, handleItemsChange, handleDuplicateMaterialAttempt,

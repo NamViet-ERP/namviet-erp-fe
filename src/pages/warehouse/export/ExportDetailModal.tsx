@@ -1,7 +1,9 @@
 import type { Export } from '../../../types';
-import { FileText } from 'lucide-react';
+import { FileText, Trash2 } from 'lucide-react';
 import AdminUnapproveAction from '../../../components/shared/AdminUnapproveAction';
+import Button from '../../../components/ui/Button';
 import { usePermission } from '../../../hooks/usePermission';
+import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import VoucherDetailModal from '../../../components/warehouse/VoucherDetailModal';
 import VoucherDetailFooter from '../../../components/warehouse/VoucherDetailFooter';
 import { displayValue } from '../../../components/warehouse/voucherDetailUtils';
@@ -21,6 +23,7 @@ interface ExportDetailModalProps {
   onSubmit: (exp: Export) => void;
   onApprove: (exp: Export) => void;
   onUnapprove?: (exp: Export) => Promise<void> | void;
+  onDelete?: (exp: Export) => void;
 }
 
 export default function ExportDetailModal({
@@ -33,9 +36,15 @@ export default function ExportDetailModal({
   onSubmit,
   onApprove,
   onUnapprove,
+  onDelete,
 }: ExportDetailModalProps) {
   const { has } = usePermission();
+  const isAdmin = useIsAdmin();
   if (!selected) return null;
+
+  const canDeleteDraft = Boolean(onDelete) && !selected.isDirectProcurement && selected.status === 'draft' && (isAdmin || has('wms.exports.create'));
+  const canCancelPending = Boolean(onDelete) && !selected.isDirectProcurement && selected.status === 'pending' && (isAdmin || has('wms.exports.cancel_pending'));
+  const showDeleteAction = canDeleteDraft || canCancelPending;
 
   return (
     <VoucherDetailModal
@@ -68,6 +77,11 @@ export default function ExportDetailModal({
             <FileText size={14} /> In phiếu
           </button>
           <div className="flex items-center gap-2">
+            {showDeleteAction ? (
+              <Button type="button" variant="danger" size="sm" leftIcon={Trash2} onClick={() => onDelete?.(selected)}>
+                {selected.status === 'pending' ? 'Hủy phiếu dự kiến' : 'Xóa nháp'}
+              </Button>
+            ) : null}
             <VoucherDetailFooter
               status={selected.status}
               isSubmitPending={isSubmitPending}

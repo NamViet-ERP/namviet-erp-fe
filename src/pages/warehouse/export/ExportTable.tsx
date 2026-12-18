@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
-import { Check, Send, Pencil } from 'lucide-react';
-import type { Export } from '../../../types';
+import { Check, Send, Pencil, Trash2 } from 'lucide-react';
+import type { DropdownItem, Export } from '../../../types';
 import Dropdown from '../../../components/ui/Dropdown';
 import Pagination from '../../../components/ui/Pagination';
 import TableShell from '../../../components/ui/TableShell';
@@ -18,6 +18,9 @@ interface ExportTableProps {
   error: unknown;
   onOpenDetail: (exp: Export) => void;
   onEdit?: (exp: Export) => void;
+  onDelete?: (exp: Export) => void;
+  canDeleteDraft?: boolean;
+  canCancelPending?: boolean;
   onSubmit: (exp: Export) => void;
   onApprove: (exp: Export) => void;
   pagination?: ComponentProps<typeof Pagination>;
@@ -27,11 +30,14 @@ function rowActionItems(
   exp: Export,
   opts: {
     onEdit?: (exp: Export) => void;
+    onDelete?: (exp: Export) => void;
+    canDeleteDraft: boolean;
+    canCancelPending: boolean;
     onSubmit: (exp: Export) => void;
     onApprove: (exp: Export) => void;
   },
 ) {
-  const items: Array<{ label: string; icon: typeof Pencil; onClick: () => void }> = [];
+  const items: DropdownItem[] = [];
   if (exp.isDirectProcurement) {
     if (exp.status === 'pending') {
       items.push({ label: 'Duyệt thực tế', icon: Check, onClick: () => opts.onApprove(exp) });
@@ -47,6 +53,22 @@ function rowActionItems(
   if (exp.status === 'pending') {
     items.push({ label: 'Duyệt thực tế', icon: Check, onClick: () => opts.onApprove(exp) });
   }
+  if (exp.status === 'draft' && opts.onDelete && opts.canDeleteDraft) {
+    items.push({
+      label: 'Xóa nháp',
+      icon: Trash2,
+      danger: true,
+      onClick: () => opts.onDelete?.(exp),
+    });
+  }
+  if (exp.status === 'pending' && opts.onDelete && opts.canCancelPending) {
+    items.push({
+      label: 'Hủy phiếu dự kiến',
+      icon: Trash2,
+      danger: true,
+      onClick: () => opts.onDelete?.(exp),
+    });
+  }
   return items;
 }
 
@@ -57,11 +79,16 @@ export default function ExportTable({
   error,
   onOpenDetail,
   onEdit,
+  onDelete,
+  canDeleteDraft = true,
+  canCancelPending = true,
   onSubmit,
   onApprove,
   pagination,
 }: ExportTableProps) {
-  const showActionsCol = rows.some(exp => rowActionItems(exp, { onEdit, onSubmit, onApprove }).length > 0);
+  const showActionsCol = rows.some(
+    exp => rowActionItems(exp, { onEdit, onDelete, canDeleteDraft, canCancelPending, onSubmit, onApprove }).length > 0,
+  );
   const colSpan = showActionsCol ? 6 : 5;
 
   return (
@@ -86,7 +113,7 @@ export default function ExportTable({
       }
     >
       {rows.map(exp => {
-        const actions = rowActionItems(exp, { onEdit, onSubmit, onApprove });
+        const actions = rowActionItems(exp, { onEdit, onDelete, canDeleteDraft, canCancelPending, onSubmit, onApprove });
         return (
           <tr
             key={exp.id}

@@ -75,3 +75,15 @@ export function useSubmitExport() {
     },
   });
 }
+
+export function useDeleteExport() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => exportsService.remove(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.exports.all });
+      qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
+      qc.invalidateQueries({ queryKey: queryKeys.projects.all });
+    },
+  });
+}
