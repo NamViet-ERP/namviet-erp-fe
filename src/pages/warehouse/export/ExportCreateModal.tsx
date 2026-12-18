@@ -36,6 +36,7 @@ interface ExportCreateModalProps {
   editVoucher?: { code: string } | null;
   originalItems?: Export['items'];
   materialUnit: (code: string) => string;
+  inventoryLoadError?: string | null;
 }
 
 export default function ExportCreateModal({
@@ -59,6 +60,7 @@ export default function ExportCreateModal({
   editVoucher,
   originalItems,
   materialUnit,
+  inventoryLoadError,
 }: ExportCreateModalProps) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
@@ -153,6 +155,14 @@ export default function ExportCreateModal({
           </div>
           {(errors?.items || actionError) && (
             <p className="text-xs text-[var(--md-error)]" role="alert">{errors?.items || actionError}</p>
+          )}
+          {inventoryLoadError && (
+            <div
+              className="rounded-md border border-[var(--md-error)] bg-[var(--md-error-container)] px-3 py-2 text-xs font-medium text-[var(--md-on-error-container)]"
+              role="alert"
+            >
+              {inventoryLoadError}
+            </div>
           )}
           {!projectCode ? (
             <p className="text-[11px] text-[var(--md-on-surface-variant)]">Chọn kho dự án trước khi thêm vật tư.</p>

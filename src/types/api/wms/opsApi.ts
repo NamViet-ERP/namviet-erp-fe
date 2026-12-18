@@ -8,7 +8,11 @@ type Schemas = components['schemas'];
 
 export type WmsLowStockAlertApiDto = Schemas['WmsLowStockAlertDto'];
 export type WmsNotificationItemApiDto = Schemas['WmsNotificationItemDto'];
-export type WmsPendingNotificationsApiDto = Schemas['WmsPendingNotificationsDto'];
+export type WmsPendingNotificationsApiDto = Schemas['WmsPendingNotificationsDto'] & {
+  poShortageCount?: number;
+  poDefectCount?: number;
+  poCommentCount?: number;
+};
 export type WmsNotificationHistoryApiDto = Schemas['WmsNotificationHistoryDto'];
 export type WmsMovementSummaryApiDto = Schemas['WmsMovementSummaryDto'];
 export type WmsStockReportRowApiDto = Schemas['WmsStockReportRowDto'];

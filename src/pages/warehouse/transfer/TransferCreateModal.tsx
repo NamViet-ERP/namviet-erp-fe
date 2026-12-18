@@ -61,6 +61,7 @@ interface TransferCreateModalProps {
   onSave?: () => void;
   editVoucher?: { code: string } | null;
   materialUnit: (code: string) => string;
+  inventoryLoadError?: string | null;
 }
 
 export default function TransferCreateModal({
@@ -94,6 +95,7 @@ export default function TransferCreateModal({
   onSave,
   editVoucher,
   materialUnit,
+  inventoryLoadError,
 }: TransferCreateModalProps) {
   const isFactoryIssue = transferMode === 'factory-issue';
   const resetItems = () => onItemsChange([{ ...emptyQtyPhaseLine }]);
@@ -437,6 +439,14 @@ export default function TransferCreateModal({
           </div>
           {errors?.items && (
             <p className="text-xs text-[var(--md-error)]" role="alert">{errors.items}</p>
+          )}
+          {inventoryLoadError && (
+            <div
+              className="rounded-md border border-[var(--md-error)] bg-[var(--md-error-container)] px-3 py-2 text-xs font-medium text-[var(--md-on-error-container)]"
+              role="alert"
+            >
+              {inventoryLoadError}
+            </div>
           )}
           {!itemsReadyForDetails ? (
             <p className="text-[11px] text-[var(--md-on-surface-variant)]">

@@ -24,6 +24,22 @@ function receiptDateLabel(imp: Import): string {
   return '—';
 }
 
+function getImportVarianceSummary(imp: Import) {
+  const items = imp.items ?? [];
+  const totalShortage = Math.round(items.reduce((sum, it) => sum + (Number(it.shortageQty) || 0), 0) * 10000) / 10000;
+  const totalDefect = Math.round(items.reduce((sum, it) => sum + (Number(it.defectQty) || 0), 0) * 10000) / 10000;
+  const shortageReport = imp.shortageReport?.trim() || '';
+  const linkedDefectTicketCode = imp.linkedDefectTicketCode?.trim() || '';
+  return {
+    totalShortage,
+    totalDefect,
+    shortageReport,
+    linkedDefectTicketCode,
+    hasShortage: totalShortage > 0 || Boolean(shortageReport),
+    hasDefect: totalDefect > 0 || Boolean(linkedDefectTicketCode),
+  };
+}
+
 type Props = {
   poCode: string;
   order: PurchaseOrderApiDto | undefined;
@@ -120,16 +136,18 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
               </tr>
             </thead>
             <tbody>
-              {flow.relatedImports.map(imp => (
-                <tr
-                  key={imp.id}
-                  className="table-row cursor-pointer"
-                  onClick={() => flow.openDetail(imp)}
-                  {...getInteractiveRowProps(
-                    () => flow.openDetail(imp),
-                    `Xem chi tiết phiếu ${isDirect && imp.linkedTicketCode ? imp.linkedTicketCode : imp.voucherCode}`,
-                  )}
-                >
+              {flow.relatedImports.map(imp => {
+                const variance = getImportVarianceSummary(imp);
+                return (
+                  <tr
+                    key={imp.id}
+                    className="table-row cursor-pointer"
+                    onClick={() => flow.openDetail(imp)}
+                    {...getInteractiveRowProps(
+                      () => flow.openDetail(imp),
+                      `Xem chi tiết phiếu ${isDirect && imp.linkedTicketCode ? imp.linkedTicketCode : imp.voucherCode}`,
+                    )}
+                  >
                     <td className="table-cell">
                       <EntityCodeLink
                         code={isDirect && imp.linkedTicketCode ? imp.linkedTicketCode : imp.voucherCode}
@@ -151,6 +169,37 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
                         approvedBy={imp.approvedBy}
                         approvedAt={imp.approvedAt}
                       />
+                      {variance.hasShortage || variance.hasDefect ? (
+                        <div className="mt-1.5 flex flex-col items-center gap-1">
+                          {variance.hasShortage ? (
+                            <div className="flex flex-col items-center gap-0.5" data-testid="po-import-shortage">
+                              <span className="badge badge-pending">
+                                {variance.totalShortage > 0 ? `Thiếu ${variance.totalShortage}` : 'Thiếu SL'}
+                              </span>
+                              {variance.shortageReport ? (
+                                <span
+                                  className="max-w-[12rem] truncate text-[10px] leading-snug text-[var(--md-on-surface-variant)]"
+                                  title={variance.shortageReport}
+                                >
+                                  {variance.shortageReport}
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : null}
+                          {variance.hasDefect ? (
+                            <div className="flex flex-col items-center gap-0.5" data-testid="po-import-defect">
+                              <span className="badge badge-error">
+                                {variance.totalDefect > 0 ? `Hàng lỗi ${variance.totalDefect}` : 'Hàng lỗi'}
+                              </span>
+                              {variance.linkedDefectTicketCode ? (
+                                <span className="font-mono text-[10px] leading-snug text-[var(--md-on-surface-variant)]">
+                                  {variance.linkedDefectTicketCode}
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </td>
                     <td className="table-cell tabular-nums">{receiptDateLabel(imp)}</td>
                     {flow.canViewPrices ? (
@@ -158,8 +207,9 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
                         {isIssueFromGeneralWarehouse(imp) ? '—' : formatCurrencyFull(imp.totalValue)}
                       </td>
                     ) : null}
-                </tr>
-              ))}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

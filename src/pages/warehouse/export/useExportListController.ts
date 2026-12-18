@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Export, Import } from '../../../types';
 import { showToast } from '../../../components/ui/Toast';
 import { saveBlob } from '../../../lib/apiClient';
+import { getInventoryLoadErrorMessage } from '../../../lib/wms/inventoryLoadError';
 import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { downloadVoucherExport } from '../../../lib/wms/voucherExportDownload';
@@ -74,9 +75,17 @@ export function useExportListController(
   });
   const prevExportsRef = useRef(exports);
   const prevDirectExportsRef = useRef(exports);
-  const { data: materialsPage } = useMaterials({ pageSize: 200 });
+  const {
+    data: materialsPage,
+    isError: isMaterialsError,
+    error: materialsError,
+  } = useMaterials({ all: true });
   const { data: projectsPage } = useProjects({ pageSize: 100, status: 'Active' });
-  const { data: projectInventory = [] } = useProjectInventory(projectCode || undefined);
+  const {
+    data: projectInventory = [],
+    isError: isInventoryError,
+    error: inventoryError,
+  } = useProjectInventory(projectCode || undefined);
   const createMutation = useCreateExport();
   const frozenByProjectCode = useFrozenProjects();
   const updateMutation = useUpdateExport();
@@ -94,6 +103,17 @@ export function useExportListController(
 
   const materials = useMemo(() => materialsPage?.items ?? [], [materialsPage?.items]);
   const projects = useMemo(() => projectsPage?.items ?? [], [projectsPage?.items]);
+
+  const inventoryLoadError = useMemo(
+    () =>
+      getInventoryLoadErrorMessage(
+        isMaterialsError,
+        materialsError,
+        isInventoryError,
+        inventoryError,
+      ),
+    [isMaterialsError, materialsError, isInventoryError, inventoryError],
+  );
 
   const stockMaterials = useMemo(() => {
     if (!projectCode) return materials;
@@ -573,7 +593,7 @@ export function useExportListController(
     editing,
     projectCode, note, setNote, items, createErrors,
     isLoading, isError, error,
-    projects, stockMaterials, projectInventory,
+    projects, stockMaterials, projectInventory, inventoryLoadError,
     frozenByProjectCode,
     createMutation, updateMutation, approveMutation, unapproveMutation, submitMutation,
     approveImportMutation, unapproveImportMutation,

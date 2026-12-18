@@ -1,5 +1,6 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Import } from '../../../types';
 import { printVoucherWithFeedback } from '../../../lib/wms/printVoucher';
@@ -22,6 +23,19 @@ vi.mock('../../../lib/wms/printVoucher', () => ({
 vi.mock('../../../services/importsService', () => ({
   importsService: {
     downloadAttachment: vi.fn().mockResolvedValue(new Blob(['img'], { type: 'image/jpeg' })),
+  },
+}));
+
+const { listCommentsMock } = vi.hoisted(() => ({
+  listCommentsMock: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock('../../../services/purchaseOrdersService', () => ({
+  purchaseOrdersService: {
+    listComments: listCommentsMock,
+    createComment: vi.fn(),
+    updateComment: vi.fn(),
+    deleteComment: vi.fn(),
   },
 }));
 
@@ -72,7 +86,12 @@ function buildImportVoucher(overrides: Partial<Import> = {}): Import {
 
 let root: Root;
 let container: HTMLDivElement;
+let queryClient: QueryClient;
 const origScrollIntoView = Element.prototype.scrollIntoView;
+
+function renderModal(node: ReturnType<typeof createElement>) {
+  root.render(createElement(QueryClientProvider, { client: queryClient }, node));
+}
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -101,11 +120,17 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
+  queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+    },
+  });
 });
 
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
+  queryClient.clear();
   Element.prototype.scrollIntoView = origScrollIntoView;
   vi.unstubAllGlobals();
 });
@@ -133,7 +158,7 @@ describe('ImportDetailModal Characterization', () => {
     const onConvertToDirect = vi.fn();
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose,
@@ -179,7 +204,7 @@ describe('ImportDetailModal Characterization', () => {
     });
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -232,7 +257,7 @@ describe('ImportDetailModal Characterization', () => {
     });
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -351,7 +376,7 @@ describe('ImportDetailModal Characterization', () => {
     });
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -384,7 +409,7 @@ describe('ImportDetailModal Characterization', () => {
     const onApprove = vi.fn();
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -419,7 +444,7 @@ describe('ImportDetailModal Characterization', () => {
     const onApprove = vi.fn();
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -454,7 +479,7 @@ describe('ImportDetailModal Characterization', () => {
     const onDeleteDraft = vi.fn();
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -480,7 +505,7 @@ describe('ImportDetailModal Characterization', () => {
     const onDeleteDraft = vi.fn();
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -502,7 +527,7 @@ describe('ImportDetailModal Characterization', () => {
     const onUnapprove = vi.fn().mockResolvedValue(undefined);
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -535,7 +560,7 @@ describe('ImportDetailModal Characterization', () => {
     const onUnapprove = vi.fn().mockResolvedValue(undefined);
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -573,7 +598,7 @@ describe('ImportDetailModal Characterization', () => {
     });
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -666,7 +691,7 @@ describe('ImportDetailModal Characterization', () => {
     });
 
     await act(async () => {
-      root.render(
+      renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
@@ -681,5 +706,80 @@ describe('ImportDetailModal Characterization', () => {
     expect(tfootRow).not.toBeNull();
     const cells = [...tfootRow!.querySelectorAll('td')].map(td => td.textContent?.trim());
     expect(cells.slice(0, 5)).toEqual(['Tổng cộng (1 dòng)', '80', '69', '0', '11']);
+  });
+
+  it('renders PoCommentsPanel when selected import has PO referenceCode and omits it when referenceCode is empty', async () => {
+    const withPo = buildImportVoucher({ referenceCode: 'PO-2026-088' });
+    grantedPermissions.add('wms.imports.approve');
+
+    await act(async () => {
+      renderModal(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: withPo,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+        }),
+      );
+      await Promise.resolve();
+    });
+
+    const dialog = getDialog();
+    expect(dialog.textContent).toContain('Trao đổi với Cung ứng (PO-2026-088)');
+    expect(listCommentsMock).toHaveBeenCalledWith('PO-2026-088');
+
+    const withoutPo = buildImportVoucher({ referenceCode: '' });
+    await act(async () => {
+      renderModal(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: withoutPo,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+        }),
+      );
+      await Promise.resolve();
+    });
+
+    expect(getDialog().textContent).not.toContain('Trao đổi với Cung ứng');
+  });
+
+  it('omits PoCommentsPanel and does not call listComments for manual invoice/waybill referenceCode like HD-00123, while rendering for PO-2026-001 and PO-NM-2026-001', async () => {
+    grantedPermissions.add('wms.imports.approve');
+
+    const manualImport = buildImportVoucher({ referenceCode: 'HD-00123' });
+    await act(async () => {
+      renderModal(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: manualImport,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+        }),
+      );
+      await Promise.resolve();
+    });
+
+    expect(getDialog().textContent).not.toContain('Trao đổi với Cung ứng');
+    expect(listCommentsMock).not.toHaveBeenCalled();
+
+    for (const poCode of ['PO-2026-001', 'PO-NM-2026-001']) {
+      listCommentsMock.mockClear();
+      const poImport = buildImportVoucher({ referenceCode: poCode });
+      await act(async () => {
+        renderModal(
+          createElement(ImportDetailModal, {
+            isOpen: true,
+            onClose: vi.fn(),
+            selected: poImport,
+            projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          }),
+        );
+        await Promise.resolve();
+      });
+
+      expect(getDialog().textContent).toContain(`Trao đổi với Cung ứng (${poCode})`);
+      expect(listCommentsMock).toHaveBeenCalledWith(poCode);
+    }
   });
 });

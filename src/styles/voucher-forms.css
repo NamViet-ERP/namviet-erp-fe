@@ -236,6 +236,12 @@
     table-layout: fixed;
   }
 
+  .form-table.import-items-table.import-items-table--import-detail thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
   .form-table.import-items-table.import-items-table--import-receive {
     min-width: 81rem;
     width: 100%;
@@ -260,14 +266,16 @@
   }
 
   .form-table.import-items-table.import-items-table--import-detail .import-po-col-amount {
-    width: 8.5rem;
-    min-width: 8.5rem;
-    max-width: 10rem;
+    width: 11.25rem;
+    min-width: 11.25rem;
+    max-width: 13.5rem;
     white-space: nowrap;
   }
 
   .form-table.import-items-table.import-items-table--import-detail td.import-po-col-amount {
-    overflow: visible;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 0.625rem;
     white-space: nowrap;
   }
 
@@ -275,6 +283,12 @@
     width: 9rem;
     min-width: 9rem;
     max-width: 9rem;
+  }
+
+  .form-table.import-items-table.import-items-table--readonly .import-receive-col-qty {
+    width: 6rem;
+    min-width: 6rem;
+    max-width: 6.5rem;
   }
 
   .form-table.import-items-table td.import-receive-col-qty,
@@ -297,14 +311,16 @@
   }
 
   .form-table.import-items-table.import-items-table--import-receive .import-po-col-amount {
-    width: 8.5rem;
-    min-width: 8.5rem;
-    max-width: 10rem;
+    width: 11.25rem;
+    min-width: 11.25rem;
+    max-width: 13.5rem;
     white-space: nowrap;
   }
 
   .form-table.import-items-table.import-items-table--import-receive td.import-po-col-amount {
-    overflow: visible;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 0.625rem;
     white-space: nowrap;
   }
 

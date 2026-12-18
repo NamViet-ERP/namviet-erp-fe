@@ -45,11 +45,11 @@ export default function ImportDetailSettlementTable({
 
   return (
     <>
-      <div className="overflow-x-auto table-scroll" ref={tableScrollRef}>
+      <div className="overflow-auto max-h-[min(52vh,28rem)] table-scroll" ref={tableScrollRef}>
         <table
           className={`form-table import-items-table import-items-table--import-detail text-xs${
             showSettlement ? ' import-items-table--import-receive' : ''
-          }`}
+          }${!settlementEditable ? ' import-items-table--readonly' : ''}`}
         >
           <thead>
             <tr>

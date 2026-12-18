@@ -48,6 +48,7 @@ export default function PoCommentsPanel({ poCode, canComment }: PoCommentsPanelP
     onSuccess: () => {
       setDraft('');
       invalidate();
+      void qc.invalidateQueries({ queryKey: queryKeys.wmsNotifications.all });
       showToast('success', 'Đã gửi bình luận.');
     },
     onError: (err) => {

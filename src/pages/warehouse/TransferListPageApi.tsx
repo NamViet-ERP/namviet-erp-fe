@@ -182,6 +182,7 @@ function TransferListPageApi({
         onSave={vm.handleUpdate}
         editVoucher={vm.editing ? { code: vm.editing.voucherCode } : null}
         materialUnit={vm.materialUnit}
+        inventoryLoadError={vm.inventoryLoadError}
       />
 
       <TransferDetailModal

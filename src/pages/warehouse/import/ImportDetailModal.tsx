@@ -28,6 +28,7 @@ import {
 } from './importReceiveSettlement';
 import ImportDetailSettlementTable from './ImportDetailSettlementTable';
 import ImportDetailEvidenceBlock from './ImportDetailEvidenceBlock';
+import PoCommentsPanel from '../../../components/purchasing/PoCommentsPanel';
 
 interface ImportDetailModalProps {
   isOpen: boolean;
@@ -193,6 +194,8 @@ export default function ImportDetailModal({
   };
 
   const statusHint = importDetailStatusHint(selected.status, isDirect, evidenceEditable);
+  const refCode = selected.referenceCode?.trim() ?? '';
+  const isLinkedPoCode = /^PO[-_]\S+/i.test(refCode);
 
   const handlePrint = () => {
     const projectLabel = selected.project ? projectName(selected.project) : '-';
@@ -294,6 +297,27 @@ export default function ImportDetailModal({
         onDeleteAttachment={onDeleteAttachment}
         onDownloadAttachment={onDownloadAttachment}
       />
+      {isLinkedPoCode ? (
+        <section
+          className="mt-4 pt-4 border-t border-[var(--md-outline-variant)]"
+          aria-label={`Trao đổi với Cung ứng (${refCode})`}
+        >
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)] mb-2">
+            Trao đổi với Cung ứng ({refCode})
+          </h3>
+          <PoCommentsPanel
+            poCode={refCode}
+            canComment={
+              isAdmin
+              || has('purchasing.orders.update')
+              || has('purchasing.orders.view')
+              || has('wms.imports.approve')
+              || has('wms.imports.update')
+              || has('wms.imports.create')
+            }
+          />
+        </section>
+      ) : null}
     </VoucherDetailModal>
   );
 }

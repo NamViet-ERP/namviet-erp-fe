@@ -4,7 +4,7 @@ import { NAMVIET_GROUP_LOGO_URL } from '../../constants/branding';
 import {
   AlertTriangle, BarChart3, Bell, ChevronDown, History,
   User, LogOut, X, PackagePlus, PackageMinus, ArrowLeftRight, ClipboardCheck, FileSpreadsheet,
-  ClipboardList, ShoppingCart, Truck, WalletCards, ShieldAlert,
+  ClipboardList, ShoppingCart, Truck, WalletCards, ShieldAlert, MessageSquare,
   Menu,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -20,7 +20,7 @@ import { isOwnWmsBellToastSuppressed } from '../../lib/wms/ownWmsBellToast';
 import type { WmsNotificationItemApiDto } from '../../services/notificationsService';
 
 type Module = 'warehouse' | 'stocktake' | 'members' | 'recruitment' | 'admin' | 'technical' | 'cskh' | 'purchasing' | 'suppliers' | 'operations' | 'executive';
-type NotifType = 'warning' | 'import' | 'export' | 'info' | 'transfer' | 'stocktake' | 'estimate' | 'plan' | 'order' | 'payment' | 'warranty_expiring' | 'arrival_overdue' | 'arrival_due';
+type NotifType = 'warning' | 'import' | 'export' | 'info' | 'transfer' | 'stocktake' | 'estimate' | 'plan' | 'order' | 'payment' | 'warranty_expiring' | 'arrival_overdue' | 'arrival_due' | 'po_shortage' | 'po_defect' | 'po_comment';
 type NotifTab = 'pending' | 'history';
 
 const NOTIF_READ_KEY = 'nv-wms-notif-read';
@@ -61,7 +61,10 @@ function mapNotifType(kind: string): NotifType {
     kind === 'payment' ||
     kind === 'warranty_expiring' ||
     kind === 'arrival_overdue' ||
-    kind === 'arrival_due'
+    kind === 'arrival_due' ||
+    kind === 'po_shortage' ||
+    kind === 'po_defect' ||
+    kind === 'po_comment'
   ) {
     return kind;
   }
@@ -80,12 +83,18 @@ function mapNotifIcon(kind: string): LucideIcon {
   if (kind === 'warranty_expiring') return ShieldAlert;
   if (kind === 'arrival_overdue') return AlertTriangle;
   if (kind === 'arrival_due') return Truck;
+  if (kind === 'po_shortage') return AlertTriangle;
+  if (kind === 'po_defect') return ShieldAlert;
+  if (kind === 'po_comment') return MessageSquare;
   return Bell;
 }
 
 function mapNotifFallbackTitle(kind: string): string {
   if (kind === 'arrival_overdue') return 'Hàng về trễ hạn';
   if (kind === 'arrival_due') return 'Hàng sắp về / đến hạn';
+  if (kind === 'po_shortage') return 'Nhập kho giao thiếu';
+  if (kind === 'po_defect') return 'Nhập kho có hàng lỗi';
+  if (kind === 'po_comment') return 'Bình luận mới trên đơn hàng';
   return '';
 }
 
@@ -219,6 +228,9 @@ const notifTypeLabel: Record<NotifType, string> = {
   warranty_expiring: 'Bảo hành',
   arrival_overdue: 'Trễ hạn',
   arrival_due: 'Sắp về',
+  po_shortage: 'Giao thiếu',
+  po_defect: 'Hàng lỗi',
+  po_comment: 'Bình luận PO',
   warning: 'Cảnh báo',
   info: 'Thông báo',
 };
@@ -238,6 +250,9 @@ const notifIconClass: Record<NotifType, string> = {
   warranty_expiring: 'notif-icon--warning',
   arrival_overdue: 'notif-icon--warning',
   arrival_due: 'notif-icon--import',
+  po_shortage: 'notif-icon--warning',
+  po_defect: 'notif-icon--warning',
+  po_comment: 'notif-icon--info',
 };
 
 /* ── Shared Icon Button ── */

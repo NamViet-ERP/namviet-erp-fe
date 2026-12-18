@@ -169,6 +169,7 @@ function ExportListPageApi({
         editVoucher={vm.editing ? { code: vm.editing.voucherCode } : null}
         originalItems={vm.editing && vm.editing.project === vm.projectCode ? vm.editing.items : undefined}
         materialUnit={vm.materialUnit}
+        inventoryLoadError={vm.inventoryLoadError}
       />
 
       <ExportDetailModal

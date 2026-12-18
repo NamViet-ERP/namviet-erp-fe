@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Material, Transfer } from '../../../types';
 import { showToast } from '../../../components/ui/Toast';
 import { showApiErrorToast } from '../../../lib/apiErrorToast';
+import { getInventoryLoadErrorMessage } from '../../../lib/wms/inventoryLoadError';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { downloadVoucherExport } from '../../../lib/wms/voucherExportDownload';
 import {
@@ -82,9 +83,17 @@ export function useTransferListController(
     dateTo: dateTo || undefined,
   });
   const prevTransfersRef = useRef(transfers);
-  const { data: materialsPage } = useMaterials({ pageSize: 500 });
+  const {
+    data: materialsPage,
+    isError: isMaterialsError,
+    error: materialsError,
+  } = useMaterials({ all: true });
   const { data: projectsPage } = useProjects({ pageSize: 100, status: 'Active' });
-  const { data: projectInventory = [] } = useProjectInventory(
+  const {
+    data: projectInventory = [],
+    isError: isInventoryError,
+    error: inventoryError,
+  } = useProjectInventory(
     transferMode !== 'factory-issue' ? (projectCode || undefined) : undefined,
   );
   const { data: factoryStock = [] } = useFactoryStock(showCreate && transferMode === 'factory-issue');
@@ -125,6 +134,17 @@ export function useTransferListController(
 
   const materials = useMemo(() => materialsPage?.items ?? [], [materialsPage?.items]);
   const projects = useMemo(() => projectsPage?.items ?? [], [projectsPage?.items]);
+
+  const inventoryLoadError = useMemo(
+    () =>
+      getInventoryLoadErrorMessage(
+        isMaterialsError,
+        materialsError,
+        isInventoryError,
+        inventoryError,
+      ),
+    [isMaterialsError, materialsError, isInventoryError, inventoryError],
+  );
 
   const targetProjects = useMemo(
     () => (transferMode === 'factory-issue'
@@ -537,7 +557,7 @@ export function useTransferListController(
     note, setNote, items, createErrors,
     canViewPrices,
     isLoading, isError, error,
-    projects, targetProjects, stockMaterials, projectInventory,
+    projects, targetProjects, stockMaterials, projectInventory, inventoryLoadError,
     factoryStock, factoryProjectPlanLines, factoryPlanLinesLoading,
     frozenByProjectCode,
     createMutation, updateMutation, approveMutation, unapproveMutation, submitMutation,
