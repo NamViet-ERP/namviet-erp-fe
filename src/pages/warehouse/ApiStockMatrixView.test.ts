@@ -98,11 +98,12 @@ describe('ApiStockMatrixView Factory columns & filter', () => {
     });
   }
 
-  it('renders Kho Nhà máy and Giá vốn NM (WAC 3 lô) columns and filters by factory stock', async () => {
+  it('renders Kho Nhà máy, Đã xuất (dự án) and Giá vốn Nhà máy (WAC 3 lô) columns and filters by factory stock', async () => {
     await renderView();
 
     expect(container.textContent).toContain('Kho Nhà máy');
-    expect(container.textContent).toContain('Giá vốn NM (WAC 3 lô)');
+    expect(container.textContent).toContain('Đã xuất (dự án)');
+    expect(container.textContent).toContain('Giá vốn Nhà máy (WAC 3 lô)');
     expect(container.textContent).toContain('85');
     expect(container.textContent).toContain(formatCurrencyFull(42_500));
     expect(container.querySelectorAll('tbody tr').length).toBe(2);
@@ -121,12 +122,12 @@ describe('ApiStockMatrixView Factory columns & filter', () => {
     expect(container.textContent).not.toContain('VT-CAP-CU95');
   });
 
-  it('hides Giá vốn NM (WAC 3 lô) when canViewPrices is false', async () => {
+  it('hides Giá vốn Nhà máy (WAC 3 lô) when canViewPrices is false', async () => {
     vi.mocked(useCanViewWmsPrices).mockReturnValue(false);
     await renderView();
 
     expect(container.textContent).toContain('Kho Nhà máy');
-    expect(container.textContent).not.toContain('Giá vốn NM (WAC 3 lô)');
+    expect(container.textContent).not.toContain('Giá vốn Nhà máy (WAC 3 lô)');
     expect(container.textContent).not.toContain(formatCurrencyFull(42_500));
   });
 });

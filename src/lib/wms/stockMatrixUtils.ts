@@ -6,6 +6,10 @@ export function sumProjectActual(row: StockMatrixRowApiDto) {
   return row.projects.reduce((sum, p) => sum + p.actualQty, 0);
 }
 
+export function sumProjectActualExport(row: StockMatrixRowApiDto) {
+  return row.projects.reduce((sum, p) => sum + (p.actualExportQty ?? 0), 0);
+}
+
 export function sumProjectPlannedImport(row: StockMatrixRowApiDto) {
   return row.projects.reduce((sum, p) => sum + p.plannedImportQty, 0);
 }
@@ -36,6 +40,7 @@ export function countActiveProjects(row: StockMatrixRowApiDto) {
   return row.projects.filter(
     p =>
       p.actualQty !== 0
+      || (p.actualExportQty ?? 0) !== 0
       || p.plannedImportQty !== 0
       || p.plannedExportQty !== 0
       || p.pendingDefectQty !== 0,

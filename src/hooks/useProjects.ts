@@ -5,6 +5,7 @@ import type {
   UpdateProjectConstructionTaskRequest,
   UpdateProjectWarehouseConfigRequest,
   UpdateWarehouseProjectRequest,
+  WarehouseProjectInventoryApiDto,
 } from '../types/wms';
 import { projectsService, type ProjectListParams } from '../services/projectsService';
 import { queryKeys } from '../services/queryKeys';
@@ -156,7 +157,26 @@ export function useUpdateProjectInventoryMinStock() {
       materialCode: string;
       minStockQty: number;
     }) => projectsService.updateInventoryMinStock(projectCode, materialCode, minStockQty),
-    onSuccess: (_data, { projectCode }) => {
+    onMutate: async ({ projectCode, materialCode, minStockQty }) => {
+      const key = queryKeys.projects.inventory(projectCode);
+      await qc.cancelQueries({ queryKey: key });
+      const previous = qc.getQueryData<WarehouseProjectInventoryApiDto[]>(key);
+      if (previous) {
+        qc.setQueryData<WarehouseProjectInventoryApiDto[]>(
+          key,
+          previous.map(row =>
+            row.materialCode === materialCode ? { ...row, minStockQty } : row,
+          ),
+        );
+      }
+      return { previous };
+    },
+    onError: (_err, { projectCode }, context) => {
+      if (context?.previous !== undefined) {
+        qc.setQueryData(queryKeys.projects.inventory(projectCode), context.previous);
+      }
+    },
+    onSettled: (_data, _err, { projectCode }) => {
       qc.invalidateQueries({ queryKey: queryKeys.projects.inventory(projectCode) });
       qc.invalidateQueries({ queryKey: queryKeys.lowStockAlerts.all });
     },

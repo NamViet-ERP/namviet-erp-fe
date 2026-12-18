@@ -390,9 +390,9 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
       expect(normalized).toContain('60.000.000 VNĐ');
     });
 
-    // Switch to Tab 2: Tổng XNT dự án
+    // Switch to Tab 2: Tổng Xuất – Nhập – Tồn dự án
     const tab2 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
-      btn.textContent?.includes('Tổng XNT dự án'),
+      btn.textContent?.includes('Tổng Xuất – Nhập – Tồn dự án'),
     ) as HTMLButtonElement;
     expect(tab2).toBeDefined();
     await act(async () => {
@@ -406,7 +406,7 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     });
 
     // Click Source Type segmented pill "Đưa thẳng công trình"
-    const directPill = [...container.querySelectorAll('[aria-label="Lọc nguồn vật tư XNT"] button')].find(
+    const directPill = [...container.querySelectorAll('[aria-label="Lọc nguồn vật tư Xuất – Nhập – Tồn"] button')].find(
       btn => btn.textContent?.trim() === 'Đưa thẳng công trình',
     ) as HTMLButtonElement;
     expect(directPill).toBeDefined();
@@ -420,9 +420,9 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
       );
     });
 
-    // Switch to Tab 3: Chi tiết XNT dự án
+    // Switch to Tab 3: Chi tiết Xuất – Nhập – Tồn dự án
     const tab3 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
-      btn.textContent?.includes('Chi tiết XNT dự án'),
+      btn.textContent?.includes('Chi tiết Xuất – Nhập – Tồn dự án'),
     ) as HTMLButtonElement;
     expect(tab3).toBeDefined();
     await act(async () => {
@@ -520,7 +520,7 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
 
     // Tab 2 error
     const tab2 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
-      btn.textContent?.includes('Tổng XNT dự án'),
+      btn.textContent?.includes('Tổng Xuất – Nhập – Tồn dự án'),
     ) as HTMLButtonElement;
     await act(async () => {
       tab2.click();
@@ -533,7 +533,7 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
 
     // Tab 3 error
     const tab3 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
-      btn.textContent?.includes('Chi tiết XNT dự án'),
+      btn.textContent?.includes('Chi tiết Xuất – Nhập – Tồn dự án'),
     ) as HTMLButtonElement;
     await act(async () => {
       tab3.click();
@@ -612,28 +612,124 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
 
     // Tab 2 empty state
     const tab2 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
-      btn.textContent?.includes('Tổng XNT dự án'),
+      btn.textContent?.includes('Tổng Xuất – Nhập – Tồn dự án'),
     ) as HTMLButtonElement;
     await act(async () => {
       tab2.click();
     });
     await vi.waitFor(() => {
       expect(container.textContent).toContain(
-        'Không có dữ liệu tổng hợp XNT dự án theo bộ lọc hiện tại.',
+        'Không có dữ liệu tổng hợp Xuất – Nhập – Tồn dự án theo bộ lọc hiện tại.',
       );
     });
 
     // Tab 3 empty state
     const tab3 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
-      btn.textContent?.includes('Chi tiết XNT dự án'),
+      btn.textContent?.includes('Chi tiết Xuất – Nhập – Tồn dự án'),
     ) as HTMLButtonElement;
     await act(async () => {
       tab3.click();
     });
     await vi.waitFor(() => {
       expect(container.textContent).toContain(
-        'Không có chứng từ chi tiết XNT dự án theo bộ lọc hiện tại.',
+        'Không có chứng từ chi tiết Xuất – Nhập – Tồn dự án theo bộ lọc hiện tại.',
       );
+    });
+  });
+
+  it('supports search filtering and pagination in Tồn kho theo dự án and Accounting Xuất – Nhập – Tồn tables', async () => {
+    const stockData = Array.from({ length: 18 }, (_, i) => ({
+      projectCode: i === 0 ? 'DA-ALPHA' : `DA-${String(i + 1).padStart(2, '0')}`,
+      projectName: i === 0 ? 'Dự án Alpha' : `Công trình số ${i + 1}`,
+      materialCode: i === 0 ? 'VT-SPECIAL' : `VT-${String(i + 1).padStart(3, '0')}`,
+      materialName: i === 0 ? 'Tủ điện phân phối MSB' : `Vật tư ${i + 1}`,
+      unit: 'Cái',
+      qty: i + 10,
+    }));
+    mockStock.mockResolvedValue(stockData);
+
+    const summaryData = Array.from({ length: 17 }, (_, i) => ({
+      warehouseId: 'wh-central',
+      warehouseName: 'Kho trung tâm',
+      materialCode: i === 0 ? 'VT-ACC-FIRST' : `VT-ACC-${i + 1}`,
+      materialName: i === 0 ? 'Máy biến áp 1000kVA' : `Thiết bị ${i + 1}`,
+      unit: 'Bộ',
+      openingQty: 5,
+      openingValue: 1000,
+      importQty: 2,
+      importValue: 400,
+      exportQty: 1,
+      exportValue: 200,
+      closingQty: 6,
+      closingValue: 1200,
+    }));
+    mockAccountingSummary.mockResolvedValue({
+      dateFrom: null,
+      dateTo: null,
+      rows: summaryData,
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(MemoryRouter, null, createElement(WarehouseReportsPage)),
+        ),
+      );
+    });
+
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('VT-SPECIAL');
+      expect(container.textContent).toContain('VT-ACC-FIRST');
+    });
+
+    // Pagination is active (default pageSize = 15): 18 items -> 1–15 / 18
+    expect(container.textContent).toContain('1–15 / 18');
+    expect(container.textContent).not.toContain('VT-018');
+
+    // Accounting summary pagination: 17 items -> 1–15 / 17
+    expect(container.textContent).toContain('1–15 / 17');
+    expect(container.textContent).not.toContain('VT-ACC-17');
+
+    // Search in Tồn kho theo dự án
+    const stockSearchInput = container.querySelector(
+      'input[placeholder="Tìm dự án, mã vật tư, tên vật tư..."]',
+    ) as HTMLInputElement;
+    expect(stockSearchInput).not.toBeNull();
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(stockSearchInput, 'Alpha');
+      stockSearchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      stockSearchInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('1–1 / 1');
+      expect(container.textContent).toContain('VT-SPECIAL');
+    });
+
+    // Search in Accounting Xuất – Nhập – Tồn
+    const accSearchInput = container.querySelector(
+      'input[placeholder="Tìm mã, tên vật tư, công trình, kho..."]',
+    ) as HTMLInputElement;
+    expect(accSearchInput).not.toBeNull();
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(accSearchInput, 'biến áp');
+      accSearchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      accSearchInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('VT-ACC-FIRST');
+      expect(container.textContent).not.toContain('VT-ACC-2');
     });
   });
 });

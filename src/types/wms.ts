@@ -138,8 +138,11 @@ export type ProjectPurchasingProgressOrderApiDto = Schemas['ProjectPurchasingPro
 export type ProjectPurchasingProgressPlanApiDto = Schemas['ProjectPurchasingProgressPlanDto'];
 export type ProjectPurchasingProgressApiDto = Schemas['ProjectPurchasingProgressDto'];
 
-export type StockMatrixProjectColumnApiDto = Schemas['StockMatrixProjectColumnDto'];
-export type StockMatrixRowApiDto = Schemas['StockMatrixRowDto'] & {
+export type StockMatrixProjectColumnApiDto = Schemas['StockMatrixProjectColumnDto'] & {
+  actualExportQty?: number;
+};
+export type StockMatrixRowApiDto = Omit<Schemas['StockMatrixRowDto'], 'projects'> & {
+  projects: StockMatrixProjectColumnApiDto[];
   factoryQty?: number;
   factoryWac3Price?: number;
   factoryValue?: number;

@@ -15,6 +15,7 @@ import { fmtPlannedStock, fmtStockQtyOrDash } from '../../lib/wms/stockQtyFormat
 import {
   countActiveProjects,
   sumProjectActual,
+  sumProjectActualExport,
   sumProjectPlannedExport,
   sumProjectPlannedImport,
   totalUsableQty,
@@ -39,7 +40,7 @@ export default function ApiStockMatrixView() {
     Boolean(user?.role && (user.role.toLowerCase().includes('giam_doc') || user.role.toLowerCase().includes('director')));
   /** Thủ kho không bao giờ thấy giá bình quân (BE PriceVisibility cũng mask). */
   const canViewPrices = useCanViewWmsPrices();
-  const colSpan = canViewPrices ? 14 : 12;
+  const colSpan = canViewPrices ? 15 : 13;
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedMaterialCode = searchParams.get('material') || null;
   const selectedRow = useMemo(
@@ -79,7 +80,13 @@ export default function ApiStockMatrixView() {
     if (projectFilter === 'general') return row.generalActualQty > 0 || row.generalReservedQty > 0;
     if (projectFilter === 'factory') return (row.factoryQty ?? 0) > 0;
     const col = row.projects.find(p => p.projectCode === projectFilter);
-    return (col?.actualQty ?? 0) !== 0 || (col?.plannedImportQty ?? 0) !== 0 || (col?.plannedExportQty ?? 0) !== 0 || (col?.pendingDefectQty ?? 0) !== 0;
+    return (
+      (col?.actualQty ?? 0) !== 0 ||
+      (col?.actualExportQty ?? 0) !== 0 ||
+      (col?.plannedImportQty ?? 0) !== 0 ||
+      (col?.plannedExportQty ?? 0) !== 0 ||
+      (col?.pendingDefectQty ?? 0) !== 0
+    );
   });
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -169,10 +176,16 @@ export default function ApiStockMatrixView() {
               {FACTORY_WAREHOUSE_LABEL}
             </th>
             <th
-              className="table-header-cell text-right stock-col-qty"
+              className="table-header-cell text-right stock-col-qty whitespace-nowrap"
               title="Tổng tồn các kho dự án. Cộng khi xác nhận nhập thực tế vào dự án. Không gồm kho trung tâm."
             >
               {PROJECT_STOCK_LABEL}
+            </th>
+            <th
+              className="table-header-cell text-right stock-col-qty whitespace-nowrap"
+              title="Tổng số lượng đã xuất thực tế khỏi các kho dự án"
+            >
+              Đã xuất (dự án)
             </th>
             <th
               className="table-header-cell text-right stock-col-qty"
@@ -188,11 +201,11 @@ export default function ApiStockMatrixView() {
             >
               Hàng lỗi
             </th>
-            <th className="table-header-cell text-right stock-col-qty" title="Tồn kho dự án + nhập/hoàn trả/chuyển kho dự kiến">Tồn DK dự án</th>
+            <th className="table-header-cell text-right stock-col-qty whitespace-nowrap" title="Tồn kho dự án + nhập/hoàn trả/chuyển kho dự kiến">Tồn dự kiến dự án</th>
             {canViewPrices ? (
               <>
-                <th className="table-header-cell text-right stock-col-price" title="WAC từ phiếu nhập đã duyệt trong 12 tháng (ngày duyệt)">Giá bình quân</th>
-                <th className="table-header-cell text-right stock-col-price" title="Giá vốn bình quân gia quyền 3 lô nhập gần nhất tại Kho Nhà máy">Giá vốn NM (WAC 3 lô)</th>
+                <th className="table-header-cell text-right stock-col-price whitespace-nowrap" title="WAC từ phiếu nhập đã duyệt trong 12 tháng (ngày duyệt)">Giá bình quân</th>
+                <th className="table-header-cell text-right stock-col-price whitespace-nowrap" title="Giá vốn bình quân gia quyền 3 lô nhập gần nhất tại Kho Nhà máy">Giá vốn Nhà máy (WAC 3 lô)</th>
               </>
             ) : null}
             <th className="table-header-cell text-center stock-col-projects">Dự án</th>
@@ -201,6 +214,7 @@ export default function ApiStockMatrixView() {
       >
         {paginated.map((row: StockMatrixRowApiDto) => {
           const projectActual = sumProjectActual(row);
+          const actualExport = sumProjectActualExport(row);
           const plannedImport = sumProjectPlannedImport(row);
           const plannedExport = sumProjectPlannedExport(row);
           const activeCount = countActiveProjects(row);
@@ -233,8 +247,11 @@ export default function ApiStockMatrixView() {
               <td className="table-cell text-right font-bold tabular-nums stock-col-qty">
                 {row.factoryQty ?? 0}
               </td>
-              <td className="table-cell text-right font-bold tabular-nums stock-col-qty">
+              <td className="table-cell text-right font-bold tabular-nums stock-col-qty whitespace-nowrap">
                 {projectActual}
+              </td>
+              <td className="table-cell text-right tabular-nums stock-col-qty whitespace-nowrap">
+                {fmtStockQtyOrDash(actualExport)}
               </td>
               <td className="table-cell text-right font-bold tabular-nums stock-col-qty text-[var(--md-success)]">
                 {usableQty}

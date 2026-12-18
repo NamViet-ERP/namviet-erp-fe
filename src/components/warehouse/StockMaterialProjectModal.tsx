@@ -23,19 +23,27 @@ function StockMaterialProjectContent({ row }: { row: StockMatrixRowApiDto }) {
 
   const activeProjects = useMemo(() => {
     return row.projects
-      .filter(p => p.actualQty !== 0 || p.plannedImportQty !== 0 || p.plannedExportQty !== 0 || p.pendingDefectQty !== 0)
+      .filter(
+        p =>
+          p.actualQty !== 0 ||
+          (p.actualExportQty ?? 0) !== 0 ||
+          p.plannedImportQty !== 0 ||
+          p.plannedExportQty !== 0 ||
+          p.pendingDefectQty !== 0,
+      )
       .filter(p => matchesVietnameseSearch(q, p.projectName, p.projectCode))
       .sort((a, b) => b.actualQty - a.actualQty);
   }, [row, q]);
 
   const projectActualTotal = row.projects.reduce((s, p) => s + p.actualQty, 0);
+  const actualExportTotal = row.projects.reduce((s, p) => s + (p.actualExportQty ?? 0), 0);
   const plannedImportTotal = row.projects.reduce((s, p) => s + p.plannedImportQty, 0);
   const plannedExportTotal = row.projects.reduce((s, p) => s + p.plannedExportQty, 0);
   const usableQty = totalUsableQty(row);
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <div className="stock-modal-stat">
           <span className="stock-modal-stat-label">{GENERAL_WAREHOUSE_LABEL}</span>
           <span className="stock-modal-stat-value tabular-nums">{row.generalActualQty}</span>
@@ -43,6 +51,10 @@ function StockMaterialProjectContent({ row }: { row: StockMatrixRowApiDto }) {
         <div className="stock-modal-stat">
           <span className="stock-modal-stat-label">{PROJECT_STOCK_LABEL}</span>
           <span className="stock-modal-stat-value tabular-nums">{projectActualTotal}</span>
+        </div>
+        <div className="stock-modal-stat">
+          <span className="stock-modal-stat-label">Đã xuất (dự án)</span>
+          <span className="stock-modal-stat-value tabular-nums">{fmtStockQtyOrDash(actualExportTotal)}</span>
         </div>
         <div className="stock-modal-stat">
           <span className="stock-modal-stat-label">{COMBINED_AVAILABLE_LABEL}</span>
@@ -63,7 +75,7 @@ function StockMaterialProjectContent({ row }: { row: StockMatrixRowApiDto }) {
           </span>
         </div>
         <div className="stock-modal-stat">
-          <span className="stock-modal-stat-label">Tồn DK dự án</span>
+          <span className="stock-modal-stat-label">Tồn dự kiến dự án</span>
           <span className="stock-modal-stat-value tabular-nums">
             {fmtPlannedStock(projectActualTotal, plannedImportTotal)}
           </span>
@@ -93,6 +105,7 @@ function StockMaterialProjectContent({ row }: { row: StockMatrixRowApiDto }) {
               <tr>
                 <th className="table-header-cell text-left">Dự án / công trình</th>
                 <th className="table-header-cell text-right whitespace-nowrap">Tồn thực tế</th>
+                <th className="table-header-cell text-right whitespace-nowrap">Đã xuất</th>
                 <th className="table-header-cell text-right whitespace-nowrap">Nhập dự kiến</th>
                 <th className="table-header-cell text-right whitespace-nowrap">Xuất dự kiến</th>
                 <th className="table-header-cell text-right whitespace-nowrap" title="Tồn thực tế + nhập dự kiến">Tồn dự kiến</th>
@@ -105,7 +118,10 @@ function StockMaterialProjectContent({ row }: { row: StockMatrixRowApiDto }) {
                     <div className="text-pretty line-clamp-2 font-semibold">{p.projectName}</div>
                     <span className="entity-code">{p.projectCode}</span>
                   </td>
-                  <td className="table-cell text-right font-bold tabular-nums">{p.actualQty}</td>
+                  <td className="table-cell text-right font-bold tabular-nums whitespace-nowrap">{p.actualQty}</td>
+                  <td className="table-cell text-right tabular-nums whitespace-nowrap">
+                    {fmtStockQtyOrDash(p.actualExportQty ?? 0)}
+                  </td>
                   <td className="table-cell text-right tabular-nums stock-qty--pending">
                     {fmtStockQtyOrDash(p.plannedImportQty)}
                   </td>

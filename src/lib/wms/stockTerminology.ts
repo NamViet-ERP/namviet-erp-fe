@@ -20,9 +20,9 @@ export const STOCK_FORMULA_LEGEND =
   'Nhập mua vào dự án (đã xác nhận thực tế) chỉ cộng kho dự án, không cộng kho trung tâm. ' +
   'Xuất thẳng lấy từ kho trung tâm: xác nhận thực tế thì trừ kho trung tâm. ' +
   'Xuất kho dự án: xác nhận thực tế thì trừ kho dự án. ' +
-  `${COMBINED_AVAILABLE_LABEL} = (kho trung tâm − giữ) + Σ(tồn dự án − xuất/CK dự kiến − HL chờ duyệt). ` +
-  'Tồn DK dự án = tồn kho dự án + nhập/hoàn trả/chuyển dự kiến. ' +
-  'Hàng lỗi = tổng SL phiếu HL chưa từ chối theo mã vật tư. ' +
+  `${COMBINED_AVAILABLE_LABEL} = (kho trung tâm − giữ) + Σ(tồn dự án − xuất/chuyển kho dự kiến − hàng lỗi chờ duyệt). ` +
+  'Tồn dự kiến dự án = tồn kho dự án + nhập/hoàn trả/chuyển kho dự kiến. ' +
+  'Hàng lỗi = tổng số lượng phiếu hàng lỗi chưa từ chối theo mã vật tư. ' +
   'Giá bình quân = WAC từ phiếu nhập đã duyệt trong 12 tháng (theo ngày duyệt).';
 
 export const STOCK_FORMULA_LEGEND_SHORT =

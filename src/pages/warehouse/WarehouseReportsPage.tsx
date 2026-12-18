@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import PageShell from '../../components/ui/PageShell';
 import PageHeader from '../../components/ui/PageHeader';
 import SectionCard from '../../components/ui/SectionCard';
 import MetricsStrip from '../../components/ui/MetricsStrip';
 import KpiCard, { type KpiCardTone } from '../../components/ui/KpiCard';
+import SearchBar from '../../components/ui/SearchBar';
 import TableShell from '../../components/ui/TableShell';
 import StatusBadge, { type StatusTone } from '../../components/ui/StatusBadge';
 import Button from '../../components/ui/Button';
@@ -16,6 +17,7 @@ import PermissionGate from '../../components/auth/PermissionGate';
 import EntityCodeLink from '../../components/ui/EntityCodeLink';
 import { showToast } from '../../components/ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { WMS_ERROR } from '../../lib/wms/messages';
 import { useCanViewWmsPrices } from '../../lib/wms/priceVisibility';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
@@ -45,6 +47,11 @@ export default function WarehouseReportsPage() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [projectCode, setProjectCode] = useState('');
+  const [stockSearch, setStockSearch] = useState('');
+  const [stockPage, setStockPage] = useState(1);
+  const [stockPageSize, setStockPageSize] = useState(15);
+  const [pendingPage, setPendingPage] = useState(1);
+  const [pendingPageSize, setPendingPageSize] = useState(15);
   const [exporting, setExporting] = useState<string | null>(null);
 
   const canViewPrices = useCanViewWmsPrices();
@@ -55,16 +62,19 @@ export default function WarehouseReportsPage() {
   const movementQuery = useQuery({
     queryKey: queryKeys.wmsReports.movement(dateFrom, dateTo),
     queryFn: () => reportsService.movementSummary({ dateFrom, dateTo }),
+    placeholderData: keepPreviousData,
   });
 
   const stockQuery = useQuery({
     queryKey: queryKeys.wmsReports.stock(projectCode),
     queryFn: () => reportsService.stock(projectCode || undefined),
+    placeholderData: keepPreviousData,
   });
 
   const pendingQuery = useQuery({
     queryKey: queryKeys.wmsReports.pending,
     queryFn: () => reportsService.pending(),
+    placeholderData: keepPreviousData,
   });
 
   const handleExport = async (kind: 'movement' | 'stock' | 'pending') => {
@@ -87,7 +97,24 @@ export default function WarehouseReportsPage() {
 
   const movement = movementQuery.data;
   const stockRows = stockQuery.data ?? [];
+  const filteredStockRows = stockRows.filter(row =>
+    matchesVietnameseSearch(stockSearch, row.projectCode, row.projectName, row.materialCode, row.materialName),
+  );
+  const stockTotalPages = Math.max(1, Math.ceil(filteredStockRows.length / stockPageSize));
+  const safeStockPage = Math.min(stockPage, stockTotalPages);
+  const paginatedStockRows = filteredStockRows.slice(
+    (safeStockPage - 1) * stockPageSize,
+    safeStockPage * stockPageSize,
+  );
+
   const pending = pendingQuery.data;
+  const pendingItems = pending?.items ?? [];
+  const pendingTotalPages = Math.max(1, Math.ceil(pendingItems.length / pendingPageSize));
+  const safePendingPage = Math.min(pendingPage, pendingTotalPages);
+  const paginatedPendingItems = pendingItems.slice(
+    (safePendingPage - 1) * pendingPageSize,
+    safePendingPage * pendingPageSize,
+  );
 
   const movementCards: Array<{
     label: string;
@@ -215,64 +242,90 @@ export default function WarehouseReportsPage() {
       <SectionCard title="Tồn kho theo dự án" subtitle="Chỉ hiển thị vật tư còn tồn">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <select
-              aria-label="Dự án báo cáo tồn kho"
-              className="form-select w-64"
-              value={projectCode}
-              onChange={e => setProjectCode(e.target.value)}
-            >
-              <option value="">Tất cả dự án</option>
-              {projects.map(p => (
-                <option key={p.projectCode} value={p.projectCode}>
-                  {formatProjectNameWithCode(p.projectCode, p.projectName)}
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-1 flex-wrap items-center gap-3 min-w-0">
+              <select
+                aria-label="Dự án báo cáo tồn kho"
+                className="form-select w-64"
+                value={projectCode}
+                onChange={e => {
+                  setProjectCode(e.target.value);
+                  setStockPage(1);
+                }}
+              >
+                <option value="">Tất cả dự án</option>
+                {projects.map(p => (
+                  <option key={p.projectCode} value={p.projectCode}>
+                    {formatProjectNameWithCode(p.projectCode, p.projectName)}
+                  </option>
+                ))}
+              </select>
+              <div className="flex-1 min-w-[220px] max-w-md">
+                <SearchBar
+                  value={stockSearch}
+                  onChange={v => {
+                    setStockSearch(v);
+                    setStockPage(1);
+                  }}
+                  placeholder="Tìm dự án, mã vật tư, tên vật tư..."
+                />
+              </div>
+            </div>
             {renderExportButton('stock')}
           </div>
 
           <TableShell
             header={
               <tr>
-                <th className="table-header-cell">Dự án</th>
-                <th className="table-header-cell">Mã vật tư</th>
-                <th className="table-header-cell">Tên vật tư</th>
-                <th className="table-header-cell text-center">ĐVT</th>
-                <th className="table-header-cell text-right">SL tồn</th>
+                <th className="table-header-cell min-w-[14rem]">Dự án</th>
+                <th className="table-header-cell whitespace-nowrap">Mã vật tư</th>
+                <th className="table-header-cell min-w-[14rem]">Tên vật tư</th>
+                <th className="table-header-cell text-center whitespace-nowrap">Đơn vị tính</th>
+                <th className="table-header-cell text-right whitespace-nowrap">Số lượng tồn</th>
               </tr>
             }
             colSpan={5}
             loading={stockQuery.isLoading}
             error={stockQuery.isError ? WMS_ERROR.loadDefault : null}
-            isEmpty={stockRows.length === 0}
+            isEmpty={filteredStockRows.length === 0}
             emptyMessage="Không có vật tư nào còn tồn theo bộ lọc hiện tại."
-            caption={
-              !stockQuery.isLoading && !stockQuery.isError && stockRows.length > 100
-                ? `Hiển thị 100/${stockRows.length} dòng - xuất Excel để xem đầy đủ.`
+            pagination={
+              !stockQuery.isLoading && filteredStockRows.length > 0
+                ? {
+                    embedded: true,
+                    currentPage: safeStockPage,
+                    totalPages: stockTotalPages,
+                    onPageChange: setStockPage,
+                    pageSize: stockPageSize,
+                    onPageSizeChange: s => {
+                      setStockPageSize(s);
+                      setStockPage(1);
+                    },
+                    totalItems: filteredStockRows.length,
+                  }
                 : undefined
             }
           >
-            {stockRows.slice(0, 100).map(row => (
+            {paginatedStockRows.map(row => (
               <tr key={`${row.projectCode}-${row.materialCode}`} className="table-row">
-                <td className="table-cell">
+                <td className="table-cell min-w-[14rem]">
                   <span className="font-medium">{row.projectName}</span>
-                  <div>
+                  <div className="whitespace-nowrap">
                     <EntityCodeLink
                       code={row.projectCode}
                       to={`/warehouse/projects/${encodeURIComponent(row.projectCode)}`}
                     />
                   </div>
                 </td>
-                <td className="table-cell">
+                <td className="table-cell whitespace-nowrap">
                   <EntityCodeLink
                     code={row.materialCode}
                     to="/operations/materials"
                     state={{ highlightCode: row.materialCode }}
                   />
                 </td>
-                <td className="table-cell">{row.materialName}</td>
-                <td className="table-cell text-center">{row.unit}</td>
-                <td className="table-cell text-right tabular-nums font-semibold">{row.qty}</td>
+                <td className="table-cell min-w-[14rem]">{row.materialName}</td>
+                <td className="table-cell text-center whitespace-nowrap">{row.unit}</td>
+                <td className="table-cell text-right tabular-nums font-semibold whitespace-nowrap">{row.qty}</td>
               </tr>
             ))}
           </TableShell>
@@ -309,23 +362,39 @@ export default function WarehouseReportsPage() {
           <TableShell
             header={
               <tr>
-                <th className="table-header-cell">Loại</th>
-                <th className="table-header-cell">Mã phiếu</th>
-                <th className="table-header-cell">Ngày tạo</th>
-                <th className="table-header-cell">Người tạo</th>
-                <th className="table-header-cell">Dự án / Kho</th>
+                <th className="table-header-cell whitespace-nowrap">Loại</th>
+                <th className="table-header-cell whitespace-nowrap">Mã phiếu</th>
+                <th className="table-header-cell whitespace-nowrap">Ngày tạo</th>
+                <th className="table-header-cell whitespace-nowrap">Người tạo</th>
+                <th className="table-header-cell min-w-[14rem]">Dự án / Kho</th>
               </tr>
             }
             colSpan={5}
             loading={pendingQuery.isLoading}
             error={pendingQuery.isError ? WMS_ERROR.loadDefault : null}
-            isEmpty={!pending?.items.length}
+            isEmpty={!pendingItems.length}
             emptyMessage="Không có phiếu chờ duyệt. Tất cả phiếu đã được xử lý."
+            pagination={
+              !pendingQuery.isLoading && pendingItems.length > 0
+                ? {
+                    embedded: true,
+                    currentPage: safePendingPage,
+                    totalPages: pendingTotalPages,
+                    onPageChange: setPendingPage,
+                    pageSize: pendingPageSize,
+                    onPageSizeChange: s => {
+                      setPendingPageSize(s);
+                      setPendingPage(1);
+                    },
+                    totalItems: pendingItems.length,
+                  }
+                : undefined
+            }
           >
-            {(pending?.items ?? []).map(item => (
+            {paginatedPendingItems.map(item => (
               <tr key={`${item.kind}-${item.voucherCode}`} className="table-row">
-                <td className="table-cell">{KIND_LABELS[item.kind] ?? item.kind}</td>
-                <td className="table-cell">
+                <td className="table-cell whitespace-nowrap">{KIND_LABELS[item.kind] ?? item.kind}</td>
+                <td className="table-cell whitespace-nowrap">
                   {KIND_LIST_PATH[item.kind] ? (
                     <EntityCodeLink
                       code={item.voucherCode}
@@ -333,12 +402,12 @@ export default function WarehouseReportsPage() {
                       state={{ openVoucherCode: item.voucherCode }}
                     />
                   ) : (
-                    <span className="entity-code">{item.voucherCode}</span>
+                    <span className="entity-code whitespace-nowrap">{item.voucherCode}</span>
                   )}
                 </td>
-                <td className="table-cell">{item.date}</td>
-                <td className="table-cell">{item.createdBy}</td>
-                <td className="table-cell">{item.project || '—'}</td>
+                <td className="table-cell whitespace-nowrap">{item.date}</td>
+                <td className="table-cell whitespace-nowrap">{item.createdBy}</td>
+                <td className="table-cell min-w-[14rem]">{item.project || '—'}</td>
               </tr>
             ))}
           </TableShell>

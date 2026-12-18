@@ -102,7 +102,7 @@ export default function ProjectStockTab({
           <tbody>
             {Array.from({ length: 4 }).map((_, i) => (
               <tr key={i} className="hrm-table-skeleton-row" aria-hidden>
-                <td colSpan={11}><div className="hrm-table-skeleton" /></td>
+                <td colSpan={13}><div className="hrm-table-skeleton" /></td>
               </tr>
             ))}
           </tbody>
@@ -132,17 +132,19 @@ export default function ProjectStockTab({
         <table className="wms-inventory-table project-warehouse-table project-detail-stock-table">
           <thead>
             <tr>
-              <th className="table-header-cell whitespace-nowrap">Mã VT</th>
-              <th className="table-header-cell">Tên vật tư</th>
-              <th className="table-header-cell text-center">ĐVT</th>
-              <th className="table-header-cell text-right">Tồn thực tế</th>
-              <th className="table-header-cell text-right" title="Ngưỡng cảnh báo theo dự án">Tồn tối thiểu</th>
-              <th className="table-header-cell text-right">Nhập dự kiến</th>
-              <th className="table-header-cell text-right">Xuất dự kiến</th>
-              <th className="table-header-cell text-right" title="Tồn thực tế + nhập/hoàn trả/chuyển kho dự kiến">Tồn dự kiến</th>
-              <th className="table-header-cell text-right" title="Đã cấp công trường qua phiếu gắn PO">Từ PO</th>
-              <th className="table-header-cell text-right" title="Đã cấp công trường từ kho trung tâm">Từ kho trung tâm</th>
-              <th className="table-header-cell text-right">Tổng</th>
+              <th className="table-header-cell whitespace-nowrap">Mã vật tư</th>
+              <th className="table-header-cell whitespace-nowrap">Tên vật tư</th>
+              <th className="table-header-cell text-center whitespace-nowrap">Đơn vị tính</th>
+              <th className="table-header-cell text-right whitespace-nowrap">Tồn thực tế</th>
+              <th className="table-header-cell text-right whitespace-nowrap" title="Ngưỡng cảnh báo theo dự án">Tồn tối thiểu</th>
+              <th className="table-header-cell text-right whitespace-nowrap" title="Tổng số lượng đã nhập vào kho dự án">Đã nhập kho</th>
+              <th className="table-header-cell text-right whitespace-nowrap" title="Tổng số lượng đã xuất khỏi kho dự án">Đã xuất kho</th>
+              <th className="table-header-cell text-right whitespace-nowrap">Nhập dự kiến</th>
+              <th className="table-header-cell text-right whitespace-nowrap">Xuất dự kiến</th>
+              <th className="table-header-cell text-right whitespace-nowrap" title="Tồn thực tế + nhập/hoàn trả/chuyển kho dự kiến">Tồn dự kiến</th>
+              <th className="table-header-cell text-right whitespace-nowrap" title="Đã cấp công trường qua phiếu gắn PO">Cấp thẳng từ PO</th>
+              <th className="table-header-cell text-right whitespace-nowrap" title="Đã cấp công trường từ kho trung tâm">Cấp thẳng từ Kho trung tâm</th>
+              <th className="table-header-cell text-right whitespace-nowrap">Tổng cấp thẳng</th>
             </tr>
           </thead>
           <tbody>
@@ -163,8 +165,8 @@ export default function ProjectStockTab({
                   <td className="table-cell max-w-[280px]">
                     <span className="line-clamp-2" title={row.materialName}>{row.materialName}</span>
                   </td>
-                  <td className="table-cell text-center">{row.unit}</td>
-                  <td className={`table-cell text-right font-semibold tabular-nums${isBelowMin ? ' text-[var(--md-warning)]' : ''}`}>
+                  <td className="table-cell text-center whitespace-nowrap">{row.unit}</td>
+                  <td className={`table-cell text-right font-semibold tabular-nums whitespace-nowrap${isBelowMin ? ' text-[var(--md-warning)]' : ''}`}>
                     {row.actualInventoryQty}
                   </td>
                   <td className="table-cell text-right align-middle">
@@ -219,22 +221,28 @@ export default function ProjectStockTab({
                       </div>
                     </PermissionGate>
                   </td>
-                  <td className="table-cell text-right tabular-nums stock-qty--pending">
+                  <td className="table-cell text-right tabular-nums whitespace-nowrap">
+                    {fmtStockQtyOrDash(row.actualImportQty ?? 0)}
+                  </td>
+                  <td className="table-cell text-right tabular-nums whitespace-nowrap">
+                    {fmtStockQtyOrDash(row.actualExportQty ?? 0)}
+                  </td>
+                  <td className="table-cell text-right tabular-nums whitespace-nowrap stock-qty--pending">
                     {fmtStockQtyOrDash(row.plannedImportQty)}
                   </td>
-                  <td className="table-cell text-right tabular-nums stock-qty--reserved">
+                  <td className="table-cell text-right tabular-nums whitespace-nowrap stock-qty--reserved">
                     {fmtStockQtyOrDash(row.plannedExportQty)}
                   </td>
-                  <td className="table-cell text-right font-semibold tabular-nums">
+                  <td className="table-cell text-right font-semibold tabular-nums whitespace-nowrap">
                     {fmtPlannedStock(row.actualInventoryQty, row.plannedImportQty)}
                   </td>
-                  <td className="table-cell text-right tabular-nums">
+                  <td className="table-cell text-right tabular-nums whitespace-nowrap">
                     {fmtStockQtyOrDash(row.issuedFromPoQty ?? 0)}
                   </td>
-                  <td className="table-cell text-right tabular-nums">
+                  <td className="table-cell text-right tabular-nums whitespace-nowrap">
                     {fmtStockQtyOrDash(row.issuedFromGeneralQty ?? 0)}
                   </td>
-                  <td className="table-cell text-right font-semibold tabular-nums">
+                  <td className="table-cell text-right font-semibold tabular-nums whitespace-nowrap">
                     {fmtStockQtyOrDash((row.issuedFromPoQty ?? 0) + (row.issuedFromGeneralQty ?? 0))}
                   </td>
                 </tr>
