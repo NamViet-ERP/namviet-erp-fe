@@ -114,8 +114,8 @@ const SIDEBAR_RESOURCE_META: Record<string, Record<string, ResourceMeta>> = {
       description: 'Bao gồm Kế hoạch mua hàng và Mua hàng phát sinh.',
     },
     Factory: {
-      label: 'Mua hàng Nhà máy',
-      sidebarPath: 'Mua hàng → Mua hàng Nhà máy',
+      label: 'Mua hàng Kho vật tư phụ',
+      sidebarPath: 'Mua hàng → Mua hàng Kho vật tư phụ',
     },
     Orders: {
       label: 'Đơn hàng',
@@ -277,7 +277,7 @@ const RESOURCE_LABELS: Record<string, string> = {
 
   // Purchasing
   Plans: 'Kế hoạch mua',
-  Factory: 'Mua hàng Nhà máy',
+  Factory: 'Mua hàng Kho vật tư phụ',
   ArrivalPlans: 'Hàng về',
   Orders: 'Đơn mua hàng (PO)',
   Estimates: 'Dự toán mua',
@@ -459,7 +459,7 @@ export function getActionType(key: string): ActionType {
   if (lower.endsWith('.import')) {
     return 'import';
   }
-  if (lower.endsWith('.update')) {
+  if (lower.endsWith('.update') || lower.endsWith('.invoice')) {
     return 'update';
   }
   if (lower.endsWith('.submit')) {
@@ -540,14 +540,18 @@ export function getActionBadgeInfo(key: string, label?: string): ActionBadgeInfo
         badgeClass: 'admin-perm-badge admin-perm-badge--import',
         isSensitive: false,
       };
-    case 'update':
+    case 'update': {
+      const isInvoice = lower.endsWith('.invoice');
       return {
         type,
-        label: 'SỬA',
-        tooltip: 'Quyền chỉnh sửa',
+        label: isInvoice ? 'HÓA ĐƠN' : 'SỬA',
+        tooltip: isInvoice
+          ? 'Quyền cập nhật số hóa đơn GTGT và trạng thái xuất hóa đơn'
+          : 'Quyền chỉnh sửa',
         badgeClass: 'admin-perm-badge admin-perm-badge--update',
         isSensitive: false,
       };
+    }
     case 'submit':
       return {
         type,

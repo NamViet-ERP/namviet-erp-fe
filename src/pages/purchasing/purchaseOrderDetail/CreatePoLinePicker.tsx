@@ -4,8 +4,13 @@ import EmptyState from '../../../components/ui/EmptyState';
 import QtyStepper from '../../../components/ui/QtyStepper';
 import SelectField from '../../../components/ui/SelectField';
 import TableSkeletonRows from '../../../components/ui/TableSkeletonRows';
+import {
+  lookupCompanyAvailability,
+  type CompanyAvailabilityMap,
+} from '../../../hooks/useCompanyAvailability';
 import { useSupplierPriceSuggest } from '../../../hooks/useSupplierPriceBook';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
+import { fmtStockQty } from '../../../lib/wms/stockQtyFormat';
 import type { PurchasePlanLineApiDto } from '../../../types/api/purchasingApi';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
@@ -59,6 +64,7 @@ type Props = {
   supplierName: string;
   supplierId?: number;
   canViewPriceBook?: boolean;
+  availabilityByCode?: CompanyAvailabilityMap;
   supplierLines: PurchasePlanLineApiDto[];
   visibleSupplierLines: PurchasePlanLineApiDto[];
   productSearch: string;
@@ -84,6 +90,7 @@ export function CreatePoLinePicker({
   supplierName,
   supplierId,
   canViewPriceBook = false,
+  availabilityByCode,
   supplierLines,
   visibleSupplierLines,
   productSearch,
@@ -169,6 +176,8 @@ export function CreatePoLinePicker({
                 <th>Tên hàng</th>
                 <th>Quy cách</th>
                 <th className="whitespace-nowrap">Đơn vị tính</th>
+                <th className="pur-erp__th-num whitespace-nowrap">Khả dụng Kho tồn</th>
+                <th className="pur-erp__th-num whitespace-nowrap">Khả dụng Kho VT phụ</th>
                 <th className="pur-erp__th-num whitespace-nowrap">Còn lại</th>
                 <th className="pur-erp__th-num pur-create-po-lines__col-qty whitespace-nowrap">Số lượng đặt</th>
                 <th className="pur-erp__th-num whitespace-nowrap" title="Khối lượng trên 1 đơn vị tính (kg)">Khối lượng (kg)</th>
@@ -224,6 +233,10 @@ export function CreatePoLinePicker({
                   minimumFractionDigits: Number.isInteger(roundedPct) ? 0 : 1,
                   maximumFractionDigits: 1,
                 })}%`;
+                const isMaterial = (line.lineType || 'material') === 'material';
+                const avail = isMaterial
+                  ? lookupCompanyAvailability(availabilityByCode, line.materialCode)
+                  : undefined;
                 const budgetHint =
                   line.budgetUnitPrice != null && Math.abs(line.budgetUnitPrice - planPrice) >= 1
                     ? `Dự toán: ${formatCurrencyFull(line.budgetUnitPrice)}`
@@ -267,6 +280,16 @@ export function CreatePoLinePicker({
                     </td>
                     <td>{line.spec || '-'}</td>
                     <td>{line.unit || '-'}</td>
+                    <td className="pur-erp__td-num tabular-nums whitespace-nowrap">
+                      {isMaterial && line.materialCode?.trim()
+                        ? fmtStockQty(avail?.generalAvailableQty ?? 0)
+                        : '—'}
+                    </td>
+                    <td className="pur-erp__td-num tabular-nums whitespace-nowrap">
+                      {isMaterial && line.materialCode?.trim()
+                        ? fmtStockQty(avail?.factoryAvailableQty ?? 0)
+                        : '—'}
+                    </td>
                     <td className="pur-erp__td-num">
                       <div>{line.remainingOrderableQty}</div>
                       {line.pos && line.pos.length > 0 ? (

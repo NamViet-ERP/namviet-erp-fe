@@ -152,7 +152,7 @@ export interface Import {
   warehouseId: string;
   /** Mua phát sinh trực tiếp cho dự án (không qua kho chung) */
   isDirectProcurement?: boolean;
-  /** Xuất thẳng lấy hàng từ kho trung tâm - không quyết toán Đã nhận PO. */
+  /** Xuất thẳng lấy hàng từ Kho tồn (lịch sử cũ) - không quyết toán Đã nhận PO. */
   issueFromGeneralWarehouse?: boolean;
   /** Dự án thụ hưởng khi isDirectProcurement = true */
   project?: string;
@@ -165,6 +165,10 @@ export interface Import {
   linkedDefectTicketCode?: string | null;
   /** Mã phiếu XK liên kết khi xuất thẳng công trường. */
   linkedTicketCode?: string | null;
+  invoiceNumber?: string | null;
+  isInvoiced?: boolean;
+  invoicedBy?: string | null;
+  invoicedAt?: string | null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -243,6 +247,8 @@ export interface Transfer {
   toProjectName?: string;
   isFactoryDirectIssue?: boolean;
   totalAmount?: number;
+  exportPurpose?: string | null;
+  exportPurposeLabel?: string | null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

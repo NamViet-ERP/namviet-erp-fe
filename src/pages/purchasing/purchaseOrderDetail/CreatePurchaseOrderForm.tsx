@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useCompanyAvailability } from '../../../hooks/useCompanyAvailability';
 import PageHeader from '../../../components/ui/PageHeader';
 import { CreatePoFormFields } from './CreatePoFormFields';
 import { CreatePoLinePicker } from './CreatePoLinePicker';
@@ -8,6 +9,7 @@ import { useCreatePurchaseOrderForm } from './useCreatePurchaseOrderForm';
 export function CreatePurchaseOrderForm({ onCreated }: { onCreated: (code: string) => void }) {
   const navigate = useNavigate();
   const f = useCreatePurchaseOrderForm(onCreated);
+  const { availabilityByCode } = useCompanyAvailability(true);
 
   return (
     <div className="hrm-page w-full pur-detail">
@@ -56,6 +58,7 @@ export function CreatePurchaseOrderForm({ onCreated }: { onCreated: (code: strin
         supplierName={f.supplierName}
         supplierId={f.matchedSupplier?.id}
         canViewPriceBook={f.canViewPriceBook}
+        availabilityByCode={availabilityByCode}
         supplierLines={f.supplierLines}
         visibleSupplierLines={f.visibleSupplierLines}
         productSearch={f.productSearch}

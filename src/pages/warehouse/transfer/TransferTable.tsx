@@ -10,7 +10,13 @@ import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { WMS_EMPTY, WMS_ERROR } from '../../../lib/wms/messages';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
-import { destinationLabel, transferModeBadge, transferProjectLabel } from './transferUtils';
+import {
+  destinationLabel,
+  exportPurposePillClass,
+  resolveExportPurposeLabel,
+  transferModeBadge,
+  transferProjectLabel,
+} from './transferUtils';
 
 interface TransferTableProps {
   rows: Transfer[];
@@ -85,6 +91,7 @@ export default function TransferTable({
       {rows.map(tf => {
         const actions = rowActionItems(tf, { onEdit, onSubmit, onApprove });
         const modeBadge = transferModeBadge(tf);
+        const purposeLabel = resolveExportPurposeLabel(tf.exportPurpose, tf.exportPurposeLabel);
         return (
           <tr
             key={tf.id}
@@ -102,7 +109,14 @@ export default function TransferTable({
             </td>
             <td className="table-cell min-w-[12rem] max-w-[22rem] break-words leading-snug">
               <div>{transferProjectLabel(tf)}</div>
-              <span className={`${modeBadge.pillClass} mt-1 inline-block`}>{modeBadge.label}</span>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <span className={`${modeBadge.pillClass} whitespace-nowrap`}>{modeBadge.label}</span>
+                {purposeLabel ? (
+                  <span className={`${exportPurposePillClass(tf.exportPurpose)} whitespace-nowrap`}>
+                    {purposeLabel}
+                  </span>
+                ) : null}
+              </div>
             </td>
             <td className="table-cell">{destinationLabel(tf)}</td>
             {canViewPrices ? (

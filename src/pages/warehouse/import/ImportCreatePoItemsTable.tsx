@@ -111,7 +111,7 @@ export default function ImportCreatePoItemsTable({
                       }}
                       aria-label={
                         outOfStock && fromGeneral
-                          ? `${line.name} - hết tồn kho trung tâm`
+                          ? `${line.name} - hết tồn Kho tồn`
                           : `Chọn ${line.name}`
                       }
                     />
@@ -132,7 +132,7 @@ export default function ImportCreatePoItemsTable({
                   {fromGeneral && (
                     <td
                       className="table-cell text-center tabular-nums import-po-col-central"
-                      title={outOfStock ? 'Hết tồn khả dụng kho trung tâm' : undefined}
+                      title={outOfStock ? 'Hết tồn khả dụng Kho tồn' : undefined}
                     >
                       {Number.isFinite(cap) ? cap : 0}
                     </td>

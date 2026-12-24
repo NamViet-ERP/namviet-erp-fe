@@ -4,7 +4,7 @@ const voucherLists = [
   {
     path: '/warehouse/import',
     tabs: ['Tất cả', 'Nhập dự kiến', 'Nhập thực tế'],
-    searchPlaceholder: 'Tìm mã chứng từ, NCC, kho dự án...',
+    searchPlaceholder: 'Tìm mã chứng từ, số hóa đơn, NCC, kho dự án...',
   },
   {
     path: '/warehouse/export',

@@ -181,7 +181,7 @@ function DashboardWarehouseContent({
         <KpiCard
           label="Tồn tất cả kho"
           value={hasLoadError ? '-' : fmtStockQty(data.totalStock)}
-          hint="Kho trung tâm cộng các kho dự án"
+          hint="Kho tổng (Kho tồn + Kho dự án + Kho vật tư phụ)"
           tone="info"
           icon={Package}
         />

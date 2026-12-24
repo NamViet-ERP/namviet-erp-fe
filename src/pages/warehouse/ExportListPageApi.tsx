@@ -27,7 +27,8 @@ export default function ExportListPageRoute() {
   const state = location.state as { projectCode?: string; openVoucherCode?: string } | null;
   const clearOpenVoucherCode = useCallback(() => {
     if (!state?.openVoucherCode) return;
-    const { openVoucherCode: _ignored, ...rest } = state;
+    const rest = { ...state };
+    delete rest.openVoucherCode;
     navigate(location.pathname + location.search, {
       replace: true,
       state: Object.keys(rest).length > 0 ? rest : null,
@@ -242,11 +243,12 @@ function ExportListPageApi({
         onUnapprove={vm.handleDirectUnapprove}
         isUnapproving={vm.unapproveImportMutation.isPending}
         onDownloadAttachment={vm.handleDirectDownload}
-        canUpdateEvidence={vm.canApproveImport}
+        canUpdateEvidence={vm.canUpdateDirectEvidence}
         isEvidencePending={vm.isEvidencePending}
         onUploadAttachment={vm.handleDirectUpload}
         onDeleteAttachment={vm.handleDirectDeleteAttachment}
         onSaveEvaluation={vm.handleDirectSaveEvaluation}
+        onInvoiceUpdated={vm.setDirectImport}
         showPrices={vm.canViewPrices && !isIssueFromGeneralWarehouse(vm.directImport)}
         canBypassEvidence={vm.canBypassEvidence}
       />

@@ -33,7 +33,7 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
           breadcrumbs={[
             { label: 'Mua hàng', to: '/purchasing/dashboard' },
             {
-              label: d.isFactoryOrder ? 'Mua hàng Nhà máy' : 'Đơn hàng',
+              label: d.isFactoryOrder ? 'Mua hàng Kho vật tư phụ' : 'Đơn hàng',
               to: d.ordersListPath,
             },
             { label: code.trim() },

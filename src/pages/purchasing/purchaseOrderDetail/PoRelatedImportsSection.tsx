@@ -56,7 +56,7 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
     ? 'Mở form xuất thẳng từ PO này'
     : 'Mở form tạo phiếu nhập từ PO này';
   const helperText = isDirect
-    ? 'Cung ứng lập phiếu và chốt dự kiến. Có thể lấy từ kho dự án (theo Còn lại) hoặc kho trung tâm (hàng dư, không đổi Đã nhận). Thủ kho duyệt ở tab Xuất kho. Tồn kho dự án không tăng.'
+    ? 'Cung ứng lập phiếu và chốt dự kiến theo Còn lại trên PO. Thủ kho duyệt ở tab Xuất kho. Tồn kho dự án không tăng.'
     : 'Bấm Tạo phiếu nhập để mở form, rồi Lưu nháp / Chốt dự kiến. Thủ kho duyệt thực tế ở màn Nhập kho.';
   const emptyMessage = isDirect
     ? 'Chưa có phiếu xuất thẳng gắn PO này.'
@@ -257,10 +257,6 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
         poLocked
         poLoading={flow.poPreviewQuery.isFetching && !flow.poPreviewQuery.data}
         poPreviewLines={flow.poPreviewQuery.data?.lines ?? []}
-        allowWarehouseSourcePicker={isDirect}
-        issueFromGeneralWarehouse={flow.issueFromGeneralWarehouse}
-        onIssueFromGeneralWarehouseChange={flow.setIssueFromGeneralWarehouse}
-        getQtyCap={flow.getQtyCap}
         editAttachments={flow.editing?.attachments ?? []}
         isEvidencePending={flow.isEvidencePending}
         onUploadEditAttachment={

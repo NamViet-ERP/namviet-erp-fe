@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import type { Export } from '../../../types';
-import { FileText, Pencil, Trash2 } from 'lucide-react';
+import { Download, FileText, Pencil, Trash2 } from 'lucide-react';
 import AdminUnapproveAction from '../../../components/shared/AdminUnapproveAction';
 import Button from '../../../components/ui/Button';
+import { showToast } from '../../../components/ui/Toast';
 import { usePermission } from '../../../hooks/usePermission';
 import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import VoucherDetailModal from '../../../components/warehouse/VoucherDetailModal';
@@ -9,9 +11,11 @@ import VoucherDetailFooter from '../../../components/warehouse/VoucherDetailFoot
 import { displayValue } from '../../../components/warehouse/voucherDetailUtils';
 import { exportProjectLabel, exportStatusHint } from './exportUtils';
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
+import { showApiErrorToast } from '../../../lib/apiErrorToast';
 import { getVoucherCreatedAt } from '../../../lib/wms/voucherDateUtils';
 import { printVoucherWithFeedback } from '../../../lib/wms/printVoucher';
 import { buildExportPrintPayload } from '../../../lib/wms/voucherPrintBuilders';
+import { exportsService } from '../../../services/exportsService';
 
 interface ExportDetailModalProps {
   isOpen: boolean;
@@ -42,7 +46,21 @@ export default function ExportDetailModal({
 }: ExportDetailModalProps) {
   const { has } = usePermission();
   const isAdmin = useIsAdmin();
+  const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
   if (!selected) return null;
+
+  const handleDownloadExcel = async () => {
+    if (isDownloadingExcel) return;
+    setIsDownloadingExcel(true);
+    try {
+      const ok = await exportsService.downloadExcel(selected.id, selected.voucherCode);
+      if (ok) showToast('success', `Đã xuất Excel ${selected.voucherCode}.`);
+    } catch (err) {
+      showApiErrorToast(err, 'Không thể xuất Excel phiếu xuất kho');
+    } finally {
+      setIsDownloadingExcel(false);
+    }
+  };
 
   const canEdit =
     Boolean(onEdit)
@@ -76,13 +94,26 @@ export default function ExportDetailModal({
       ]}
       footer={
         <div className="flex w-full items-center justify-between gap-3 flex-wrap">
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() => printVoucherWithFeedback(buildExportPrintPayload(selected, exportProjectLabel(selected)))}
-          >
-            <FileText size={14} /> In phiếu
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              className="btn btn-outline btn-sm whitespace-nowrap"
+              onClick={() => printVoucherWithFeedback(buildExportPrintPayload(selected, exportProjectLabel(selected)))}
+            >
+              <FileText size={14} /> In phiếu
+            </button>
+            <Button
+              type="button"
+              variant="outlined"
+              size="sm"
+              leftIcon={Download}
+              className="whitespace-nowrap"
+              disabled={isDownloadingExcel}
+              onClick={() => { void handleDownloadExcel(); }}
+            >
+              {isDownloadingExcel ? 'Đang xuất…' : 'Xuất Excel'}
+            </Button>
+          </div>
           <div className="flex items-center gap-2">
             {showDeleteAction ? (
               <Button type="button" variant="danger" size="sm" leftIcon={Trash2} onClick={() => onDelete?.(selected)}>

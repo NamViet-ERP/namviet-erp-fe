@@ -95,6 +95,7 @@ type EditablePlanLineState = {
   receivedQty: number;
   defectQty: number;
   factoryIssuedQty: number;
+  generalIssuedQty: number;
   beforeQuantity?: number | null;
   beforeBudgetUnitPrice?: number | null;
   beforeBudgetAmount?: number | null;
@@ -378,6 +379,7 @@ function toEditableLines(
       receivedQty: line.receivedQty ?? 0,
       defectQty: line.defectQty ?? 0,
       factoryIssuedQty: line.factoryIssuedQty ?? 0,
+      generalIssuedQty: line.generalIssuedQty ?? 0,
       beforeQuantity,
       beforeBudgetUnitPrice,
       beforeBudgetAmount:
@@ -414,10 +416,11 @@ function getLineMinQty(line: {
   receivedQty: number;
   defectQty: number;
   factoryIssuedQty: number;
+  generalIssuedQty?: number;
 }): number {
   return Math.max(
     0,
-    (line.orderedQty ?? 0) + (line.factoryIssuedQty ?? 0),
+    (line.orderedQty ?? 0) + (line.factoryIssuedQty ?? 0) + (line.generalIssuedQty ?? 0),
     (line.receivedQty ?? 0) + (line.defectQty ?? 0),
   );
 }
@@ -427,12 +430,14 @@ function hasLineExecution(line: {
   receivedQty: number;
   defectQty: number;
   factoryIssuedQty: number;
+  generalIssuedQty?: number;
 }): boolean {
   return (
     (line.orderedQty ?? 0)
     + (line.receivedQty ?? 0)
     + (line.defectQty ?? 0)
     + (line.factoryIssuedQty ?? 0)
+    + (line.generalIssuedQty ?? 0)
   ) > 0;
 }
 
@@ -892,6 +897,7 @@ export function PlanRevisionModal({
         receivedQty: 0,
         defectQty: 0,
         factoryIssuedQty: 0,
+        generalIssuedQty: 0,
         beforeQuantity: null,
         beforeBudgetUnitPrice: null,
         beforeBudgetAmount: null,
@@ -1361,8 +1367,13 @@ export function PlanRevisionModal({
                                   </span>
                                 ) : null}
                                 {line.factoryIssuedQty > 0 ? (
-                                  <span className="pur-erp__pill pur-erp__pill--warning whitespace-nowrap text-[11px]">
-                                    {`Xuất NM: ${formatQty(line.factoryIssuedQty)}`}
+                                  <span className="pur-erp__pill pur-erp__pill--warn whitespace-nowrap text-[11px]">
+                                    {`Cấp VT phụ: ${formatQty(line.factoryIssuedQty)}`}
+                                  </span>
+                                ) : null}
+                                {line.generalIssuedQty > 0 ? (
+                                  <span className="pur-erp__pill pur-erp__pill--ok whitespace-nowrap text-[11px]">
+                                    {`Cấp Kho tồn: ${formatQty(line.generalIssuedQty)}`}
                                   </span>
                                 ) : null}
                               </div>
@@ -1502,7 +1513,7 @@ export function PlanRevisionModal({
                                 disabled={executed}
                                 title={
                                   executed
-                                    ? 'Không thể xóa dòng đã đặt hàng, nhập kho hoặc xuất nhà máy'
+                                    ? 'Không thể xóa dòng đã đặt hàng, nhập kho, cấp Kho tồn hoặc cấp Kho VT phụ'
                                     : 'Xóa dòng hàng khỏi bản điều chỉnh'
                                 }
                                 onClick={() => updateLine(line.key, { removed: true })}

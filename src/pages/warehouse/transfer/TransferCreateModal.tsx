@@ -4,7 +4,11 @@ import type {
   FactoryProjectPlanLineApiDto,
   FactoryStockItemApiDto,
 } from '../../../types/api/purchasingApi';
-import type { WarehouseProjectApiDto, WarehouseProjectInventoryApiDto } from '../../../types/wms';
+import type {
+  CompanyStockAvailabilityApiDto,
+  WarehouseProjectApiDto,
+  WarehouseProjectInventoryApiDto,
+} from '../../../types/wms';
 import Modal from '../../../components/ui/Modal';
 import FormField from '../../../components/ui/FormField';
 import QtyStepper from '../../../components/ui/QtyStepper';
@@ -21,7 +25,9 @@ import type { MaterialQtyPhaseLine } from '../voucher/voucherFormTypes';
 import { emptyQtyPhaseLine } from '../voucher/voucherFormTypes';
 import {
   availableFactoryQty,
+  availableGeneralQty,
   availableReturnQty,
+  EXPORT_PURPOSE_OPTIONS,
   factoryStockRow,
   type TransferMode,
 } from './transferUtils';
@@ -39,13 +45,14 @@ interface TransferCreateModalProps {
   stockMaterials: Material[];
   projectInventory: WarehouseProjectInventoryApiDto[];
   factoryStock?: FactoryStockItemApiDto[];
+  generalAvailability?: CompanyStockAvailabilityApiDto[];
   factoryProjectPlanLines?: FactoryProjectPlanLineApiDto[];
   factoryPlanLinesLoading?: boolean;
   canViewPrices?: boolean;
   transferMode: TransferMode;
   onTransferModeChange: (mode: TransferMode) => void;
-  isFactoryDirectIssue?: boolean;
-  onIsFactoryDirectIssueChange?: (direct: boolean) => void;
+  exportPurpose?: string;
+  onExportPurposeChange?: (purpose: string) => void;
   projectCode: string;
   onProjectCodeChange: (code: string) => void;
   toProjectCode: string;
@@ -73,13 +80,14 @@ export default function TransferCreateModal({
   stockMaterials,
   projectInventory,
   factoryStock = [],
+  generalAvailability = [],
   factoryProjectPlanLines = [],
   factoryPlanLinesLoading = false,
   canViewPrices = false,
   transferMode,
   onTransferModeChange,
-  isFactoryDirectIssue = false,
-  onIsFactoryDirectIssueChange,
+  exportPurpose = '',
+  onExportPurposeChange,
   projectCode,
   onProjectCodeChange,
   toProjectCode,
@@ -98,14 +106,16 @@ export default function TransferCreateModal({
   inventoryLoadError,
 }: TransferCreateModalProps) {
   const isFactoryIssue = transferMode === 'factory-issue';
+  const isGeneralIssue = transferMode === 'general-issue';
+  const isCompanyIssue = isFactoryIssue || isGeneralIssue;
   const resetItems = () => onItemsChange([{ ...emptyQtyPhaseLine }]);
   const submitBlocked =
-    (isFactoryIssue
+    (isCompanyIssue
       ? isProjectFrozen(frozenByProjectCode, toProjectCode)
       : isProjectFrozen(frozenByProjectCode, projectCode)
         || (transferMode === 'cross-project' && isProjectFrozen(frozenByProjectCode, toProjectCode)));
 
-  const itemsReadyForDetails = isFactoryIssue ? Boolean(toProjectCode) : Boolean(projectCode);
+  const itemsReadyForDetails = isCompanyIssue ? Boolean(toProjectCode) : Boolean(projectCode);
 
   const selectedPlanLineIds = new Set(
     items.map(it => it.purchasePlanLineId).filter((id): id is number => id != null),
@@ -120,13 +130,15 @@ export default function TransferCreateModal({
     const existingMatIdx = items.findIndex(
       it => it.materialCode.trim().toLowerCase() === planLine.materialCode.trim().toLowerCase(),
     );
-    const defaultQty = Math.max(
-      1,
-      Math.min(
-        planLine.factoryAvailableQty || 1,
-        Math.max(1, planLine.plannedQty - planLine.orderedQty - planLine.factoryIssuedQty),
-      ),
-    );
+    const scopeAvail = planLine.availableQty ?? planLine.factoryAvailableQty ?? 0;
+    const remainingOrderable =
+      planLine.remainingOrderableQty > 0
+        ? planLine.remainingOrderableQty
+        : Math.max(
+            1,
+            planLine.plannedQty - planLine.orderedQty - planLine.factoryIssuedQty - (planLine.generalIssuedQty ?? 0),
+          );
+    const defaultQty = Math.max(1, Math.min(scopeAvail || 1, remainingOrderable));
     const newLine: MaterialQtyPhaseLine = {
       materialCode: planLine.materialCode,
       qty: String(defaultQty),
@@ -150,15 +162,19 @@ export default function TransferCreateModal({
         : 'bg-[var(--md-surface)] text-[var(--md-on-surface)] border-[var(--md-outline-variant)] hover:bg-[var(--md-surface-container-high)]'
     }`;
 
+  const modalTitle = editVoucher
+    ? `Sửa phiếu chuyển — ${editVoucher.code}`
+    : isFactoryIssue
+      ? `${FACTORY_WAREHOUSE_LABEL} → Kho dự án`
+      : isGeneralIssue
+        ? `${GENERAL_WAREHOUSE_LABEL} → Kho dự án`
+        : 'Tạo phiếu chuyển kho dự án';
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={
-        editVoucher
-          ? `Sửa phiếu chuyển — ${editVoucher.code}`
-          : (isFactoryIssue ? 'Xuất vật tư Kho Nhà máy → Dự án' : 'Tạo phiếu chuyển kho dự án')
-      }
+      title={modalTitle}
       size="full"
       footer={
         <>
@@ -182,8 +198,8 @@ export default function TransferCreateModal({
         </>
       }
     >
-      <div className="space-y-4 modal-form-bordered">
-        {/* Segmented Pill Switcher — 4 transfer modes */}
+      <div className="space-y-4 modal-form-bordered [overflow-anchor:none]">
+        {/* Segmented Pill Switcher — 5 transfer modes */}
         <div
           className="flex flex-wrap gap-2 p-1.5 rounded-xl bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]"
           role="radiogroup"
@@ -197,11 +213,11 @@ export default function TransferCreateModal({
             onClick={() => {
               onTransferModeChange('return');
               onToProjectCodeChange('');
-              onIsFactoryDirectIssueChange?.(false);
+              onExportPurposeChange?.('');
               resetItems();
             }}
           >
-            Hoàn trả {GENERAL_WAREHOUSE_LABEL_LOWER}
+            Hoàn trả {GENERAL_WAREHOUSE_LABEL}
           </button>
           <button
             type="button"
@@ -211,7 +227,7 @@ export default function TransferCreateModal({
             onClick={() => {
               onTransferModeChange('return-factory');
               onToProjectCodeChange('');
-              onIsFactoryDirectIssueChange?.(false);
+              onExportPurposeChange?.('');
               resetItems();
             }}
           >
@@ -224,11 +240,11 @@ export default function TransferCreateModal({
             className={pillClass(transferMode === 'cross-project')}
             onClick={() => {
               onTransferModeChange('cross-project');
-              onIsFactoryDirectIssueChange?.(false);
+              onExportPurposeChange?.('');
               resetItems();
             }}
           >
-            Chuyển sang kho dự án khác
+            Chuyển sang Kho dự án khác
           </button>
           <button
             type="button"
@@ -241,16 +257,30 @@ export default function TransferCreateModal({
               resetItems();
             }}
           >
-            Xuất từ {FACTORY_WAREHOUSE_LABEL} → Dự án
+            {FACTORY_WAREHOUSE_LABEL} → Kho dự án
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={transferMode === 'general-issue'}
+            className={pillClass(transferMode === 'general-issue')}
+            onClick={() => {
+              onTransferModeChange('general-issue');
+              onProjectCodeChange('');
+              onExportPurposeChange?.('');
+              resetItems();
+            }}
+          >
+            {GENERAL_WAREHOUSE_LABEL} → Kho dự án
           </button>
         </div>
 
-        {isFactoryIssue ? (
+        {isCompanyIssue ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField label="Kho nguồn">
               <input
                 className="form-input bg-[var(--md-surface-variant)]"
-                value={FACTORY_WAREHOUSE_FULL_LABEL}
+                value={isFactoryIssue ? FACTORY_WAREHOUSE_FULL_LABEL : GENERAL_WAREHOUSE_LABEL}
                 readOnly
                 disabled
               />
@@ -315,81 +345,96 @@ export default function TransferCreateModal({
         {isFactoryIssue ? (
           <div className="space-y-2">
             <div className="text-xs font-semibold text-[var(--md-on-surface-variant)]">
-              Hình thức giao nhận tại Dự án
+              Mục đích xuất <span className="text-[var(--md-error)]">*</span>
             </div>
-            {/* Segmented Pill Switcher — Factory destination mode */}
+            {/* Segmented Pill Switcher — Export Purpose */}
             <div
               className="flex flex-wrap gap-2"
               role="radiogroup"
-              aria-label="Hình thức giao nhận tại Dự án"
+              aria-label="Mục đích xuất"
             >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!isFactoryDirectIssue}
-                className={pillClass(!isFactoryDirectIssue)}
-                onClick={() => onIsFactoryDirectIssueChange?.(false)}
-              >
-                Nhập vào Kho Dự án
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={isFactoryDirectIssue}
-                className={pillClass(isFactoryDirectIssue)}
-                onClick={() => onIsFactoryDirectIssueChange?.(true)}
-              >
-                Xuất thẳng Công trường
-              </button>
+              {EXPORT_PURPOSE_OPTIONS.map(opt => {
+                const active = exportPurpose === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={pillClass(active)}
+                    onClick={() => onExportPurposeChange?.(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
+            {errors?.exportPurpose ? (
+              <p className="text-xs text-[var(--md-error)]" role="alert">
+                {errors.exportPurpose}
+              </p>
+            ) : null}
             <p className="text-[length:var(--fs-xs)] text-[var(--md-on-surface-variant)]">
-              {isFactoryDirectIssue
-                ? 'Xuất thẳng Công trường: Trừ Kho Nhà máy và hạch toán chi phí dự án ngay (không tăng tồn kho dự án).'
-                : 'Nhập vào Kho Dự án: Trừ Kho Nhà máy, tăng tồn Kho Dự án đích và ghi nhận chi phí dự án theo giá vốn WAC 3 lô.'}
+              Chuyển vào Kho dự án đích, bắt buộc chọn mục đích xuất (CHẾ TẠO / LẮP ĐẶT) và hạch toán chi phí dự án theo giá nhập gần nhất của {FACTORY_WAREHOUSE_LABEL}.
             </p>
           </div>
+        ) : isGeneralIssue ? (
+          <p className="text-[length:var(--fs-xs)] text-[var(--md-on-surface-variant)]">
+            Chuyển từ {GENERAL_WAREHOUSE_LABEL} vào Kho dự án đích. Chọn dòng KHMH / MHPS để tự động đối trừ SL đặt NCC, hoặc thêm vật tư ngoài KHMH.
+          </p>
         ) : null}
 
         <FormField label="Ghi chú">
           <textarea className="form-input" rows={2} value={note} onChange={e => onNoteChange(e.target.value)} />
         </FormField>
 
-        {isFactoryIssue && toProjectCode ? (
+        {isCompanyIssue && toProjectCode ? (
           <div className="rounded-xl border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="text-xs font-bold uppercase text-[var(--md-on-surface-variant)]">
-                Chọn nhanh từ KHMH đã duyệt của dự án ({factoryProjectPlanLines.length})
+                Chọn nhanh từ KHMH / MHPS đã duyệt của kho dự án ({factoryProjectPlanLines.length})
               </div>
               {factoryPlanLinesLoading ? (
-                <span className="text-xs text-[var(--md-on-surface-variant)]">Đang tải KHMH…</span>
+                <span className="text-xs text-[var(--md-on-surface-variant)]">Đang tải KHMH / MHPS…</span>
               ) : null}
             </div>
             {!factoryPlanLinesLoading && factoryProjectPlanLines.length === 0 ? (
               <p className="text-xs text-[var(--md-on-surface-variant)]">
-                Dự án chưa có dòng KHMH vật tư đã duyệt hoặc không có mã khớp tồn {FACTORY_WAREHOUSE_LABEL}. Bạn vẫn có thể thêm vật tư phát sinh bên dưới.
+                Dự án chưa có dòng KHMH / MHPS vật tư đã duyệt còn số lượng khả dụng. Bạn vẫn có thể thêm vật tư phát sinh bên dưới.
               </p>
             ) : (
-              <div className="max-h-44 overflow-y-auto overflow-x-auto table-scroll rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+              <div className="max-h-48 overflow-y-auto overflow-x-auto table-scroll rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)]">
                 <table className="form-table text-xs w-full">
                   <thead>
                     <tr>
                       <th className="table-header-cell text-center w-10">Chọn</th>
-                      <th className="table-header-cell text-left">KHMH</th>
-                      <th className="table-header-cell text-left">Mã VT</th>
+                      <th className="table-header-cell text-center whitespace-nowrap">Loại</th>
+                      <th className="table-header-cell text-left whitespace-nowrap">Mã KHMH/MHPS</th>
+                      <th className="table-header-cell text-left whitespace-nowrap">Mã VT</th>
                       <th className="table-header-cell text-left">Tên vật tư</th>
                       <th className="table-header-cell text-center">ĐVT</th>
-                      <th className="table-header-cell text-right">KH</th>
-                      <th className="table-header-cell text-right">Đã cấp NM</th>
-                      <th className="table-header-cell text-right">Khả dụng NM</th>
+                      <th className="table-header-cell text-right whitespace-nowrap">KH</th>
+                      <th className="table-header-cell text-right whitespace-nowrap">
+                        {isFactoryIssue ? 'Đã cấp VT phụ' : 'Đã cấp Kho tồn'}
+                      </th>
+                      <th className="table-header-cell text-right whitespace-nowrap">
+                        {isFactoryIssue ? 'Khả dụng VT phụ' : 'Khả dụng Kho tồn'}
+                      </th>
                       {canViewPrices ? (
-                        <th className="table-header-cell text-right">Giá vốn NM</th>
+                        <th className="table-header-cell text-right whitespace-nowrap">
+                          {isFactoryIssue ? 'Giá nhập gần nhất' : 'Đơn giá chuyển'}
+                        </th>
                       ) : null}
                     </tr>
                   </thead>
                   <tbody>
                     {factoryProjectPlanLines.map(pl => {
                       const checked = selectedPlanLineIds.has(pl.planLineId);
-                      const disabledLine = pl.factoryAvailableQty <= 0 && !checked;
+                      const availQty = pl.availableQty ?? pl.factoryAvailableQty ?? 0;
+                      const issuedQty = isFactoryIssue ? pl.factoryIssuedQty : (pl.generalIssuedQty ?? 0);
+                      const unitPrice = pl.unitPrice ?? pl.factoryLatestPrice ?? 0;
+                      const isAdhoc = (pl.planKind ?? '').toLowerCase() === 'adhoc';
+                      const disabledLine = availQty <= 0 && !checked;
                       return (
                         <tr key={pl.planLineId} className="table-row">
                           <td className="table-cell text-center">
@@ -401,18 +446,27 @@ export default function TransferCreateModal({
                               onChange={() => togglePlanLine(pl)}
                             />
                           </td>
-                          <td className="table-cell font-mono">{pl.planCode}</td>
-                          <td className="table-cell font-mono font-semibold">{pl.materialCode}</td>
+                          <td className="table-cell text-center whitespace-nowrap">
+                            <span
+                              className={`pur-erp__pill whitespace-nowrap ${
+                                isAdhoc ? 'pur-erp__pill--warn' : 'pur-erp__pill--info'
+                              }`}
+                            >
+                              {isAdhoc ? 'MHPS' : 'KHMH'}
+                            </span>
+                          </td>
+                          <td className="table-cell font-mono whitespace-nowrap">{pl.planCode}</td>
+                          <td className="table-cell font-mono font-semibold whitespace-nowrap">{pl.materialCode}</td>
                           <td className="table-cell">{pl.productName}</td>
                           <td className="table-cell text-center">{pl.unit}</td>
                           <td className="table-cell text-right tabular-nums">{fmtStockQty(pl.plannedQty)}</td>
-                          <td className="table-cell text-right tabular-nums">{fmtStockQty(pl.factoryIssuedQty)}</td>
+                          <td className="table-cell text-right tabular-nums">{fmtStockQty(issuedQty)}</td>
                           <td className="table-cell text-right font-semibold tabular-nums text-[var(--md-success)]">
-                            {fmtStockQty(pl.factoryAvailableQty)}
+                            {fmtStockQty(availQty)}
                           </td>
                           {canViewPrices ? (
-                            <td className="table-cell text-right tabular-nums">
-                              {pl.factoryWac3Price > 0 ? formatCurrencyFull(pl.factoryWac3Price) : '—'}
+                            <td className="table-cell text-right tabular-nums whitespace-nowrap">
+                              {unitPrice > 0 ? formatCurrencyFull(unitPrice) : '—'}
                             </td>
                           ) : null}
                         </tr>
@@ -434,7 +488,7 @@ export default function TransferCreateModal({
               onClick={() => onItemsChange([...items, { ...emptyQtyPhaseLine }])}
               disabled={!itemsReadyForDetails}
             >
-              <Plus size={12} /> {isFactoryIssue ? 'Thêm vật tư phát sinh (ngoài KHMH)' : 'Thêm vật tư'}
+              <Plus size={12} /> {isCompanyIssue ? 'Thêm vật tư phát sinh (ngoài KHMH)' : 'Thêm vật tư'}
             </button>
           </div>
           {errors?.items && (
@@ -450,28 +504,42 @@ export default function TransferCreateModal({
           )}
           {!itemsReadyForDetails ? (
             <p className="text-[11px] text-[var(--md-on-surface-variant)]">
-              {isFactoryIssue
+              {isCompanyIssue
                 ? 'Chọn kho dự án đích trước khi thêm vật tư.'
                 : 'Chọn kho dự án trước khi thêm vật tư.'}
             </p>
           ) : (
             <div className="overflow-x-auto table-scroll">
-              <table className="form-table import-items-table import-items-table--transfer import-items-table--manual text-xs">
+              <table
+                className={`form-table import-items-table import-items-table--transfer import-items-table--manual text-xs${
+                  isFactoryIssue && canViewPrices ? ' import-items-table--transfer-priced' : ''
+                }`}
+              >
                 <thead>
                   <tr>
                     <th className="table-header-cell text-center">Mặt hàng</th>
                     <th className="table-header-cell text-center import-manual-col-qty">SL</th>
                     <th className="table-header-cell text-center import-po-col-unit">ĐVT</th>
                     <th
-                      className="table-header-cell text-center"
-                      title={isFactoryIssue ? 'Tồn khả dụng tại Kho Nhà máy' : 'Tồn thực tế - dự kiến xuất/chuyển'}
+                      className="table-header-cell text-center whitespace-nowrap import-transfer-col-avail"
+                      title={
+                        isFactoryIssue
+                          ? `Tồn khả dụng tại ${FACTORY_WAREHOUSE_LABEL}`
+                          : isGeneralIssue
+                            ? `Tồn khả dụng tại ${GENERAL_WAREHOUSE_LABEL}`
+                            : 'Tồn thực tế - dự kiến xuất/chuyển'
+                      }
                     >
-                      {isFactoryIssue ? 'Khả dụng NM' : 'Tồn TT'}
+                      {isFactoryIssue
+                        ? 'Khả dụng Kho VT phụ'
+                        : isGeneralIssue
+                          ? 'Khả dụng Kho tồn'
+                          : 'Tồn TT'}
                     </th>
                     {isFactoryIssue && canViewPrices ? (
-                      <th className="table-header-cell text-right">Giá vốn NM</th>
+                      <th className="table-header-cell text-right whitespace-nowrap import-transfer-col-price">Giá nhập gần nhất</th>
                     ) : null}
-                    <th className="table-header-cell text-center">Công đoạn (tùy chọn)</th>
+                    <th className="table-header-cell text-center whitespace-nowrap import-transfer-col-phase">Công đoạn (tùy chọn)</th>
                     <th className="table-header-cell text-center import-manual-col-action" />
                   </tr>
                 </thead>
@@ -480,7 +548,9 @@ export default function TransferCreateModal({
                     const maxQty = it.materialCode
                       ? (isFactoryIssue
                           ? availableFactoryQty(factoryStock, it.materialCode, items, idx)
-                          : availableReturnQty(projectInventory, it.materialCode, items, idx))
+                          : isGeneralIssue
+                            ? availableGeneralQty(generalAvailability, it.materialCode, items, idx)
+                            : availableReturnQty(projectInventory, it.materialCode, items, idx))
                       : undefined;
                     const fStock = isFactoryIssue && it.materialCode
                       ? factoryStockRow(factoryStock, it.materialCode)
@@ -511,9 +581,9 @@ export default function TransferCreateModal({
                             materials={stockMaterials}
                             placeholder="- Vật tư -"
                           />
-                          {isFactoryIssue && it.materialCode ? (
+                          {isCompanyIssue && it.materialCode ? (
                             <span className="inline-block mt-1 text-[length:var(--fs-micro)] text-[var(--md-on-surface-variant)]">
-                              {it.purchasePlanLineId ? 'Theo KHMH' : 'Ngoài KHMH'}
+                              {it.purchasePlanLineId ? 'Theo KHMH / MHPS' : 'Ngoài KHMH'}
                             </span>
                           ) : null}
                           {lineErr?.materialCode && (
@@ -541,17 +611,17 @@ export default function TransferCreateModal({
                             {it.materialCode ? materialUnit(it.materialCode) : '-'}
                           </div>
                         </td>
-                        <td className="table-cell text-center tabular-nums font-semibold">
+                        <td className="table-cell text-center tabular-nums font-semibold import-transfer-col-avail">
                           <div className="import-cell-placeholder import-cell-placeholder--center font-semibold">
                             {it.materialCode ? fmtStockQty(maxQty ?? 0) : '-'}
                           </div>
                         </td>
                         {isFactoryIssue && canViewPrices ? (
-                          <td className="table-cell text-right tabular-nums">
-                            {fStock && fStock.wac3Price > 0 ? formatCurrencyFull(fStock.wac3Price) : '—'}
+                          <td className="table-cell text-right tabular-nums whitespace-nowrap import-transfer-col-price">
+                            {fStock && fStock.latestPrice > 0 ? formatCurrencyFull(fStock.latestPrice) : '—'}
                           </td>
                         ) : null}
-                        <td className="table-cell">
+                        <td className="table-cell import-transfer-col-phase">
                           <input
                             className="form-input text-xs"
                             placeholder="VD: Móng, Thân..."

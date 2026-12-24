@@ -313,9 +313,9 @@ describe('PurchasePlanDetailPage characterization', () => {
     expect(container.textContent).toContain('Đơn mua hàng liên quan (1)');
     expect(container.textContent).toContain('PO-2026-041');
 
-    // Lines table (31 columns)
+    // Lines table (33 columns: includes Khả dụng Kho tồn & Khả dụng Kho VT phụ)
     const headerCols = container.querySelectorAll('.pur-detail__lines-table thead th');
-    expect(headerCols.length).toBe(31);
+    expect(headerCols.length).toBe(33);
     expect(container.textContent).toContain('Thép hình I300x150x6.5x9');
     expect(container.textContent).toContain('Van cổng mặt bích DN100 PN16');
     expect(container.textContent).toContain('PO-2026-043');
@@ -870,7 +870,7 @@ describe('PurchasePlanDetailPage characterization', () => {
       expect(stickyRevisions).toBeTruthy();
       expect(stickyLines).toBeTruthy();
       const stickyLinesThs = stickyLines?.querySelectorAll('thead th.pur-detail__th') ?? [];
-      expect(stickyLinesThs.length).toBe(31);
+      expect(stickyLinesThs.length).toBe(33);
       expect(stickyLinesThs[stickyLinesThs.length - 1]?.classList.contains('pur-detail__th--track')).toBe(true);
       expect(stickyLinesThs[stickyLinesThs.length - 1]?.textContent).toBe('Ngày TT');
     } finally {
@@ -879,20 +879,22 @@ describe('PurchasePlanDetailPage characterization', () => {
     }
   });
 
-  it('displays factoryIssuedQty badge when line has factoryIssuedQty > 0', async () => {
+  it('displays factoryIssuedQty and generalIssuedQty pills when > 0', async () => {
     const base = makePlanDetail();
     const plan = makePlanDetail({
       lines: [
         {
           ...base.lines[0],
           factoryIssuedQty: 5,
+          generalIssuedQty: 3,
         },
       ],
     });
     vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
     await renderPlanDetail();
 
-    expect(container.textContent).toContain('Cấp từ Nhà máy: 5');
+    expect(container.textContent).toContain('Cấp từ Kho VT phụ: 5');
+    expect(container.textContent).toContain('Cấp từ Kho tồn: 3');
   });
 
   it('allows Admin to delete unused approved plan from detail page and navigates back, while hiding Xóa when isUsed is true or for non-admin', async () => {

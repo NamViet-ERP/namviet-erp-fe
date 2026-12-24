@@ -25,7 +25,8 @@ export default function TransferListPageRoute() {
   const state = location.state as { projectCode?: string; openVoucherCode?: string } | null;
   const clearOpenVoucherCode = useCallback(() => {
     if (!state?.openVoucherCode) return;
-    const { openVoucherCode: _ignored, ...rest } = state;
+    const rest = { ...state };
+    delete rest.openVoucherCode;
     navigate(location.pathname + location.search, {
       replace: true,
       state: Object.keys(rest).length > 0 ? rest : null,
@@ -60,7 +61,7 @@ function TransferListPageApi({
     <PageShell>
       <PageHeader
         title="Chuyển kho"
-        subtitle={`Hàng vào ${GENERAL_WAREHOUSE_LABEL_LOWER} chỉ khi hoàn trả và thủ kho duyệt. Nhập/xuất thực tế không cộng kho tổng.`}
+        subtitle={`Chuyển kho giữa ${GENERAL_WAREHOUSE_LABEL_LOWER}, kho vật tư phụ và các kho dự án.`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <AdminClearCatalogAction
@@ -160,14 +161,15 @@ function TransferListPageApi({
         stockMaterials={vm.stockMaterials}
         projectInventory={vm.projectInventory}
         factoryStock={vm.factoryStock}
+        generalAvailability={vm.generalAvailability}
         factoryProjectPlanLines={vm.factoryProjectPlanLines}
         factoryPlanLinesLoading={vm.factoryPlanLinesLoading}
         canViewPrices={vm.canViewPrices}
         frozenByProjectCode={vm.frozenByProjectCode}
         transferMode={vm.transferMode}
         onTransferModeChange={vm.setTransferMode}
-        isFactoryDirectIssue={vm.isFactoryDirectIssue}
-        onIsFactoryDirectIssueChange={vm.setIsFactoryDirectIssue}
+        exportPurpose={vm.exportPurpose}
+        onExportPurposeChange={vm.setExportPurpose}
         projectCode={vm.projectCode}
         onProjectCodeChange={vm.handleProjectCodeChange}
         toProjectCode={vm.toProjectCode}

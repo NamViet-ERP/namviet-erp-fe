@@ -715,10 +715,10 @@ describe('StocktakeListPage characterization', () => {
         createdBy: 'Nguyễn Văn Hùng',
         status: 'pending',
         warehouseId: 'wh-general',
-        warehouseName: 'Kho vật tư chính (Kho trung tâm)',
+        warehouseName: 'Kho tồn',
         condition: 'counting',
         isFrozen: true,
-        note: 'Kiểm kê kho trung tâm',
+        note: 'Kiểm kê kho tồn',
         items: [],
       },
     ]);
@@ -726,7 +726,7 @@ describe('StocktakeListPage characterization', () => {
     await renderPage();
 
     expect(container.textContent).toContain('KK-2026-010');
-    expect(container.textContent).toContain('Kho vật tư chính');
+    expect(container.textContent).toContain('Kho tồn');
 
     const createBtn = [...container.querySelectorAll('button')].find(btn =>
       btn.textContent?.includes('Tạo phiếu kiểm kê'),
@@ -742,8 +742,8 @@ describe('StocktakeListPage characterization', () => {
     const whSelect = dialog.querySelector('select') as HTMLSelectElement;
     const companyGroup = whSelect.querySelector('optgroup[label="Kho công ty"]');
     expect(companyGroup).not.toBeNull();
-    expect(companyGroup?.textContent).toContain('Kho vật tư chính (Kho trung tâm)');
-    expect(companyGroup?.textContent).toContain('Kho vật tư phụ (Kho Nhà máy)');
+    expect(companyGroup?.textContent).toContain('Kho tồn');
+    expect(companyGroup?.textContent).toContain('Kho vật tư phụ');
 
     await act(async () => {
       setSelectValue(whSelect, 'wh-general');
@@ -767,7 +767,7 @@ describe('StocktakeListPage characterization', () => {
     expect(stocktakesService.create).toHaveBeenCalledWith(
       expect.objectContaining({
         warehouseId: 'wh-general',
-        warehouseName: 'Kho vật tư chính (Kho trung tâm)',
+        warehouseName: 'Kho tồn',
       }),
     );
   });

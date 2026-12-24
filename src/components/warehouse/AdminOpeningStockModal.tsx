@@ -39,7 +39,7 @@ export default function AdminOpeningStockModal({ isOpen, onClose, onSuccess }: A
             }}
           >
             <Building2 size={13} />
-            <span className="whitespace-nowrap">Kho trung tâm</span>
+            <span className="whitespace-nowrap">Kho tồn</span>
           </button>
 
           <button
@@ -118,7 +118,7 @@ export default function AdminOpeningStockModal({ isOpen, onClose, onSuccess }: A
       isOpen={isOpen}
       onClose={vm.handleClose}
       title="Nhập số dư tồn kho đầu kỳ từ file Excel (Admin)"
-      subtitle="Hỗ trợ khởi tạo số dư kho tổng hoặc kho dự án, tự động đối soát với danh mục vật tư."
+      subtitle="Hỗ trợ khởi tạo số dư Kho tồn hoặc kho dự án, tự động đối soát với danh mục vật tư."
       selectedFile={vm.selectedFile}
       onFileSelect={file => void vm.processFile(file)}
       acceptedExtensions={['xlsx', 'xls']}

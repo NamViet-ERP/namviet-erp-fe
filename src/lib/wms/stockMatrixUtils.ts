@@ -25,7 +25,7 @@ export function sumProjectAvailable(row: StockMatrixRowApiDto) {
   );
 }
 
-/** Khả dụng tổng = (Kho trung tâm − giữ) + Σ(Tồn TT − xuất/CK DK − HL chờ duyệt) từng dự án */
+/** Khả dụng tổng = (Kho tồn − giữ) + Σ(Tồn TT − xuất/CK DK − HL chờ duyệt) từng dự án */
 export function totalUsableQty(row: StockMatrixRowApiDto) {
   const generalFree = row.generalActualQty - row.generalReservedQty;
   return generalFree + sumProjectAvailable(row);

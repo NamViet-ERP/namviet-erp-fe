@@ -80,14 +80,15 @@ export default function WarehouseReportsPage() {
   const handleExport = async (kind: 'movement' | 'stock' | 'pending') => {
     setExporting(kind);
     try {
-      if (kind === 'movement') {
-        await reportsService.downloadMovementSummary({ dateFrom, dateTo });
-      } else if (kind === 'stock') {
-        await reportsService.downloadStock(projectCode || undefined);
-      } else {
-        await reportsService.downloadPending();
+      const ok =
+        kind === 'movement'
+          ? await reportsService.downloadMovementSummary({ dateFrom, dateTo })
+          : kind === 'stock'
+            ? await reportsService.downloadStock(projectCode || undefined)
+            : await reportsService.downloadPending();
+      if (ok !== false) {
+        showToast('success', 'Đã tải báo cáo Excel');
       }
-      showToast('success', 'Đã tải báo cáo Excel');
     } catch (err) {
       showToast('error', getApiErrorMessage(err, 'Không thể xuất báo cáo'));
     } finally {

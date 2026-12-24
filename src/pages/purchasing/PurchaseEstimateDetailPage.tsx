@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom';
 import { Link2 } from 'lucide-react';
+import { useCompanyAvailability } from '../../hooks/useCompanyAvailability';
 import AdminUnapproveAction from '../../components/shared/AdminUnapproveAction';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
@@ -23,6 +24,7 @@ export default function PurchaseEstimateDetailPage() {
   const { id } = useParams<{ id: string }>();
   const vm = useEstimateDetailController(id);
   const { row } = vm;
+  const { availabilityByCode } = useCompanyAvailability(Boolean(row));
 
   return (
     <PageShell variant="detail" className="pur-estimate-detail">
@@ -130,6 +132,7 @@ export default function PurchaseEstimateDetailPage() {
                   title={vm.title}
                   draftLines={vm.draftLines}
                   materials={vm.materials}
+                  availabilityByCode={availabilityByCode}
                   saving={vm.saving}
                   onTitleChange={vm.setTitle}
                   onAddLine={vm.addDraftLine}
@@ -143,6 +146,7 @@ export default function PurchaseEstimateDetailPage() {
                   <EstimateLinesReadView
                     lines={row.lines}
                     proposals={vm.proposals}
+                    availabilityByCode={availabilityByCode}
                     workflowLocked={vm.workflowLocked}
                   />
 

@@ -8,7 +8,10 @@ type Schemas = components['schemas'];
 
 export type WmsLowStockAlertApiDto = Schemas['WmsLowStockAlertDto'];
 export type WmsNotificationItemApiDto = Schemas['WmsNotificationItemDto'];
-export type WmsPendingNotificationsApiDto = Schemas['WmsPendingNotificationsDto'] & {
+export type WmsPendingNotificationsApiDto = Omit<
+  Schemas['WmsPendingNotificationsDto'],
+  'poShortageCount' | 'poDefectCount' | 'poCommentCount'
+> & {
   poShortageCount?: number;
   poDefectCount?: number;
   poCommentCount?: number;
@@ -76,4 +79,22 @@ export interface WmsProjectXntDetailRowDto {
   exportQty: number;
   exportUnitPrice: number;
   exportAmount: number;
+  supplierName?: string | null;
+  invoiceNumber?: string | null;
+  exportPurpose?: string | null;
+  exportPurposeLabel?: string | null;
+}
+
+export interface WmsCompanyTotalRowDto {
+  materialCode: string;
+  materialName: string;
+  unit: string;
+  generalQty: number;
+  generalValue: number;
+  projectQty: number;
+  projectValue: number;
+  factoryQty: number;
+  factoryValue: number;
+  totalQty: number;
+  totalValue: number;
 }

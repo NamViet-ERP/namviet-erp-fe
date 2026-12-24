@@ -248,8 +248,8 @@ describe('ProjectDetailPage characterization', () => {
     expect(container.textContent).toContain('EPC');
     expect(container.textContent).toContain('Cấu phần chi phí thực tế dự án');
     expect(container.textContent).toContain('1. Nhập / Xuất thẳng từ NCC');
-    expect(container.textContent).toContain('2. Cấp từ Kho Nhà máy');
-    expect(container.textContent).toContain('3. Hoàn trả về Kho Nhà máy');
+    expect(container.textContent).toContain('2. Cấp từ Kho vật tư phụ');
+    expect(container.textContent).toContain('3. Hoàn trả về Kho vật tư phụ');
     expect(container.textContent).toContain('-5.000.000');
     expect(container.textContent).toContain('4. Dịch vụ & Chi phí nghiệm thu');
     expect(container.textContent).toContain('Ngân sách còn lại');
@@ -269,10 +269,10 @@ describe('ProjectDetailPage characterization', () => {
 
     await renderPage('/warehouse/projects/DA-2026-001?tab=info');
 
-    expect(container.textContent).toContain('3. Hoàn trả về Kho Nhà máy');
+    expect(container.textContent).toContain('3. Hoàn trả về Kho vật tư phụ');
     expect(container.textContent).not.toMatch(/-0\s*VNĐ/);
     expect(container.textContent).not.toMatch(/-0\s*₫/);
-    expect(container.textContent).toMatch(/3\. Hoàn trả về Kho Nhà máy\s*0\s*VNĐ/);
+    expect(container.textContent).toMatch(/3\. Hoàn trả về Kho vật tư phụ\s*0\s*VNĐ/);
   });
 
   it('opens edit modal, submits updates, and supports close project confirm dialog', async () => {

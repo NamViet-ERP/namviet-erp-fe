@@ -143,7 +143,7 @@ export default function ProjectStockTab({
               <th className="table-header-cell text-right whitespace-nowrap">Xuất dự kiến</th>
               <th className="table-header-cell text-right whitespace-nowrap" title="Tồn thực tế + nhập/hoàn trả/chuyển kho dự kiến">Tồn dự kiến</th>
               <th className="table-header-cell text-right whitespace-nowrap" title="Đã cấp công trường qua phiếu gắn PO">Cấp thẳng từ PO</th>
-              <th className="table-header-cell text-right whitespace-nowrap" title="Đã cấp công trường từ kho trung tâm">Cấp thẳng từ Kho trung tâm</th>
+              <th className="table-header-cell text-right whitespace-nowrap" title="Đã cấp công trường từ Kho tồn">Cấp thẳng từ Kho tồn</th>
               <th className="table-header-cell text-right whitespace-nowrap">Tổng cấp thẳng</th>
             </tr>
           </thead>

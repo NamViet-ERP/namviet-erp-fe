@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { materialsService } from '../../services/materialsService';
+import { stockService } from '../../services/stockService';
 import { purchaseEstimatesService } from '../../services/purchaseEstimatesService';
 import { showToast } from '../../components/ui/Toast';
 import type { PurchaseEstimateDetailApiDto } from '../../types/api/purchasingApi';
@@ -33,6 +34,12 @@ vi.mock('../../services/purchaseEstimatesService', () => ({
 vi.mock('../../services/materialsService', () => ({
   materialsService: {
     list: vi.fn(),
+  },
+}));
+
+vi.mock('../../services/stockService', () => ({
+  stockService: {
+    getCompanyAvailability: vi.fn(),
   },
 }));
 
@@ -205,6 +212,14 @@ beforeEach(() => {
     pageSize: 500,
     totalPages: 1,
   });
+
+  vi.mocked(stockService.getCompanyAvailability).mockResolvedValue([
+    {
+      materialCode: 'VT-ONG-DN100',
+      generalAvailableQty: 88,
+      factoryAvailableQty: 24,
+    },
+  ]);
 
   client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 0 } },
@@ -476,5 +491,24 @@ describe('PurchaseEstimateDetailPage characterization', () => {
     expect(purchaseEstimatesService.convertPlan).toHaveBeenCalledWith('est-01');
     expect(showToast).toHaveBeenCalledWith('success', 'Đã tạo kế hoạch KHMH-2026-091.');
     expect(mockNavigate).toHaveBeenCalledWith('/purchasing/plans/KHMH-2026-091');
+  });
+
+  it('displays Khả dụng Kho tồn and Khả dụng Kho VT phụ availability columns in Estimate lines view and editor', async () => {
+    vi.mocked(purchaseEstimatesService.getById).mockResolvedValue(makeDetail());
+    await renderDetail();
+
+    expect(container.textContent).toContain('Khả dụng Kho tồn');
+    expect(container.textContent).toContain('Khả dụng Kho VT phụ');
+    expect(container.textContent).toContain('88');
+    expect(container.textContent).toContain('24');
+
+    // Switch into line editor
+    await act(async () => {
+      findButton(container, 'Sửa dòng vật tư').click();
+    });
+    expect(container.textContent).toContain('Khả dụng Kho tồn');
+    expect(container.textContent).toContain('Khả dụng Kho VT phụ');
+    expect(container.textContent).toContain('88');
+    expect(container.textContent).toContain('24');
   });
 });

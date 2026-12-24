@@ -5,6 +5,7 @@ export interface VoucherExportQuery {
   dateTo?: string;
   status?: string;
   search?: string;
+  isInvoiced?: string;
 }
 
 export async function downloadVoucherExport(
@@ -17,6 +18,7 @@ export async function downloadVoucherExport(
     dateTo: params?.dateTo,
     status: params?.status && params.status !== 'all' ? params.status : undefined,
     search: params?.search?.trim() || undefined,
+    isInvoiced: params?.isInvoiced || undefined,
   });
   return saveBlob(blob, fileName);
 }

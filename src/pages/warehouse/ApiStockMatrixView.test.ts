@@ -36,7 +36,7 @@ const sampleRows = [
     weightedAverageUnitCost: 40_000,
     defectedQty: 0,
     factoryQty: 85,
-    factoryWac3Price: 42_500,
+    factoryLatestPrice: 42_500,
     factoryValue: 3_612_500,
     projects: [],
   },
@@ -51,7 +51,7 @@ const sampleRows = [
     weightedAverageUnitCost: 185_000,
     defectedQty: 0,
     factoryQty: 0,
-    factoryWac3Price: 0,
+    factoryLatestPrice: 0,
     factoryValue: 0,
     projects: [],
   },
@@ -98,19 +98,19 @@ describe('ApiStockMatrixView Factory columns & filter', () => {
     });
   }
 
-  it('renders Kho Nhà máy, Đã xuất (dự án) and Giá vốn Nhà máy (WAC 3 lô) columns and filters by factory stock', async () => {
+  it('renders Kho vật tư phụ, Đã xuất (dự án) and Giá nhập gần nhất (Kho VT phụ) columns and filters by factory stock', async () => {
     await renderView();
 
-    expect(container.textContent).toContain('Kho Nhà máy');
+    expect(container.textContent).toContain('Kho vật tư phụ');
     expect(container.textContent).toContain('Đã xuất (dự án)');
-    expect(container.textContent).toContain('Giá vốn Nhà máy (WAC 3 lô)');
+    expect(container.textContent).toContain('Giá nhập gần nhất (Kho VT phụ)');
     expect(container.textContent).toContain('85');
     expect(container.textContent).toContain(formatCurrencyFull(42_500));
     expect(container.querySelectorAll('tbody tr').length).toBe(2);
 
     const filterSelect = container.querySelector('select[aria-label="Lọc theo dự án hoặc kho"]') as HTMLSelectElement;
     expect(filterSelect).not.toBeNull();
-    expect(filterSelect.textContent).toContain('Chỉ còn tại Kho Nhà máy');
+    expect(filterSelect.textContent).toContain('Chỉ còn tại Kho vật tư phụ');
 
     await act(async () => {
       filterSelect.value = 'factory';
@@ -122,12 +122,12 @@ describe('ApiStockMatrixView Factory columns & filter', () => {
     expect(container.textContent).not.toContain('VT-CAP-CU95');
   });
 
-  it('hides Giá vốn Nhà máy (WAC 3 lô) when canViewPrices is false', async () => {
+  it('hides Giá nhập gần nhất (Kho VT phụ) when canViewPrices is false', async () => {
     vi.mocked(useCanViewWmsPrices).mockReturnValue(false);
     await renderView();
 
-    expect(container.textContent).toContain('Kho Nhà máy');
-    expect(container.textContent).not.toContain('Giá vốn Nhà máy (WAC 3 lô)');
+    expect(container.textContent).toContain('Kho vật tư phụ');
+    expect(container.textContent).not.toContain('Giá nhập gần nhất (Kho VT phụ)');
     expect(container.textContent).not.toContain(formatCurrencyFull(42_500));
   });
 });

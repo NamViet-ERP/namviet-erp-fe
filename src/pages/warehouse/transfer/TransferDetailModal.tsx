@@ -6,7 +6,8 @@ import VoucherDetailFooter from '../../../components/warehouse/VoucherDetailFoot
 import { displayValue } from '../../../components/warehouse/voucherDetailUtils';
 import {
   destinationLabel,
-  isFactoryIssueTransfer,
+  isCompanyIssueTransfer,
+  resolveExportPurposeLabel,
   transferModeBadge,
   transferProjectLabel,
   transferStatusHint,
@@ -45,7 +46,8 @@ export default function TransferDetailModal({
   if (!selected) return null;
 
   const badge = transferModeBadge(selected);
-  const showMoney = canViewPrices && (isFactoryIssueTransfer(selected) || (selected.totalAmount ?? 0) > 0);
+  const purposeLabel = resolveExportPurposeLabel(selected.exportPurpose, selected.exportPurposeLabel);
+  const showMoney = canViewPrices && (isCompanyIssueTransfer(selected) || (selected.totalAmount ?? 0) > 0);
 
   return (
     <VoucherDetailModal
@@ -59,7 +61,8 @@ export default function TransferDetailModal({
       approvedAt={selected.approvedAt}
       fields={[
         { label: 'Hình thức', value: badge.label },
-        { label: isFactoryIssueTransfer(selected) ? 'Từ kho' : 'Từ kho dự án', value: transferProjectLabel(selected) },
+        ...(purposeLabel ? [{ label: 'Mục đích xuất', value: purposeLabel }] : []),
+        { label: isCompanyIssueTransfer(selected) ? 'Từ kho' : 'Từ kho dự án', value: transferProjectLabel(selected) },
         { label: 'Đích', value: destinationLabel(selected) },
         ...(showMoney
           ? [{ label: 'Tổng giá trị', value: formatCurrencyFull(selected.totalAmount ?? 0) }]

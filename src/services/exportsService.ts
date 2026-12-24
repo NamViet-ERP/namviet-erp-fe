@@ -49,8 +49,14 @@ export const exportsService = {
     return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 
-  async downloadImportTemplate(): Promise<void> {
-    saveBlob(
+  async downloadExcel(id: string, voucherCode?: string): Promise<boolean> {
+    const blob = await apiClient.getBlob(`${ENDPOINT}/${encodeURIComponent(id)}/excel`);
+    const safeCode = (voucherCode || id).trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+    return saveBlob(blob, `phieu-xuat-${safeCode}.xlsx`);
+  },
+
+  async downloadImportTemplate(): Promise<boolean> {
+    return saveBlob(
       await apiClient.getBlob(`${ENDPOINT}/import-template`),
       'phieu-xuat-vat-tu-mau.xlsx',
     );

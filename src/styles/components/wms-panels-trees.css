@@ -266,13 +266,15 @@
   .import-items-table--export :is(th, td):nth-child(3) { width: 10%; }
   .import-items-table--export :is(th, td):nth-child(4) { width: 12%; }
   .import-items-table--export :is(th, td):nth-child(5) { width: 40px; }
-  .import-items-table--transfer { min-width: 680px; }
-  .import-items-table--transfer :is(th, td):nth-child(1) { width: 30%; }
-  .import-items-table--transfer :is(th, td):nth-child(2) { width: 12%; }
-  .import-items-table--transfer :is(th, td):nth-child(3) { width: 8%; }
-  .import-items-table--transfer :is(th, td):nth-child(4) { width: 10%; }
-  .import-items-table--transfer :is(th, td):nth-child(5) { width: 18%; }
-  .import-items-table--transfer :is(th, td):nth-child(6) { width: 40px; }
+  .import-items-table--transfer { min-width: 880px; }
+  .import-items-table--transfer.import-items-table--transfer-priced { min-width: 1040px; }
+  .import-items-table--transfer :is(th, td):nth-child(1) { width: auto; min-width: 15.5rem; }
+  .import-items-table--transfer :is(th, td):nth-child(2) { width: 9rem; }
+  .import-items-table--transfer :is(th, td):nth-child(3) { width: 4.75rem; }
+  .import-items-table--transfer .import-transfer-col-avail { width: 11rem; min-width: 11rem; }
+  .import-items-table--transfer .import-transfer-col-price { width: 10.5rem; min-width: 10.5rem; }
+  .import-items-table--transfer .import-transfer-col-phase { width: 11.5rem; min-width: 11.5rem; }
+  .import-items-table--transfer :is(th, td):last-child { width: 40px; }
   .import-items-table--exportReturn { min-width: 820px; }
   .import-items-table--exportReturn th {
     vertical-align: middle;

@@ -274,7 +274,7 @@ export const cskhMenu: SidebarMenuItem[] = [
   },
 ];
 
-/** Mua hàng — theo luồng: Tổng quan → Kế hoạch → Phát sinh → Nhà máy → Đơn hàng → Hợp đồng → Hồ sơ → Kế hoạch thanh toán → Đề nghị thanh toán → Lịch sử giá → Bảo hành → Thiết lập. */
+/** Mua hàng — theo luồng: Tổng quan → Kế hoạch → Phát sinh → Kho vật tư phụ → Đơn hàng → Hợp đồng → Hồ sơ → Kế hoạch thanh toán → Đề nghị thanh toán → Lịch sử giá → Bảo hành → Thiết lập. */
 export const purchasingMenu: SidebarMenuItem[] = [
   {
     id: 'pur-dashboard',
@@ -299,7 +299,7 @@ export const purchasingMenu: SidebarMenuItem[] = [
   },
   {
     id: 'pur-factory',
-    label: 'Mua hàng Nhà máy',
+    label: 'Mua hàng Kho vật tư phụ',
     icon: Factory,
     path: '/purchasing/factory',
     permission: 'purchasing.factory.view',

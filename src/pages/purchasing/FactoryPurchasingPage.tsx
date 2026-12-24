@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRightLeft,
+  Download,
   Layers,
   PackagePlus,
   Plus,
@@ -10,8 +11,10 @@ import {
   Warehouse,
 } from 'lucide-react';
 import CreatePurchasePlanModal from '../../components/purchasing/CreatePurchasePlanModal';
+import { formatProjectNameWithCode } from '../../components/purchasing/ProjectAutocomplete';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import EntityCodeLink from '../../components/ui/EntityCodeLink';
 import FilterToolbar from '../../components/ui/FilterToolbar';
 import KpiCard from '../../components/ui/KpiCard';
 import MetricsStrip from '../../components/ui/MetricsStrip';
@@ -19,16 +22,24 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SearchBar from '../../components/ui/SearchBar';
 import SectionCard from '../../components/ui/SectionCard';
+import StatusBadge from '../../components/ui/StatusBadge';
 import TabFilter from '../../components/ui/TabFilter';
 import TableShell from '../../components/ui/TableShell';
+import { showToast } from '../../components/ui/Toast';
 import VoucherDateFilter from '../../components/warehouse/VoucherDateFilter';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../constants/pagination';
-import { useFactoryStock, useFactorySummary } from '../../hooks/useFactoryPurchasing';
+import {
+  useFactoryProjectExports,
+  useFactoryStock,
+  useFactorySummary,
+} from '../../hooks/useFactoryPurchasing';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { showApiErrorToast } from '../../lib/apiErrorToast';
 import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { useCanViewWmsPrices } from '../../lib/wms/priceVisibility';
 import { fmtStockQty } from '../../lib/wms/stockQtyFormat';
 import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../lib/wms/stockTerminology';
+import { factoryPurchasingService } from '../../services/factoryPurchasingService';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
 import PurchaseOrdersFilterBar from './orders/PurchaseOrdersFilterBar';
 import PurchaseOrdersTable from './orders/PurchaseOrdersTable';
@@ -37,10 +48,22 @@ import { STATUS_TABS } from './plans/planStatusHelpers';
 import PurchasePlansTable from './plans/PurchasePlansTable';
 import { usePurchasePlansController } from './plans/usePurchasePlansController';
 
-type FactoryTab = 'plans' | 'adhoc' | 'orders' | 'stock';
+type FactoryTab = 'plans' | 'adhoc' | 'orders' | 'stock' | 'project-exports';
+
+const EXPORT_PURPOSE_FILTERS = [
+  { value: '', label: 'Tất cả' },
+  { value: 'che_tao', label: 'CHẾ TẠO' },
+  { value: 'lap_dat', label: 'LẮP ĐẶT' },
+] as const;
 
 function parseFactoryTab(raw: string | null): FactoryTab {
-  if (raw === 'adhoc' || raw === 'orders' || raw === 'stock' || raw === 'plans') {
+  if (
+    raw === 'adhoc'
+    || raw === 'orders'
+    || raw === 'stock'
+    || raw === 'project-exports'
+    || raw === 'plans'
+  ) {
     return raw;
   }
   return 'plans';
@@ -82,6 +105,27 @@ export default function FactoryPurchasingPage() {
   const [stockPage, setStockPage] = useState(1);
   const [stockPageSize, setStockPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
 
+  // Project export tracking filters (Kho vật tư phụ → Kho dự án)
+  const [exportProjectCode, setExportProjectCode] = useState('');
+  const [exportPurpose, setExportPurpose] = useState('');
+  const [exportDateFrom, setExportDateFrom] = useState('');
+  const [exportDateTo, setExportDateTo] = useState('');
+  const [exportSearch, setExportSearch] = useState('');
+  const [exportPage, setExportPage] = useState(1);
+  const [exportPageSize, setExportPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
+
+  const projectExportsQuery = useFactoryProjectExports(
+    {
+      projectCode: exportProjectCode || undefined,
+      exportPurpose: exportPurpose || undefined,
+      dateFrom: exportDateFrom || undefined,
+      dateTo: exportDateTo || undefined,
+      search: exportSearch.trim() || undefined,
+    },
+    activeTab === 'project-exports',
+  );
+
   const filteredStock = useMemo(() => {
     if (!stockSearch.trim()) return factoryStock;
     return factoryStock.filter(item =>
@@ -100,11 +144,41 @@ export default function FactoryPurchasingPage() {
     [filteredStock],
   );
 
+  const exportsReport = projectExportsQuery.data;
+  const exportRows = useMemo(() => exportsReport?.rows ?? [], [exportsReport?.rows]);
+  const exportProjects = useMemo(() => exportsReport?.projects ?? [], [exportsReport?.projects]);
+  const exportTotalPages = Math.max(1, Math.ceil(exportRows.length / exportPageSize));
+  const safeExportPage = Math.min(exportPage, exportTotalPages);
+  const pagedExportRows = useMemo(
+    () => exportRows.slice((safeExportPage - 1) * exportPageSize, safeExportPage * exportPageSize),
+    [exportRows, safeExportPage, exportPageSize],
+  );
+
+  const handleDownloadProjectExportsExcel = async () => {
+    if (isExportingExcel) return;
+    setIsExportingExcel(true);
+    try {
+      const ok = await factoryPurchasingService.downloadProjectExportsExcel({
+        projectCode: exportProjectCode || undefined,
+        exportPurpose: exportPurpose || undefined,
+        dateFrom: exportDateFrom || undefined,
+        dateTo: exportDateTo || undefined,
+        search: exportSearch.trim() || undefined,
+      });
+      if (ok) showToast('success', 'Đã xuất báo cáo vật tư xuất Kho dự án.');
+    } catch (err) {
+      showApiErrorToast(err, 'Không thể xuất Excel vật tư xuất Kho dự án');
+    } finally {
+      setIsExportingExcel(false);
+    }
+  };
+
   const mainTabs = [
-    { id: 'plans', label: 'KHMH Nhà máy' },
-    { id: 'adhoc', label: 'Phát sinh Nhà máy' },
-    { id: 'orders', label: 'Đơn hàng (PO) Nhà máy' },
-    { id: 'stock', label: 'Tồn kho Nhà máy', count: factoryStock.length },
+    { id: 'plans', label: 'KHMH Kho vật tư phụ' },
+    { id: 'adhoc', label: 'Phát sinh Kho vật tư phụ' },
+    { id: 'orders', label: 'Đơn hàng (PO) Kho vật tư phụ' },
+    { id: 'stock', label: 'Tồn kho Kho vật tư phụ', count: factoryStock.length },
+    { id: 'project-exports', label: 'Đã xuất Kho dự án' },
   ];
 
   const isPlanTab = activeTab === 'plans' || activeTab === 'adhoc';
@@ -113,19 +187,20 @@ export default function FactoryPurchasingPage() {
     <PageShell className="pur-erp pur-erp--plan">
       <PageHeader
         eyebrow="Mua hàng"
-        title="Mua hàng Nhà máy"
-        subtitle={`Mua sắm tập trung vào ${FACTORY_WAREHOUSE_FULL_LABEL} — tách biệt ngân sách dự án cho đến khi xuất cấp công trình`}
+        title="Mua hàng Kho vật tư phụ"
+        subtitle={`Mua sắm tập trung vào ${FACTORY_WAREHOUSE_FULL_LABEL} — tách biệt ngân sách dự án cho đến khi chuyển vào Kho dự án`}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            {activeTab === 'stock' ? (
+            {activeTab === 'stock' || activeTab === 'project-exports' ? (
               <Button
                 type="button"
                 variant="outlined"
                 size="sm"
                 leftIcon={ArrowRightLeft}
+                className="whitespace-nowrap"
                 onClick={() => navigate('/warehouse/transfer')}
               >
-                Xuất cấp cho Dự án
+                Chuyển vào Kho dự án
               </Button>
             ) : null}
             {activeTab === 'orders' ? (
@@ -146,7 +221,7 @@ export default function FactoryPurchasingPage() {
                 leftIcon={Plus}
                 onClick={() => { plansVm.setEditCode(null); plansVm.setCreateOpen(true); }}
               >
-                {activeTab === 'adhoc' ? 'Tạo phát sinh Nhà máy' : 'Tạo KHMH Nhà máy'}
+                {activeTab === 'adhoc' ? 'Tạo phát sinh Kho vật tư phụ' : 'Tạo KHMH Kho vật tư phụ'}
               </Button>
             ) : (
               <Button
@@ -160,7 +235,7 @@ export default function FactoryPurchasingPage() {
                   plansVm.setCreateOpen(true);
                 }}
               >
-                Tạo KHMH Nhà máy
+                Tạo KHMH Kho vật tư phụ
               </Button>
             )}
           </div>
@@ -176,7 +251,7 @@ export default function FactoryPurchasingPage() {
           loading={summaryLoading}
         />
         <KpiCard
-          label="Đã nhập kho nhà máy"
+          label="Đã nhập Kho vật tư phụ"
           value={formatCurrencyFull(summary?.totalImportedValue ?? 0)}
           icon={PackagePlus}
           tone="info"
@@ -190,7 +265,7 @@ export default function FactoryPurchasingPage() {
           loading={summaryLoading}
         />
         <KpiCard
-          label="Giá trị tồn kho nhà máy"
+          label="Giá trị tồn Kho vật tư phụ"
           value={formatCurrencyFull(summary?.currentStockValue ?? 0)}
           hint={`Số lượng tồn: ${fmtStockQty(summary?.currentStockQty ?? 0)}`}
           icon={Warehouse}
@@ -256,8 +331,8 @@ export default function FactoryPurchasingPage() {
                 plansVm.hasFilters
                   ? `Không tìm thấy ${plansVm.title.toLowerCase()} khớp bộ lọc hiện tại.`
                   : (activeTab === 'adhoc'
-                      ? 'Chưa có phiếu phát sinh Nhà máy.'
-                      : 'Chưa có kế hoạch mua hàng Nhà máy.')
+                      ? 'Chưa có phiếu phát sinh Kho vật tư phụ.'
+                      : 'Chưa có kế hoạch mua hàng Kho vật tư phụ.')
               }
               isAdhoc={plansVm.isAdhoc}
               codeLabel={plansVm.codeLabel}
@@ -345,7 +420,7 @@ export default function FactoryPurchasingPage() {
                   value={stockSearch}
                   onChange={v => { setStockSearch(v); setStockPage(1); }}
                   placeholder="Tìm mã vật tư, tên vật tư..."
-                  ariaLabel="Tìm kiếm tồn kho Nhà máy"
+                  ariaLabel="Tìm kiếm tồn kho Kho vật tư phụ"
                 />
               </div>
               {canViewPrices ? (
@@ -363,12 +438,12 @@ export default function FactoryPurchasingPage() {
               flushTop
               colSpan={canViewPrices ? 7 : 5}
               loading={stockLoading}
-              error={stockIsError ? getApiErrorMessage(stockError, 'Không tải được tồn kho Nhà máy.') : null}
+              error={stockIsError ? getApiErrorMessage(stockError, 'Không tải được tồn kho Kho vật tư phụ.') : null}
               isEmpty={!stockLoading && !stockIsError && filteredStock.length === 0}
               emptyMessage={
                 stockSearch.trim()
-                  ? 'Không có vật tư nào tại Kho Nhà máy khớp từ khóa tìm kiếm.'
-                  : 'Kho Nhà máy chưa có vật tư tồn.'
+                  ? 'Không có vật tư nào tại Kho vật tư phụ khớp từ khóa tìm kiếm.'
+                  : 'Kho vật tư phụ chưa có vật tư tồn.'
               }
               pagination={
                 filteredStock.length > 0 && !stockLoading && !stockIsError
@@ -393,8 +468,8 @@ export default function FactoryPurchasingPage() {
                   <th className="table-header-cell text-right">Khả dụng</th>
                   {canViewPrices ? (
                     <>
-                      <th className="table-header-cell text-right">Giá vốn nhà máy (WAC 3 lô)</th>
-                      <th className="table-header-cell text-right">Thành tiền</th>
+                      <th className="table-header-cell text-right whitespace-nowrap">Giá nhập gần nhất</th>
+                      <th className="table-header-cell text-right whitespace-nowrap">Thành tiền</th>
                     </>
                   ) : null}
                 </tr>
@@ -416,10 +491,282 @@ export default function FactoryPurchasingPage() {
                   {canViewPrices ? (
                     <>
                       <td className="table-cell text-right tabular-nums">
-                        {item.wac3Price > 0 ? formatCurrencyFull(item.wac3Price) : '—'}
+                        {item.latestPrice > 0 ? formatCurrencyFull(item.latestPrice) : '—'}
                       </td>
                       <td className="table-cell text-right font-semibold tabular-nums">
                         {formatCurrencyFull(item.totalValue)}
+                      </td>
+                    </>
+                  ) : null}
+                </tr>
+              ))}
+            </TableShell>
+          </>
+        ) : null}
+
+        {activeTab === 'project-exports' ? (
+          <>
+            <div className="p-4 border-b border-[var(--md-outline-variant)] space-y-3">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="flex flex-wrap items-end gap-3">
+                  <div>
+                    <label
+                      htmlFor="factory-exports-project-filter"
+                      className="block text-xs font-medium text-[var(--md-on-surface-variant)] mb-1"
+                    >
+                      Kho dự án
+                    </label>
+                    <select
+                      id="factory-exports-project-filter"
+                      aria-label="Lọc theo dự án đã xuất"
+                      className="form-select w-64"
+                      value={exportProjectCode}
+                      onChange={e => {
+                        setExportProjectCode(e.target.value);
+                        setExportPage(1);
+                      }}
+                    >
+                      <option value="">Tất cả dự án</option>
+                      {ordersVm.projects.map(p => (
+                        <option key={p.projectCode} value={p.projectCode}>
+                          {formatProjectNameWithCode(p.projectCode, p.projectName)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <span className="block text-xs font-medium text-[var(--md-on-surface-variant)] mb-1">
+                      Mục đích xuất
+                    </span>
+                    <div
+                      role="radiogroup"
+                      aria-label="Lọc mục đích xuất Kho vật tư phụ"
+                      className="inline-flex flex-row items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] p-0.5 gap-1"
+                    >
+                      {EXPORT_PURPOSE_FILTERS.map(opt => {
+                        const active = exportPurpose === opt.value;
+                        return (
+                          <button
+                            key={opt.value || 'all'}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => {
+                              setExportPurpose(opt.value);
+                              setExportPage(1);
+                            }}
+                            className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                              active
+                                ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)] shadow-sm'
+                                : 'text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <VoucherDateFilter
+                    from={exportDateFrom}
+                    to={exportDateTo}
+                    onFromChange={v => { setExportDateFrom(v); setExportPage(1); }}
+                    onToChange={v => { setExportDateTo(v); setExportPage(1); }}
+                    onReset={() => {
+                      setExportDateFrom('');
+                      setExportDateTo('');
+                      setExportPage(1);
+                    }}
+                  />
+
+                  <div className="min-w-[220px] w-64">
+                    <SearchBar
+                      value={exportSearch}
+                      onChange={v => { setExportSearch(v); setExportPage(1); }}
+                      placeholder="Tìm mã VT, tên vật tư, dự án..."
+                      ariaLabel="Tìm kiếm vật tư đã xuất Kho dự án"
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outlined"
+                  size="sm"
+                  leftIcon={Download}
+                  className="whitespace-nowrap"
+                  disabled={isExportingExcel}
+                  onClick={() => { void handleDownloadProjectExportsExcel(); }}
+                >
+                  {isExportingExcel ? 'Đang xuất…' : 'Xuất Excel'}
+                </Button>
+              </div>
+
+              {exportsReport ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span>
+                      Tổng SL đã xuất:{' '}
+                      <strong className="font-mono text-[var(--md-on-surface)]">
+                        {fmtStockQty(exportsReport.grandTotalQty)}
+                      </strong>
+                    </span>
+                    <span>
+                      Số dự án:{' '}
+                      <strong className="font-mono text-[var(--md-on-surface)]">
+                        {exportProjects.length}
+                      </strong>
+                    </span>
+                    {canViewPrices ? (
+                      <span>
+                        Tổng giá trị xuất:{' '}
+                        <strong className="font-mono text-[var(--md-primary)]">
+                          {formatCurrencyFull(exportsReport.grandTotalValue)}
+                        </strong>
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+
+              {exportProjects.length > 0 ? (
+                <div className="overflow-x-auto table-scroll rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)]">
+                  <table className="form-table text-xs w-full">
+                    <thead>
+                      <tr>
+                        <th className="table-header-cell text-left">Dự án</th>
+                        <th className="table-header-cell text-right whitespace-nowrap">Tổng SL xuất</th>
+                        <th className="table-header-cell text-right whitespace-nowrap">CHẾ TẠO</th>
+                        <th className="table-header-cell text-right whitespace-nowrap">LẮP ĐẶT</th>
+                        <th className="table-header-cell text-right whitespace-nowrap">Số phiếu</th>
+                        {canViewPrices ? (
+                          <th className="table-header-cell text-right whitespace-nowrap">Tổng giá trị</th>
+                        ) : null}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {exportProjects.map(proj => (
+                        <tr key={proj.projectCode} className="table-row">
+                          <td className="table-cell">
+                            <span className="font-medium text-[var(--md-on-surface)]">{proj.projectName}</span>
+                            <span className="ml-2">
+                              <EntityCodeLink
+                                code={proj.projectCode}
+                                to={`/warehouse/projects/${encodeURIComponent(proj.projectCode)}`}
+                              />
+                            </span>
+                          </td>
+                          <td className="table-cell text-right font-semibold tabular-nums">
+                            {fmtStockQty(proj.totalQty)}
+                          </td>
+                          <td className="table-cell text-right tabular-nums">
+                            {fmtStockQty(proj.manufactureQty)}
+                          </td>
+                          <td className="table-cell text-right tabular-nums">
+                            {fmtStockQty(proj.installationQty)}
+                          </td>
+                          <td className="table-cell text-right tabular-nums">{proj.voucherCount}</td>
+                          {canViewPrices ? (
+                            <td className="table-cell text-right font-semibold tabular-nums">
+                              {formatCurrencyFull(proj.totalValue)}
+                            </td>
+                          ) : null}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : null}
+            </div>
+
+            <TableShell
+              stickyPageHeader
+              flushTop
+              colSpan={canViewPrices ? 9 : 7}
+              loading={projectExportsQuery.isLoading}
+              error={
+                projectExportsQuery.isError
+                  ? getApiErrorMessage(projectExportsQuery.error, 'Không tải được dữ liệu vật tư đã xuất Kho dự án.')
+                  : null
+              }
+              isEmpty={!projectExportsQuery.isLoading && !projectExportsQuery.isError && exportRows.length === 0}
+              emptyMessage={
+                exportProjectCode || exportPurpose || exportDateFrom || exportDateTo || exportSearch.trim()
+                  ? 'Không có vật tư nào đã xuất từ Kho vật tư phụ khớp bộ lọc hiện tại.'
+                  : 'Chưa có vật tư nào được chuyển từ Kho vật tư phụ vào Kho dự án.'
+              }
+              pagination={
+                exportRows.length > 0 && !projectExportsQuery.isLoading && !projectExportsQuery.isError
+                  ? {
+                      embedded: true,
+                      itemLabel: 'dòng vật tư',
+                      currentPage: safeExportPage,
+                      totalPages: exportTotalPages,
+                      onPageChange: setExportPage,
+                      pageSize: exportPageSize,
+                      onPageSizeChange: s => { setExportPageSize(s); setExportPage(1); },
+                      totalItems: exportRows.length,
+                    }
+                  : undefined
+              }
+              header={(
+                <tr>
+                  <th className="table-header-cell text-left">Kho dự án</th>
+                  <th className="table-header-cell text-left whitespace-nowrap">Mã VT</th>
+                  <th className="table-header-cell text-left">Tên vật tư</th>
+                  <th className="table-header-cell text-center whitespace-nowrap">ĐVT</th>
+                  <th className="table-header-cell text-center whitespace-nowrap">Mục đích xuất</th>
+                  <th className="table-header-cell text-right whitespace-nowrap">Tổng SL xuất</th>
+                  <th className="table-header-cell text-right whitespace-nowrap">Số phiếu</th>
+                  {canViewPrices ? (
+                    <>
+                      <th className="table-header-cell text-right whitespace-nowrap">Đơn giá</th>
+                      <th className="table-header-cell text-right whitespace-nowrap">Thành tiền</th>
+                    </>
+                  ) : null}
+                </tr>
+              )}
+            >
+              {pagedExportRows.map((row, idx) => (
+                <tr
+                  key={`${row.projectCode}-${row.materialCode}-${row.exportPurpose ?? 'none'}-${idx}`}
+                  className="table-row"
+                >
+                  <td className="table-cell min-w-[12rem]">
+                    <div className="font-medium text-[var(--md-on-surface)]">{row.projectName}</div>
+                    <EntityCodeLink
+                      code={row.projectCode}
+                      to={`/warehouse/projects/${encodeURIComponent(row.projectCode)}`}
+                    />
+                  </td>
+                  <td className="table-cell font-mono font-semibold text-[var(--md-primary)] whitespace-nowrap">
+                    {row.materialCode}
+                  </td>
+                  <td className="table-cell font-medium">{row.materialName}</td>
+                  <td className="table-cell text-center">{row.unit || '—'}</td>
+                  <td className="table-cell text-center whitespace-nowrap">
+                    {row.exportPurposeLabel?.trim() ? (
+                      <StatusBadge
+                        tone={row.exportPurpose === 'lap_dat' ? 'warning' : 'info'}
+                        label={row.exportPurposeLabel}
+                      />
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td className="table-cell text-right font-bold tabular-nums">
+                    {fmtStockQty(row.totalQty)}
+                  </td>
+                  <td className="table-cell text-right tabular-nums">{row.voucherCount}</td>
+                  {canViewPrices ? (
+                    <>
+                      <td className="table-cell text-right tabular-nums whitespace-nowrap">
+                        {row.unitPrice > 0 ? formatCurrencyFull(row.unitPrice) : '—'}
+                      </td>
+                      <td className="table-cell text-right font-semibold tabular-nums whitespace-nowrap">
+                        {formatCurrencyFull(row.totalValue)}
                       </td>
                     </>
                   ) : null}

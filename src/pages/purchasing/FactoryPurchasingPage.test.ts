@@ -1,6 +1,7 @@
 import { act, createElement } from 'react';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import process from 'node:process';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,6 +11,7 @@ import { purchasePlansService } from '../../services/purchasePlansService';
 import { purchaseOrdersService } from '../../services/purchaseOrdersService';
 import { projectsService } from '../../services/projectsService';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
+import { showToast } from '../../components/ui/Toast';
 import FactoryPurchasingPage from './FactoryPurchasingPage';
 
 const mockNavigate = vi.fn();
@@ -26,6 +28,8 @@ vi.mock('../../services/factoryPurchasingService', () => ({
     getSummary: vi.fn(),
     getStock: vi.fn(),
     getProjectPlanLines: vi.fn(),
+    getProjectExports: vi.fn(),
+    downloadProjectExportsExcel: vi.fn(),
   },
 }));
 
@@ -119,7 +123,7 @@ describe('FactoryPurchasingPage characterization', () => {
         unit: 'Bộ',
         actualQty: 120,
         availableQty: 110,
-        wac3Price: 42_000,
+        latestPrice: 42_000,
         totalValue: 5_040_000,
       },
       {
@@ -128,7 +132,7 @@ describe('FactoryPurchasingPage characterization', () => {
         unit: 'Kg',
         actualQty: 25,
         availableQty: 25,
-        wac3Price: 36_000,
+        latestPrice: 36_000,
         totalValue: 900_000,
       },
     ]);
@@ -194,9 +198,76 @@ describe('FactoryPurchasingPage characterization', () => {
       totalPages: 1,
     });
 
+    vi.mocked(factoryPurchasingService.getProjectExports).mockResolvedValue({
+      rows: [
+        {
+          projectCode: 'DA-VSIP3',
+          projectName: 'Nhà máy Mayzer VSIP III',
+          materialCode: 'VT-BULONG-M16',
+          materialName: 'Bu lông neo M16x300 mạ kẽm',
+          unit: 'Bộ',
+          exportPurpose: 'che_tao',
+          exportPurposeLabel: 'CHẾ TẠO',
+          totalQty: 30,
+          unitPrice: 42_000,
+          totalValue: 1_260_000,
+          voucherCount: 2,
+        },
+        {
+          projectCode: 'DA-VSIP3',
+          projectName: 'Nhà máy Mayzer VSIP III',
+          materialCode: 'VT-QUEHAN-32',
+          materialName: 'Que hàn Kim Tín 3.2mm',
+          unit: 'Kg',
+          exportPurpose: 'lap_dat',
+          exportPurposeLabel: 'LẮP ĐẶT',
+          totalQty: 15,
+          unitPrice: 36_000,
+          totalValue: 540_000,
+          voucherCount: 1,
+        },
+      ],
+      projects: [
+        {
+          projectCode: 'DA-VSIP3',
+          projectName: 'Nhà máy Mayzer VSIP III',
+          totalQty: 45,
+          manufactureQty: 30,
+          installationQty: 15,
+          totalValue: 1_800_000,
+          voucherCount: 3,
+        },
+      ],
+      grandTotalQty: 45,
+      grandTotalValue: 1_800_000,
+    });
+    vi.mocked(factoryPurchasingService.downloadProjectExportsExcel).mockResolvedValue(true);
+
     vi.mocked(projectsService.list).mockResolvedValue({
-      items: [],
-      totalCount: 0,
+      items: [
+        {
+          projectCode: 'DA-VSIP3',
+          projectName: 'Nhà máy Mayzer VSIP III',
+          projectType: 'EPC',
+          pmId: 'pm-1',
+          pmName: 'Nguyễn Văn Minh',
+          startDate: '2026-01-01T00:00:00Z',
+          endDate: null,
+          materialBudget: 500_000_000,
+          status: 'Active',
+          clientName: null,
+          scMembers: null,
+          stockActualQty: 0,
+          stockPlannedQty: 0,
+          stockReservedQty: 0,
+          stockMaterialCount: 0,
+          approvedImportValue: 0,
+          materialBudgetRemaining: 500_000_000,
+          warehouseKeepers: [],
+          stage: null,
+        },
+      ],
+      totalCount: 1,
       page: 1,
       pageSize: 200,
       totalPages: 1,
@@ -251,11 +322,11 @@ describe('FactoryPurchasingPage characterization', () => {
   it('renders 5-card Factory Cost KPI Strip and queries plans with targetScope=factory', async () => {
     await renderPage();
 
-    expect(container.textContent).toContain('Mua hàng Nhà máy');
+    expect(container.textContent).toContain('Mua hàng Kho vật tư phụ');
     expect(container.textContent).toContain('Tổng giá trị đơn hàng');
-    expect(container.textContent).toContain('Đã nhập kho nhà máy');
+    expect(container.textContent).toContain('Đã nhập Kho vật tư phụ');
     expect(container.textContent).toContain('Đã thanh toán');
-    expect(container.textContent).toContain('Giá trị tồn kho nhà máy');
+    expect(container.textContent).toContain('Giá trị tồn Kho vật tư phụ');
     expect(container.textContent).toContain('Đã phân bổ dự án');
     expect(container.textContent).toContain(formatCurrencyFull(450_000_000));
     expect(container.textContent).toContain(formatCurrencyFull(320_000_000));
@@ -268,24 +339,24 @@ describe('FactoryPurchasingPage characterization', () => {
       expect.objectContaining({ targetScope: 'factory', kind: 'plan' }),
     );
     expect(container.textContent).toContain('KHMH-NM-2026-001');
-    expect(container.textContent).toContain('Kho Nhà máy');
+    expect(container.textContent).toContain('Kho vật tư phụ');
   });
 
-  it('switches across Phát sinh Nhà máy, Đơn hàng (PO) Nhà máy, and Tồn kho Nhà máy tabs', async () => {
+  it('switches across Phát sinh, Đơn hàng (PO), Tồn kho (Giá nhập gần nhất), and Đã xuất Kho dự án tabs', async () => {
     await renderPage();
 
-    // Tab 2: Phát sinh Nhà máy
+    // Tab 2: Phát sinh Kho vật tư phụ
     await act(async () => {
-      clickTab('Phát sinh Nhà máy');
+      clickTab('Phát sinh Kho vật tư phụ');
     });
     await flushQueries();
     expect(purchasePlansService.list).toHaveBeenCalledWith(
       expect.objectContaining({ targetScope: 'factory', kind: 'adhoc' }),
     );
 
-    // Tab 3: Đơn hàng (PO) Nhà máy
+    // Tab 3: Đơn hàng (PO) Kho vật tư phụ
     await act(async () => {
-      clickTab('Đơn hàng (PO) Nhà máy');
+      clickTab('Đơn hàng (PO) Kho vật tư phụ');
     });
     await flushQueries();
     expect(purchaseOrdersService.list).toHaveBeenCalledWith(
@@ -294,23 +365,81 @@ describe('FactoryPurchasingPage characterization', () => {
     expect(container.textContent).toContain('PO-NM-2026-001');
     expect(container.textContent).toContain('Công ty TNHH Kim Khí Miền Nam');
 
-    // Tab 4: Tồn kho Nhà máy
+    // Tab 4: Tồn kho Kho vật tư phụ
     await act(async () => {
-      clickTab('Tồn kho Nhà máy');
+      clickTab('Tồn kho Kho vật tư phụ');
     });
     await flushQueries();
+    expect(container.textContent).toContain('Giá nhập gần nhất');
+    expect(container.textContent).not.toContain('WAC 3 lô');
+    expect(container.textContent).toContain('Chuyển vào Kho dự án');
     expect(container.textContent).toContain('VT-BULONG-M16');
     expect(container.textContent).toContain('Bu lông neo M16x300 mạ kẽm');
     expect(container.textContent).toContain(formatCurrencyFull(42_000));
     expect(container.textContent).toContain(formatCurrencyFull(5_040_000));
     expect(container.textContent).toContain('VT-QUEHAN-32');
+
+    // Tab 5: Đã xuất Kho dự án
+    await act(async () => {
+      clickTab('Đã xuất Kho dự án');
+    });
+    await flushQueries();
+    expect(factoryPurchasingService.getProjectExports).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain('Nhà máy Mayzer VSIP III');
+    expect(container.textContent).toContain('CHẾ TẠO');
+    expect(container.textContent).toContain('LẮP ĐẶT');
+    expect(container.textContent).toContain(formatCurrencyFull(1_800_000));
+
+    // Filter by Mục đích xuất = CHẾ TẠO
+    const cheTaoRadio = [...container.querySelectorAll('[role="radiogroup"] button')].find(
+      b => b.textContent?.trim() === 'CHẾ TẠO',
+    ) as HTMLButtonElement;
+    expect(cheTaoRadio).toBeDefined();
+    await act(async () => {
+      cheTaoRadio.click();
+    });
+    await flushQueries();
+    expect(factoryPurchasingService.getProjectExports).toHaveBeenLastCalledWith(
+      expect.objectContaining({ exportPurpose: 'che_tao' }),
+    );
+
+    // Export Excel with saveBlob guard
+    const exportBtn = [...container.querySelectorAll('button')].find(b =>
+      b.textContent?.includes('Xuất Excel'),
+    ) as HTMLButtonElement;
+    expect(exportBtn).toBeDefined();
+    await act(async () => {
+      exportBtn.click();
+    });
+    expect(factoryPurchasingService.downloadProjectExportsExcel).toHaveBeenCalledTimes(1);
+    expect(showToast).toHaveBeenCalledWith('success', 'Đã xuất báo cáo vật tư xuất Kho dự án.');
+
+    vi.mocked(showToast).mockClear();
+    vi.mocked(factoryPurchasingService.downloadProjectExportsExcel).mockResolvedValueOnce(false);
+    await act(async () => {
+      exportBtn.click();
+    });
+    expect(showToast).not.toHaveBeenCalledWith('success', expect.anything());
+  });
+
+  it('renders honest empty state on Đã xuất Kho dự án tab when API returns empty report', async () => {
+    vi.mocked(factoryPurchasingService.getProjectExports).mockResolvedValue({
+      rows: [],
+      projects: [],
+      grandTotalQty: 0,
+      grandTotalValue: 0,
+    });
+    await renderPage('/purchasing/factory?tab=project-exports');
+    expect(container.textContent).toContain(
+      'Chưa có vật tư nào được chuyển từ Kho vật tư phụ vào Kho dự án.',
+    );
   });
 
   it('opens CreatePurchasePlanModal with targetScope=factory', async () => {
     await renderPage();
 
     const createBtn = [...container.querySelectorAll('button')].find(b =>
-      b.textContent?.includes('Tạo KHMH Nhà máy'),
+      b.textContent?.includes('Tạo KHMH Kho vật tư phụ'),
     ) as HTMLButtonElement;
     expect(createBtn).toBeDefined();
 

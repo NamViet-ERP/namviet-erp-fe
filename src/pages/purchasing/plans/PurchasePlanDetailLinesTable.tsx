@@ -5,8 +5,13 @@ import Button from '../../../components/ui/Button';
 import SearchBar from '../../../components/ui/SearchBar';
 import TableShell from '../../../components/ui/TableShell';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../../constants/pagination';
+import {
+  lookupCompanyAvailability,
+  type CompanyAvailabilityMap,
+} from '../../../hooks/useCompanyAvailability';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { foldVietnameseText, matchesVietnameseSearch } from '../../../lib/vietnamese';
+import { fmtStockQty } from '../../../lib/wms/stockQtyFormat';
 import type {
   PurchasePlanLineApiDto,
   PurchasePlanLinePoApiDto,
@@ -104,9 +109,13 @@ function LinePoCell({ pos }: { pos?: PurchasePlanLinePoApiDto[] | null }) {
 
 interface PurchasePlanDetailLinesTableProps {
   lines: PurchasePlanLineApiDto[];
+  availabilityByCode?: CompanyAvailabilityMap;
 }
 
-export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDetailLinesTableProps) {
+export default function PurchasePlanDetailLinesTable({
+  lines,
+  availabilityByCode,
+}: PurchasePlanDetailLinesTableProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
@@ -181,7 +190,7 @@ export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDeta
         stickyPageHeader
         className="pur-detail__table-wrap"
         tableClassName="pur-erp__table pur-erp__table--plan pur-detail__lines-table"
-        colSpan={31}
+        colSpan={33}
         isEmpty={filteredLines.length === 0}
         emptyMessage={
           isFiltering
@@ -231,6 +240,8 @@ export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDeta
             <th className="pur-detail__th pur-detail__th--select">Lý do chọn</th>
             <th className="pur-detail__th pur-detail__th--track">Báo giá</th>
             <th className="pur-detail__th pur-detail__th--track">PO</th>
+            <th className="pur-erp__th-num pur-detail__th pur-detail__th--track whitespace-nowrap">Khả dụng Kho tồn</th>
+            <th className="pur-erp__th-num pur-detail__th pur-detail__th--track whitespace-nowrap">Khả dụng Kho VT phụ</th>
             <th className="pur-erp__th-num pur-detail__th pur-detail__th--track">Đã đặt</th>
             <th className="pur-erp__th-num pur-detail__th pur-detail__th--track">Đã giao</th>
             <th className="pur-erp__th-num pur-detail__th pur-detail__th--track">Lỗi</th>
@@ -240,7 +251,12 @@ export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDeta
           </tr>
         )}
       >
-        {pagedLines.map((line, idx) => (
+        {pagedLines.map((line, idx) => {
+          const isMaterial = (line.lineType || 'material') === 'material';
+          const avail = isMaterial
+            ? lookupCompanyAvailability(availabilityByCode, line.materialCode)
+            : undefined;
+          return (
           <tr key={line.id}>
             <td className="pur-erp__td-num">{line.lineNo || (currentPage - 1) * pageSize + idx + 1}</td>
             <td>{line.systemName || '—'}</td>
@@ -248,11 +264,18 @@ export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDeta
             <td>{line.materialCode || '—'}</td>
             <td>
               <div>{line.productName}</div>
-              {(line.factoryIssuedQty ?? 0) > 0 ? (
-                <span className="pur-erp__pill pur-erp__pill--info mt-1 inline-block">
-                  Cấp từ Nhà máy: {qty(line.factoryIssuedQty)}
-                </span>
-              ) : null}
+              <div className="flex flex-wrap gap-1 mt-1">
+                {(line.generalIssuedQty ?? 0) > 0 ? (
+                  <span className="pur-erp__pill pur-erp__pill--ok inline-block whitespace-nowrap">
+                    Cấp từ Kho tồn: {qty(line.generalIssuedQty)}
+                  </span>
+                ) : null}
+                {(line.factoryIssuedQty ?? 0) > 0 ? (
+                  <span className="pur-erp__pill pur-erp__pill--info inline-block whitespace-nowrap">
+                    Cấp từ Kho VT phụ: {qty(line.factoryIssuedQty)}
+                  </span>
+                ) : null}
+              </div>
             </td>
             <td>{line.spec || '—'}</td>
             <td className="max-w-[200px] truncate" title={line.description || undefined}>
@@ -276,6 +299,12 @@ export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDeta
             <td>{line.selectionReason || '—'}</td>
             <td><LineQuotes line={line} /></td>
             <td className="text-center"><LinePoCell pos={line.pos} /></td>
+            <td className="pur-erp__td-num tabular-nums whitespace-nowrap">
+              {isMaterial && line.materialCode?.trim() ? fmtStockQty(avail?.generalAvailableQty ?? 0) : '—'}
+            </td>
+            <td className="pur-erp__td-num tabular-nums whitespace-nowrap">
+              {isMaterial && line.materialCode?.trim() ? fmtStockQty(avail?.factoryAvailableQty ?? 0) : '—'}
+            </td>
             <td className="pur-erp__td-num">{qty(line.orderedQty)}</td>
             <td className="pur-erp__td-num">{qty(line.receivedQty)}</td>
             <td className="pur-erp__td-num">{qty(line.defectQty)}</td>
@@ -283,7 +312,8 @@ export default function PurchasePlanDetailLinesTable({ lines }: PurchasePlanDeta
             <td>{formatDateCell(line.expectedDeliveryDate ?? undefined)}</td>
             <td>{formatDateCell(line.actualReceiptDate ?? undefined)}</td>
           </tr>
-        ))}
+          );
+        })}
       </TableShell>
     </section>
   );

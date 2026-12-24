@@ -64,8 +64,6 @@ export interface ImportCreateModalProps {
   canApprove?: boolean;
   onApprove?: (payload?: { evaluation: string }) => void;
   isApproving?: boolean;
-  allowWarehouseSourcePicker?: boolean;
   issueFromGeneralWarehouse?: boolean;
-  onIssueFromGeneralWarehouseChange?: (value: boolean) => void;
   getQtyCap?: (line: PoImportLinePreviewApiDto) => number;
 }

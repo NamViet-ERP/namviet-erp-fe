@@ -30,7 +30,7 @@ export function importDetailStatusHint(
     : 'Kiểm nhận SL thực tế / Lỗi / Thiếu, đủ chứng từ rồi duyệt';
 }
 
-/** Xuất thẳng lấy hàng kho trung tâm: chưa ghi đơn giá (logic giá xử lý sau). */
+/** Xuất thẳng lấy hàng Kho tồn (dữ liệu lịch sử cũ): chưa ghi đơn giá. */
 export function isIssueFromGeneralWarehouse(
   imp: {
     issueFromGeneralWarehouse?: boolean;

@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import type { Import } from '../../../types';
 import Pagination from '../../../components/ui/Pagination';
+import StatusBadge from '../../../components/ui/StatusBadge';
 import TableShell from '../../../components/ui/TableShell';
 import VoucherStatusCell from '../../../components/warehouse/VoucherStatusCell';
 import VoucherCodeCell from '../../../components/warehouse/VoucherCodeCell';
@@ -32,7 +33,7 @@ export default function ImportTable({
   showPrices = true,
   pagination,
 }: ImportTableProps) {
-  const colSpan = showPrices ? 7 : 6;
+  const colSpan = showPrices ? 8 : 7;
 
   return (
     <TableShell
@@ -48,13 +49,14 @@ export default function ImportTable({
         <tr>
           <th className="table-header-cell text-center whitespace-nowrap">Mã chứng từ</th>
           <th className="table-header-cell text-left">Kho dự án</th>
-          <th className="table-header-cell text-center">Mã đơn hàng</th>
+          <th className="table-header-cell text-center whitespace-nowrap">Mã đơn hàng</th>
+          <th className="table-header-cell text-center whitespace-nowrap">Số hóa đơn</th>
           <th className="table-header-cell text-left">Nhà cung cấp</th>
-          <th className="table-header-cell text-center">Mã KHMH</th>
+          <th className="table-header-cell text-center whitespace-nowrap">Mã KHMH</th>
           {showPrices ? (
             <th className="table-header-cell text-right whitespace-nowrap">Tổng giá trị</th>
           ) : null}
-          <th className="table-header-cell text-center">Trạng thái</th>
+          <th className="table-header-cell text-center whitespace-nowrap">Trạng thái</th>
         </tr>
       }
     >
@@ -78,6 +80,11 @@ export default function ImportTable({
           <td className="table-cell text-center">
             {imp.referenceCode ? <span className="entity-code">{imp.referenceCode}</span> : '-'}
           </td>
+          <td className="table-cell text-center whitespace-nowrap">
+            {imp.invoiceNumber?.trim()
+              ? <span className="entity-code">{imp.invoiceNumber.trim()}</span>
+              : '—'}
+          </td>
           <td className="table-cell text-left">{imp.supplier || '-'}</td>
           <td className="table-cell text-center">
             {imp.planCode?.trim() ? <span className="entity-code">{imp.planCode.trim()}</span> : '-'}
@@ -94,6 +101,14 @@ export default function ImportTable({
               approvedBy={imp.approvedBy}
               approvedAt={imp.approvedAt}
             />
+            {imp.status === 'approved' ? (
+              <div className="mt-1 flex justify-center">
+                <StatusBadge
+                  tone={imp.isInvoiced ? 'success' : 'warning'}
+                  label={imp.isInvoiced ? 'Đã xuất hóa đơn' : 'Chưa xuất HĐ'}
+                />
+              </div>
+            ) : null}
           </td>
         </tr>
       ))}

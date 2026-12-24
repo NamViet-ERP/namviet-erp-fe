@@ -16,12 +16,19 @@ import { getApiErrorMessage } from '../../../lib/apiClient';
 import { matchesVietnameseSearch } from '../../../lib/vietnamese';
 import { WMS_ERROR } from '../../../lib/wms/messages';
 import { useCanViewWmsPrices } from '../../../lib/wms/priceVisibility';
+import { fmtStockQty } from '../../../lib/wms/stockQtyFormat';
+import {
+  COMPANY_TOTAL_WAREHOUSE_LABEL,
+  FACTORY_WAREHOUSE_LABEL,
+  GENERAL_WAREHOUSE_LABEL,
+  PROJECT_STOCK_LABEL,
+} from '../../../lib/wms/stockTerminology';
 import { queryKeys } from '../../../services/queryKeys';
 import { reportsService } from '../../../services/reportsService';
 import type { WarehouseProjectApiDto } from '../../../types/wms';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 
-type AccountingTabId = 'summary' | 'projectSummary' | 'projectDetail';
+type AccountingTabId = 'summary' | 'projectSummary' | 'projectDetail' | 'companyTotal';
 
 const SOURCE_TYPE_OPTIONS = [
   { value: '', label: 'Tất cả nguồn' },
@@ -80,16 +87,25 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
     placeholderData: keepPreviousData,
   });
 
+  const companyTotalQuery = useQuery({
+    queryKey: queryKeys.wmsReports.companyTotal(dateFrom, dateTo),
+    queryFn: () => reportsService.companyTotal({ dateFrom, dateTo }),
+    enabled: activeTab === 'companyTotal',
+    placeholderData: keepPreviousData,
+  });
+
   const handleExportWorkbook = async () => {
     setExporting(true);
     try {
-      await reportsService.downloadAccountingWorkbook({
+      const ok = await reportsService.downloadAccountingWorkbook({
         dateFrom,
         dateTo,
         projectCode,
         sourceType,
       });
-      showToast('success', 'Đã tải báo cáo Xuất – Nhập – Tồn Kế toán (3 sheet)');
+      if (ok !== false) {
+        showToast('success', 'Đã tải báo cáo Xuất – Nhập – Tồn Kế toán (4 sheet)');
+      }
     } catch (err) {
       showToast('error', getApiErrorMessage(err, 'Không thể xuất báo cáo Xuất – Nhập – Tồn kế toán'));
     } finally {
@@ -100,6 +116,7 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
   const summaryRows = summaryQuery.data?.rows ?? [];
   const projectSummaryRows = projectSummaryQuery.data ?? [];
   const projectDetailRows = projectDetailQuery.data ?? [];
+  const companyTotalRows = companyTotalQuery.data ?? [];
 
   const filteredSummaryRows = summaryRows.filter(row =>
     matchesVietnameseSearch(search, row.materialCode, row.materialName, row.warehouseName),
@@ -124,7 +141,13 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
       row.projectName,
       row.warehouseName,
       row.ticketCode,
+      row.supplierName,
+      row.invoiceNumber,
+      row.exportPurposeLabel,
     ),
+  );
+  const filteredCompanyTotalRows = companyTotalRows.filter(row =>
+    matchesVietnameseSearch(search, row.materialCode, row.materialName, row.unit),
   );
 
   const summaryTotalPages = Math.max(1, Math.ceil(filteredSummaryRows.length / pageSize));
@@ -148,20 +171,30 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
     safeProjectDetailPage * pageSize,
   );
 
+  const companyTotalPages = Math.max(1, Math.ceil(filteredCompanyTotalRows.length / pageSize));
+  const safeCompanyTotalPage = Math.min(page, companyTotalPages);
+  const paginatedCompanyTotalRows = filteredCompanyTotalRows.slice(
+    (safeCompanyTotalPage - 1) * pageSize,
+    safeCompanyTotalPage * pageSize,
+  );
+
   const tabs = [
     { id: 'summary', label: 'Tổng hợp tồn kho (Kho công ty)' },
     { id: 'projectSummary', label: 'Tổng Xuất – Nhập – Tồn dự án' },
     { id: 'projectDetail', label: 'Chi tiết Xuất – Nhập – Tồn dự án' },
+    { id: 'companyTotal', label: `Tổng hợp ${COMPANY_TOTAL_WAREHOUSE_LABEL}` },
   ];
 
   const summaryColSpan = 4 + (canViewPrices ? 8 : 4);
   const projectSummaryColSpan = 7 + (canViewPrices ? 8 : 4);
-  const projectDetailColSpan = 8 + (canViewPrices ? 6 : 2);
+  const projectDetailColSpan = 11 + (canViewPrices ? 6 : 2);
+  const companyTotalColSpan = 3 + (canViewPrices ? 8 : 4);
+  const showProjectFilters = activeTab === 'projectSummary' || activeTab === 'projectDetail';
 
   return (
     <SectionCard
       title="Báo cáo Xuất – Nhập – Tồn (Mẫu Kế toán)"
-      subtitle="Tổng hợp tồn kho công ty (Vật tư chính & Kho vật tư phụ) và Xuất – Nhập – Tồn theo công trình"
+      subtitle={`Tổng hợp tồn kho công ty (${GENERAL_WAREHOUSE_LABEL}, ${FACTORY_WAREHOUSE_LABEL}, ${COMPANY_TOTAL_WAREHOUSE_LABEL}) và Xuất – Nhập – Tồn theo công trình`}
     >
       <div className="space-y-4">
         <TabFilter
@@ -202,13 +235,15 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
                 }}
                 placeholder={
                   activeTab === 'projectDetail'
-                    ? 'Tìm mã, tên vật tư, công trình, số chứng từ...'
-                    : 'Tìm mã, tên vật tư, công trình, kho...'
+                    ? 'Tìm mã VT, công trình, chứng từ, NCC, hóa đơn...'
+                    : activeTab === 'companyTotal'
+                      ? 'Tìm mã hàng, tên hàng, ĐVT...'
+                      : 'Tìm mã, tên vật tư, công trình, kho...'
                 }
               />
             </div>
 
-            {activeTab !== 'summary' ? (
+            {showProjectFilters ? (
               <>
                 <div>
                   <label
@@ -279,9 +314,10 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
               size="sm"
               leftIcon={Download}
               loading={exporting}
+              className="whitespace-nowrap"
               onClick={() => void handleExportWorkbook()}
             >
-              {exporting ? 'Đang xuất…' : 'Xuất Excel (3 sheet)'}
+              {exporting ? 'Đang xuất…' : 'Xuất Excel (4 sheet)'}
             </Button>
           </PermissionGate>
         </div>
@@ -514,6 +550,9 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
                   <th rowSpan={2} className="table-header-cell min-w-[14rem]">Tên hàng</th>
                   <th rowSpan={2} className="table-header-cell whitespace-nowrap">Tên kho</th>
                   <th rowSpan={2} className="table-header-cell whitespace-nowrap">Nguồn</th>
+                  <th rowSpan={2} className="table-header-cell min-w-[12rem]">NCC</th>
+                  <th rowSpan={2} className="table-header-cell whitespace-nowrap">Số hóa đơn</th>
+                  <th rowSpan={2} className="table-header-cell whitespace-nowrap">Mục đích xuất</th>
                   <th rowSpan={2} className="table-header-cell text-center whitespace-nowrap">Đơn vị tính</th>
                   <th colSpan={canViewPrices ? 3 : 1} className="table-header-cell text-center whitespace-nowrap">Nhập</th>
                   <th colSpan={canViewPrices ? 3 : 1} className="table-header-cell text-center whitespace-nowrap">Xuất</th>
@@ -557,6 +596,20 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
                 <td className="table-cell min-w-[14rem]">{row.materialName}</td>
                 <td className="table-cell whitespace-nowrap">{row.warehouseName}</td>
                 <td className="table-cell whitespace-nowrap">{renderSourceBadge(row.sourceType)}</td>
+                <td className="table-cell min-w-[12rem]">{row.supplierName?.trim() || '—'}</td>
+                <td className="table-cell whitespace-nowrap font-mono">
+                  {row.invoiceNumber?.trim() || '—'}
+                </td>
+                <td className="table-cell whitespace-nowrap">
+                  {row.exportPurposeLabel?.trim() ? (
+                    <StatusBadge
+                      tone={row.exportPurpose === 'lap_dat' ? 'warning' : 'info'}
+                      label={row.exportPurposeLabel}
+                    />
+                  ) : (
+                    '—'
+                  )}
+                </td>
                 <td className="table-cell text-center whitespace-nowrap">{row.unit}</td>
                 <td className="table-cell text-right tabular-nums whitespace-nowrap">{row.importQty}</td>
                 {canViewPrices ? (
@@ -578,6 +631,93 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
                 {canViewPrices ? (
                   <td className="table-cell text-right tabular-nums whitespace-nowrap">
                     {formatCurrencyFull(row.exportAmount)}
+                  </td>
+                ) : null}
+              </tr>
+            ))}
+          </TableShell>
+        ) : null}
+
+        {activeTab === 'companyTotal' ? (
+          <TableShell
+            colSpan={companyTotalColSpan}
+            loading={companyTotalQuery.isLoading}
+            error={companyTotalQuery.isError ? WMS_ERROR.loadDefault : null}
+            isEmpty={filteredCompanyTotalRows.length === 0}
+            emptyMessage="Không có dữ liệu tổng hợp Kho tổng trong kỳ đã chọn."
+            pagination={
+              !companyTotalQuery.isLoading && filteredCompanyTotalRows.length > 0
+                ? {
+                    embedded: true,
+                    currentPage: safeCompanyTotalPage,
+                    totalPages: companyTotalPages,
+                    onPageChange: setPage,
+                    pageSize,
+                    onPageSizeChange: s => {
+                      setPageSize(s);
+                      setPage(1);
+                    },
+                    totalItems: filteredCompanyTotalRows.length,
+                  }
+                : undefined
+            }
+            header={
+              <>
+                <tr>
+                  <th rowSpan={2} className="table-header-cell whitespace-nowrap">Mã hàng</th>
+                  <th rowSpan={2} className="table-header-cell min-w-[14rem]">Tên hàng</th>
+                  <th rowSpan={2} className="table-header-cell text-center whitespace-nowrap">Đơn vị tính</th>
+                  <th colSpan={canViewPrices ? 2 : 1} className="table-header-cell text-center whitespace-nowrap">{GENERAL_WAREHOUSE_LABEL}</th>
+                  <th colSpan={canViewPrices ? 2 : 1} className="table-header-cell text-center whitespace-nowrap">{PROJECT_STOCK_LABEL}</th>
+                  <th colSpan={canViewPrices ? 2 : 1} className="table-header-cell text-center whitespace-nowrap">{FACTORY_WAREHOUSE_LABEL}</th>
+                  <th colSpan={canViewPrices ? 2 : 1} className="table-header-cell text-center whitespace-nowrap">{`Tổng tồn (${COMPANY_TOTAL_WAREHOUSE_LABEL})`}</th>
+                </tr>
+                <tr>
+                  <th className="table-header-cell text-right whitespace-nowrap">Số lượng</th>
+                  {canViewPrices ? <th className="table-header-cell text-right whitespace-nowrap">Giá trị</th> : null}
+                  <th className="table-header-cell text-right whitespace-nowrap">Số lượng</th>
+                  {canViewPrices ? <th className="table-header-cell text-right whitespace-nowrap">Giá trị</th> : null}
+                  <th className="table-header-cell text-right whitespace-nowrap">Số lượng</th>
+                  {canViewPrices ? <th className="table-header-cell text-right whitespace-nowrap">Giá trị</th> : null}
+                  <th className="table-header-cell text-right whitespace-nowrap">Số lượng</th>
+                  {canViewPrices ? <th className="table-header-cell text-right whitespace-nowrap">Giá trị</th> : null}
+                </tr>
+              </>
+            }
+          >
+            {paginatedCompanyTotalRows.map(row => (
+              <tr key={row.materialCode} className="table-row">
+                <td className="table-cell whitespace-nowrap">
+                  <EntityCodeLink
+                    code={row.materialCode}
+                    to="/operations/materials"
+                    state={{ highlightCode: row.materialCode }}
+                  />
+                </td>
+                <td className="table-cell min-w-[14rem]">{row.materialName}</td>
+                <td className="table-cell text-center whitespace-nowrap">{row.unit}</td>
+                <td className="table-cell text-right tabular-nums whitespace-nowrap">{fmtStockQty(row.generalQty)}</td>
+                {canViewPrices ? (
+                  <td className="table-cell text-right tabular-nums whitespace-nowrap">
+                    {formatCurrencyFull(row.generalValue)}
+                  </td>
+                ) : null}
+                <td className="table-cell text-right tabular-nums whitespace-nowrap">{fmtStockQty(row.projectQty)}</td>
+                {canViewPrices ? (
+                  <td className="table-cell text-right tabular-nums whitespace-nowrap">
+                    {formatCurrencyFull(row.projectValue)}
+                  </td>
+                ) : null}
+                <td className="table-cell text-right tabular-nums whitespace-nowrap">{fmtStockQty(row.factoryQty)}</td>
+                {canViewPrices ? (
+                  <td className="table-cell text-right tabular-nums whitespace-nowrap">
+                    {formatCurrencyFull(row.factoryValue)}
+                  </td>
+                ) : null}
+                <td className="table-cell text-right tabular-nums font-semibold whitespace-nowrap">{fmtStockQty(row.totalQty)}</td>
+                {canViewPrices ? (
+                  <td className="table-cell text-right tabular-nums font-semibold whitespace-nowrap">
+                    {formatCurrencyFull(row.totalValue)}
                   </td>
                 ) : null}
               </tr>

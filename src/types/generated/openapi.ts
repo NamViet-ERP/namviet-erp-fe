@@ -4256,6 +4256,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exports/{id}/excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports/{id}/approve": {
         parameters: {
             query?: never;
@@ -4410,6 +4445,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exports/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/parse-import-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExportParseResultDto"];
+                        "application/json": components["schemas"]["ExportParseResultDto"];
+                        "text/json": components["schemas"]["ExportParseResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchasing/factory/summary": {
         parameters: {
             query?: never;
@@ -4495,6 +4607,7 @@ export interface paths {
             parameters: {
                 query?: {
                     projectCode?: string;
+                    warehouseScope?: string;
                 };
                 header?: never;
                 path?: never;
@@ -4512,6 +4625,129 @@ export interface paths {
                         "application/json": components["schemas"]["FactoryProjectPlanLineDto"][];
                         "text/json": components["schemas"]["FactoryProjectPlanLineDto"][];
                     };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/factory/project-plan-lines/{projectCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    warehouseScope?: string;
+                };
+                header?: never;
+                path: {
+                    projectCode: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FactoryProjectPlanLineDto"][];
+                        "application/json": components["schemas"]["FactoryProjectPlanLineDto"][];
+                        "text/json": components["schemas"]["FactoryProjectPlanLineDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/factory/project-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    projectCode?: string;
+                    exportPurpose?: string;
+                    dateFrom?: string;
+                    dateTo?: string;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FactoryProjectExportsReportDto"];
+                        "application/json": components["schemas"]["FactoryProjectExportsReportDto"];
+                        "text/json": components["schemas"]["FactoryProjectExportsReportDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/factory/project-exports/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    projectCode?: string;
+                    exportPurpose?: string;
+                    dateFrom?: string;
+                    dateTo?: string;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -4775,6 +5011,7 @@ export interface paths {
                     dateTo?: string;
                     status?: string;
                     search?: string;
+                    isInvoiced?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -4937,6 +5174,51 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateImportInvoiceRequest"];
+                    "text/json": components["schemas"]["UpdateImportInvoiceRequest"];
+                    "application/*+json": components["schemas"]["UpdateImportInvoiceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ImportDto"];
+                        "application/json": components["schemas"]["ImportDto"];
+                        "text/json": components["schemas"]["ImportDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9879,45 +10161,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/purchasing/orders/{code}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    code: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["PurchaseOrderDetailDto"];
-                        "application/json": components["schemas"]["PurchaseOrderDetailDto"];
-                        "text/json": components["schemas"]["PurchaseOrderDetailDto"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/purchasing/orders/{code}/unapprove": {
         parameters: {
             query?: never;
@@ -10076,6 +10319,306 @@ export interface paths {
                         "text/plain": components["schemas"]["PurchaseOrderDetailDto"];
                         "application/json": components["schemas"]["PurchaseOrderDetailDto"];
                         "text/json": components["schemas"]["PurchaseOrderDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/orders/{code}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderRevisionDto"][];
+                        "application/json": components["schemas"]["PurchaseOrderRevisionDto"][];
+                        "text/json": components["schemas"]["PurchaseOrderRevisionDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreatePurchaseOrderRevisionRequest"];
+                    "text/json": components["schemas"]["CreatePurchaseOrderRevisionRequest"];
+                    "application/*+json": components["schemas"]["CreatePurchaseOrderRevisionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "application/json": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "text/json": components["schemas"]["PurchaseOrderRevisionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/orders/{code}/revisions/{revisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePurchaseOrderRevisionRequest"];
+                    "text/json": components["schemas"]["UpdatePurchaseOrderRevisionRequest"];
+                    "application/*+json": components["schemas"]["UpdatePurchaseOrderRevisionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "application/json": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "text/json": components["schemas"]["PurchaseOrderRevisionDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/orders/{code}/revisions/{revisionId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "application/json": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "text/json": components["schemas"]["PurchaseOrderRevisionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/orders/{code}/revisions/{revisionId}/approve-l1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "application/json": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "text/json": components["schemas"]["PurchaseOrderRevisionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/orders/{code}/revisions/{revisionId}/approve-l2": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "application/json": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "text/json": components["schemas"]["PurchaseOrderRevisionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/orders/{code}/revisions/{revisionId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RejectPurchaseOrderRevisionRequest"];
+                    "text/json": components["schemas"]["RejectPurchaseOrderRevisionRequest"];
+                    "application/*+json": components["schemas"]["RejectPurchaseOrderRevisionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "application/json": components["schemas"]["PurchaseOrderRevisionDto"];
+                        "text/json": components["schemas"]["PurchaseOrderRevisionDto"];
                     };
                 };
             };
@@ -11447,6 +11990,306 @@ export interface paths {
                         "text/plain": components["schemas"]["PurchasePlanDetailDto"];
                         "application/json": components["schemas"]["PurchasePlanDetailDto"];
                         "text/json": components["schemas"]["PurchasePlanDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/plans/{code}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePlanRevisionDto"][];
+                        "application/json": components["schemas"]["PurchasePlanRevisionDto"][];
+                        "text/json": components["schemas"]["PurchasePlanRevisionDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreatePurchasePlanRevisionRequest"];
+                    "text/json": components["schemas"]["CreatePurchasePlanRevisionRequest"];
+                    "application/*+json": components["schemas"]["CreatePurchasePlanRevisionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePlanRevisionDto"];
+                        "application/json": components["schemas"]["PurchasePlanRevisionDto"];
+                        "text/json": components["schemas"]["PurchasePlanRevisionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/plans/{code}/revisions/{revisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePurchasePlanRevisionRequest"];
+                    "text/json": components["schemas"]["UpdatePurchasePlanRevisionRequest"];
+                    "application/*+json": components["schemas"]["UpdatePurchasePlanRevisionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePlanRevisionDto"];
+                        "application/json": components["schemas"]["PurchasePlanRevisionDto"];
+                        "text/json": components["schemas"]["PurchasePlanRevisionDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/plans/{code}/revisions/{revisionId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePlanRevisionDto"];
+                        "application/json": components["schemas"]["PurchasePlanRevisionDto"];
+                        "text/json": components["schemas"]["PurchasePlanRevisionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/plans/{code}/revisions/{revisionId}/approve-l1": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePlanRevisionDto"];
+                        "application/json": components["schemas"]["PurchasePlanRevisionDto"];
+                        "text/json": components["schemas"]["PurchasePlanRevisionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/plans/{code}/revisions/{revisionId}/approve-l2": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePlanRevisionDto"];
+                        "application/json": components["schemas"]["PurchasePlanRevisionDto"];
+                        "text/json": components["schemas"]["PurchasePlanRevisionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/purchasing/plans/{code}/revisions/{revisionId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                    revisionId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RejectPurchasePlanRevisionRequest"];
+                    "text/json": components["schemas"]["RejectPurchasePlanRevisionRequest"];
+                    "application/*+json": components["schemas"]["RejectPurchasePlanRevisionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PurchasePlanRevisionDto"];
+                        "application/json": components["schemas"]["PurchasePlanRevisionDto"];
+                        "text/json": components["schemas"]["PurchasePlanRevisionDto"];
                     };
                 };
             };
@@ -14409,6 +15252,82 @@ export interface paths {
                         "text/plain": components["schemas"]["StockMatrixRowDto"][];
                         "application/json": components["schemas"]["StockMatrixRowDto"][];
                         "text/json": components["schemas"]["StockMatrixRowDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stock/warehouse/{warehouseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    warehouseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["WarehouseStockItemDto"][];
+                        "application/json": components["schemas"]["WarehouseStockItemDto"][];
+                        "text/json": components["schemas"]["WarehouseStockItemDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/stock/company-availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CompanyStockAvailabilityDto"][];
+                        "application/json": components["schemas"]["CompanyStockAvailabilityDto"][];
+                        "text/json": components["schemas"]["CompanyStockAvailabilityDto"][];
                     };
                 };
             };
@@ -17485,6 +18404,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/warehouse/transfers/project-plan-lines/{projectCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    warehouseScope?: string;
+                };
+                header?: never;
+                path: {
+                    projectCode: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FactoryProjectPlanLineDto"][];
+                        "application/json": components["schemas"]["FactoryProjectPlanLineDto"][];
+                        "text/json": components["schemas"]["FactoryProjectPlanLineDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transfers/{id}": {
         parameters: {
             query?: never;
@@ -18252,6 +19212,208 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/warehouse/reports/accounting-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["WmsAccountingSummaryReportDto"];
+                        "application/json": components["schemas"]["WmsAccountingSummaryReportDto"];
+                        "text/json": components["schemas"]["WmsAccountingSummaryReportDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/reports/project-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                    projectCode?: string;
+                    sourceType?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["WmsProjectXntSummaryRowDto"][];
+                        "application/json": components["schemas"]["WmsProjectXntSummaryRowDto"][];
+                        "text/json": components["schemas"]["WmsProjectXntSummaryRowDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/reports/project-detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                    projectCode?: string;
+                    sourceType?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["WmsProjectXntDetailRowDto"][];
+                        "application/json": components["schemas"]["WmsProjectXntDetailRowDto"][];
+                        "text/json": components["schemas"]["WmsProjectXntDetailRowDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/reports/company-total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["WmsCompanyTotalRowDto"][];
+                        "application/json": components["schemas"]["WmsCompanyTotalRowDto"][];
+                        "text/json": components["schemas"]["WmsCompanyTotalRowDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/reports/export/accounting-workbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    dateFrom?: string;
+                    dateTo?: string;
+                    projectCode?: string;
+                    sourceType?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -18501,6 +19663,13 @@ export interface components {
             /** Format: int32 */
             serviceRating: number;
             serviceNote?: string | null;
+        };
+        CompanyStockAvailabilityDto: {
+            materialCode: string;
+            /** Format: double */
+            generalAvailableQty: number;
+            /** Format: double */
+            factoryAvailableQty: number;
         };
         CompleteSupplierDeliveryEvaluationRequest: {
             /** Format: double */
@@ -18765,6 +19934,9 @@ export interface components {
             installmentCount?: number | null;
             installments?: components["schemas"]["PurchaseOrderInstallmentRequest"][] | null;
         };
+        CreatePurchaseOrderRevisionRequest: {
+            reason?: string | null;
+        };
         CreatePurchasePaymentDocTypeRequest: {
             code?: string | null;
             name: string;
@@ -18783,6 +19955,18 @@ export interface components {
             note?: string | null;
             /** Format: double */
             vatPercent?: number | null;
+            /** Format: double */
+            vatAmount?: number | null;
+            vatScope?: string | null;
+            vatLines?: components["schemas"]["CreatePurchasePaymentVatLineRequest"][] | null;
+            /** Format: double */
+            vatBasePercent?: number | null;
+        };
+        CreatePurchasePaymentVatLineRequest: {
+            /** Format: int32 */
+            poItemId: number;
+            /** Format: double */
+            vatRate?: number | null;
             /** Format: double */
             vatAmount?: number | null;
         };
@@ -18863,6 +20047,9 @@ export interface components {
             kind: string;
             lines?: components["schemas"]["CreatePurchasePlanLineRequest"][] | null;
             targetScope: string;
+        };
+        CreatePurchasePlanRevisionRequest: {
+            reason?: string | null;
         };
         CreatePurchaseWarrantyClaimRequest: {
             reason: string;
@@ -18983,6 +20170,7 @@ export interface components {
             project?: string | null;
             toProject?: string | null;
             isFactoryDirectIssue: boolean;
+            exportPurpose?: string | null;
         };
         CreateWarehouseDto: {
             code: string;
@@ -19161,6 +20349,28 @@ export interface components {
             qty: number;
             unit: string;
         };
+        ExportParseErrorDto: {
+            /** Format: int32 */
+            row: number;
+            field: string;
+            message: string;
+        };
+        ExportParseResultDto: {
+            lines: components["schemas"]["ExportParsedLineDto"][];
+            errors: components["schemas"]["ExportParseErrorDto"][];
+            /** Format: int32 */
+            totalRows: number;
+            /** Format: int32 */
+            validRows: number;
+        };
+        ExportParsedLineDto: {
+            rowNumbers: number[];
+            materialCode: string;
+            materialName: string;
+            unit: string;
+            /** Format: double */
+            qty: number;
+        };
         ExportReturnDto: {
             id: string;
             voucherCode: string;
@@ -19211,6 +20421,45 @@ export interface components {
             /** Format: double */
             remainingQty: number;
         };
+        FactoryProjectExportProjectSummaryDto: {
+            projectCode: string;
+            projectName: string;
+            /** Format: double */
+            totalQty: number;
+            /** Format: double */
+            manufactureQty: number;
+            /** Format: double */
+            installationQty: number;
+            /** Format: double */
+            totalValue: number;
+            /** Format: int32 */
+            voucherCount: number;
+        };
+        FactoryProjectExportRowDto: {
+            projectCode: string;
+            projectName: string;
+            materialCode: string;
+            materialName: string;
+            unit: string;
+            exportPurpose?: string | null;
+            exportPurposeLabel?: string | null;
+            /** Format: double */
+            totalQty: number;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: double */
+            totalValue: number;
+            /** Format: int32 */
+            voucherCount: number;
+        };
+        FactoryProjectExportsReportDto: {
+            rows: components["schemas"]["FactoryProjectExportRowDto"][];
+            projects: components["schemas"]["FactoryProjectExportProjectSummaryDto"][];
+            /** Format: double */
+            grandTotalQty: number;
+            /** Format: double */
+            grandTotalValue: number;
+        };
         FactoryProjectPlanLineDto: {
             /** Format: int32 */
             planLineId: number;
@@ -19231,7 +20480,14 @@ export interface components {
             /** Format: double */
             factoryAvailableQty: number;
             /** Format: double */
-            factoryWac3Price: number;
+            factoryLatestPrice: number;
+            planKind: string;
+            /** Format: double */
+            generalIssuedQty: number;
+            /** Format: double */
+            availableQty: number;
+            /** Format: double */
+            unitPrice: number;
         };
         FactoryPurchasingSummaryDto: {
             /** Format: double */
@@ -19256,7 +20512,7 @@ export interface components {
             /** Format: double */
             availableQty: number;
             /** Format: double */
-            wac3Price: number;
+            latestPrice: number;
             /** Format: double */
             totalValue: number;
         };
@@ -19317,6 +20573,10 @@ export interface components {
             linkedDefectTicketCode?: string | null;
             linkedTicketCode?: string | null;
             issueFromGeneralWarehouse: boolean;
+            invoiceNumber?: string | null;
+            isInvoiced: boolean;
+            invoicedBy?: string | null;
+            invoicedAt?: string | null;
         };
         ImportItemDto: {
             productId: string;
@@ -20637,6 +21897,8 @@ export interface components {
             priceVarianceAmount: number;
             /** Format: double */
             priceVariancePercent?: number | null;
+            /** Format: int32 */
+            currentRevisionNumber: number;
         };
         PurchaseOrderDto: {
             code: string;
@@ -20690,6 +21952,8 @@ export interface components {
             priceVarianceAmount: number;
             /** Format: double */
             priceVariancePercent?: number | null;
+            /** Format: int32 */
+            currentRevisionNumber: number;
         };
         PurchaseOrderInstallmentDocumentDto: {
             /** Format: int32 */
@@ -20779,6 +22043,88 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        PurchaseOrderRevisionDto: {
+            /** Format: int32 */
+            id: number;
+            poCode: string;
+            /** Format: int32 */
+            revisionNumber: number;
+            status: string;
+            reason?: string | null;
+            /** Format: date */
+            orderDate?: string | null;
+            note?: string | null;
+            /** Format: double */
+            totalAmount: number;
+            /** Format: double */
+            previousTotalAmount: number;
+            lines: components["schemas"]["PurchaseOrderRevisionLineDto"][];
+            /** Format: uuid */
+            createdById?: string | null;
+            createdByName?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            submittedAt?: string | null;
+            /** Format: uuid */
+            l1ApprovedById?: string | null;
+            l1ApprovedByName?: string | null;
+            /** Format: date-time */
+            l1ApprovedAt?: string | null;
+            /** Format: uuid */
+            l2ApprovedById?: string | null;
+            l2ApprovedByName?: string | null;
+            /** Format: date-time */
+            l2ApprovedAt?: string | null;
+            /** Format: uuid */
+            rejectedById?: string | null;
+            rejectedByName?: string | null;
+            /** Format: date-time */
+            rejectedAt?: string | null;
+            rejectReason?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PurchaseOrderRevisionLineDto: {
+            /** Format: int32 */
+            poItemId?: number | null;
+            /** Format: int32 */
+            planLineId?: number | null;
+            materialCode?: string | null;
+            sku: string;
+            name: string;
+            spec?: string | null;
+            unit: string;
+            /** Format: double */
+            ordered: number;
+            /** Format: double */
+            received: number;
+            /** Format: double */
+            defected: number;
+            /** Format: double */
+            acceptedServiceQty: number;
+            /** Format: double */
+            poPrice: number;
+            /** Format: double */
+            estPrice: number;
+            /** Format: double */
+            kgPerUnit?: number | null;
+            /** Format: date */
+            expectedDeliveryDate?: string | null;
+            /** Format: int32 */
+            warrantyMonths: number;
+            warrantyAnchorType: string;
+            note?: string | null;
+            /** Format: double */
+            lineAmount: number;
+            /** Format: double */
+            prevOrdered?: number | null;
+            /** Format: double */
+            prevPoPrice?: number | null;
+            /** Format: double */
+            prevLineAmount?: number | null;
+            changeType: string;
+        };
         PurchasePaymentDocTypeDto: {
             /** Format: int32 */
             id: number;
@@ -20821,6 +22167,10 @@ export interface components {
             vatPercent?: number | null;
             /** Format: double */
             vatAmount: number;
+            vatScope: string;
+            vatLines?: components["schemas"]["PurchasePaymentVatLineDto"][] | null;
+            /** Format: double */
+            vatBasePercent?: number | null;
         };
         PurchasePaymentNextStageDto: {
             poCode: string;
@@ -20877,6 +22227,7 @@ export interface components {
             /** Format: int32 */
             totalStages: number;
             stages: components["schemas"]["PurchasePaymentPlanStageDto"][];
+            supplierName?: string | null;
         };
         PurchasePaymentPlanStageDto: {
             /** Format: int32 */
@@ -20887,6 +22238,17 @@ export interface components {
             amount: number;
             paymentStatus: string;
             paymentCode?: string | null;
+        };
+        PurchasePaymentVatLineDto: {
+            /** Format: int32 */
+            poItemId: number;
+            materialName: string;
+            /** Format: double */
+            preVatAmount: number;
+            /** Format: double */
+            vatRate?: number | null;
+            /** Format: double */
+            vatAmount: number;
         };
         PurchasePlanDetailDto: {
             code: string;
@@ -20934,6 +22296,8 @@ export interface components {
             targetScope: string;
             targetWarehouseId?: string | null;
             isUsed: boolean;
+            /** Format: int32 */
+            currentRevisionNumber: number;
         };
         PurchasePlanDto: {
             code: string;
@@ -20975,6 +22339,8 @@ export interface components {
             targetScope: string;
             targetWarehouseId?: string | null;
             isUsed: boolean;
+            /** Format: int32 */
+            currentRevisionNumber: number;
         };
         PurchasePlanImportColumnMapDto: {
             field: string;
@@ -21147,6 +22513,8 @@ export interface components {
             selectedKgPerUnit?: number | null;
             /** Format: double */
             factoryIssuedQty: number;
+            /** Format: double */
+            generalIssuedQty: number;
         };
         PurchasePlanLinePoDto: {
             poCode: string;
@@ -21194,6 +22562,136 @@ export interface components {
             itemCount: number;
             /** Format: date-time */
             createdAt: string;
+        };
+        PurchasePlanRevisionDto: {
+            /** Format: int32 */
+            id: number;
+            planCode: string;
+            /** Format: int32 */
+            revisionNumber: number;
+            status: string;
+            reason?: string | null;
+            note?: string | null;
+            /** Format: double */
+            budgetTotal: number;
+            /** Format: double */
+            previousBudgetTotal: number;
+            lines: components["schemas"]["PurchasePlanRevisionLineDto"][];
+            diffLines: components["schemas"]["PurchasePlanRevisionLineDiffDto"][];
+            /** Format: uuid */
+            createdById?: string | null;
+            createdByName?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            submittedById?: string | null;
+            submittedByName?: string | null;
+            /** Format: date-time */
+            submittedAt?: string | null;
+            /** Format: uuid */
+            l1ApprovedById?: string | null;
+            l1ApprovedByName?: string | null;
+            /** Format: date-time */
+            l1ApprovedAt?: string | null;
+            /** Format: uuid */
+            l2ApprovedById?: string | null;
+            l2ApprovedByName?: string | null;
+            /** Format: date-time */
+            l2ApprovedAt?: string | null;
+            /** Format: uuid */
+            rejectedById?: string | null;
+            rejectedByName?: string | null;
+            /** Format: date-time */
+            rejectedAt?: string | null;
+            rejectReason?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PurchasePlanRevisionLineDiffDto: {
+            changeType: string;
+            /** Format: int32 */
+            planLineId?: number | null;
+            materialCode?: string | null;
+            productName: string;
+            unit: string;
+            /** Format: double */
+            beforeQuantity?: number | null;
+            /** Format: double */
+            afterQuantity?: number | null;
+            /** Format: double */
+            beforeBudgetUnitPrice?: number | null;
+            /** Format: double */
+            afterBudgetUnitPrice?: number | null;
+            /** Format: double */
+            beforeBudgetAmount?: number | null;
+            /** Format: double */
+            afterBudgetAmount?: number | null;
+            beforeLineType?: string | null;
+            afterLineType?: string | null;
+            beforeLineNote?: string | null;
+            afterLineNote?: string | null;
+        };
+        PurchasePlanRevisionLineDto: {
+            /** Format: int32 */
+            planLineId?: number | null;
+            /** Format: int32 */
+            lineNo: number;
+            lineType: string;
+            systemName?: string | null;
+            category?: string | null;
+            materialCode?: string | null;
+            productName: string;
+            spec?: string | null;
+            description?: string | null;
+            unit: string;
+            /** Format: double */
+            quantity: number;
+            /** Format: double */
+            kgPerUnit?: number | null;
+            /** Format: double */
+            budgetUnitPrice?: number | null;
+            /** Format: double */
+            budgetAmount?: number | null;
+            /** Format: date */
+            requiredDate?: string | null;
+            /** Format: date */
+            expectedDeliveryDate?: string | null;
+            lineNote?: string | null;
+            /** Format: double */
+            orderedQty: number;
+            /** Format: double */
+            receivedQty: number;
+            /** Format: double */
+            defectQty: number;
+            /** Format: double */
+            factoryIssuedQty: number;
+            /** Format: double */
+            proposalKgPerUnit?: number | null;
+            /** Format: double */
+            proposalUnitPrice?: number | null;
+            /** Format: double */
+            proposalAmount?: number | null;
+            proposalSupplierName?: string | null;
+            proposalNote?: string | null;
+            proposalStatus?: string | null;
+            /** Format: double */
+            purchaseKgPerUnit?: number | null;
+            /** Format: double */
+            purchaseUnitPrice?: number | null;
+            /** Format: double */
+            purchaseAmount?: number | null;
+            purchaseSupplierName?: string | null;
+            purchaseNote?: string | null;
+            /** Format: double */
+            selectedUnitPrice?: number | null;
+            /** Format: double */
+            selectedKgPerUnit?: number | null;
+            /** Format: double */
+            selectedAmount?: number | null;
+            selectedSupplierName?: string | null;
+            selectionReason?: string | null;
+            /** Format: double */
+            generalIssuedQty: number;
         };
         PurchasePlanRevisionSummaryDto: {
             code: string;
@@ -21697,7 +23195,13 @@ export interface components {
         RejectPurchaseOrderRequest: {
             reason?: string | null;
         };
+        RejectPurchaseOrderRevisionRequest: {
+            reason?: string | null;
+        };
         RejectPurchasePlanRequest: {
+            reason?: string | null;
+        };
+        RejectPurchasePlanRevisionRequest: {
             reason?: string | null;
         };
         RejectSupplierPriceEntryRequest: {
@@ -21855,6 +23359,8 @@ export interface components {
             plannedExportQty: number;
             /** Format: double */
             pendingDefectQty: number;
+            /** Format: double */
+            actualExportQty: number;
         };
         StockMatrixRowDto: {
             materialCode: string;
@@ -21875,7 +23381,7 @@ export interface components {
             /** Format: double */
             factoryQty: number;
             /** Format: double */
-            factoryWac3Price: number;
+            factoryLatestPrice: number;
             /** Format: double */
             factoryValue: number;
         };
@@ -22722,6 +24228,8 @@ export interface components {
             isFactoryDirectIssue: boolean;
             /** Format: double */
             totalAmount: number;
+            exportPurpose?: string | null;
+            exportPurposeLabel?: string | null;
         };
         TransferItemDto: {
             productId: string;
@@ -22783,6 +24291,10 @@ export interface components {
         };
         UpdateDefectReasonRequest: {
             reason?: string | null;
+        };
+        UpdateImportInvoiceRequest: {
+            invoiceNumber?: string | null;
+            isInvoiced: boolean;
         };
         UpdateImportReceiptEvaluationRequest: {
             evaluation?: string | null;
@@ -22928,6 +24440,31 @@ export interface components {
             /** Format: int32 */
             supplierId?: number | null;
         };
+        UpdatePurchaseOrderRevisionLineRequest: {
+            /** Format: int32 */
+            poItemId?: number | null;
+            /** Format: int32 */
+            planLineId?: number | null;
+            /** Format: double */
+            qty: number;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: date */
+            expectedDeliveryDate?: string | null;
+            note?: string | null;
+            /** Format: int32 */
+            warrantyMonths: number;
+            warrantyAnchorType: string;
+            /** Format: double */
+            kgPerUnit?: number | null;
+        };
+        UpdatePurchaseOrderRevisionRequest: {
+            reason?: string | null;
+            /** Format: date */
+            orderDate?: string | null;
+            note?: string | null;
+            lines: components["schemas"]["UpdatePurchaseOrderRevisionLineRequest"][];
+        };
         UpdatePurchasePaymentDocTypeRequest: {
             name: string;
             description?: string | null;
@@ -22939,6 +24476,63 @@ export interface components {
             note?: string | null;
             status?: string | null;
             lines?: components["schemas"]["CreatePurchasePlanLineRequest"][] | null;
+        };
+        UpdatePurchasePlanRevisionLineRequest: {
+            /** Format: int32 */
+            planLineId?: number | null;
+            lineType?: string | null;
+            systemName?: string | null;
+            category?: string | null;
+            materialCode?: string | null;
+            productName: string;
+            spec?: string | null;
+            description?: string | null;
+            unit: string;
+            /** Format: double */
+            quantity: number;
+            /** Format: double */
+            kgPerUnit?: number | null;
+            /** Format: double */
+            budgetUnitPrice?: number | null;
+            /** Format: double */
+            budgetAmount?: number | null;
+            /** Format: date */
+            requiredDate?: string | null;
+            /** Format: date */
+            expectedDeliveryDate?: string | null;
+            lineNote?: string | null;
+            /** Format: double */
+            proposalKgPerUnit?: number | null;
+            /** Format: double */
+            proposalUnitPrice?: number | null;
+            /** Format: double */
+            proposalAmount?: number | null;
+            proposalSupplierName?: string | null;
+            proposalNote?: string | null;
+            proposalStatus?: string | null;
+            /** Format: double */
+            purchaseKgPerUnit?: number | null;
+            /** Format: double */
+            purchaseUnitPrice?: number | null;
+            /** Format: double */
+            purchaseAmount?: number | null;
+            purchaseSupplierName?: string | null;
+            purchaseNote?: string | null;
+            /** Format: double */
+            selectedUnitPrice?: number | null;
+            /** Format: double */
+            selectedKgPerUnit?: number | null;
+            /** Format: double */
+            selectedAmount?: number | null;
+            selectedSupplierName?: string | null;
+            selectionReason?: string | null;
+            /** Format: double */
+            generalIssuedQty: number;
+        };
+        UpdatePurchasePlanRevisionRequest: {
+            reason?: string | null;
+            note?: string | null;
+            lines: components["schemas"]["UpdatePurchasePlanRevisionLineRequest"][];
         };
         UpdatePurchaseWarrantyClaimProgressRequest: {
             status?: string | null;
@@ -23257,6 +24851,64 @@ export interface components {
             totalValue: number;
             status: string;
         };
+        WarehouseStockItemDto: {
+            materialCode: string;
+            materialName: string;
+            unit: string;
+            /** Format: double */
+            qty: number;
+        };
+        WmsAccountingStockRowDto: {
+            warehouseId: string;
+            warehouseName: string;
+            materialCode: string;
+            materialName: string;
+            unit: string;
+            /** Format: double */
+            openingQty: number;
+            /** Format: double */
+            openingValue: number;
+            /** Format: double */
+            importQty: number;
+            /** Format: double */
+            importValue: number;
+            /** Format: double */
+            exportQty: number;
+            /** Format: double */
+            exportValue: number;
+            /** Format: double */
+            closingQty: number;
+            /** Format: double */
+            closingValue: number;
+        };
+        WmsAccountingSummaryReportDto: {
+            /** Format: date */
+            dateFrom?: string | null;
+            /** Format: date */
+            dateTo?: string | null;
+            rows: components["schemas"]["WmsAccountingStockRowDto"][];
+        };
+        WmsCompanyTotalRowDto: {
+            materialCode: string;
+            materialName: string;
+            unit: string;
+            /** Format: double */
+            generalQty: number;
+            /** Format: double */
+            generalValue: number;
+            /** Format: double */
+            projectQty: number;
+            /** Format: double */
+            projectValue: number;
+            /** Format: double */
+            factoryQty: number;
+            /** Format: double */
+            factoryValue: number;
+            /** Format: double */
+            totalQty: number;
+            /** Format: double */
+            totalValue: number;
+        };
         WmsLowStockAlertDto: {
             projectCode: string;
             projectName: string;
@@ -23322,6 +24974,12 @@ export interface components {
             arrivalOverdueCount: number;
             /** Format: int32 */
             arrivalDueCount: number;
+            /** Format: int32 */
+            poShortageCount: number;
+            /** Format: int32 */
+            poDefectCount: number;
+            /** Format: int32 */
+            poCommentCount: number;
         };
         WmsPendingReportDto: {
             /** Format: int32 */
@@ -23340,6 +24998,59 @@ export interface components {
             date: string;
             createdBy: string;
             project?: string | null;
+        };
+        WmsProjectXntDetailRowDto: {
+            projectCode: string;
+            projectName: string;
+            approvedDate: string;
+            ticketCode: string;
+            materialCode: string;
+            materialName: string;
+            unit: string;
+            warehouseName: string;
+            sourceType: string;
+            /** Format: double */
+            importQty: number;
+            /** Format: double */
+            importUnitPrice: number;
+            /** Format: double */
+            importAmount: number;
+            /** Format: double */
+            exportQty: number;
+            /** Format: double */
+            exportUnitPrice: number;
+            /** Format: double */
+            exportAmount: number;
+            supplierName?: string | null;
+            invoiceNumber?: string | null;
+            exportPurpose?: string | null;
+            exportPurposeLabel?: string | null;
+        };
+        WmsProjectXntSummaryRowDto: {
+            projectCode: string;
+            projectName: string;
+            materialCode: string;
+            materialName: string;
+            unit: string;
+            sourceType: string;
+            importWarehouseName: string;
+            exportWarehouseName: string;
+            /** Format: double */
+            openingQty: number;
+            /** Format: double */
+            openingValue: number;
+            /** Format: double */
+            importQty: number;
+            /** Format: double */
+            importValue: number;
+            /** Format: double */
+            exportQty: number;
+            /** Format: double */
+            exportValue: number;
+            /** Format: double */
+            closingQty: number;
+            /** Format: double */
+            closingValue: number;
         };
         WmsStockReportRowDto: {
             projectCode: string;

@@ -29,8 +29,7 @@ export default function ImportCreateModal(props: ImportCreateModalProps) {
     poLocked = false, title, poLoading = false, poPreviewLines = [], editAttachments = [],
     isEvidencePending = false, onUploadEditAttachment, onDeleteEditAttachment,
     onDownloadEditAttachment, canApprove = false, onApprove, isApproving = false,
-    allowWarehouseSourcePicker = false, issueFromGeneralWarehouse = false,
-    onIssueFromGeneralWarehouseChange, getQtyCap,
+    issueFromGeneralWarehouse = false, getQtyCap,
   } = props;
   const canViewPrices = useCanViewWmsPrices();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -200,9 +199,7 @@ export default function ImportCreateModal(props: ImportCreateModalProps) {
           onReferenceCodeChange={onReferenceCodeChange}
           note={note}
           onNoteChange={onNoteChange}
-          allowWarehouseSourcePicker={allowWarehouseSourcePicker}
           issueFromGeneralWarehouse={issueFromGeneralWarehouse}
-          onIssueFromGeneralWarehouseChange={onIssueFromGeneralWarehouseChange}
         />
 
         <div className="space-y-2">

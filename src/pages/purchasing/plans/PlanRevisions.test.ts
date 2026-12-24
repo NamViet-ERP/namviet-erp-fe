@@ -312,7 +312,7 @@ describe('Plan Revisions UI', () => {
     expect(text).toContain('110.000.000');
     expect(text).toContain('+10.000.000');
     expect(text).toContain('Đã đặt: 6');
-    expect(text).toContain('Xuất NM: 2');
+    expect(text).toContain('Cấp VT phụ: 2');
     expect(text).toContain('Tối thiểu: 8');
     expect(text).toContain('Sửa');
     expect(text).toContain('Giữ nguyên');
@@ -348,6 +348,83 @@ describe('Plan Revisions UI', () => {
     expect(dialog.querySelectorAll('tbody tr')).toHaveLength(4);
     const expandBtns = dialog.querySelectorAll('tbody button[aria-expanded]');
     expect(expandBtns[2]?.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('PlanRevisionModal accounts for generalIssuedQty in minimum qty floor and locks row deletion when generalIssuedQty > 0', async () => {
+    const rev = makeRevision({
+      status: 'draft',
+      lines: [
+        {
+          planLineId: 101,
+          lineNo: 1,
+          lineType: 'material',
+          materialCode: 'VT-THEP-I300',
+          productName: 'Thép hình I300',
+          unit: 'Cây',
+          quantity: 15,
+          budgetUnitPrice: 5_000_000,
+          budgetAmount: 75_000_000,
+          orderedQty: 6,
+          receivedQty: 4,
+          defectQty: 0,
+          factoryIssuedQty: 2,
+          generalIssuedQty: 3,
+        },
+        {
+          planLineId: 102,
+          lineNo: 2,
+          lineType: 'material',
+          materialCode: 'VT-BULONG-M16',
+          productName: 'Bu lông M16',
+          unit: 'Bộ',
+          quantity: 10,
+          budgetUnitPrice: 1_000_000,
+          budgetAmount: 10_000_000,
+          orderedQty: 0,
+          receivedQty: 0,
+          defectQty: 0,
+          factoryIssuedQty: 0,
+          generalIssuedQty: 4,
+        },
+      ],
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PlanRevisionModal, {
+            isOpen: true,
+            planCode: 'KHMH-2026-014',
+            kind: 'plan',
+            revision: rev,
+            canUpdate: true,
+            canSubmit: false,
+            canApproveL1: false,
+            canApproveL2: false,
+            canReject: false,
+            onClose: vi.fn(),
+          }),
+        ),
+      );
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    const text = dialog.textContent ?? '';
+    // Line 101: 6 + 2 + 3 = 11
+    expect(text).toContain('Đã đặt: 6');
+    expect(text).toContain('Cấp VT phụ: 2');
+    expect(text).toContain('Cấp Kho tồn: 3');
+    expect(text).toContain('Tối thiểu: 11');
+    // Line 102: orderedQty=0, generalIssuedQty=4 -> min=4 and deletion locked
+    expect(text).toContain('Cấp Kho tồn: 4');
+    expect(text).toContain('Tối thiểu: 4');
+
+    const deleteGenOnlyBtn = dialog.querySelector(
+      'button[aria-label="Xóa dòng Bu lông M16"]',
+    ) as HTMLButtonElement;
+    expect(deleteGenOnlyBtn.disabled).toBe(true);
   });
 
   it('PlanRevisionModal validates empty reason on submit and quantity below execution floor on save', async () => {

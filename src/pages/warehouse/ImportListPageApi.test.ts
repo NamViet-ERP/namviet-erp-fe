@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Import } from '../../types';
 import { queryKeys } from '../../services/queryKeys';
+import { apiClient, saveBlob } from '../../lib/apiClient';
 import { importsService } from '../../services/importsService';
 import { projectsService } from '../../services/projectsService';
 import ImportListPageRoute from './ImportListPageApi';
@@ -30,8 +31,21 @@ vi.mock('../../services/importsService', () => ({
     unapprove: vi.fn(),
     remove: vi.fn(),
     clearAll: vi.fn(),
+    updateInvoice: vi.fn(),
   },
 }));
+
+vi.mock('../../lib/apiClient', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../lib/apiClient')>();
+  return {
+    ...actual,
+    apiClient: {
+      ...actual.apiClient,
+      getBlob: vi.fn(),
+    },
+    saveBlob: vi.fn(),
+  };
+});
 
 vi.mock('../../services/projectsService', () => ({
   projectsService: {
@@ -93,6 +107,8 @@ describe('ImportListPageApi deep-link', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     showToastMock.mockReset();
+    vi.mocked(apiClient.getBlob).mockResolvedValue(new Blob(['xlsx'], { type: 'application/octet-stream' }));
+    vi.mocked(saveBlob).mockResolvedValue(true);
     vi.mocked(importsService.list).mockResolvedValue(sampleImports);
     vi.mocked(projectsService.list).mockResolvedValue({
       items: [],
@@ -193,5 +209,100 @@ describe('ImportListPageApi deep-link', () => {
     expect(toastMessage).not.toContain('Nguyễn Văn Hùng');
     expect(toastMessage).not.toContain('Trần Thủ Kho');
     expect(toastMessage).not.toContain('bởi người khác');
+  });
+
+  it('displays Số hóa đơn and invoice badges, filters by Lọc trạng thái hóa đơn, and passes status/search/isInvoiced to Excel export', async () => {
+    vi.mocked(importsService.list).mockResolvedValue([
+      ...sampleImports,
+      {
+        ...sampleImports[0],
+        id: 'imp-40',
+        voucherCode: 'NK-0040',
+        status: 'approved',
+        warehouseApproval: 'approved',
+        approvedBy: 'Trần Thủ Kho',
+        invoiceNumber: 'HD-2026-040',
+        isInvoiced: true,
+      },
+      {
+        ...sampleImports[0],
+        id: 'imp-41',
+        voucherCode: 'NK-0041',
+        status: 'approved',
+        warehouseApproval: 'approved',
+        approvedBy: 'Trần Thủ Kho',
+        invoiceNumber: '',
+        isInvoiced: false,
+      },
+    ]);
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(MemoryRouter, null, createElement(ImportListPageRoute)),
+        ),
+      );
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+
+    expect(container.textContent).toContain('Số hóa đơn');
+    expect(container.textContent).toContain('HD-2026-040');
+    expect(container.textContent).toContain('Đã xuất hóa đơn');
+    expect(container.textContent).toContain('Chưa xuất HĐ');
+
+    // Filter to invoiced only
+    const invoicedPill = [...container.querySelectorAll('[aria-label="Lọc trạng thái hóa đơn"] button')].find(
+      b => b.textContent?.trim() === 'Đã xuất hóa đơn',
+    ) as HTMLButtonElement;
+    expect(invoicedPill).toBeDefined();
+    await act(async () => {
+      invoicedPill.click();
+    });
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(container.textContent).toContain('NK-0040');
+
+    // Export Excel carries status, search, and isInvoiced params
+    const approvedTab = [...container.querySelectorAll('button')].find(b =>
+      b.textContent?.replace(/\s+/g, ' ').trim().startsWith('Nhập thực tế'),
+    ) as HTMLButtonElement;
+    expect(approvedTab).toBeDefined();
+    await act(async () => {
+      approvedTab.click();
+    });
+
+    const searchInput = container.querySelector('input[placeholder*="số hóa đơn"]') as HTMLInputElement;
+    expect(searchInput).not.toBeNull();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(searchInput, 'HD-2026-040');
+      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      searchInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    const exportBtn = [...container.querySelectorAll('button')].find(b =>
+      b.textContent?.includes('Xuất Excel'),
+    ) as HTMLButtonElement;
+    expect(exportBtn).toBeDefined();
+    await act(async () => {
+      exportBtn.click();
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+
+    expect(apiClient.getBlob).toHaveBeenCalledWith(
+      '/api/imports/export',
+      expect.objectContaining({
+        status: 'approved',
+        search: 'HD-2026-040',
+        isInvoiced: 'true',
+      }),
+    );
+    expect(saveBlob).toHaveBeenCalledTimes(1);
+    expect(showToastMock).toHaveBeenCalledWith('success', 'Đã xuất file Excel.');
   });
 });

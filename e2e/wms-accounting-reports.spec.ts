@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { expect, test, type Page } from '@playwright/test';
 import {
   cancelStocktake,
@@ -12,8 +13,7 @@ import {
   pickFirstAutocomplete,
 } from './helpers/ui';
 
-const SCRATCH_DIR =
-  'C:\\Users\\Andrew\\.gemini\\antigravity\\brain\\ffc262c6-0958-442a-be5f-b7654747653e\\scratch';
+const SCRATCH_DIR = process.env.PLAYWRIGHT_OUTPUT_DIR || 'test-results/wms-accounting';
 
 function attachErrorTrackers(page: Page) {
   const consoleErrors: string[] = [];
@@ -35,7 +35,7 @@ function attachErrorTrackers(page: Page) {
 }
 
 test.describe('WMS Accounting XNT Reports & Company Warehouse Stocktake', () => {
-  test('accounting XNT 3-tab report, source filter, 3-sheet xlsx export, and desktop/mobile screenshots', async ({
+  test('accounting XNT 4-tab report, source filter, 4-sheet xlsx export, and desktop/mobile screenshots', async ({
     page,
   }) => {
     fs.mkdirSync(SCRATCH_DIR, { recursive: true });
@@ -61,18 +61,18 @@ test.describe('WMS Accounting XNT Reports & Company Warehouse Stocktake', () => 
       fullPage: true,
     });
 
-    // Tab 2: Tổng XNT dự án
+    // Tab 2: Tổng Xuất – Nhập – Tồn dự án
     const projectSummaryPromise = page.waitForResponse(
       res =>
         res.url().includes('/api/warehouse/reports/project-summary') &&
         res.request().method() === 'GET',
     );
-    await page.getByRole('button', { name: 'Tổng XNT dự án', exact: true }).click();
+    await page.getByRole('button', { name: 'Tổng Xuất – Nhập – Tồn dự án', exact: true }).click();
     const projectSummaryRes = await projectSummaryPromise;
     expect(projectSummaryRes.status()).toBe(200);
 
     // Source Type pill transitions
-    const sourceFilterGroup = page.getByRole('group', { name: 'Lọc nguồn vật tư XNT' });
+    const sourceFilterGroup = page.getByRole('group', { name: 'Lọc nguồn vật tư Xuất – Nhập – Tồn' });
     for (const pillLabel of ['Qua kho', 'Đưa thẳng công trình']) {
       const filterResPromise = page.waitForResponse(
         res =>
@@ -91,19 +91,39 @@ test.describe('WMS Accounting XNT Reports & Company Warehouse Stocktake', () => 
     await allBtn.click();
     await expect(allBtn).toHaveAttribute('aria-pressed', 'true');
 
-    // Tab 3: Chi tiết XNT dự án
+    // Tab 3: Chi tiết Xuất – Nhập – Tồn dự án
     const projectDetailPromise = page.waitForResponse(
       res =>
         res.url().includes('/api/warehouse/reports/project-detail') &&
         res.request().method() === 'GET',
     );
-    await page.getByRole('button', { name: 'Chi tiết XNT dự án', exact: true }).click();
+    await page.getByRole('button', { name: 'Chi tiết Xuất – Nhập – Tồn dự án', exact: true }).click();
     const projectDetailRes = await projectDetailPromise;
     expect(projectDetailRes.status()).toBe(200);
 
-    // Export 3-sheet .xlsx
+    // Tab 4: Tổng hợp Kho tổng
+    const companyTotalPromise = page.waitForResponse(
+      res =>
+        res.url().includes('/api/warehouse/reports/company-total') &&
+        res.request().method() === 'GET',
+    );
+    await page.getByRole('button', { name: 'Tổng hợp Kho tổng', exact: true }).click();
+    const companyTotalRes = await companyTotalPromise;
+    expect(companyTotalRes.status()).toBe(200);
+    for (const colHeader of [
+      'Kho tồn',
+      'Kho dự án',
+      'Kho vật tư phụ',
+      'Tổng tồn (Kho tổng)',
+    ]) {
+      await expect(
+        page.getByRole('columnheader', { name: colHeader, exact: true }),
+      ).toBeVisible();
+    }
+
+    // Export 4-sheet .xlsx
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Xuất Excel (3 sheet)' }).click();
+    await page.getByRole('button', { name: 'Xuất Excel (4 sheet)' }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.xlsx$/i);
 
@@ -180,7 +200,7 @@ test.describe('WMS Accounting XNT Reports & Company Warehouse Stocktake', () => 
       expect(createdId).toBeTruthy();
 
       const row = page.locator('tr', { has: page.getByRole('cell', { name: voucherCode! }) });
-      await expect(row.getByText('Kho vật tư phụ', { exact: true })).toBeVisible();
+      await expect(row.getByText('Kho vật tư phụ', { exact: true }).first()).toBeVisible();
 
       await page.screenshot({
         path: path.join(SCRATCH_DIR, 'e2e_stocktake_desktop.png'),

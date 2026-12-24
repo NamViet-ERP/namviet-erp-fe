@@ -333,6 +333,7 @@ describe('OperationsProjectDetailPage', () => {
     expect(container.textContent).toContain('Nguyễn Văn Hùng');
     expect(container.textContent).toContain('Trần Minh Tuấn');
     expect(container.textContent).toContain('Phạm Thị Lan');
+    await waitFor(() => Boolean(container.textContent?.includes('Chậm bàn giao mặt bằng trụ T4')));
     expect(container.textContent).toContain('Chậm bàn giao mặt bằng trụ T4');
 
     // Budget tab

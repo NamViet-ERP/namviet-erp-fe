@@ -110,6 +110,12 @@ export function useExportListController(
   const canCancelPendingExport = isAdmin || has('wms.exports.cancel_pending');
   const canDeleteExport = canDeleteDraftExport || canCancelPendingExport;
   const canApproveImport = has('wms.imports.approve') || has('wms.exports.approve');
+  const canUpdateDirectEvidence =
+    isAdmin
+    || has('wms.exports.update')
+    || has('wms.exports.approve')
+    || has('wms.imports.approve')
+    || has('wms.imports.update');
   const canBypassEvidence =
     isAdmin || has('wms.exports.approve_without_evidence') || has('wms.imports.approve_without_evidence');
   const canViewPrices = useCanViewWmsPrices();
@@ -701,7 +707,7 @@ export function useExportListController(
     frozenByProjectCode,
     createMutation, updateMutation, approveMutation, unapproveMutation, submitMutation, deleteMutation,
     approveImportMutation, unapproveImportMutation,
-    canDeleteDraftExport, canCancelPendingExport, canDeleteExport, canApproveImport, canBypassEvidence, canViewPrices,
+    canDeleteDraftExport, canCancelPendingExport, canDeleteExport, canApproveImport, canUpdateDirectEvidence, canBypassEvidence, canViewPrices,
     kindTabs, tabs, filtered, totalPages, paginated,
     materialUnit, resetForm, projectName,
     handleCreate, handleUpdate, openEdit, handleSubmit, handleApprove, handleUnapprove, handleConfirmDelete, openDetail,

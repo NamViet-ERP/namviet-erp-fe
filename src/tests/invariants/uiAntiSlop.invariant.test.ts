@@ -23,4 +23,57 @@ describe('Living Invariant 3: UI Anti-Slop & Text Wrapping Standards', () => {
     expect(content).not.toMatch(/Kho\s*\n\s*Dự\s*\n\s*Án/);
     expect(content).not.toMatch(/Kho\s*\n\s*Tổng/);
   });
+
+  it('CSS nth-child column-width rules align with current column counts in PurchasePlanCreateLinesTable, EstimateLinesEditor, PurchasePlanDetailLinesTable, and TransferCreateModal', () => {
+    const detailCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/modules/purchasing/detail-and-forms.css'),
+      'utf-8',
+    );
+    const voucherCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/voucher-forms.css'),
+      'utf-8',
+    );
+    const estimateCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/modules/purchasing/pricebook-estimates-rfq.css'),
+      'utf-8',
+    );
+    const wmsPanelsCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/components/wms-panels-trees.css'),
+      'utf-8',
+    );
+
+    // 1. PurchasePlanCreateLinesTable (10 cols: min-width 1328px, 2>=17.5rem, 5=9.75rem, 6=11rem, 7=11rem, 8=11.5rem, 9-10=3.25rem)
+    expect(detailCss).toMatch(/\.pur-create-plan__table\s*\{[^}]*min-width:\s*1328px;/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(2\)[^}]*min-width:\s*17\.5rem/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(5\)[^}]*width:\s*9\.75rem/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(6\)[^}]*width:\s*11rem/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(7\)[^}]*width:\s*11rem/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(8\)[^}]*width:\s*11\.5rem/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(9\),[\s\S]*?:nth-child\(10\)[^}]*width:\s*3\.25rem/);
+    expect(voucherCss).toMatch(/\.form-table\.pur-create-plan__table[^{]*?:nth-child\(9\),[^{]*?:nth-child\(10\)[^}]*width:\s*3\.25rem/);
+    expect(voucherCss).not.toMatch(/\.form-table\.pur-create-plan__table[^{]*?:nth-child\([78]\)/);
+
+    // 2. EstimateLinesEditor (6 cols: min-width 924px, 3=9.75rem, 4=11rem, 5=Giá dự toán, 6=Xóa)
+    expect(estimateCss).toMatch(/\.pur-estimate-edit__table\s*\{[^}]*min-width:\s*924px;/);
+    expect(estimateCss).toMatch(/\.pur-estimate-edit__table[\s\S]*?:nth-child\(3\)[^}]*width:\s*9\.75rem/);
+    expect(estimateCss).toMatch(/\.pur-estimate-edit__table[\s\S]*?:nth-child\(4\)[^}]*width:\s*11rem/);
+    expect(estimateCss).toMatch(/\.pur-estimate-edit__table[\s\S]*?:nth-child\(5\)\s*\{\s*width:\s*12rem/);
+    expect(estimateCss).toMatch(/\.pur-estimate-edit__table[\s\S]*?:nth-child\(6\)\s*\{\s*width:\s*3\.5rem/);
+    expect(estimateCss).toMatch(/\.pur-estimate-edit__table\s+tbody\s+\.table-cell:nth-child\(5\)\s*\{\s*overflow:\s*visible;/);
+    expect(estimateCss).not.toMatch(/\.pur-estimate-edit__table\s+tbody\s+\.table-cell:nth-child\(3\)/);
+
+    // 3. PurchasePlanDetailLinesTable (33 cols: 11=Ghi chú, 23=Lý do chọn)
+    expect(detailCss).toMatch(/\.pur-erp__table--plan\s+td:nth-child\(11\)/);
+    expect(detailCss).toMatch(/\.pur-erp__table--plan\s+td:nth-child\(23\)/);
+    expect(detailCss).not.toMatch(/\.pur-erp__table--plan\s+td:nth-child\(10\)/);
+    expect(detailCss).not.toMatch(/\.pur-erp__table--plan\s+td:nth-child\(22\)/);
+
+    // 4. TransferCreateModal (.import-items-table--transfer: semantic col widths + :last-child action col)
+    expect(wmsPanelsCss).toMatch(/\.import-items-table--transfer\.import-items-table--transfer-priced\s*\{\s*min-width:\s*1040px;\s*\}/);
+    expect(wmsPanelsCss).toMatch(/\.import-items-table--transfer\s+\.import-transfer-col-avail\s*\{\s*width:\s*11rem;\s*min-width:\s*11rem;\s*\}/);
+    expect(wmsPanelsCss).toMatch(/\.import-items-table--transfer\s+\.import-transfer-col-price\s*\{\s*width:\s*10\.5rem;\s*min-width:\s*10\.5rem;\s*\}/);
+    expect(wmsPanelsCss).toMatch(/\.import-items-table--transfer\s+\.import-transfer-col-phase\s*\{\s*width:\s*11\.5rem;\s*min-width:\s*11\.5rem;\s*\}/);
+    expect(wmsPanelsCss).toMatch(/\.import-items-table--transfer\s+:is\(th,\s*td\):last-child\s*\{\s*width:\s*40px;\s*\}/);
+    expect(wmsPanelsCss).not.toMatch(/\.import-items-table--transfer\s+:is\(th,\s*td\):nth-child\(6\)/);
+  });
 });

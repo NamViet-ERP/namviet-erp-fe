@@ -31,10 +31,7 @@ export interface ImportCreateHeaderFieldsProps {
   onReferenceCodeChange: (code: string) => void;
   note: string;
   onNoteChange: (note: string) => void;
-  /** Xuất thẳng trên PO: mở chọn nguồn kho dự án / kho trung tâm. */
-  allowWarehouseSourcePicker?: boolean;
   issueFromGeneralWarehouse?: boolean;
-  onIssueFromGeneralWarehouseChange?: (value: boolean) => void;
 }
 
 export default function ImportCreateHeaderFields({
@@ -60,9 +57,7 @@ export default function ImportCreateHeaderFields({
   onReferenceCodeChange,
   note,
   onNoteChange,
-  allowWarehouseSourcePicker = false,
   issueFromGeneralWarehouse = false,
-  onIssueFromGeneralWarehouseChange,
 }: ImportCreateHeaderFieldsProps) {
   return (
     <>
@@ -102,34 +97,18 @@ export default function ImportCreateHeaderFields({
             )}
           </FormField>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {allowWarehouseSourcePicker ? (
-              <FormField label="Nguồn hàng" required error={errors?.projectCode}>
-                <select
-                  className="form-input"
-                  value={issueFromGeneralWarehouse ? 'general' : 'project'}
-                  onChange={e => onIssueFromGeneralWarehouseChange?.(e.target.value === 'general')}
-                  aria-label="Nguồn hàng"
-                >
-                  <option value="project">
-                    {projectLabel ? `Kho dự án (từ PO) - ${projectLabel}` : 'Kho dự án (từ PO)'}
-                  </option>
-                  <option value="general">Kho trung tâm</option>
-                </select>
-              </FormField>
-            ) : (
-              <FormField
-                label={selectedPo?.targetScope === 'factory' ? 'Kho nhận (từ PO)' : 'Kho dự án (từ PO)'}
-                required
-                error={errors?.projectCode}
-              >
-                <input
-                  className="form-input"
-                  value={projectLabel}
-                  readOnly
-                  placeholder="Chọn PO để tự điền kho nhận"
-                />
-              </FormField>
-            )}
+            <FormField
+              label={selectedPo?.targetScope === 'factory' ? 'Kho nhận (từ PO)' : 'Kho dự án (từ PO)'}
+              required
+              error={errors?.projectCode}
+            >
+              <input
+                className="form-input"
+                value={projectLabel}
+                readOnly
+                placeholder="Chọn PO để tự điền kho nhận"
+              />
+            </FormField>
             {issueFromGeneralWarehouse ? null : (
               <FormField label="Nhà cung cấp (từ PO)">
                 <input
@@ -182,20 +161,6 @@ export default function ImportCreateHeaderFields({
               Vật tư theo phiếu PO — tick dòng và chỉnh <strong className="text-[var(--md-on-surface)]">SL dự kiến</strong>.
               Không thêm vật tư ngoài PO.
             </>
-          ) : allowWarehouseSourcePicker ? (
-            issueFromGeneralWarehouse ? (
-              <>
-                Nguồn <strong className="text-[var(--md-on-surface)]">kho trung tâm</strong>: SL theo tồn khả dụng trung tâm.
-                Khả dụng trung tâm = 0 là hết hàng - không chọn và không tăng SL.
-                Tạm thời chỉ ghi số lượng, chưa lấy đơn giá.
-                Duyệt trừ kho trung tâm, không đổi Đã nhận / Còn lại trên PO.
-              </>
-            ) : (
-              <>
-                Nguồn <strong className="text-[var(--md-on-surface)]">kho dự án (từ PO)</strong>: SL theo Còn lại.
-                Duyệt tăng Đã nhận như nhập kho.
-              </>
-            )
           ) : (
             <>
               Chọn PO trước — kho dự án và NCC lấy từ PO.

@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PurchasePlanLineApiDto } from '../../../types/api/purchasingApi';
+import { buildCompanyAvailabilityMap } from '../../../hooks/useCompanyAvailability';
 import { CreatePoLinePicker } from './CreatePoLinePicker';
 import { computePoLineAmount, planKgPerUnitOf, planUnitPriceOf, supplierOf, unitPriceOf } from './poDetailHelpers';
 
@@ -610,5 +611,58 @@ describe('CreatePoLinePicker', () => {
 
     expect(container.textContent).toContain('128.091.684');
     expect(summaryStrip?.textContent).toContain('Tổng tiền PO: 128.211.684');
+  });
+
+  it('renders Khả dụng Kho tồn and Khả dụng Kho VT phụ columns right before Còn lại when availabilityByCode is passed', () => {
+    const line1 = makeLine({ id: 401, materialCode: 'VT-THEP-I300', productName: 'Thép hình I300' });
+    const line2 = makeLine({ id: 402, materialCode: 'VT-CHUA-CO', productName: 'Vật tư chưa có tồn' });
+    const availabilityByCode = buildCompanyAvailabilityMap([
+      { materialCode: 'VT-THEP-I300', generalAvailableQty: 42, factoryAvailableQty: 18 },
+    ]);
+
+    act(() => {
+      root.render(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(CreatePoLinePicker, {
+            planCode: 'KHMH-2026-014',
+            planLoading: false,
+            supplierName: 'Công ty Cổ phần Thép Hòa Phát',
+            availabilityByCode,
+            supplierLines: [line1, line2],
+            visibleSupplierLines: [line1, line2],
+            productSearch: '',
+            onProductSearchChange: vi.fn(),
+            selectedLineIds: [],
+            qtyByLine: {},
+            onQtyChange: vi.fn(),
+            unitPriceByLine: {},
+            onUnitPriceChange: vi.fn(),
+            warrantyMonthsByLine: {},
+            onWarrantyMonthsChange: vi.fn(),
+            warrantyAnchorByLine: {},
+            onWarrantyAnchorChange: vi.fn(),
+            allVisibleSelected: false,
+            someVisibleSelected: false,
+            onToggleLine: vi.fn(),
+            onToggleSelectAllVisible: vi.fn(),
+          }),
+        ),
+      );
+    });
+
+    const headers = [...container.querySelectorAll('thead th')].map(th => th.textContent?.trim());
+    const genIdx = headers.indexOf('Khả dụng Kho tồn');
+    const facIdx = headers.indexOf('Khả dụng Kho VT phụ');
+    const remIdx = headers.indexOf('Còn lại');
+    expect(genIdx).toBeGreaterThan(-1);
+    expect(facIdx).toBe(genIdx + 1);
+    expect(remIdx).toBe(facIdx + 1);
+
+    const rows = [...container.querySelectorAll('tbody tr')];
+    expect(rows[0]?.textContent).toContain('42');
+    expect(rows[0]?.textContent).toContain('18');
+    expect(rows[1]?.textContent).toContain('—');
   });
 });

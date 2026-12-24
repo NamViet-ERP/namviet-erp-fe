@@ -65,6 +65,13 @@ export function buildExportPrintPayload(
 }
 
 export function buildTransferPrintPayload(transfer: Transfer): VoucherPrintPayload {
+  const purposeLabel =
+    transfer.exportPurposeLabel?.trim()
+    || (transfer.exportPurpose === 'che_tao'
+      ? 'CHẾ TẠO'
+      : transfer.exportPurpose === 'lap_dat'
+        ? 'LẮP ĐẶT'
+        : '');
   return {
     title: 'Phiếu chuyển kho',
     voucherCode: transfer.voucherCode,
@@ -74,6 +81,7 @@ export function buildTransferPrintPayload(transfer: Transfer): VoucherPrintPaylo
       { label: 'Kho đích', value: transfer.toWarehouseName || '—' },
       { label: 'Dự án nguồn', value: transfer.projectName || transfer.project || '—' },
       { label: 'Dự án đích', value: transfer.toProjectName || transfer.toProject || '—' },
+      ...(purposeLabel ? [{ label: 'Mục đích xuất', value: purposeLabel }] : []),
       { label: 'Người lập', value: transfer.createdBy || '—' },
       { label: 'Ghi chú', value: transfer.note || '—' },
     ],

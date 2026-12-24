@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Export } from '../../types';
 import { exportsService } from '../../services/exportsService';
+import { importsService } from '../../services/importsService';
 import { materialsService } from '../../services/materialsService';
 import { projectsService } from '../../services/projectsService';
 import { stocktakesService } from '../../services/stocktakesService';
@@ -21,6 +22,21 @@ vi.mock('../../services/exportsService', () => ({
     update: vi.fn(),
     approve: vi.fn(),
     submit: vi.fn(),
+    downloadExcel: vi.fn(),
+  },
+}));
+
+vi.mock('../../services/importsService', () => ({
+  importsService: {
+    list: vi.fn(),
+    getById: vi.fn(),
+    approve: vi.fn(),
+    unapprove: vi.fn(),
+    uploadAttachment: vi.fn(),
+    deleteAttachment: vi.fn(),
+    downloadAttachment: vi.fn(),
+    updateEvaluation: vi.fn(),
+    updateInvoice: vi.fn(),
   },
 }));
 
@@ -55,6 +71,10 @@ vi.mock('../../lib/apiClient', async importOriginal => {
   };
 });
 
+const { grantedPermissions } = vi.hoisted(() => ({
+  grantedPermissions: new Set<string>(),
+}));
+
 vi.mock('../../auth/AuthProvider', () => ({
   useSession: () => ({
     user: { id: 'usr-tk', username: 'thukho.minh', role: 'storekeeper' },
@@ -65,7 +85,7 @@ vi.mock('../../auth/AuthProvider', () => ({
 
 vi.mock('../../hooks/usePermission', () => ({
   usePermission: () => ({
-    has: () => true,
+    has: (perm: string) => grantedPermissions.size === 0 || grantedPermissions.has(perm),
   }),
 }));
 
@@ -155,8 +175,10 @@ describe('ExportListPageApi characterization', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.clearAllMocks();
+    grantedPermissions.clear();
 
     vi.mocked(exportsService.list).mockResolvedValue(sampleExports);
+    vi.mocked(exportsService.downloadExcel).mockResolvedValue(true);
     vi.mocked(materialsService.list).mockResolvedValue({
       items: [],
       totalCount: 0,
@@ -359,5 +381,94 @@ describe('ExportListPageApi characterization', () => {
       await new Promise(resolve => setTimeout(resolve, 20));
     });
     expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('downloads per-voucher Excel from ExportDetailModal and guards success toast on download return value', async () => {
+    await renderPage();
+
+    const approvedRow = [...container.querySelectorAll('tbody tr')].find(tr =>
+      tr.textContent?.includes('XK-2026-013'),
+    ) as HTMLTableRowElement;
+    expect(approvedRow).toBeDefined();
+    await act(async () => {
+      approvedRow.click();
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.textContent).toContain('XK-2026-013');
+
+    const excelBtn = [...dialog.querySelectorAll('button')].find(
+      b => b.textContent?.includes('Xuất Excel'),
+    ) as HTMLButtonElement;
+    expect(excelBtn).toBeDefined();
+
+    await act(async () => {
+      excelBtn.click();
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(exportsService.downloadExcel).toHaveBeenCalledWith('exp-3', 'XK-2026-013');
+    expect(showToast).toHaveBeenCalledWith('success', 'Đã xuất Excel XK-2026-013.');
+
+    vi.mocked(showToast).mockClear();
+    vi.mocked(exportsService.downloadExcel).mockResolvedValueOnce(false);
+    await act(async () => {
+      excelBtn.click();
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(showToast).not.toHaveBeenCalledWith('success', expect.anything());
+  });
+
+  it('allows export updater/approver without wms.imports.* to open directImport, update evidence, and keeps GTGT invoice hidden without wms.imports.invoice', async () => {
+    grantedPermissions.add('wms.exports.view');
+    grantedPermissions.add('wms.exports.update');
+    grantedPermissions.add('wms.exports.approve');
+
+    vi.mocked(importsService.getById).mockResolvedValue({
+      id: 'imp-direct-52',
+      voucherCode: 'NK-2026-052',
+      date: '25/11/2026',
+      createdAt: '2026-11-25T09:15:00.000Z',
+      supplier: 'Công ty Thép Hòa Phát',
+      referenceCode: 'PO-2026-052',
+      totalValue: 25_000_000,
+      status: 'pending',
+      warehouseApproval: 'pending',
+      approvedBy: '',
+      warehouseKeeper: 'Lê Thị Thu Hà',
+      createdBy: 'Lê Thị Thu Hà',
+      note: 'Xuất thẳng từ NCC ra công trường',
+      warehouseId: 'WH-VSIP3',
+      project: 'DA-VSIP3',
+      isDirectProcurement: true,
+      items: [
+        { lineId: 501, productId: 'VT-ONG-D114', sku: 'VT-ONG-D114', name: 'Ống thép đúc D114', qty: 50, plannedQty: 50, unit: 'Mét', unitPrice: 500_000 },
+      ],
+      attachments: [],
+    });
+
+    await renderPage();
+
+    const directRow = [...container.querySelectorAll('tbody tr')].find(tr =>
+      tr.textContent?.includes('XK-2026-012'),
+    ) as HTMLTableRowElement;
+    expect(directRow).toBeDefined();
+    await act(async () => {
+      directRow.click();
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.textContent).toContain('NK-2026-052');
+    expect(dialog.textContent).toContain('Duyệt thực tế');
+    expect(dialog.querySelector('textarea')).not.toBeNull();
+    expect(dialog.textContent).not.toContain('Thông tin hóa đơn GTGT');
   });
 });

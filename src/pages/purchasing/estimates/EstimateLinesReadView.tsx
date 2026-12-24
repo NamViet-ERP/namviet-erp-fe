@@ -1,5 +1,10 @@
 import StatusBadge from '../../../components/ui/StatusBadge';
 import TableShell from '../../../components/ui/TableShell';
+import {
+  lookupCompanyAvailability,
+  type CompanyAvailabilityMap,
+} from '../../../hooks/useCompanyAvailability';
+import { fmtStockQty } from '../../../lib/wms/stockQtyFormat';
 import type {
   PurchaseEstimateLineApiDto,
   PurchaseEstimateProposalApiDto,
@@ -9,6 +14,7 @@ import { formatCurrencyVnd } from '../../../utils/formatCurrency';
 interface EstimateLinesReadViewProps {
   lines: PurchaseEstimateLineApiDto[];
   proposals: PurchaseEstimateProposalApiDto[];
+  availabilityByCode?: CompanyAvailabilityMap;
   workflowLocked: boolean;
 }
 
@@ -26,6 +32,7 @@ function groupLines(lines: PurchaseEstimateLineApiDto[]) {
 export default function EstimateLinesReadView({
   lines,
   proposals,
+  availabilityByCode,
   workflowLocked,
 }: EstimateLinesReadViewProps) {
   const isEmpty = lines.length === 0 && proposals.length === 0;
@@ -36,7 +43,7 @@ export default function EstimateLinesReadView({
   return (
     <TableShell
       tableClassName="wms-inventory-table"
-      colSpan={6}
+      colSpan={8}
       isEmpty={isEmpty}
       emptyMessage={emptyMessage}
       header={(
@@ -44,15 +51,18 @@ export default function EstimateLinesReadView({
           <th className="table-header-cell">Hạng mục</th>
           <th className="table-header-cell">Hàng hoá</th>
           <th className="table-header-cell">ĐVT</th>
-          <th className="table-header-cell">SL</th>
-          <th className="table-header-cell">Giá dự toán</th>
-          <th className="table-header-cell">Thành tiền</th>
+          <th className="table-header-cell text-right whitespace-nowrap">SL</th>
+          <th className="table-header-cell text-right whitespace-nowrap">Khả dụng Kho tồn</th>
+          <th className="table-header-cell text-right whitespace-nowrap">Khả dụng Kho VT phụ</th>
+          <th className="table-header-cell text-right whitespace-nowrap">Giá dự toán</th>
+          <th className="table-header-cell text-right whitespace-nowrap">Thành tiền</th>
         </tr>
       )}
     >
       {groupLines(lines).flatMap(([cat, catLines]) =>
         catLines.map(line => {
           const price = line.estimateUnitPrice;
+          const avail = lookupCompanyAvailability(availabilityByCode, line.materialCode);
           return (
             <tr key={line.id} className="table-row">
               <td className="table-cell">{cat}</td>
@@ -63,6 +73,12 @@ export default function EstimateLinesReadView({
               </td>
               <td className="table-cell">{line.unit || '-'}</td>
               <td className="table-cell text-right tabular-nums">{line.newQty}</td>
+              <td className="table-cell text-right tabular-nums">
+                {line.materialCode?.trim() ? fmtStockQty(avail?.generalAvailableQty ?? 0) : '—'}
+              </td>
+              <td className="table-cell text-right tabular-nums">
+                {line.materialCode?.trim() ? fmtStockQty(avail?.factoryAvailableQty ?? 0) : '—'}
+              </td>
               <td className="table-cell text-right tabular-nums">{formatCurrencyVnd(price)}</td>
               <td className="table-cell text-right tabular-nums font-medium">
                 {formatCurrencyVnd(price * Number(line.newQty))}
@@ -82,6 +98,8 @@ export default function EstimateLinesReadView({
           </td>
           <td className="table-cell">{p.unit || '-'}</td>
           <td className="table-cell text-right tabular-nums">{p.qty}</td>
+          <td className="table-cell text-right tabular-nums">—</td>
+          <td className="table-cell text-right tabular-nums">—</td>
           <td className="table-cell text-right tabular-nums">-</td>
           <td className="table-cell text-right tabular-nums">-</td>
         </tr>

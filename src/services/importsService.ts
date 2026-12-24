@@ -12,10 +12,14 @@ import { appendVoucherDateQuery, type VoucherListParams } from '../lib/wms/vouch
 export type CreateImportDto = Omit<Import, 'id' | 'createdBy'> & { createdBy?: string };
 export type UpdateImportDto = Partial<CreateImportDto>;
 export type ImportAttachmentKind = 'document' | 'photo' | 'defect_photo';
+export interface UpdateImportInvoiceRequest {
+  invoiceNumber: string | null;
+  isInvoiced: boolean;
+}
 
 const ENDPOINT = '/api/imports';
-async function downloadBlob(path: string, fileName: string): Promise<void> {
-  saveBlob(await apiClient.getBlob(path), fileName);
+async function downloadBlob(path: string, fileName: string): Promise<boolean> {
+  return saveBlob(await apiClient.getBlob(path), fileName);
 }
 
 export const importsService = {
@@ -96,6 +100,10 @@ export const importsService = {
 
   async updateReceiptEvaluation(id: string, evaluation: string): Promise<Import> {
     return apiClient.put<Import>(`${ENDPOINT}/${id}/receipt-evaluation`, { evaluation });
+  },
+
+  async updateInvoice(id: string, body: UpdateImportInvoiceRequest): Promise<Import> {
+    return apiClient.put<Import>(`${ENDPOINT}/${id}/invoice`, body);
   },
 
   async uploadAttachment(

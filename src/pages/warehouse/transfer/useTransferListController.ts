@@ -13,7 +13,13 @@ import {
 import { DUPLICATE_MATERIAL_MESSAGE } from '../../../lib/wms/voucherDuplicateMaterial';
 import { getFrozenProjectError } from '../../../lib/wms/stocktakeFreeze';
 import { useCanViewWmsPrices } from '../../../lib/wms/priceVisibility';
-import { FACTORY_WAREHOUSE_ID } from '../../../lib/wms/stockTerminology';
+import {
+  FACTORY_WAREHOUSE_ID,
+  FACTORY_WAREHOUSE_LABEL,
+  GENERAL_WAREHOUSE_ID,
+  GENERAL_WAREHOUSE_LABEL,
+} from '../../../lib/wms/stockTerminology';
+import { useCompanyAvailability } from '../../../hooks/useCompanyAvailability';
 import { useFrozenProjects } from '../../../hooks/useFrozenProjects';
 import {
   useFactoryProjectPlanLines,
@@ -37,17 +43,26 @@ import type { CreateTransferDto } from '../../../services/transfersService';
 import { emptyQtyPhaseLine } from '../voucher/voucherFormTypes';
 import {
   availableFactoryQty,
+  availableGeneralQty,
   availableReturnQty,
   factoryStockRow,
+  generalAvailabilityRow,
   inventoryRow,
   isCrossProjectTransfer,
   isFactoryIssueTransfer,
+  isGeneralIssueTransfer,
   isReturnToFactoryTransfer,
   type MaterialQtyPhaseLine,
   type TransferMode,
 } from './transferUtils';
 
-export type TransferTypeTab = 'all' | 'factory-issue' | 'return' | 'return-factory' | 'cross-project';
+export type TransferTypeTab =
+  | 'all'
+  | 'factory-issue'
+  | 'general-issue'
+  | 'return'
+  | 'return-factory'
+  | 'cross-project';
 
 export function useTransferListController(
   initialProjectCode?: string,
@@ -71,7 +86,7 @@ export function useTransferListController(
   const [projectCode, setProjectCode] = useState(initialProjectCode ?? '');
   const [toProjectCode, setToProjectCode] = useState('');
   const [transferMode, setTransferMode] = useState<TransferMode>('return');
-  const [isFactoryDirectIssue, setIsFactoryDirectIssue] = useState(false);
+  const [exportPurpose, setExportPurpose] = useState('');
   const [note, setNote] = useState('');
   const [items, setItems] = useState<MaterialQtyPhaseLine[]>([{ ...emptyQtyPhaseLine }]);
   const [createErrors, setCreateErrors] = useState<TransferFormFieldErrors>({});
@@ -89,20 +104,25 @@ export function useTransferListController(
     error: materialsError,
   } = useMaterials({ all: true });
   const { data: projectsPage } = useProjects({ pageSize: 100, status: 'Active' });
+  const isCompanyIssueMode = transferMode === 'factory-issue' || transferMode === 'general-issue';
   const {
     data: projectInventory = [],
     isError: isInventoryError,
     error: inventoryError,
   } = useProjectInventory(
-    transferMode !== 'factory-issue' ? (projectCode || undefined) : undefined,
+    !isCompanyIssueMode ? (projectCode || undefined) : undefined,
   );
   const { data: factoryStock = [] } = useFactoryStock(showCreate && transferMode === 'factory-issue');
+  const { rows: generalAvailability = [] } = useCompanyAvailability(
+    showCreate && transferMode === 'general-issue',
+  );
   const {
     data: factoryProjectPlanLines = [],
     isLoading: factoryPlanLinesLoading,
   } = useFactoryProjectPlanLines(
     toProjectCode || undefined,
-    showCreate && transferMode === 'factory-issue',
+    transferMode === 'general-issue' ? 'general' : 'factory',
+    showCreate && isCompanyIssueMode,
   );
 
   const createMutation = useCreateTransfer();
@@ -114,7 +134,7 @@ export function useTransferListController(
 
   useEffect(() => {
     if (!showCreate) return;
-    if (transferMode === 'factory-issue') {
+    if (isCompanyIssueMode) {
       const destErr = getFrozenProjectError(frozenByProjectCode, toProjectCode);
       if (!destErr) return;
       setCreateErrors(prev => ({ ...prev, toProjectCode: destErr }));
@@ -130,7 +150,7 @@ export function useTransferListController(
       ...(sourceErr ? { projectCode: sourceErr } : {}),
       ...(destErr ? { toProjectCode: destErr } : {}),
     }));
-  }, [showCreate, frozenByProjectCode, projectCode, toProjectCode, transferMode]);
+  }, [showCreate, frozenByProjectCode, projectCode, toProjectCode, transferMode, isCompanyIssueMode]);
 
   const materials = useMemo(() => materialsPage?.items ?? [], [materialsPage?.items]);
   const projects = useMemo(() => projectsPage?.items ?? [], [projectsPage?.items]);
@@ -147,10 +167,10 @@ export function useTransferListController(
   );
 
   const targetProjects = useMemo(
-    () => (transferMode === 'factory-issue'
+    () => (isCompanyIssueMode
       ? projects
       : projects.filter(p => p.projectCode !== projectCode)),
-    [projects, projectCode, transferMode],
+    [projects, projectCode, isCompanyIssueMode],
   );
 
   const stockMaterials = useMemo((): Material[] => {
@@ -173,6 +193,14 @@ export function useTransferListController(
           };
         });
     }
+    if (transferMode === 'general-issue') {
+      const availableCodes = new Set(
+        generalAvailability
+          .filter(a => (a.generalAvailableQty ?? 0) > 0)
+          .map(a => a.materialCode.trim().toUpperCase()),
+      );
+      return materials.filter(m => availableCodes.has(m.materialCode.trim().toUpperCase()));
+    }
     if (!projectCode) return materials;
     const codes = new Set(
       projectInventory
@@ -180,10 +208,14 @@ export function useTransferListController(
         .map(r => r.materialCode),
     );
     return materials.filter(m => codes.has(m.materialCode));
-  }, [materials, projectInventory, projectCode, transferMode, factoryStock]);
+  }, [materials, projectInventory, projectCode, transferMode, factoryStock, generalAvailability]);
 
   const factoryIssueTransfers = useMemo(
     () => transfers.filter(t => isFactoryIssueTransfer(t)),
+    [transfers],
+  );
+  const generalIssueTransfers = useMemo(
+    () => transfers.filter(t => isGeneralIssueTransfer(t)),
     [transfers],
   );
   const returnToFactoryTransfers = useMemo(
@@ -191,7 +223,9 @@ export function useTransferListController(
     [transfers],
   );
   const returnTransfers = useMemo(
-    () => transfers.filter(t => !isFactoryIssueTransfer(t) && !isCrossProjectTransfer(t) && !isReturnToFactoryTransfer(t)),
+    () => transfers.filter(
+      t => !isFactoryIssueTransfer(t) && !isGeneralIssueTransfer(t) && !isCrossProjectTransfer(t) && !isReturnToFactoryTransfer(t),
+    ),
     [transfers],
   );
   const crossProjectTransfers = useMemo(
@@ -200,18 +234,28 @@ export function useTransferListController(
   );
   const typeFiltered = useMemo(() => {
     if (transferTypeTab === 'factory-issue') return factoryIssueTransfers;
+    if (transferTypeTab === 'general-issue') return generalIssueTransfers;
     if (transferTypeTab === 'return') return returnTransfers;
     if (transferTypeTab === 'return-factory') return returnToFactoryTransfers;
     if (transferTypeTab === 'cross-project') return crossProjectTransfers;
     return transfers;
-  }, [transferTypeTab, factoryIssueTransfers, returnTransfers, returnToFactoryTransfers, crossProjectTransfers, transfers]);
+  }, [
+    transferTypeTab,
+    factoryIssueTransfers,
+    generalIssueTransfers,
+    returnTransfers,
+    returnToFactoryTransfers,
+    crossProjectTransfers,
+    transfers,
+  ]);
 
   const typeTabs = [
     { id: 'all', label: 'Tất cả', count: transfers.length },
-    { id: 'factory-issue', label: 'Xuất từ Nhà máy', count: factoryIssueTransfers.length },
-    { id: 'return', label: 'Hoàn trả kho trung tâm', count: returnTransfers.length },
-    { id: 'return-factory', label: 'Hoàn trả Nhà máy', count: returnToFactoryTransfers.length },
-    { id: 'cross-project', label: 'Chuyển kho dự án', count: crossProjectTransfers.length },
+    { id: 'factory-issue', label: `${FACTORY_WAREHOUSE_LABEL} → Kho dự án`, count: factoryIssueTransfers.length },
+    { id: 'general-issue', label: `${GENERAL_WAREHOUSE_LABEL} → Kho dự án`, count: generalIssueTransfers.length },
+    { id: 'return', label: `Hoàn trả ${GENERAL_WAREHOUSE_LABEL}`, count: returnTransfers.length },
+    { id: 'return-factory', label: `Hoàn trả ${FACTORY_WAREHOUSE_LABEL}`, count: returnToFactoryTransfers.length },
+    { id: 'cross-project', label: 'Chuyển sang Kho dự án khác', count: crossProjectTransfers.length },
   ];
 
   const voucherTabs = getVoucherTabLabels('transfer');
@@ -234,6 +278,7 @@ export function useTransferListController(
           t.project,
           t.toProjectName ?? t.toProject,
           t.toWarehouseName,
+          t.exportPurposeLabel,
         ),
       );
     }
@@ -247,7 +292,7 @@ export function useTransferListController(
     if (transferMode === 'factory-issue') {
       const f = factoryStockRow(factoryStock, code);
       if (f?.unit) return f.unit;
-    } else {
+    } else if (transferMode !== 'general-issue') {
       const inv = inventoryRow(projectInventory, code);
       if (inv?.unit) return inv.unit;
     }
@@ -259,7 +304,7 @@ export function useTransferListController(
     setProjectCode('');
     setToProjectCode('');
     setTransferMode('return');
-    setIsFactoryDirectIssue(false);
+    setExportPurpose('');
     setNote('');
     setItems([{ ...emptyQtyPhaseLine }]);
     setCreateErrors({});
@@ -270,7 +315,9 @@ export function useTransferListController(
     const overflow = validItems.some((it, idx) => {
       const max = transferMode === 'factory-issue'
         ? availableFactoryQty(factoryStock, it.materialCode, items, idx)
-        : availableReturnQty(projectInventory, it.materialCode, items, idx);
+        : transferMode === 'general-issue'
+          ? availableGeneralQty(generalAvailability, it.materialCode, items, idx)
+          : availableReturnQty(projectInventory, it.materialCode, items, idx);
       return Number(it.qty) > max;
     });
     const fieldErrors = getTransferFormFieldErrors(
@@ -280,6 +327,7 @@ export function useTransferListController(
       items,
       overflow,
       frozenByProjectCode,
+      exportPurpose,
     );
     if (Object.keys(fieldErrors).length > 0) {
       setCreateErrors(fieldErrors);
@@ -292,6 +340,7 @@ export function useTransferListController(
       projectCode.trim(),
       toProjectCode.trim(),
       validItems,
+      exportPurpose,
     );
     if (!validation.success) {
       showToast('error', validation.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ');
@@ -309,7 +358,7 @@ export function useTransferListController(
         qty: Number(it.qty),
         unit: fRow?.unit ?? inv?.unit ?? mat?.unit ?? '',
         constructionPhase: it.constructionPhase.trim() || undefined,
-        ...(transferMode === 'factory-issue' && it.purchasePlanLineId
+        ...(isCompanyIssueMode && it.purchasePlanLineId
           ? { purchasePlanLineId: it.purchasePlanLineId }
           : {}),
       };
@@ -327,7 +376,24 @@ export function useTransferListController(
         note,
         project: '',
         toProject: toProjectCode.trim(),
-        isFactoryDirectIssue,
+        isFactoryDirectIssue: false,
+        exportPurpose: exportPurpose.trim(),
+      };
+    }
+
+    if (transferMode === 'general-issue') {
+      return {
+        voucherCode: '',
+        date: new Date().toLocaleDateString('vi-VN'),
+        fromWarehouseId: GENERAL_WAREHOUSE_ID,
+        toWarehouseId: '',
+        items: mappedItems,
+        status,
+        createdBy: '',
+        note,
+        project: '',
+        toProject: toProjectCode.trim(),
+        isFactoryDirectIssue: false,
       };
     }
 
@@ -385,22 +451,27 @@ export function useTransferListController(
       setTransferMode('factory-issue');
       setProjectCode('');
       setToProjectCode(tf.toProject ?? '');
-      setIsFactoryDirectIssue(Boolean(tf.isFactoryDirectIssue));
+      setExportPurpose(tf.exportPurpose ?? '');
+    } else if (isGeneralIssueTransfer(tf)) {
+      setTransferMode('general-issue');
+      setProjectCode('');
+      setToProjectCode(tf.toProject ?? '');
+      setExportPurpose('');
     } else if (isReturnToFactoryTransfer(tf)) {
       setTransferMode('return-factory');
       setProjectCode(tf.project ?? '');
       setToProjectCode('');
-      setIsFactoryDirectIssue(false);
+      setExportPurpose('');
     } else if (isCrossProjectTransfer(tf)) {
       setTransferMode('cross-project');
       setProjectCode(tf.project ?? '');
       setToProjectCode(tf.toProject ?? '');
-      setIsFactoryDirectIssue(false);
+      setExportPurpose('');
     } else {
       setTransferMode('return');
       setProjectCode(tf.project ?? '');
       setToProjectCode('');
-      setIsFactoryDirectIssue(false);
+      setExportPurpose('');
     }
     setNote(tf.note);
     setItems(transferToFormLines(tf.items));
@@ -524,6 +595,21 @@ export function useTransferListController(
     setCreateErrors(e => ({ ...e, toProjectCode: getFrozenProjectError(frozenByProjectCode, code) }));
   };
 
+  const handleExportPurposeChange = (purpose: string) => {
+    setExportPurpose(purpose);
+    setCreateErrors(e => {
+      if (!e.exportPurpose) return e;
+      const next = { ...e };
+      delete next.exportPurpose;
+      return next;
+    });
+  };
+
+  const handleTransferModeChange = (mode: TransferMode) => {
+    setTransferMode(mode);
+    setCreateErrors({});
+  };
+
   const handleItemsChange = (next: MaterialQtyPhaseLine[]) => {
     setItems(next);
     setCreateErrors(e => {
@@ -540,6 +626,9 @@ export function useTransferListController(
     }));
   };
 
+  // Ensure unused import warning does not trigger if generalAvailabilityRow used elsewhere
+  void generalAvailabilityRow;
+
   return {
     transferTypeTab, setTransferTypeTab,
     activeTab, setActiveTab,
@@ -552,13 +641,13 @@ export function useTransferListController(
     showCreate, setShowCreate,
     showDetail, setShowDetail,
     selected, editing,
-    projectCode, toProjectCode, transferMode, setTransferMode,
-    isFactoryDirectIssue, setIsFactoryDirectIssue,
+    projectCode, toProjectCode, transferMode, setTransferMode: handleTransferModeChange,
+    exportPurpose, setExportPurpose: handleExportPurposeChange,
     note, setNote, items, createErrors,
     canViewPrices,
     isLoading, isError, error,
     projects, targetProjects, stockMaterials, projectInventory, inventoryLoadError,
-    factoryStock, factoryProjectPlanLines, factoryPlanLinesLoading,
+    factoryStock, generalAvailability, factoryProjectPlanLines, factoryPlanLinesLoading,
     frozenByProjectCode,
     createMutation, updateMutation, approveMutation, unapproveMutation, submitMutation,
     typeTabs, tabs, filtered, totalPages, paginated,

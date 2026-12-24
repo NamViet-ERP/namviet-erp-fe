@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { cancelStocktake, createFrozenStocktake, loginToken, type VoucherApiDto } from './helpers/api';
 import { expectSnackbar } from './helpers/ui';
-import { addReceiptEvidence, createPlacedPoFixture, createPoImportFixture, createStockFixture, fillStockVoucherForm, fixtureRequest, getFixtureStock } from './helpers/purchasingFixtures';
+import { addReceiptEvidence, createPlacedPoFixture, createPoImportFixture, createStockFixture, fillStockVoucherForm, fixtureItem, fixtureRequest, fixtureResponse, getFixtureStock } from './helpers/purchasingFixtures';
 
 test.describe('WMS freeze guard', () => {
   for (const kind of ['export', 'transfer'] as const) {
@@ -19,10 +19,48 @@ test.describe('WMS freeze guard', () => {
         const stocktake = await createFrozenStocktake(token, fixture.projectCode, fixture.projectName, fixture.materialCode, fixture.materialName, 'E2E freeze after form opened');
         stocktakeId = stocktake.id;
 
-        const rejected = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith(`/api/${route}`));
-        await dialog.getByRole('button', { name: 'Chốt dự kiến' }).click();
-        expect((await rejected).status()).toBe(409);
-        await expectSnackbar(page, /đóng băng kiểm kê/i);
+        // SignalR pushes the active freeze into the open form and disables submission client-side.
+        const submitBtn = dialog.getByRole('button', { name: 'Chốt dự kiến', exact: true });
+        const draftBtn = dialog.getByRole('button', { name: 'Lưu nháp', exact: true });
+        await expect(submitBtn).toBeDisabled({ timeout: 10_000 });
+        await expect(draftBtn).toBeDisabled();
+        await expect(
+          dialog.locator(`select.form-select option[value="${fixture.projectCode}"]`),
+        ).toContainText(`(đang kiểm kê ${stocktake.voucherCode})`);
+
+        // Backend also rejects a direct API submission with 409 while the project is frozen.
+        const apiRes = await fixtureResponse(
+          token,
+          'POST',
+          `/api/${route}`,
+          kind === 'export'
+            ? {
+                voucherCode: '',
+                date: new Date().toISOString().slice(0, 10),
+                soCode: 'E2E-FROZEN',
+                customer: 'E2E crew',
+                warehouseId: fixture.projectCode,
+                project: fixture.projectCode,
+                items: [fixtureItem(fixture, 1)],
+                status: 'pending',
+                note: 'E2E backend freeze guard check',
+              }
+            : {
+                voucherCode: '',
+                date: new Date().toISOString().slice(0, 10),
+                fromWarehouseId: '',
+                toWarehouseId: '',
+                project: fixture.projectCode,
+                isFactoryDirectIssue: false,
+                items: [fixtureItem(fixture, 1)],
+                status: 'pending',
+                note: 'E2E backend freeze guard check',
+              },
+        );
+        expect(apiRes.status).toBe(409);
+        const apiBody = (await apiRes.json()) as { detail?: string; title?: string; message?: string };
+        expect(apiBody.detail ?? apiBody.title ?? apiBody.message ?? '').toMatch(/đóng băng kiểm kê/i);
+
         await expect(dialog).toBeVisible();
         expect(await getFixtureStock(token, fixture)).toBe(10);
         const vouchers = await fixtureRequest<VoucherApiDto[]>(token, 'GET', `/api/${route}`);

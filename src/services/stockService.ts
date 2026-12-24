@@ -1,5 +1,6 @@
 import { apiClient, saveBlob } from '../lib/apiClient';
 import type {
+  CompanyStockAvailabilityApiDto,
   OpeningStockImportResultDto,
   OpeningStockPreviewResponseDto,
   StockMatrixRowApiDto,
@@ -16,6 +17,12 @@ export const stockService = {
   async getWarehouseInventory(warehouseId: string): Promise<WarehouseProjectInventoryApiDto[]> {
     return apiClient.get<WarehouseProjectInventoryApiDto[]>(
       `/api/stock/warehouse/${encodeURIComponent(warehouseId)}`,
+    );
+  },
+
+  async getCompanyAvailability(): Promise<CompanyStockAvailabilityApiDto[]> {
+    return apiClient.get<CompanyStockAvailabilityApiDto[]>(
+      '/api/warehouse/stock/company-availability',
     );
   },
 

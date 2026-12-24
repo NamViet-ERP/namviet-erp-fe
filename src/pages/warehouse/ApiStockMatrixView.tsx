@@ -165,19 +165,19 @@ export default function ApiStockMatrixView() {
             <th className="table-header-cell text-center stock-col-unit">Đơn vị</th>
             <th
               className="table-header-cell text-right stock-col-qty"
-              title="Sổ kho công ty / kho tổng. Không tăng khi nhập mua vào dự án. Trừ khi xuất thẳng lấy từ kho này và đã xác nhận thực tế."
+              title="Sổ Kho tồn (wh-general). Không tăng khi nhập mua vào dự án. Trừ khi chuyển sang Kho dự án."
             >
               {GENERAL_WAREHOUSE_LABEL}
             </th>
             <th
               className="table-header-cell text-right stock-col-qty"
-              title="Tồn thực tế tại Kho Nhà máy (Vật tư phụ)"
+              title="Tồn thực tế tại Kho vật tư phụ"
             >
               {FACTORY_WAREHOUSE_LABEL}
             </th>
             <th
               className="table-header-cell text-right stock-col-qty whitespace-nowrap"
-              title="Tổng tồn các kho dự án. Cộng khi xác nhận nhập thực tế vào dự án. Không gồm kho trung tâm."
+              title="Tổng tồn các kho dự án. Cộng khi xác nhận nhập thực tế vào dự án. Không gồm Kho tồn."
             >
               {PROJECT_STOCK_LABEL}
             </th>
@@ -189,7 +189,7 @@ export default function ApiStockMatrixView() {
             </th>
             <th
               className="table-header-cell text-right stock-col-qty"
-              title="(Kho trung tâm − giữ) + Σ(tồn dự án − xuất/chuyển dự kiến − HL chờ duyệt)"
+              title="(Kho tồn − giữ) + Σ(tồn dự án − xuất/chuyển dự kiến − HL chờ duyệt)"
             >
               {COMBINED_AVAILABLE_LABEL}
             </th>
@@ -205,7 +205,7 @@ export default function ApiStockMatrixView() {
             {canViewPrices ? (
               <>
                 <th className="table-header-cell text-right stock-col-price whitespace-nowrap" title="WAC từ phiếu nhập đã duyệt trong 12 tháng (ngày duyệt)">Giá bình quân</th>
-                <th className="table-header-cell text-right stock-col-price whitespace-nowrap" title="Giá vốn bình quân gia quyền 3 lô nhập gần nhất tại Kho Nhà máy">Giá vốn Nhà máy (WAC 3 lô)</th>
+                <th className="table-header-cell text-right stock-col-price whitespace-nowrap" title="Giá nhập gần nhất tại Kho vật tư phụ (không tính 0đ)">Giá nhập gần nhất (Kho VT phụ)</th>
               </>
             ) : null}
             <th className="table-header-cell text-center stock-col-projects">Dự án</th>
@@ -276,8 +276,8 @@ export default function ApiStockMatrixView() {
                       : '—'}
                   </td>
                   <td className="table-cell text-right tabular-nums stock-col-price text-[var(--md-on-surface)]">
-                    {(row.factoryWac3Price ?? 0) > 0
-                      ? formatCurrencyFull(row.factoryWac3Price!)
+                    {(row.factoryLatestPrice ?? 0) > 0
+                      ? formatCurrencyFull(row.factoryLatestPrice!)
                       : '—'}
                   </td>
                 </>

@@ -147,7 +147,6 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
   const [note, setNote] = useState('');
   const [items, setItems] = useState<MaterialQtyPriceLine[]>([{ ...emptyQtyPriceLine }]);
   const [createErrors, setCreateErrors] = useState<ImportFormFieldErrors>({});
-  const [issueFromGeneralWarehouse, setIssueFromGeneralWarehouse] = useState(false);
 
   const { data: materialsPage } = useMaterials({ pageSize: 500 });
   const { data: projectsPage } = useProjects({ pageSize: 100, status: 'Active' });
@@ -205,15 +204,6 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
     [items],
   );
 
-  const getQtyCap = useMemo(() => {
-    if (!directDispatch || !issueFromGeneralWarehouse) return undefined;
-    return (line: { generalAvailableQty?: number | null }) => {
-      if (line.generalAvailableQty == null) return 0;
-      const qty = Number(line.generalAvailableQty);
-      return Number.isFinite(qty) ? Math.max(0, qty) : 0;
-    };
-  }, [directDispatch, issueFromGeneralWarehouse]);
-
   const projectName = (code?: string) => {
     if (!code && isFactoryPo) return FACTORY_WAREHOUSE_FULL_LABEL;
     return projects.find(p => p.projectCode === code)?.projectName ?? code ?? '—';
@@ -230,7 +220,6 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
     setNote('');
     setItems([{ ...emptyQtyPriceLine }]);
     setCreateErrors({});
-    setIssueFromGeneralWarehouse(false);
   };
 
   useEffect(() => {
@@ -290,10 +279,6 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
     setNote(imp.note);
     setItems(importToFormLines(imp.items));
     setCreateErrors({});
-    setIssueFromGeneralWarehouse(
-      Boolean(imp.issueFromGeneralWarehouse)
-      || (Boolean(imp.isDirectProcurement) && Boolean(imp.warehouseId?.trim())),
-    );
     setShowCreate(true);
   };
 
@@ -304,7 +289,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       return null;
     }
     const priceOpts = {
-      requireUnitPrice: canViewPrices && !issueFromGeneralWarehouse,
+      requireUnitPrice: canViewPrices,
       allowEmptyProject: isFactoryPo,
     };
     const validItems = items.filter(line => isImportLineComplete(line, priceOpts));
@@ -360,7 +345,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
       note,
       warehouseId: isFactoryPo ? (order?.targetWarehouseId || FACTORY_WAREHOUSE_ID) : '',
       isDirectProcurement: directDispatch,
-      issueFromGeneralWarehouse: directDispatch && issueFromGeneralWarehouse,
+      issueFromGeneralWarehouse: false,
       project: lockedProject,
     };
   };
@@ -391,7 +376,7 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
         request: {
           items: selectedItems,
           isDirectProcurement: directDispatch,
-          issueFromGeneralWarehouse: directDispatch && issueFromGeneralWarehouse,
+          issueFromGeneralWarehouse: false,
         },
       });
       let voucher = created;
@@ -629,12 +614,6 @@ export function usePoStockInFlow({ poCode, order, directDispatch = false }: Prop
     poOptions,
     poPreviewQuery,
     formGrandTotal,
-    issueFromGeneralWarehouse,
-    setIssueFromGeneralWarehouse: (next: boolean) => {
-      setIssueFromGeneralWarehouse(next);
-      if (next) void poPreviewQuery.refetch();
-    },
-    getQtyCap,
     projectName,
     materialUnit,
     openCreate,

@@ -26,7 +26,7 @@ export function useAdminOpeningStock(onClose: () => void, onSuccess: () => void)
 
   const { data: projectPage } = useProjects();
   const targetWarehouseLabel =
-    targetType === 'project' ? `Kho Dự án ${selectedProjectCode}` : 'Kho trung tâm';
+    targetType === 'project' ? `Kho Dự án ${selectedProjectCode}` : 'Kho tồn';
 
   const projectOptions = useMemo(
     () => (projectPage?.items ?? []).map(p => ({ value: p.projectCode, label: formatProjectNameWithCode(p.projectCode, p.projectName) })),

@@ -2,6 +2,7 @@ import { act, createElement, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PurchasePlanCreateLinesTable from './PurchasePlanCreateLinesTable';
+import { buildCompanyAvailabilityMap } from '../../hooks/useCompanyAvailability';
 import { emptyLine, type DraftLine } from './createPurchasePlanDraft';
 
 function setInputValue(el: HTMLInputElement, value: string) {
@@ -216,5 +217,44 @@ describe('PurchasePlanCreateLinesTable search and pagination', () => {
     expect(searchInput.value).toBe('');
     expect(getRowIndices(container)).toEqual(['16', '17', '18', '19', '20', '21']);
     expect(container.querySelector('.pagination-bar__count')?.textContent).toContain('16–21 / 21 dòng');
+  });
+
+  it('displays Khả dụng Kho tồn and Khả dụng Kho VT phụ reference columns per line', async () => {
+    const availabilityByCode = buildCompanyAvailabilityMap([
+      { materialCode: 'VT-001', generalAvailableQty: 75, factoryAvailableQty: 14 },
+    ]);
+
+    await act(async () => {
+      root.render(
+        createElement(PurchasePlanCreateLinesTable, {
+          lines: buildSampleLines(2),
+          expanded: {},
+          materials: [],
+          serviceItems: [],
+          suppliers: [],
+          availabilityByCode,
+          linesLocked: false,
+          totals: {
+            budget: 400_000,
+            proposal: 0,
+            purchase: 0,
+            filled: 2,
+          },
+          risksByLineKey: new Map(),
+          onAddLine: vi.fn(),
+          onUpdateLine: vi.fn(),
+          onRemoveLine: vi.fn(),
+          onToggleExpand: vi.fn(),
+        }),
+      );
+    });
+
+    const headers = [...container.querySelectorAll('thead th')].map(th => th.textContent?.trim());
+    expect(headers).toContain('Khả dụng Kho tồn');
+    expect(headers).toContain('Khả dụng Kho VT phụ');
+
+    const rows = [...container.querySelectorAll('tbody tr')];
+    expect(rows[0]?.textContent).toContain('75');
+    expect(rows[0]?.textContent).toContain('14');
   });
 });

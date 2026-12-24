@@ -8,8 +8,8 @@ import type { Material, Stocktake, StocktakeItem, TabItem } from '../../types';
 import type { WarehouseProjectApiDto } from '../../types/wms';
 
 export const COMPANY_WAREHOUSES = [
-  { id: 'wh-general', name: 'Kho vật tư chính (Kho trung tâm)', shortLabel: 'Kho vật tư chính' },
-  { id: 'wh-factory', name: 'Kho vật tư phụ (Kho Nhà máy)', shortLabel: 'Kho vật tư phụ' },
+  { id: 'wh-general', name: 'Kho tồn', shortLabel: 'Kho tồn' },
+  { id: 'wh-factory', name: 'Kho vật tư phụ', shortLabel: 'Kho vật tư phụ' },
 ] as const;
 
 export function isCompanyWarehouseId(warehouseId?: string | null): boolean {

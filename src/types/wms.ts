@@ -141,12 +141,18 @@ export type ProjectPurchasingProgressApiDto = Schemas['ProjectPurchasingProgress
 export type StockMatrixProjectColumnApiDto = Schemas['StockMatrixProjectColumnDto'] & {
   actualExportQty?: number;
 };
-export type StockMatrixRowApiDto = Omit<Schemas['StockMatrixRowDto'], 'projects'> & {
+export type StockMatrixRowApiDto = Omit<Schemas['StockMatrixRowDto'], 'projects' | 'factoryLatestPrice'> & {
   projects: StockMatrixProjectColumnApiDto[];
   factoryQty?: number;
-  factoryWac3Price?: number;
+  factoryLatestPrice?: number;
   factoryValue?: number;
 };
+
+export interface CompanyStockAvailabilityApiDto {
+  materialCode: string;
+  generalAvailableQty: number;
+  factoryAvailableQty: number;
+}
 
 export interface ProjectCostBreakdownDto {
   projectCode: string;

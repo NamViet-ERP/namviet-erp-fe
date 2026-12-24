@@ -20,9 +20,9 @@ test.describe('WMS stocktake', () => {
 
     try {
       await page.goto('/stocktake/list');
-      await page.getByRole('button', { name: /TẠO MỚI/i }).click();
+      await page.getByRole('button', { name: 'Tạo phiếu kiểm kê', exact: true }).click();
 
-      const dialog = page.getByRole('dialog', { name: 'TẠO PHIẾU KIỂM KÊ' });
+      const dialog = page.getByRole('dialog', { name: 'Tạo phiếu kiểm kê' });
       await selectFirstProjectOption(dialog.locator('select.form-select').first());
       await dialog.getByPlaceholder('Kiểm kê cuối tháng...').fill(e2eNote);
       await pickFirstAutocomplete(page, dialog.locator('.search-autocomplete__input'));
@@ -54,9 +54,9 @@ test.describe('WMS stocktake', () => {
 
     try {
       await page.goto('/stocktake/list');
-      await page.getByRole('button', { name: /TẠO MỚI/i }).click();
+      await page.getByRole('button', { name: 'Tạo phiếu kiểm kê', exact: true }).click();
 
-      const dialog = page.getByRole('dialog', { name: 'TẠO PHIẾU KIỂM KÊ' });
+      const dialog = page.getByRole('dialog', { name: 'Tạo phiếu kiểm kê' });
       await selectFirstProjectOption(dialog.locator('select.form-select').first());
       await dialog.getByPlaceholder('Kiểm kê cuối tháng...').fill(e2eNote);
       await pickFirstAutocomplete(page, dialog.locator('.search-autocomplete__input'));
@@ -92,9 +92,9 @@ test.describe('WMS stocktake', () => {
     const e2eNote = `E2E-CANCEL-${Date.now()}`;
 
     await page.goto('/stocktake/list');
-    await page.getByRole('button', { name: /TẠO MỚI/i }).click();
+    await page.getByRole('button', { name: 'Tạo phiếu kiểm kê', exact: true }).click();
 
-    const dialog = page.getByRole('dialog', { name: 'TẠO PHIẾU KIỂM KÊ' });
+    const dialog = page.getByRole('dialog', { name: 'Tạo phiếu kiểm kê' });
     await selectFirstProjectOption(dialog.locator('select.form-select').first());
     await dialog.getByPlaceholder('Kiểm kê cuối tháng...').fill(e2eNote);
     await pickFirstAutocomplete(page, dialog.locator('.search-autocomplete__input'));
@@ -106,6 +106,9 @@ test.describe('WMS stocktake', () => {
 
     await openRowActions(page, voucherCode!);
     await clickDropdownItem(page, 'Hủy phiếu');
+    const confirmDialog = page.getByRole('alertdialog', { name: 'Hủy phiếu kiểm kê' });
+    await expect(confirmDialog).toBeVisible();
+    await confirmDialog.getByRole('button', { name: 'Hủy phiếu', exact: true }).click();
     await expectSnackbar(page, /Đã hủy phiếu/);
 
     await page.getByRole('button', { name: /^Đã hủy/ }).click();
@@ -125,6 +128,6 @@ test.describe('WMS stocktake', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: new RegExp(pending!.voucherCode) })).toBeVisible();
     await expect(dialog.getByText(/Đang đóng băng|Đã mở băng/)).toBeVisible();
-    await dialog.locator('button.btn-outline', { hasText: 'Đóng' }).click();
+    await dialog.getByRole('button', { name: 'Đóng', exact: true }).last().click();
   });
 });

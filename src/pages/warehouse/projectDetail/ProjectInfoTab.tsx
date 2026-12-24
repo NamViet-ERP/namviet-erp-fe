@@ -1,7 +1,10 @@
 import Badge from '../../../components/ui/Badge';
 import { formatDateCell } from '../../../lib/hrm/formatters';
 import { projectStatusBadge } from '../../../lib/wms/projectStatusBadge';
-import { GENERAL_WAREHOUSE_LABEL_LOWER } from '../../../lib/wms/stockTerminology';
+import {
+  FACTORY_WAREHOUSE_LABEL,
+  GENERAL_WAREHOUSE_LABEL_LOWER,
+} from '../../../lib/wms/stockTerminology';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import type { ProjectCostBreakdownDto, WarehouseProjectApiDto } from '../../../types/wms';
 
@@ -93,7 +96,7 @@ export default function ProjectInfoTab({
               </div>
               <div className="rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-3">
                 <div className="text-xs text-[var(--md-on-surface-variant)] mb-1">
-                  2. Cấp từ Kho Nhà máy
+                  2. Cấp từ {FACTORY_WAREHOUSE_LABEL}
                 </div>
                 <div className="font-bold tabular-nums text-[var(--md-primary)]">
                   {formatCurrencyFull(costBreakdown.factoryIssuedValue)}
@@ -101,7 +104,7 @@ export default function ProjectInfoTab({
               </div>
               <div className="rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface)] p-3">
                 <div className="text-xs text-[var(--md-on-surface-variant)] mb-1">
-                  3. Hoàn trả về Kho Nhà máy
+                  3. Hoàn trả về {FACTORY_WAREHOUSE_LABEL}
                 </div>
                 <div className="font-bold tabular-nums text-[var(--md-success)]">
                   {costBreakdown.factoryReturnedValue > 0
@@ -127,8 +130,8 @@ export default function ProjectInfoTab({
       ) : null}
 
       <div className="text-sm text-[var(--md-on-surface-variant)] text-pretty leading-relaxed">
-        Kho dự án lưu tồn thực tế tại công trình. Vật tư cấp qua phiếu nhập hoặc xuất từ Kho Nhà máy; tiêu hao qua phiếu xuất;
-        phần dư hoàn về {GENERAL_WAREHOUSE_LABEL_LOWER} hoặc Kho Nhà máy qua chuyển kho.
+        Kho dự án lưu tồn thực tế tại công trình. Vật tư cấp qua phiếu nhập hoặc chuyển từ {GENERAL_WAREHOUSE_LABEL_LOWER} / {FACTORY_WAREHOUSE_LABEL}; tiêu hao qua phiếu xuất;
+        phần dư hoàn về {GENERAL_WAREHOUSE_LABEL_LOWER} hoặc {FACTORY_WAREHOUSE_LABEL} qua chuyển kho.
       </div>
     </div>
   );

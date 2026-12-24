@@ -8,7 +8,12 @@ import SearchBar from '../ui/SearchBar';
 import PurchaseItemAutocomplete from './PurchaseItemAutocomplete';
 import PurchasePlanLineDetailRow from './PurchasePlanLineDetailRow';
 import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '../../constants/pagination';
+import {
+  lookupCompanyAvailability,
+  type CompanyAvailabilityMap,
+} from '../../hooks/useCompanyAvailability';
 import { matchesVietnameseSearch } from '../../lib/vietnamese';
+import { fmtStockQty } from '../../lib/wms/stockQtyFormat';
 import type { MaterialApiDto } from '../../services/materialsService';
 import type { SupplierApiDto } from '../../services/suppliersService';
 import type { ServiceExpenseItemApiDto } from '../../types/api/serviceExpenseItem';
@@ -36,6 +41,7 @@ interface PurchasePlanCreateLinesTableProps {
   materials: MaterialApiDto[];
   serviceItems?: ServiceExpenseItemApiDto[];
   suppliers: SupplierApiDto[];
+  availabilityByCode?: CompanyAvailabilityMap;
   linesLocked: boolean;
   isRevisionDraft?: boolean;
   totals: Totals;
@@ -61,6 +67,7 @@ export default function PurchasePlanCreateLinesTable({
   materials,
   serviceItems = [],
   suppliers,
+  availabilityByCode,
   linesLocked,
   isRevisionDraft = false,
   totals,
@@ -152,6 +159,8 @@ export default function PurchasePlanCreateLinesTable({
                 <th className="table-header-cell text-left">Mặt hàng (Vật tư / Dịch vụ / Chi phí) *</th>
                 <th className="table-header-cell text-center w-24">ĐVT *</th>
                 <th className="table-header-cell text-center w-28">SL *</th>
+                <th className="table-header-cell text-right whitespace-nowrap">Khả dụng Kho tồn</th>
+                <th className="table-header-cell text-right whitespace-nowrap">Khả dụng Kho VT phụ</th>
                 <th className="table-header-cell text-right w-48">Đơn giá dự toán</th>
                 <th className="table-header-cell text-right w-44">Thành tiền dự toán</th>
                 <th className="table-header-cell text-center w-12" aria-label="Chi tiết" />
@@ -161,13 +170,13 @@ export default function PurchasePlanCreateLinesTable({
             <tbody>
               {lines.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="table-cell text-center py-8 text-[var(--md-on-surface-variant)]">
+                  <td colSpan={10} className="table-cell text-center py-8 text-[var(--md-on-surface-variant)]">
                     Chưa có dòng hàng nào. Bấm &ldquo;Thêm dòng&rdquo; để bắt đầu.
                   </td>
                 </tr>
               ) : filteredLines.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="table-cell text-center py-8 text-[var(--md-on-surface-variant)]">
+                  <td colSpan={10} className="table-cell text-center py-8 text-[var(--md-on-surface-variant)]">
                     <div className="flex flex-col items-center gap-2">
                       <span>Không tìm thấy dòng hàng nào khớp với từ khóa.</span>
                       <Button type="button" variant="text" size="sm" onClick={() => handleSearchChange('')}>
@@ -187,6 +196,9 @@ export default function PurchasePlanCreateLinesTable({
                 const unitLocked = Boolean(line.materialCode.trim());
                 const orderedQty = line.orderedQty ?? 0;
                 const hasOrderedQty = Boolean(isRevisionDraft && orderedQty > 0);
+                const avail = isMaterial
+                  ? lookupCompanyAvailability(availabilityByCode, line.materialCode)
+                  : undefined;
 
                 return (
                   <Fragment key={line.key}>
@@ -269,6 +281,16 @@ export default function PurchasePlanCreateLinesTable({
                           </div>
                         ) : null}
                       </td>
+                      <td className="table-cell text-right tabular-nums whitespace-nowrap">
+                        {isMaterial && line.materialCode.trim()
+                          ? fmtStockQty(avail?.generalAvailableQty ?? 0)
+                          : '—'}
+                      </td>
+                      <td className="table-cell text-right tabular-nums whitespace-nowrap">
+                        {isMaterial && line.materialCode.trim()
+                          ? fmtStockQty(avail?.factoryAvailableQty ?? 0)
+                          : '—'}
+                      </td>
                       <td className="table-cell text-right"><CurrencyInput compact value={line.budgetUnitPrice} min={0} max={MAX_BUDGET_UNIT_PRICE} onChange={(_raw, numeric) => { if (!linesLocked) onUpdateLine(line.key, { budgetUnitPrice: numeric > 0 ? String(numeric) : '' }); }} placeholder="0" /></td>
                       <td className="table-cell text-right tabular-nums font-semibold"><div className="import-cell-placeholder import-cell-placeholder--end pr-2">{amount != null ? formatCurrencyFull(amount) : '—'}</div></td>
                       <td className="table-cell text-center"><button type="button" className={`pur-create-plan__expand${openDetail ? ' is-open' : ''}`} disabled={linesLocked} aria-expanded={openDetail} aria-label={openDetail ? 'Thu gọn chi tiết' : 'Mở chi tiết'} onClick={() => onToggleExpand(line.key)}><ChevronDown size={16} /></button></td>
@@ -281,6 +303,7 @@ export default function PurchasePlanCreateLinesTable({
                         linesLocked={linesLocked}
                         amountSourceMode={amountSourceMode}
                         risks={risksByLineKey.get(line.key) ?? []}
+                        colSpan={10}
                         onUpdateLine={onUpdateLine}
                       />
                     ) : null}
@@ -291,7 +314,7 @@ export default function PurchasePlanCreateLinesTable({
           </tbody>
             <tfoot>
               <tr>
-                <td colSpan={5} className="table-cell text-right font-semibold text-[var(--md-on-surface-variant)]">
+                <td colSpan={7} className="table-cell text-right font-semibold text-[var(--md-on-surface-variant)]">
                   {totals.filled} dòng · Tổng dự toán
                 </td>
                 <td className="table-cell text-right font-bold tabular-nums text-[var(--md-primary)] pr-2">

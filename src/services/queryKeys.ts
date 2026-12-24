@@ -98,6 +98,7 @@ export const queryKeys = {
   stock: {
     matrix: ['stock', 'matrix'] as const,
     warehouseInventory: (warehouseId: string) => ['stock', 'warehouse', warehouseId] as const,
+    companyAvailability: ['stock', 'company-availability'] as const,
   },
   categories: {
     tree: ['categories', 'tree'] as const,
@@ -192,8 +193,25 @@ export const queryKeys = {
     all: ['purchasing', 'factory'] as const,
     summary: ['purchasing', 'factory', 'summary'] as const,
     stock: ['purchasing', 'factory', 'stock'] as const,
-    projectPlanLines: (projectCode: string) =>
-      ['purchasing', 'factory', 'project-plan-lines', projectCode] as const,
+    projectPlanLines: (projectCode: string, warehouseScope = 'factory') =>
+      ['purchasing', 'factory', 'project-plan-lines', projectCode, warehouseScope] as const,
+    projectExports: (params?: {
+      projectCode?: string;
+      exportPurpose?: string;
+      dateFrom?: string;
+      dateTo?: string;
+      search?: string;
+    }) =>
+      [
+        'purchasing',
+        'factory',
+        'project-exports',
+        params?.projectCode ?? '',
+        params?.exportPurpose ?? '',
+        params?.dateFrom ?? '',
+        params?.dateTo ?? '',
+        params?.search ?? '',
+      ] as const,
   },
   arrivalPlans: {
     all: ['arrivalPlans'] as const,
@@ -271,6 +289,8 @@ export const queryKeys = {
     pending: ['wms-reports', 'pending'] as const,
     accountingSummary: (dateFrom: string, dateTo: string) =>
       ['wms-reports', 'accounting-summary', dateFrom, dateTo] as const,
+    companyTotal: (dateFrom: string, dateTo: string) =>
+      ['wms-reports', 'company-total', dateFrom, dateTo] as const,
     projectXntSummary: (dateFrom: string, dateTo: string, projectCode: string, sourceType: string) =>
       ['wms-reports', 'project-xnt-summary', dateFrom, dateTo, projectCode, sourceType] as const,
     projectXntDetail: (dateFrom: string, dateTo: string, projectCode: string, sourceType: string) =>

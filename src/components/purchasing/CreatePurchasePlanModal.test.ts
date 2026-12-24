@@ -1304,17 +1304,17 @@ describe('CreatePurchasePlanModal characterization', () => {
     expect(projectInput.value).toBe('24-DABACO');
   });
 
-  it('supports targetScope=factory with read-only Kho Nhà máy and submits projectCode=null', async () => {
+  it('supports targetScope=factory with read-only Kho vật tư phụ and submits projectCode=null', async () => {
     const onCreated = vi.fn();
     await renderModal({ targetScope: 'factory', onCreated });
 
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain('Tạo KHMH Nhà máy');
+    expect(dialog.textContent).toContain('Tạo KHMH Kho vật tư phụ');
     expect(projectsService.list).not.toHaveBeenCalled();
 
     const warehouseInput = dialog.querySelector('input[aria-label="Kho nhận"]') as HTMLInputElement;
     expect(warehouseInput).not.toBeNull();
-    expect(warehouseInput.value).toBe('Kho Nhà máy (Vật tư phụ)');
+    expect(warehouseInput.value).toBe('Kho vật tư phụ');
     expect(warehouseInput.readOnly).toBe(true);
     expect(warehouseInput.disabled).toBe(true);
 

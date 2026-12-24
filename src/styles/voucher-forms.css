@@ -1159,10 +1159,8 @@
     text-align: center;
   }
 
-  .form-table.pur-create-plan__table th:nth-child(7),
-  .form-table.pur-create-plan__table td:nth-child(7),
-  .form-table.pur-create-plan__table th:nth-child(8),
-  .form-table.pur-create-plan__table td:nth-child(8) {
+  .form-table.pur-create-plan__table :is(thead th, tbody td:not([colspan])):nth-child(9),
+  .form-table.pur-create-plan__table :is(thead th, tbody td:not([colspan])):nth-child(10) {
     width: 3.25rem;
     min-width: 3.25rem;
     padding: 6px 4px;

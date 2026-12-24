@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useCompanyAvailability } from '../../hooks/useCompanyAvailability';
 import Button from '../ui/Button';
 import FormField from '../ui/FormField';
 import Modal from '../ui/Modal';
@@ -19,7 +20,7 @@ interface CreatePurchasePlanModalProps {
   onSaved?: (planCode: string) => void;
   /** plan = KHMH; adhoc = mua hàng phát sinh */
   kind?: 'plan' | 'adhoc';
-  /** project = Theo dự án; factory = Mua hàng Nhà máy (Kho vật tư phụ) */
+  /** project = Theo dự án; factory = Mua hàng Kho vật tư phụ */
   targetScope?: PurchaseTargetScope;
 }
 
@@ -42,6 +43,7 @@ export default function CreatePurchasePlanModal({
     kind,
     targetScope,
   });
+  const { availabilityByCode } = useCompanyAvailability(open);
 
   const projectInputId = useId();
   const noteInputId = useId();
@@ -52,8 +54,8 @@ export default function CreatePurchasePlanModal({
 
   const modalTitle = vm.isFactory
     ? (vm.isEdit
-        ? `Sửa ${vm.entityLabel} Nhà máy ${editCode}`
-        : (vm.isAdhoc ? 'Tạo phát sinh Nhà máy' : 'Tạo KHMH Nhà máy'))
+        ? `Sửa ${vm.entityLabel} Kho vật tư phụ ${editCode}`
+        : (vm.isAdhoc ? 'Tạo phát sinh Kho vật tư phụ' : 'Tạo KHMH Kho vật tư phụ'))
     : (vm.isEdit
         ? `Sửa ${vm.entityLabel} ${editCode}`
         : (vm.isAdhoc ? 'Tạo mua hàng phát sinh' : 'Tạo kế hoạch mua hàng'));
@@ -204,6 +206,7 @@ export default function CreatePurchasePlanModal({
           materials={vm.materials}
           serviceItems={vm.serviceItems}
           suppliers={vm.suppliers}
+          availabilityByCode={availabilityByCode}
           linesLocked={vm.busy}
           isRevisionDraft={vm.isRevisionDraft}
           totals={vm.totals}

@@ -18,12 +18,15 @@ import { DEFAULT_LIST_PAGE_SIZE } from '../../../constants/pagination';
 import { importsService } from '../../../services/importsService';
 import { missingReceiptEvidence } from './importUtils';
 
+export type ImportInvoiceFilter = 'all' | 'invoiced' | 'uninvoiced';
+
 export function useImportListController(
   initialProjectCode?: string,
   openVoucherCode?: string,
   onClearOpenVoucherCode?: () => void,
 ) {
   const [activeTab, setActiveTab] = useState('all');
+  const [invoiceFilter, setInvoiceFilter] = useState<ImportInvoiceFilter>('all');
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -80,6 +83,8 @@ export function useImportListController(
   const filtered = useMemo(() => {
     let list = warehouseImports;
     if (activeTab !== 'all') list = list.filter(i => i.status === activeTab);
+    if (invoiceFilter === 'invoiced') list = list.filter(i => Boolean(i.isInvoiced));
+    else if (invoiceFilter === 'uninvoiced') list = list.filter(i => !i.isInvoiced);
     if (search.trim()) {
       list = list.filter(i =>
         matchesVietnameseSearch(
@@ -87,12 +92,13 @@ export function useImportListController(
           i.voucherCode,
           i.supplier,
           i.referenceCode,
+          i.invoiceNumber,
           i.project,
         ),
       );
     }
     return list;
-  }, [warehouseImports, activeTab, search]);
+  }, [warehouseImports, activeTab, invoiceFilter, search]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -170,12 +176,21 @@ export function useImportListController(
   const handleExportExcel = async () => {
     setIsExporting(true);
     try {
+      const isInvoicedParam =
+        invoiceFilter === 'invoiced'
+          ? 'true'
+          : invoiceFilter === 'uninvoiced'
+            ? 'false'
+            : undefined;
       const ok = await downloadVoucherExport(
         '/api/imports/export',
         `PhieuNhapKho_${new Date().toISOString().slice(0, 10)}.xlsx`,
         {
           dateFrom: dateFrom || undefined,
           dateTo: dateTo || undefined,
+          status: activeTab,
+          search,
+          isInvoiced: isInvoicedParam,
         },
       );
       if (ok) showToast('success', 'Đã xuất file Excel.');
@@ -295,6 +310,10 @@ export function useImportListController(
     }
   };
 
+  const handleInvoiceUpdated = (updated: Import) => {
+    setSelected(prev => (prev?.id === updated.id ? updated : prev));
+  };
+
   const handleUnapprove = async (imp: Import) => {
     selfRemovedIdRef.current = imp.id;
     try {
@@ -343,6 +362,7 @@ export function useImportListController(
 
   return {
     activeTab, setActiveTab,
+    invoiceFilter, setInvoiceFilter,
     search, setSearch,
     dateFrom, setDateFrom,
     dateTo, setDateTo,
@@ -376,5 +396,6 @@ export function useImportListController(
     handleDeleteAttachment,
     handleDownloadAttachment,
     handleSaveEvaluation,
+    handleInvoiceUpdated,
   };
 }

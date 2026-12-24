@@ -49,7 +49,10 @@ export interface PurchasePlanRevisionSummaryApiDto {
   supersededByPlanCode?: string | null;
   rejectReason?: string | null;
 }
-export type PurchasePlanApiDto = Omit<Schemas['PurchasePlanDto'], 'projectCode' | 'targetScope' | 'revisionCount' | 'isUsed'> & {
+export type PurchasePlanApiDto = Omit<
+  Schemas['PurchasePlanDto'],
+  'projectCode' | 'targetScope' | 'revisionCount' | 'isUsed' | 'currentRevisionNumber'
+> & {
   projectCode?: string | null;
   targetScope?: PurchaseTargetScope | string;
   targetWarehouseId?: string | null;
@@ -67,7 +70,7 @@ export type PurchasePlanApiDto = Omit<Schemas['PurchasePlanDto'], 'projectCode' 
 export type PurchasePlanLineQuoteApiDto = Schemas['PurchasePlanLineQuoteDto'];
 export type PurchasePlanLineApiDto = Omit<
   Schemas['PurchasePlanLineDto'],
-  'materialCode' | 'lineType' | 'factoryIssuedQty'
+  'materialCode' | 'lineType' | 'factoryIssuedQty' | 'generalIssuedQty'
 > & {
   pos?: PurchasePlanLinePoApiDto[] | null;
   materialCode?: string | null;
@@ -76,10 +79,11 @@ export type PurchasePlanLineApiDto = Omit<
   sourcePlanLineId?: number | null;
   selectedKgPerUnit?: number | null;
   factoryIssuedQty?: number;
+  generalIssuedQty?: number;
 };
 export type PurchasePlanDetailApiDto = Omit<
   Schemas['PurchasePlanDetailDto'],
-  'lines' | 'projectCode' | 'targetScope' | 'isUsed'
+  'lines' | 'projectCode' | 'targetScope' | 'isUsed' | 'currentRevisionNumber'
 > & {
   projectCode?: string | null;
   targetScope?: PurchaseTargetScope | string;
@@ -143,6 +147,7 @@ export interface PurchasePlanRevisionLineApiDto {
   receivedQty: number;
   defectQty: number;
   factoryIssuedQty: number;
+  generalIssuedQty?: number;
 }
 
 export interface PurchasePlanRevisionLineDiffApiDto {
@@ -229,6 +234,7 @@ export interface UpdatePurchasePlanRevisionLineRequest {
   requiredDate?: string | null;
   expectedDeliveryDate?: string | null;
   lineNote?: string | null;
+  generalIssuedQty?: number;
 }
 
 export interface UpdatePurchasePlanRevisionRequest {
@@ -289,7 +295,7 @@ export type PurchaseOrderApprovalStatus =
 
 export type PurchaseOrderApiDto = Omit<
   Schemas['PurchaseOrderDto'],
-  'targetScope' | 'planTotalAmount' | 'priceVarianceAmount'
+  'targetScope' | 'planTotalAmount' | 'priceVarianceAmount' | 'currentRevisionNumber'
 > & {
   targetScope?: PurchaseTargetScope | string;
   targetWarehouseId?: string | null;
@@ -312,7 +318,7 @@ export type PurchaseOrderLineApiDto = Omit<
 };
 export type PurchaseOrderDetailApiDto = Omit<
   Schemas['PurchaseOrderDetailDto'],
-  'lines' | 'targetScope' | 'planTotalAmount' | 'priceVarianceAmount'
+  'lines' | 'targetScope' | 'planTotalAmount' | 'priceVarianceAmount' | 'currentRevisionNumber'
 > & {
   supplierTaxCode?: string | null;
   targetScope?: PurchaseTargetScope | string;
@@ -433,7 +439,7 @@ export interface FactoryStockItemApiDto {
   unit: string;
   actualQty: number;
   availableQty: number;
-  wac3Price: number;
+  latestPrice: number;
   totalValue: number;
 }
 export interface FactoryProjectPlanLineApiDto {
@@ -448,7 +454,39 @@ export interface FactoryProjectPlanLineApiDto {
   factoryIssuedQty: number;
   remainingOrderableQty: number;
   factoryAvailableQty: number;
-  factoryWac3Price: number;
+  factoryLatestPrice: number;
+  planKind?: 'plan' | 'adhoc' | string;
+  generalIssuedQty?: number;
+  availableQty?: number;
+  unitPrice?: number;
+}
+export interface FactoryProjectExportRowApiDto {
+  projectCode: string;
+  projectName: string;
+  materialCode: string;
+  materialName: string;
+  unit: string;
+  exportPurpose?: string | null;
+  exportPurposeLabel?: string | null;
+  totalQty: number;
+  unitPrice: number;
+  totalValue: number;
+  voucherCount: number;
+}
+export interface FactoryProjectExportProjectSummaryApiDto {
+  projectCode: string;
+  projectName: string;
+  totalQty: number;
+  manufactureQty: number;
+  installationQty: number;
+  totalValue: number;
+  voucherCount: number;
+}
+export interface FactoryProjectExportsReportApiDto {
+  rows: FactoryProjectExportRowApiDto[];
+  projects: FactoryProjectExportProjectSummaryApiDto[];
+  grandTotalQty: number;
+  grandTotalValue: number;
 }
 export type PurchaseOrderPagedApiDto = Omit<Schemas['PurchaseOrderPagedResponse'], 'items'> & {
   items: PurchaseOrderApiDto[];
@@ -481,7 +519,7 @@ export interface CreatePurchasePaymentVatLineRequest {
 
 export type PurchasePaymentApiDto = Omit<
   Schemas['PurchasePaymentDto'],
-  'preVatAmount' | 'vatPercent' | 'vatAmount'
+  'preVatAmount' | 'vatPercent' | 'vatAmount' | 'vatScope'
 > & {
   preVatAmount?: number;
   vatPercent?: number | null;

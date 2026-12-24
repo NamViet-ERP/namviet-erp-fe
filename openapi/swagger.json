@@ -4939,6 +4939,28 @@
         }
       }
     },
+    "/api/exports/{id}/excel": {
+      "get": {
+        "tags": [
+          "Exports"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/exports/{id}/approve": {
       "post": {
         "tags": [
@@ -5085,6 +5107,67 @@
         }
       }
     },
+    "/api/exports/import-template": {
+      "get": {
+        "tags": [
+          "Exports"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/exports/parse-import-file": {
+      "post": {
+        "tags": [
+          "Exports"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "file": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportParseResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportParseResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportParseResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/purchasing/factory/summary": {
       "get": {
         "tags": [
@@ -5164,6 +5247,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "warehouseScope",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "factory"
+            }
           }
         ],
         "responses": {
@@ -5195,6 +5286,181 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/purchasing/factory/project-plan-lines/{projectCode}": {
+      "get": {
+        "tags": [
+          "FactoryPurchasing"
+        ],
+        "parameters": [
+          {
+            "name": "projectCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "warehouseScope",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "factory"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FactoryProjectPlanLineDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FactoryProjectPlanLineDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FactoryProjectPlanLineDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/factory/project-exports": {
+      "get": {
+        "tags": [
+          "FactoryPurchasing"
+        ],
+        "parameters": [
+          {
+            "name": "projectCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exportPurpose",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactoryProjectExportsReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactoryProjectExportsReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactoryProjectExportsReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/factory/project-exports/export": {
+      "get": {
+        "tags": [
+          "FactoryPurchasing"
+        ],
+        "parameters": [
+          {
+            "name": "projectCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exportPurpose",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -5552,6 +5818,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "isInvoiced",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -5744,6 +6017,64 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ImportBudgetExceededDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{id}/invoice": {
+      "put": {
+        "tags": [
+          "Imports"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateImportInvoiceRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateImportInvoiceRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateImportInvoiceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDto"
                 }
               }
             }
@@ -11761,45 +12092,6 @@
         }
       }
     },
-    "/api/purchasing/orders/{code}/approve": {
-      "post": {
-        "tags": [
-          "PurchaseOrders"
-        ],
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/PurchaseOrderDetailDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PurchaseOrderDetailDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PurchaseOrderDetailDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/purchasing/orders/{code}/unapprove": {
       "post": {
         "tags": [
@@ -11987,6 +12279,417 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PurchaseOrderDetailDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/orders/{code}/revisions": {
+      "get": {
+        "tags": [
+          "PurchaseOrders"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PurchaseOrders"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePurchaseOrderRevisionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePurchaseOrderRevisionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePurchaseOrderRevisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/orders/{code}/revisions/{revisionId}": {
+      "put": {
+        "tags": [
+          "PurchaseOrders"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePurchaseOrderRevisionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePurchaseOrderRevisionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePurchaseOrderRevisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "PurchaseOrders"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/purchasing/orders/{code}/revisions/{revisionId}/submit": {
+      "post": {
+        "tags": [
+          "PurchaseOrders"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/orders/{code}/revisions/{revisionId}/approve-l1": {
+      "post": {
+        "tags": [
+          "PurchaseOrders"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/orders/{code}/revisions/{revisionId}/approve-l2": {
+      "post": {
+        "tags": [
+          "PurchaseOrders"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/orders/{code}/revisions/{revisionId}/reject": {
+      "post": {
+        "tags": [
+          "PurchaseOrders"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPurchaseOrderRevisionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPurchaseOrderRevisionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPurchaseOrderRevisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderRevisionDto"
                 }
               }
             }
@@ -13743,6 +14446,417 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PurchasePlanDetailDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/plans/{code}/revisions": {
+      "get": {
+        "tags": [
+          "PurchasePlans"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PurchasePlans"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePurchasePlanRevisionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePurchasePlanRevisionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePurchasePlanRevisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/plans/{code}/revisions/{revisionId}": {
+      "put": {
+        "tags": [
+          "PurchasePlans"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePurchasePlanRevisionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePurchasePlanRevisionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePurchasePlanRevisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "PurchasePlans"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/purchasing/plans/{code}/revisions/{revisionId}/submit": {
+      "post": {
+        "tags": [
+          "PurchasePlans"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/plans/{code}/revisions/{revisionId}/approve-l1": {
+      "post": {
+        "tags": [
+          "PurchasePlans"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/plans/{code}/revisions/{revisionId}/approve-l2": {
+      "post": {
+        "tags": [
+          "PurchasePlans"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/purchasing/plans/{code}/revisions/{revisionId}/reject": {
+      "post": {
+        "tags": [
+          "PurchasePlans"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revisionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPurchasePlanRevisionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPurchasePlanRevisionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPurchasePlanRevisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePlanRevisionDto"
                 }
               }
             }
@@ -17428,6 +18542,92 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/StockMatrixRowDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stock/warehouse/{warehouseId}": {
+      "get": {
+        "tags": [
+          "Stock"
+        ],
+        "parameters": [
+          {
+            "name": "warehouseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WarehouseStockItemDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WarehouseStockItemDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WarehouseStockItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/warehouse/stock/company-availability": {
+      "get": {
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyStockAvailabilityDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyStockAvailabilityDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyStockAvailabilityDto"
                   }
                 }
               }
@@ -21226,6 +22426,62 @@
         }
       }
     },
+    "/api/warehouse/transfers/project-plan-lines/{projectCode}": {
+      "get": {
+        "tags": [
+          "Transfers"
+        ],
+        "parameters": [
+          {
+            "name": "projectCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "warehouseScope",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "factory"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FactoryProjectPlanLineDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FactoryProjectPlanLineDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FactoryProjectPlanLineDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/transfers/{id}": {
       "get": {
         "tags": [
@@ -22036,6 +23292,293 @@
       "get": {
         "tags": [
           "WmsReports"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/warehouse/reports/accounting-summary": {
+      "get": {
+        "tags": [
+          "WmsReports"
+        ],
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/WmsAccountingSummaryReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WmsAccountingSummaryReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WmsAccountingSummaryReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/warehouse/reports/project-summary": {
+      "get": {
+        "tags": [
+          "WmsReports"
+        ],
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "projectCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WmsProjectXntSummaryRowDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WmsProjectXntSummaryRowDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WmsProjectXntSummaryRowDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/warehouse/reports/project-detail": {
+      "get": {
+        "tags": [
+          "WmsReports"
+        ],
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "projectCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WmsProjectXntDetailRowDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WmsProjectXntDetailRowDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WmsProjectXntDetailRowDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/warehouse/reports/company-total": {
+      "get": {
+        "tags": [
+          "WmsReports"
+        ],
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WmsCompanyTotalRowDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WmsCompanyTotalRowDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WmsCompanyTotalRowDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/warehouse/reports/export/accounting-workbook": {
+      "get": {
+        "tags": [
+          "WmsReports"
+        ],
+        "parameters": [
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "projectCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -22899,6 +24442,28 @@
           "serviceNote": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CompanyStockAvailabilityDto": {
+        "required": [
+          "factoryAvailableQty",
+          "generalAvailableQty",
+          "materialCode"
+        ],
+        "type": "object",
+        "properties": {
+          "materialCode": {
+            "type": "string"
+          },
+          "generalAvailableQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "factoryAvailableQty": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -23878,6 +25443,16 @@
         },
         "additionalProperties": false
       },
+      "CreatePurchaseOrderRevisionRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "CreatePurchasePaymentDocTypeRequest": {
         "required": [
           "isActive",
@@ -23935,6 +25510,45 @@
             "nullable": true
           },
           "vatPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "vatAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "vatScope": {
+            "type": "string",
+            "nullable": true
+          },
+          "vatLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatePurchasePaymentVatLineRequest"
+            },
+            "nullable": true
+          },
+          "vatBasePercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreatePurchasePaymentVatLineRequest": {
+        "required": [
+          "poItemId"
+        ],
+        "type": "object",
+        "properties": {
+          "poItemId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vatRate": {
             "type": "number",
             "format": "double",
             "nullable": true
@@ -24195,6 +25809,16 @@
           },
           "targetScope": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreatePurchasePlanRevisionRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -24621,6 +26245,10 @@
           },
           "isFactoryDirectIssue": {
             "type": "boolean"
+          },
+          "exportPurpose": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -25258,6 +26886,92 @@
         },
         "additionalProperties": false
       },
+      "ExportParseErrorDto": {
+        "required": [
+          "field",
+          "message",
+          "row"
+        ],
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExportParseResultDto": {
+        "required": [
+          "errors",
+          "lines",
+          "totalRows",
+          "validRows"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportParsedLineDto"
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportParseErrorDto"
+            }
+          },
+          "totalRows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "validRows": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExportParsedLineDto": {
+        "required": [
+          "materialCode",
+          "materialName",
+          "qty",
+          "rowNumbers",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "rowNumbers": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "materialCode": {
+            "type": "string"
+          },
+          "materialName": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
       "ExportReturnDto": {
         "required": [
           "createdAt",
@@ -25446,20 +27160,153 @@
         },
         "additionalProperties": false
       },
+      "FactoryProjectExportProjectSummaryDto": {
+        "required": [
+          "installationQty",
+          "manufactureQty",
+          "projectCode",
+          "projectName",
+          "totalQty",
+          "totalValue",
+          "voucherCount"
+        ],
+        "type": "object",
+        "properties": {
+          "projectCode": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "totalQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "manufactureQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "installationQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "voucherCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FactoryProjectExportRowDto": {
+        "required": [
+          "materialCode",
+          "materialName",
+          "projectCode",
+          "projectName",
+          "totalQty",
+          "totalValue",
+          "unit",
+          "unitPrice",
+          "voucherCount"
+        ],
+        "type": "object",
+        "properties": {
+          "projectCode": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "materialCode": {
+            "type": "string"
+          },
+          "materialName": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "exportPurpose": {
+            "type": "string",
+            "nullable": true
+          },
+          "exportPurposeLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "totalQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "voucherCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FactoryProjectExportsReportDto": {
+        "required": [
+          "grandTotalQty",
+          "grandTotalValue",
+          "projects",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FactoryProjectExportRowDto"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FactoryProjectExportProjectSummaryDto"
+            }
+          },
+          "grandTotalQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "grandTotalValue": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
       "FactoryProjectPlanLineDto": {
         "required": [
+          "availableQty",
           "factoryAvailableQty",
           "factoryIssuedQty",
-          "factoryWac3Price",
+          "factoryLatestPrice",
+          "generalIssuedQty",
           "lineNo",
           "materialCode",
           "orderedQty",
           "planCode",
+          "planKind",
           "planLineId",
           "plannedQty",
           "productName",
           "remainingOrderableQty",
-          "unit"
+          "unit",
+          "unitPrice"
         ],
         "type": "object",
         "properties": {
@@ -25503,7 +27350,22 @@
             "type": "number",
             "format": "double"
           },
-          "factoryWac3Price": {
+          "factoryLatestPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "planKind": {
+            "type": "string"
+          },
+          "generalIssuedQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "availableQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "unitPrice": {
             "type": "number",
             "format": "double"
           }
@@ -25552,11 +27414,11 @@
         "required": [
           "actualQty",
           "availableQty",
+          "latestPrice",
           "materialCode",
           "materialName",
           "totalValue",
-          "unit",
-          "wac3Price"
+          "unit"
         ],
         "type": "object",
         "properties": {
@@ -25577,7 +27439,7 @@
             "type": "number",
             "format": "double"
           },
-          "wac3Price": {
+          "latestPrice": {
             "type": "number",
             "format": "double"
           },
@@ -25697,6 +27559,7 @@
           "createdBy",
           "date",
           "id",
+          "isInvoiced",
           "issueFromGeneralWarehouse",
           "items",
           "note",
@@ -25801,6 +27664,21 @@
           },
           "issueFromGeneralWarehouse": {
             "type": "boolean"
+          },
+          "invoiceNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "isInvoiced": {
+            "type": "boolean"
+          },
+          "invoicedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "invoicedAt": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -30105,6 +31983,7 @@
           "approvalStatus",
           "code",
           "createdAt",
+          "currentRevisionNumber",
           "deliveryStatus",
           "installments",
           "lines",
@@ -30286,6 +32165,10 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "currentRevisionNumber": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -30295,6 +32178,7 @@
           "approvalStatus",
           "code",
           "createdAt",
+          "currentRevisionNumber",
           "deliveryStatus",
           "orderDate",
           "orderPlacementStatus",
@@ -30453,6 +32337,10 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "currentRevisionNumber": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -30734,6 +32622,247 @@
         },
         "additionalProperties": false
       },
+      "PurchaseOrderRevisionDto": {
+        "required": [
+          "createdAt",
+          "id",
+          "lines",
+          "poCode",
+          "previousTotalAmount",
+          "revisionNumber",
+          "status",
+          "totalAmount",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "poCode": {
+            "type": "string"
+          },
+          "revisionNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "previousTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseOrderRevisionLineDto"
+            }
+          },
+          "createdById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "createdByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "l1ApprovedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "l1ApprovedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "l1ApprovedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "l2ApprovedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "l2ApprovedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "l2ApprovedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "rejectedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "rejectedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "rejectedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "rejectReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PurchaseOrderRevisionLineDto": {
+        "required": [
+          "acceptedServiceQty",
+          "changeType",
+          "defected",
+          "estPrice",
+          "lineAmount",
+          "name",
+          "ordered",
+          "poPrice",
+          "received",
+          "sku",
+          "unit",
+          "warrantyAnchorType",
+          "warrantyMonths"
+        ],
+        "type": "object",
+        "properties": {
+          "poItemId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "planLineId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "materialCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "spec": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string"
+          },
+          "ordered": {
+            "type": "number",
+            "format": "double"
+          },
+          "received": {
+            "type": "number",
+            "format": "double"
+          },
+          "defected": {
+            "type": "number",
+            "format": "double"
+          },
+          "acceptedServiceQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "poPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "estPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "kgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "expectedDeliveryDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "warrantyMonths": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warrantyAnchorType": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "lineAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "prevOrdered": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "prevPoPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "prevLineAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "changeType": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "PurchasePaymentDocTypeDto": {
         "required": [
           "code",
@@ -30792,7 +32921,8 @@
           "preVatAmount",
           "stageNumber",
           "status",
-          "vatAmount"
+          "vatAmount",
+          "vatScope"
         ],
         "type": "object",
         "properties": {
@@ -30863,6 +32993,21 @@
           "vatAmount": {
             "type": "number",
             "format": "double"
+          },
+          "vatScope": {
+            "type": "string"
+          },
+          "vatLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchasePaymentVatLineDto"
+            },
+            "nullable": true
+          },
+          "vatBasePercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -31042,6 +33187,10 @@
             "items": {
               "$ref": "#/components/schemas/PurchasePaymentPlanStageDto"
             }
+          },
+          "supplierName": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -31077,11 +33226,44 @@
         },
         "additionalProperties": false
       },
+      "PurchasePaymentVatLineDto": {
+        "required": [
+          "materialName",
+          "poItemId",
+          "preVatAmount",
+          "vatAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "poItemId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "materialName": {
+            "type": "string"
+          },
+          "preVatAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "vatRate": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "vatAmount": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
       "PurchasePlanDetailDto": {
         "required": [
           "budgetTotal",
           "code",
           "createdAt",
+          "currentRevisionNumber",
           "isLatestRevision",
           "isUsed",
           "kind",
@@ -31237,6 +33419,10 @@
           },
           "isUsed": {
             "type": "boolean"
+          },
+          "currentRevisionNumber": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -31246,6 +33432,7 @@
           "budgetTotal",
           "code",
           "createdAt",
+          "currentRevisionNumber",
           "isLatestRevision",
           "isUsed",
           "kind",
@@ -31374,6 +33561,10 @@
           },
           "isUsed": {
             "type": "boolean"
+          },
+          "currentRevisionNumber": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -31706,6 +33897,7 @@
         "required": [
           "defectQty",
           "factoryIssuedQty",
+          "generalIssuedQty",
           "id",
           "lineNo",
           "lineType",
@@ -31921,6 +34113,10 @@
           "factoryIssuedQty": {
             "type": "number",
             "format": "double"
+          },
+          "generalIssuedQty": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -32070,6 +34266,400 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PurchasePlanRevisionDto": {
+        "required": [
+          "budgetTotal",
+          "createdAt",
+          "diffLines",
+          "id",
+          "lines",
+          "planCode",
+          "previousBudgetTotal",
+          "revisionNumber",
+          "status",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "planCode": {
+            "type": "string"
+          },
+          "revisionNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "budgetTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "previousBudgetTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchasePlanRevisionLineDto"
+            }
+          },
+          "diffLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchasePlanRevisionLineDiffDto"
+            }
+          },
+          "createdById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "createdByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "submittedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "submittedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "l1ApprovedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "l1ApprovedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "l1ApprovedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "l2ApprovedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "l2ApprovedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "l2ApprovedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "rejectedById": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "rejectedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "rejectedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "rejectReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PurchasePlanRevisionLineDiffDto": {
+        "required": [
+          "changeType",
+          "productName",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "changeType": {
+            "type": "string"
+          },
+          "planLineId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "materialCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "productName": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "beforeQuantity": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "afterQuantity": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "beforeBudgetUnitPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "afterBudgetUnitPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "beforeBudgetAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "afterBudgetAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "beforeLineType": {
+            "type": "string",
+            "nullable": true
+          },
+          "afterLineType": {
+            "type": "string",
+            "nullable": true
+          },
+          "beforeLineNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "afterLineNote": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PurchasePlanRevisionLineDto": {
+        "required": [
+          "defectQty",
+          "factoryIssuedQty",
+          "generalIssuedQty",
+          "lineNo",
+          "lineType",
+          "orderedQty",
+          "productName",
+          "quantity",
+          "receivedQty",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "planLineId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lineNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lineType": {
+            "type": "string"
+          },
+          "systemName": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "materialCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "productName": {
+            "type": "string"
+          },
+          "spec": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "kgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "budgetUnitPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "budgetAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "requiredDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "expectedDeliveryDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "lineNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderedQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "receivedQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "defectQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "factoryIssuedQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "proposalKgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "proposalUnitPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "proposalAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "proposalSupplierName": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposalNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposalStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "purchaseKgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "purchaseUnitPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "purchaseAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "purchaseSupplierName": {
+            "type": "string",
+            "nullable": true
+          },
+          "purchaseNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "selectedUnitPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "selectedKgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "selectedAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "selectedSupplierName": {
+            "type": "string",
+            "nullable": true
+          },
+          "selectionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "generalIssuedQty": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -33719,7 +36309,27 @@
         },
         "additionalProperties": false
       },
+      "RejectPurchaseOrderRevisionRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "RejectPurchasePlanRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RejectPurchasePlanRevisionRequest": {
         "type": "object",
         "properties": {
           "reason": {
@@ -34226,6 +36836,7 @@
       },
       "StockMatrixProjectColumnDto": {
         "required": [
+          "actualExportQty",
           "actualQty",
           "pendingDefectQty",
           "plannedExportQty",
@@ -34260,6 +36871,10 @@
           "pendingDefectQty": {
             "type": "number",
             "format": "double"
+          },
+          "actualExportQty": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -34267,9 +36882,9 @@
       "StockMatrixRowDto": {
         "required": [
           "defectedQty",
+          "factoryLatestPrice",
           "factoryQty",
           "factoryValue",
-          "factoryWac3Price",
           "generalActualQty",
           "generalAvailableQty",
           "generalReservedQty",
@@ -34324,7 +36939,7 @@
             "type": "number",
             "format": "double"
           },
-          "factoryWac3Price": {
+          "factoryLatestPrice": {
             "type": "number",
             "format": "double"
           },
@@ -37113,6 +39728,14 @@
           "totalAmount": {
             "type": "number",
             "format": "double"
+          },
+          "exportPurpose": {
+            "type": "string",
+            "nullable": true
+          },
+          "exportPurposeLabel": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -37333,6 +39956,22 @@
           "reason": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateImportInvoiceRequest": {
+        "required": [
+          "isInvoiced"
+        ],
+        "type": "object",
+        "properties": {
+          "invoiceNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "isInvoiced": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -37848,6 +40487,85 @@
         },
         "additionalProperties": false
       },
+      "UpdatePurchaseOrderRevisionLineRequest": {
+        "required": [
+          "qty",
+          "unitPrice",
+          "warrantyAnchorType",
+          "warrantyMonths"
+        ],
+        "type": "object",
+        "properties": {
+          "poItemId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "planLineId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "qty": {
+            "type": "number",
+            "format": "double"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "expectedDeliveryDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "warrantyMonths": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warrantyAnchorType": {
+            "type": "string"
+          },
+          "kgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdatePurchaseOrderRevisionRequest": {
+        "required": [
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpdatePurchaseOrderRevisionLineRequest"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdatePurchasePaymentDocTypeRequest": {
         "required": [
           "isActive",
@@ -37890,6 +40608,186 @@
               "$ref": "#/components/schemas/CreatePurchasePlanLineRequest"
             },
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdatePurchasePlanRevisionLineRequest": {
+        "required": [
+          "generalIssuedQty",
+          "productName",
+          "quantity",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "planLineId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lineType": {
+            "type": "string",
+            "nullable": true
+          },
+          "systemName": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "materialCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "productName": {
+            "type": "string"
+          },
+          "spec": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "kgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "budgetUnitPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "budgetAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "requiredDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "expectedDeliveryDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "lineNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposalKgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "proposalUnitPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "proposalAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "proposalSupplierName": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposalNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "proposalStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "purchaseKgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "purchaseUnitPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "purchaseAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "purchaseSupplierName": {
+            "type": "string",
+            "nullable": true
+          },
+          "purchaseNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "selectedUnitPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "selectedKgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "selectedAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "selectedSupplierName": {
+            "type": "string",
+            "nullable": true
+          },
+          "selectionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "generalIssuedQty": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdatePurchasePlanRevisionRequest": {
+        "required": [
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpdatePurchasePlanRevisionLineRequest"
+            }
           }
         },
         "additionalProperties": false
@@ -38976,6 +41874,184 @@
         },
         "additionalProperties": false
       },
+      "WarehouseStockItemDto": {
+        "required": [
+          "materialCode",
+          "materialName",
+          "qty",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "materialCode": {
+            "type": "string"
+          },
+          "materialName": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WmsAccountingStockRowDto": {
+        "required": [
+          "closingQty",
+          "closingValue",
+          "exportQty",
+          "exportValue",
+          "importQty",
+          "importValue",
+          "materialCode",
+          "materialName",
+          "openingQty",
+          "openingValue",
+          "unit",
+          "warehouseId",
+          "warehouseName"
+        ],
+        "type": "object",
+        "properties": {
+          "warehouseId": {
+            "type": "string"
+          },
+          "warehouseName": {
+            "type": "string"
+          },
+          "materialCode": {
+            "type": "string"
+          },
+          "materialName": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "openingQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "openingValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "importQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "importValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "exportQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "exportValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "closingQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "closingValue": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WmsAccountingSummaryReportDto": {
+        "required": [
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "dateFrom": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "dateTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WmsAccountingStockRowDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "WmsCompanyTotalRowDto": {
+        "required": [
+          "factoryQty",
+          "factoryValue",
+          "generalQty",
+          "generalValue",
+          "materialCode",
+          "materialName",
+          "projectQty",
+          "projectValue",
+          "totalQty",
+          "totalValue",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "materialCode": {
+            "type": "string"
+          },
+          "materialName": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "generalQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "generalValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "projectQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "projectValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "factoryQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "factoryValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalValue": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
       "WmsLowStockAlertDto": {
         "required": [
           "actualQty",
@@ -39122,6 +42198,9 @@
           "orderCount",
           "paymentCount",
           "planCount",
+          "poCommentCount",
+          "poDefectCount",
+          "poShortageCount",
           "stocktakeCount",
           "totalCount",
           "transferCount",
@@ -39180,6 +42259,18 @@
             "format": "int32"
           },
           "arrivalDueCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "poShortageCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "poDefectCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "poCommentCount": {
             "type": "integer",
             "format": "int32"
           }
@@ -39245,6 +42336,176 @@
           "project": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "WmsProjectXntDetailRowDto": {
+        "required": [
+          "approvedDate",
+          "exportAmount",
+          "exportQty",
+          "exportUnitPrice",
+          "importAmount",
+          "importQty",
+          "importUnitPrice",
+          "materialCode",
+          "materialName",
+          "projectCode",
+          "projectName",
+          "sourceType",
+          "ticketCode",
+          "unit",
+          "warehouseName"
+        ],
+        "type": "object",
+        "properties": {
+          "projectCode": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "approvedDate": {
+            "type": "string"
+          },
+          "ticketCode": {
+            "type": "string"
+          },
+          "materialCode": {
+            "type": "string"
+          },
+          "materialName": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "warehouseName": {
+            "type": "string"
+          },
+          "sourceType": {
+            "type": "string"
+          },
+          "importQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "importUnitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "importAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "exportQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "exportUnitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "exportAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "supplierName": {
+            "type": "string",
+            "nullable": true
+          },
+          "invoiceNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "exportPurpose": {
+            "type": "string",
+            "nullable": true
+          },
+          "exportPurposeLabel": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "WmsProjectXntSummaryRowDto": {
+        "required": [
+          "closingQty",
+          "closingValue",
+          "exportQty",
+          "exportValue",
+          "exportWarehouseName",
+          "importQty",
+          "importValue",
+          "importWarehouseName",
+          "materialCode",
+          "materialName",
+          "openingQty",
+          "openingValue",
+          "projectCode",
+          "projectName",
+          "sourceType",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "projectCode": {
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "materialCode": {
+            "type": "string"
+          },
+          "materialName": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "sourceType": {
+            "type": "string"
+          },
+          "importWarehouseName": {
+            "type": "string"
+          },
+          "exportWarehouseName": {
+            "type": "string"
+          },
+          "openingQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "openingValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "importQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "importValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "exportQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "exportValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "closingQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "closingValue": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false

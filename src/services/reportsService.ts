@@ -2,6 +2,7 @@ import { apiClient } from '../lib/apiClient';
 import { downloadReportExport } from '../lib/wms/reportExportDownload';
 import type {
   WmsAccountingSummaryReportDto,
+  WmsCompanyTotalRowDto,
   WmsMovementSummaryApiDto,
   WmsPendingReportApiDto,
   WmsProjectXntDetailRowDto,
@@ -16,6 +17,7 @@ export type {
   WmsPendingReportApiDto,
   WmsAccountingStockRowDto,
   WmsAccountingSummaryReportDto,
+  WmsCompanyTotalRowDto,
   WmsProjectXntSummaryRowDto,
   WmsProjectXntDetailRowDto,
 } from '../types/api/wms/opsApi';
@@ -49,6 +51,13 @@ export const reportsService = {
 
   accountingSummary(params: { dateFrom?: string; dateTo?: string } = {}) {
     return apiClient.get<WmsAccountingSummaryReportDto>(`${ENDPOINT}/accounting-summary`, {
+      dateFrom: params.dateFrom || undefined,
+      dateTo: params.dateTo || undefined,
+    });
+  },
+
+  companyTotal(params: { dateFrom?: string; dateTo?: string } = {}) {
+    return apiClient.get<WmsCompanyTotalRowDto[]>(`${ENDPOINT}/company-total`, {
       dateFrom: params.dateFrom || undefined,
       dateTo: params.dateTo || undefined,
     });

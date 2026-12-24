@@ -15,6 +15,14 @@ export const transferCreateSchema = z.object({
 
 export const transferFactoryIssueSchema = z.object({
   toProjectCode: z.string().min(1, 'Vui lòng chọn kho dự án đích'),
+  exportPurpose: z.enum(['che_tao', 'lap_dat'], {
+    message: 'Vui lòng chọn mục đích xuất (CHẾ TẠO hoặc LẮP ĐẶT)',
+  }),
+  items: z.array(transferLineSchema).min(1, 'Vui lòng thêm ít nhất một dòng vật tư hợp lệ'),
+});
+
+export const transferGeneralIssueSchema = z.object({
+  toProjectCode: z.string().min(1, 'Vui lòng chọn kho dự án đích'),
   items: z.array(transferLineSchema).min(1, 'Vui lòng thêm ít nhất một dòng vật tư hợp lệ'),
 });
 
@@ -27,6 +35,7 @@ export type TransferLineFieldErrors = {
 export type TransferFormFieldErrors = {
   projectCode?: string;
   toProjectCode?: string;
+  exportPurpose?: string;
   items?: string;
   lineErrors?: Record<number, TransferLineFieldErrors>;
 };
@@ -40,9 +49,17 @@ export function validateTransferCreateForMode(
   projectCode: string,
   toProjectCode: string,
   items: TransferCreateFormValues['items'],
+  exportPurpose?: string,
 ) {
   if (transferMode === 'factory-issue') {
-    return transferFactoryIssueSchema.safeParse({ toProjectCode, items });
+    return transferFactoryIssueSchema.safeParse({
+      toProjectCode,
+      exportPurpose: (exportPurpose ?? '').trim().toLowerCase(),
+      items,
+    });
+  }
+  if (transferMode === 'general-issue') {
+    return transferGeneralIssueSchema.safeParse({ toProjectCode, items });
   }
   return transferCreateSchema.safeParse({ projectCode, items });
 }
@@ -54,13 +71,21 @@ export function getTransferFormFieldErrors(
   items: { materialCode: string; qty: string }[],
   stockOverflow?: boolean,
   frozenByProjectCode?: FrozenProjectMap,
+  exportPurpose?: string,
 ): TransferFormFieldErrors {
   const errors: TransferFormFieldErrors = {};
 
-  if (transferMode === 'factory-issue') {
+  if (transferMode === 'factory-issue' || transferMode === 'general-issue') {
     const destFreezeError = getFrozenProjectError(frozenByProjectCode, toProjectCode);
     if (!toProjectCode.trim()) errors.toProjectCode = 'Vui lòng chọn kho dự án đích';
     else if (destFreezeError) errors.toProjectCode = destFreezeError;
+
+    if (transferMode === 'factory-issue') {
+      const normalizedPurpose = (exportPurpose ?? '').trim().toLowerCase();
+      if (normalizedPurpose !== 'che_tao' && normalizedPurpose !== 'lap_dat') {
+        errors.exportPurpose = 'Vui lòng chọn mục đích xuất (CHẾ TẠO hoặc LẮP ĐẶT)';
+      }
+    }
   } else {
     const sourceFreezeError = getFrozenProjectError(frozenByProjectCode, projectCode);
     if (!projectCode.trim()) errors.projectCode = 'Vui lòng chọn kho dự án nguồn';
@@ -78,8 +103,10 @@ export function getTransferFormFieldErrors(
     errors.items = 'Vui lòng thêm ít nhất một dòng vật tư hợp lệ';
   } else if (stockOverflow) {
     errors.items = transferMode === 'factory-issue'
-      ? 'Số lượng xuất vượt tồn khả dụng tại Kho Nhà máy'
-      : 'Số lượng chuyển vượt tồn khả dụng tại kho dự án nguồn';
+      ? 'Số lượng xuất vượt tồn khả dụng tại Kho vật tư phụ'
+      : transferMode === 'general-issue'
+        ? 'Số lượng xuất vượt tồn khả dụng tại Kho tồn'
+        : 'Số lượng chuyển vượt tồn khả dụng tại kho dự án nguồn';
   }
 
   const lineErrors = getDuplicateMaterialLineErrors(items);

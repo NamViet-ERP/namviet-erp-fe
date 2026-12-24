@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { act, createElement } from 'react';
+import { act, createElement, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ const mockPending = vi.fn();
 const mockAccountingSummary = vi.fn();
 const mockProjectXntSummary = vi.fn();
 const mockProjectXntDetail = vi.fn();
+const mockCompanyTotal = vi.fn();
 const mockDownloadAccountingWorkbook = vi.fn();
 const mockUseCanViewWmsPrices = vi.fn();
 const mockShowToast = vi.fn();
@@ -34,6 +35,7 @@ vi.mock('../../services/reportsService', () => ({
     accountingSummary: (...args: unknown[]) => mockAccountingSummary(...args),
     projectXntSummary: (...args: unknown[]) => mockProjectXntSummary(...args),
     projectXntDetail: (...args: unknown[]) => mockProjectXntDetail(...args),
+    companyTotal: (...args: unknown[]) => mockCompanyTotal(...args),
     downloadMovementSummary: vi.fn(),
     downloadStock: vi.fn(),
     downloadPending: vi.fn(),
@@ -49,7 +51,7 @@ vi.mock('../../hooks/useProjects', () => ({
 }));
 
 vi.mock('../../components/auth/PermissionGate', () => ({
-  default: ({ children }: { children: React.ReactNode }) => children,
+  default: ({ children }: { children: ReactNode }) => children,
 }));
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
@@ -89,7 +91,8 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     });
     mockProjectXntSummary.mockResolvedValue([]);
     mockProjectXntDetail.mockResolvedValue([]);
-    mockDownloadAccountingWorkbook.mockResolvedValue(undefined);
+    mockCompanyTotal.mockResolvedValue([]);
+    mockDownloadAccountingWorkbook.mockResolvedValue(true);
   });
 
   afterEach(async () => {
@@ -307,7 +310,7 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     });
   });
 
-  it('renders Accounting XNT tabs, respects price visibility, filters by sourceType, and exports 3-sheet workbook', async () => {
+  it('renders Accounting XNT 4 tabs, respects price visibility, filters by sourceType, and exports 4-sheet workbook', async () => {
     mockAccountingSummary.mockResolvedValue({
       dateFrom: null,
       dateTo: null,
@@ -360,12 +363,31 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
         unit: 'Cây',
         warehouseName: 'Kho dự án RM2',
         sourceType: 'warehouse',
+        supplierName: 'Công ty Thép Hòa Phát',
+        invoiceNumber: 'HD-2026-088',
+        exportPurpose: 'che_tao',
+        exportPurposeLabel: 'CHẾ TẠO',
         importQty: 10,
         importUnitPrice: 5_000_000,
         importAmount: 50_000_000,
         exportQty: 0,
         exportUnitPrice: 0,
         exportAmount: 0,
+      },
+    ]);
+    mockCompanyTotal.mockResolvedValue([
+      {
+        materialCode: 'VT-THEP-001',
+        materialName: 'Thép hình H300',
+        unit: 'Cây',
+        generalQty: 12,
+        generalValue: 60_000_000,
+        projectQty: 8,
+        projectValue: 40_000_000,
+        factoryQty: 5,
+        factoryValue: 22_500_000,
+        totalQty: 25,
+        totalValue: 122_500_000,
       },
     ]);
 
@@ -433,18 +455,38 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
       const normalized = container.textContent?.replace(/\u00a0/g, ' ') ?? '';
       expect(mockProjectXntDetail).toHaveBeenCalled();
       expect(normalized).toContain('NK-2026-010');
+      expect(normalized).toContain('Công ty Thép Hòa Phát');
+      expect(normalized).toContain('HD-2026-088');
+      expect(normalized).toContain('CHẾ TẠO');
       expect(normalized).toContain('5.000.000 VNĐ');
     });
 
-    // Export 3-sheet workbook
+    // Switch to Tab 4: Tổng hợp Kho tổng
+    const tab4 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
+      btn.textContent?.includes('Tổng hợp Kho tổng'),
+    ) as HTMLButtonElement;
+    expect(tab4).toBeDefined();
+    await act(async () => {
+      tab4.click();
+    });
+
+    await vi.waitFor(() => {
+      const normalized = container.textContent?.replace(/\u00a0/g, ' ') ?? '';
+      expect(mockCompanyTotal).toHaveBeenCalled();
+      expect(normalized).toContain('Tổng tồn (Kho tổng)');
+      expect(normalized).toContain('122.500.000 VNĐ');
+    });
+
+    // Export 4-sheet workbook
     const exportBtn = [...container.querySelectorAll('button')].find(btn =>
-      btn.textContent?.includes('Xuất Excel (3 sheet)'),
+      btn.textContent?.includes('Xuất Excel (4 sheet)'),
     ) as HTMLButtonElement;
     expect(exportBtn).toBeDefined();
     await act(async () => {
       exportBtn.click();
     });
     expect(mockDownloadAccountingWorkbook).toHaveBeenCalledTimes(1);
+    expect(mockShowToast).toHaveBeenCalledWith('success', 'Đã tải báo cáo Xuất – Nhập – Tồn Kế toán (4 sheet)');
   });
 
   it('hides Giá trị / Đơn giá / Thành tiền columns in Accounting XNT tables when user lacks price visibility', async () => {
@@ -455,7 +497,7 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
       rows: [
         {
           warehouseId: 'wh-general',
-          warehouseName: 'Vật tư chính',
+          warehouseName: 'Kho tồn',
           materialCode: 'VT-THEP-001',
           materialName: 'Thép hình H300',
           unit: 'Cây',
@@ -470,6 +512,21 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
         },
       ],
     });
+    mockCompanyTotal.mockResolvedValue([
+      {
+        materialCode: 'VT-THEP-001',
+        materialName: 'Thép hình H300',
+        unit: 'Cây',
+        generalQty: 12,
+        generalValue: 60_000_000,
+        projectQty: 8,
+        projectValue: 40_000_000,
+        factoryQty: 5,
+        factoryValue: 22_500_000,
+        totalQty: 25,
+        totalValue: 122_500_000,
+      },
+    ]);
 
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -486,11 +543,24 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     });
 
     await vi.waitFor(() => {
-      expect(container.textContent).toContain('Vật tư chính');
+      expect(container.textContent).toContain('Kho tồn');
     });
 
     expect(container.textContent).not.toContain('Giá trị');
     expect(container.textContent).not.toContain('60.000.000 VNĐ');
+
+    const tab4 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
+      btn.textContent?.includes('Tổng hợp Kho tổng'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      tab4.click();
+    });
+    await vi.waitFor(() => {
+      expect(mockCompanyTotal).toHaveBeenCalled();
+      expect(container.textContent).toContain('Tổng tồn (Kho tổng)');
+    });
+    expect(container.textContent).not.toContain('Giá trị');
+    expect(container.textContent).not.toContain('122.500.000 VNĐ');
   });
 
   it('renders error alert cleanly without crashing when Accounting XNT APIs reject', async () => {
@@ -545,7 +615,7 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     });
   });
 
-  it('shows error toast and re-enables Xuất Excel (3 sheet) button when downloadAccountingWorkbook rejects', async () => {
+  it('shows error toast and re-enables Xuất Excel (4 sheet) button when downloadAccountingWorkbook rejects', async () => {
     mockDownloadAccountingWorkbook.mockRejectedValue(new Error('Export failed'));
 
     const queryClient = new QueryClient({
@@ -563,11 +633,11 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     });
 
     await vi.waitFor(() => {
-      expect(container.textContent).toContain('Xuất Excel (3 sheet)');
+      expect(container.textContent).toContain('Xuất Excel (4 sheet)');
     });
 
     const exportBtn = [...container.querySelectorAll('button')].find(btn =>
-      btn.textContent?.includes('Xuất Excel (3 sheet)'),
+      btn.textContent?.includes('Xuất Excel (4 sheet)'),
     ) as HTMLButtonElement;
     expect(exportBtn).toBeDefined();
 
@@ -581,13 +651,14 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     });
 
     expect(exportBtn.disabled).toBe(false);
-    expect(exportBtn.textContent).toContain('Xuất Excel (3 sheet)');
+    expect(exportBtn.textContent).toContain('Xuất Excel (4 sheet)');
   });
 
-  it('renders honest empty state messages across all 3 Accounting XNT tabs when APIs return empty data', async () => {
+  it('renders honest empty state messages across all 4 Accounting XNT tabs when APIs return empty data', async () => {
     mockAccountingSummary.mockResolvedValue({ dateFrom: null, dateTo: null, rows: [] });
     mockProjectXntSummary.mockResolvedValue([]);
     mockProjectXntDetail.mockResolvedValue([]);
+    mockCompanyTotal.mockResolvedValue([]);
 
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -633,6 +704,19 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     await vi.waitFor(() => {
       expect(container.textContent).toContain(
         'Không có chứng từ chi tiết Xuất – Nhập – Tồn dự án theo bộ lọc hiện tại.',
+      );
+    });
+
+    // Tab 4 empty state
+    const tab4 = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>
+      btn.textContent?.includes('Tổng hợp Kho tổng'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      tab4.click();
+    });
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(
+        'Không có dữ liệu tổng hợp Kho tổng trong kỳ đã chọn.',
       );
     });
   });

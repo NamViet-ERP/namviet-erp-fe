@@ -32,7 +32,7 @@ export function usePurchasePlansController(
   const isAdhoc = kind === 'adhoc';
   const isFactory = targetScope === 'factory';
   const title = isFactory
-    ? (isAdhoc ? 'Phát sinh Nhà máy' : 'KHMH Nhà máy')
+    ? (isAdhoc ? 'Phát sinh Kho vật tư phụ' : 'KHMH Kho vật tư phụ')
     : (isAdhoc ? 'Mua hàng phát sinh' : 'Kế hoạch mua hàng');
   const codeLabel = isAdhoc ? 'Mã phiếu' : 'Mã KHMH';
   const detailBase = isAdhoc ? '/purchasing/adhoc' : '/purchasing/plans';

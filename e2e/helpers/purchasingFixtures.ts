@@ -81,7 +81,7 @@ export async function createPlacedPoFixture(token: string): Promise<PurchasingFi
     lines: [{ planLineId: plan.lines[0].id, qty: quantity, unitPrice: 1000 }],
     installments: [{ stageNumber: 1, percent: 100, requiredDocTypes: ['INVOICE'] }],
   });
-  for (const action of ['approve', 'place']) {
+  for (const action of ['submit', 'approve-l1', 'approve-l2', 'place']) {
     await fixtureRequest(token, 'POST', `/api/purchasing/orders/${order.code}/${action}`);
   }
   return { projectCode, projectName, materialCode, materialName, unit: unit.name, orderCode: order.code, orderLineId: order.lines[0].id, quantity };

@@ -379,4 +379,20 @@ describe('ImportCreateModal characterization', () => {
 
     expect(onApprove).toHaveBeenCalledWith({ evaluation: 'Đã kiểm đếm đủ 30 cây thép H300' });
   });
+
+  it('does not render legacy Nguồn hàng: Kho trung tâm selector in PO directProcurement create modal', async () => {
+    const { element } = renderControlled({
+      selectedPoCode: 'PO-2026-088',
+      poLocked: true,
+      title: 'Tạo phiếu xuất thẳng công trường',
+    });
+
+    await act(async () => {
+      root.render(element);
+    });
+
+    const dialog = findDialog();
+    expect(dialog.textContent).not.toContain('Nguồn hàng');
+    expect(dialog.textContent).not.toContain('Kho trung tâm');
+  });
 });

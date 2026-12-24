@@ -12,6 +12,7 @@ function invalidateImportSideEffects(qc: ReturnType<typeof useQueryClient>, imp?
   qc.invalidateQueries({ queryKey: queryKeys.imports.all });
   qc.invalidateQueries({ queryKey: queryKeys.wmsNotifications.all });
   qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
+  qc.invalidateQueries({ queryKey: queryKeys.stock.companyAvailability });
   qc.invalidateQueries({ queryKey: queryKeys.projects.all });
   qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
   const projectCode = imp?.project?.trim();
@@ -159,6 +160,26 @@ export function useSubmitImport() {
   });
 }
 
+export function useUpdateImportInvoice() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      invoiceNumber,
+      isInvoiced,
+    }: {
+      id: string;
+      invoiceNumber: string | null;
+      isInvoiced: boolean;
+    }) => importsService.updateInvoice(id, { invoiceNumber, isInvoiced }),
+    onSuccess: (data, { id }) => {
+      qc.setQueryData(queryKeys.imports.detail(id), data);
+      qc.invalidateQueries({ queryKey: queryKeys.imports.all });
+      qc.invalidateQueries({ queryKey: queryKeys.wmsReports.all });
+    },
+  });
+}
+
 export function useDeleteImport() {
   const qc = useQueryClient();
   return useMutation({
@@ -171,6 +192,7 @@ export function useDeleteImport() {
       qc.invalidateQueries({ queryKey: queryKeys.exports.all });
       qc.invalidateQueries({ queryKey: queryKeys.projects.all });
       qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
+      qc.invalidateQueries({ queryKey: queryKeys.stock.companyAvailability });
       qc.invalidateQueries({ queryKey: queryKeys.factoryPurchasing.all });
     },
   });

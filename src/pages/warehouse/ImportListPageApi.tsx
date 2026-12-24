@@ -16,7 +16,16 @@ import { formatCurrencyFull } from '../../utils/formatCurrency';
 import { getImportDeleteConfirmCopy, isIssueFromGeneralWarehouse } from './import/importUtils';
 import ImportTable from './import/ImportTable';
 import ImportDetailModal from './import/ImportDetailModal';
-import { useImportListController } from './import/useImportListController';
+import {
+  useImportListController,
+  type ImportInvoiceFilter,
+} from './import/useImportListController';
+
+const INVOICE_FILTER_OPTIONS: Array<{ id: ImportInvoiceFilter; label: string }> = [
+  { id: 'all', label: 'Tất cả hóa đơn' },
+  { id: 'invoiced', label: 'Đã xuất hóa đơn' },
+  { id: 'uninvoiced', label: 'Chưa xuất hóa đơn' },
+];
 
 export default function ImportListPageRoute() {
   const location = useLocation();
@@ -24,7 +33,8 @@ export default function ImportListPageRoute() {
   const state = location.state as { projectCode?: string; openVoucherCode?: string } | null;
   const clearOpenVoucherCode = useCallback(() => {
     if (!state?.openVoucherCode) return;
-    const { openVoucherCode: _ignored, ...rest } = state;
+    const rest = { ...state };
+    delete rest.openVoucherCode;
     navigate(location.pathname + location.search, {
       replace: true,
       state: Object.keys(rest).length > 0 ? rest : null,
@@ -92,15 +102,45 @@ function ImportListPageApi({
           onTabChange={id => { vm.setActiveTab(id); vm.setPage(1); }}
           search={vm.search}
           onSearchChange={v => { vm.setSearch(v); vm.setPage(1); }}
-          searchPlaceholder="Tìm mã chứng từ, NCC, kho dự án..."
+          searchPlaceholder="Tìm mã chứng từ, số hóa đơn, NCC, kho dự án..."
           filters={
-            <VoucherDateFilter
-              from={vm.dateFrom}
-              to={vm.dateTo}
-              onFromChange={v => { vm.setDateFrom(v); vm.setPage(1); }}
-              onToChange={v => { vm.setDateTo(v); vm.setPage(1); }}
-              onReset={() => { vm.setDateFrom(''); vm.setDateTo(''); vm.setPage(1); }}
-            />
+            <div className="flex flex-wrap items-center gap-3">
+              <div
+                role="radiogroup"
+                aria-label="Lọc trạng thái hóa đơn"
+                className="inline-flex flex-row items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] p-0.5 gap-1"
+              >
+                {INVOICE_FILTER_OPTIONS.map(opt => {
+                  const active = vm.invoiceFilter === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => {
+                        vm.setInvoiceFilter(opt.id);
+                        vm.setPage(1);
+                      }}
+                      className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                        active
+                          ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)] shadow-sm'
+                          : 'text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <VoucherDateFilter
+                from={vm.dateFrom}
+                to={vm.dateTo}
+                onFromChange={v => { vm.setDateFrom(v); vm.setPage(1); }}
+                onToChange={v => { vm.setDateTo(v); vm.setPage(1); }}
+                onReset={() => { vm.setDateFrom(''); vm.setDateTo(''); vm.setPage(1); }}
+              />
+            </div>
           }
         />
 
@@ -151,6 +191,7 @@ function ImportListPageApi({
         onUploadAttachment={vm.handleUploadAttachment}
         onDeleteAttachment={vm.handleDeleteAttachment}
         onSaveEvaluation={vm.handleSaveEvaluation}
+        onInvoiceUpdated={vm.handleInvoiceUpdated}
         showPrices={vm.canViewPrices && !isIssueFromGeneralWarehouse(vm.selected)}
         canBypassEvidence={vm.canBypassEvidence}
       />

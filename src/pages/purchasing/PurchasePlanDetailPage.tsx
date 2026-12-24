@@ -1,4 +1,6 @@
 import { AlertTriangle } from 'lucide-react';
+import { useCompanyAvailability } from '../../hooks/useCompanyAvailability';
+import { FACTORY_WAREHOUSE_FULL_LABEL } from '../../lib/wms/stockTerminology';
 import CreatePurchasePlanModal from '../../components/purchasing/CreatePurchasePlanModal';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -28,11 +30,12 @@ function formatPlanTitle(code?: string): string {
 /** Chi tiết KHMH — header kiểu HR + meta/tổng tiền căn chỉnh + bảng dòng. */
 export default function PurchasePlanDetailPage() {
   const vm = usePurchasePlanDetailController();
+  const { availabilityByCode } = useCompanyAvailability(Boolean(vm.plan));
   const baseBreadcrumbs = [
     { label: 'Mua hàng', to: '/purchasing/dashboard' },
     {
       label: vm.isFactory
-        ? (vm.isAdhoc ? 'Phát sinh Nhà máy' : 'KHMH Nhà máy')
+        ? (vm.isAdhoc ? 'Phát sinh Kho VT phụ' : 'KHMH Kho VT phụ')
         : (vm.isAdhoc ? 'Mua hàng phát sinh' : 'Kế hoạch mua hàng'),
       to: vm.listPath,
     },
@@ -77,7 +80,7 @@ export default function PurchasePlanDetailPage() {
 
   const { plan } = vm;
   const projectSubtitle = vm.isFactory
-    ? 'Kho Nhà máy (Vật tư phụ)'
+    ? FACTORY_WAREHOUSE_FULL_LABEL
     : (plan.projectName || plan.projectCode || undefined);
   const hasLegacyRevisions = Boolean(
     (plan.revisions && plan.revisions.length > 0)
@@ -218,7 +221,7 @@ export default function PurchasePlanDetailPage() {
 
       <PurchasePlanRevisionsCard plan={plan} listPath={vm.detailBase} />
 
-      <PurchasePlanDetailLinesTable lines={vm.lines} />
+      <PurchasePlanDetailLinesTable lines={vm.lines} availabilityByCode={availabilityByCode} />
 
       {!hasRevisionHistory ? (
         <p className="pur-detail__muted">Chưa có lịch sử thay đổi.</p>
