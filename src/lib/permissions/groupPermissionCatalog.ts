@@ -471,7 +471,7 @@ export function getActionType(key: string): ActionType {
   if (lower.endsWith('.approve_l2')) {
     return 'approve_l2';
   }
-  if (lower.endsWith('.approve') || lower.endsWith('.approve_without_evidence')) {
+  if (lower.endsWith('.approve') || lower.endsWith('.approve_without_evidence') || lower.endsWith('.invoice_confirm')) {
     return 'approve';
   }
   if (lower.endsWith('.reject')) {
@@ -544,9 +544,9 @@ export function getActionBadgeInfo(key: string, label?: string): ActionBadgeInfo
       const isInvoice = lower.endsWith('.invoice');
       return {
         type,
-        label: isInvoice ? 'HÓA ĐƠN' : 'SỬA',
+        label: isInvoice ? 'SỐ HÓA ĐƠN' : 'SỬA',
         tooltip: isInvoice
-          ? 'Quyền cập nhật số hóa đơn GTGT và trạng thái xuất hóa đơn'
+          ? 'Quyền nhập và chỉnh sửa số hóa đơn GTGT trên phiếu nhập đã duyệt'
           : 'Quyền chỉnh sửa',
         badgeClass: 'admin-perm-badge admin-perm-badge--update',
         isSensitive: false,
@@ -576,14 +576,18 @@ export function getActionBadgeInfo(key: string, label?: string): ActionBadgeInfo
         badgeClass: 'admin-perm-badge admin-perm-badge--approve-l2',
         isSensitive: false,
       };
-    case 'approve':
+    case 'approve': {
+      const isInvoiceConfirm = lower.endsWith('.invoice_confirm');
       return {
         type,
-        label: 'DUYỆT',
-        tooltip: 'Quyền phê duyệt / thẩm định',
+        label: isInvoiceConfirm ? 'XÁC NHẬN HĐ' : 'DUYỆT',
+        tooltip: isInvoiceConfirm
+          ? 'Quyền xác nhận đã xuất hóa đơn hoặc đánh dấu chưa xuất hóa đơn'
+          : 'Quyền phê duyệt / thẩm định',
         badgeClass: 'admin-perm-badge admin-perm-badge--approve',
         isSensitive: false,
       };
+    }
     case 'reject':
       return {
         type,

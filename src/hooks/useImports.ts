@@ -170,11 +170,57 @@ export function useUpdateImportInvoice() {
     }: {
       id: string;
       invoiceNumber: string | null;
-      isInvoiced: boolean;
+      isInvoiced?: boolean;
     }) => importsService.updateInvoice(id, { invoiceNumber, isInvoiced }),
+    onMutate: async ({ id, invoiceNumber, isInvoiced }) => {
+      await qc.cancelQueries({ queryKey: queryKeys.imports.all });
+      await qc.cancelQueries({ queryKey: queryKeys.imports.detail(id) });
+
+      const listSnapshots = qc
+        .getQueriesData<Import[]>({ queryKey: queryKeys.imports.all })
+        .filter(([, data]) => Array.isArray(data));
+      const detailSnapshot = qc.getQueryData<Import>(queryKeys.imports.detail(id));
+
+      const normalizedInvoiceNumber = invoiceNumber?.trim() || null;
+      const patchImport = (item: Import): Import => ({
+        ...item,
+        invoiceNumber: normalizedInvoiceNumber,
+        ...(isInvoiced !== undefined ? { isInvoiced } : {}),
+      });
+
+      for (const [key, list] of listSnapshots) {
+        if (!list) continue;
+        qc.setQueryData<Import[]>(
+          key,
+          list.map(item => (item.id === id ? patchImport(item) : item)),
+        );
+      }
+
+      if (detailSnapshot) {
+        qc.setQueryData<Import>(queryKeys.imports.detail(id), patchImport(detailSnapshot));
+      }
+
+      return { listSnapshots, detailSnapshot };
+    },
+    onError: (_err, { id }, context) => {
+      if (context?.listSnapshots) {
+        for (const [key, data] of context.listSnapshots) {
+          qc.setQueryData(key, data);
+        }
+      }
+      if (context && context.detailSnapshot !== undefined) {
+        qc.setQueryData(queryKeys.imports.detail(id), context.detailSnapshot);
+      }
+    },
     onSuccess: (data, { id }) => {
       qc.setQueryData(queryKeys.imports.detail(id), data);
+      qc.setQueriesData<Import[]>({ queryKey: queryKeys.imports.all }, old =>
+        Array.isArray(old) ? old.map(item => (item.id === id ? data : item)) : old,
+      );
+    },
+    onSettled: (_data, _err, { id }) => {
       qc.invalidateQueries({ queryKey: queryKeys.imports.all });
+      qc.invalidateQueries({ queryKey: queryKeys.imports.detail(id) });
       qc.invalidateQueries({ queryKey: queryKeys.wmsReports.all });
     },
   });

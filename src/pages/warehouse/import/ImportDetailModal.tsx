@@ -151,7 +151,6 @@ export default function ImportDetailModal({
 
   const isDirect = Boolean(selected.isDirectProcurement);
   const displayPrices = showPrices && !isIssueFromGeneralWarehouse(selected);
-  const canEditInvoice = isAdmin || has('wms.imports.invoice');
   const effectiveInvoiceState =
     savedInvoiceState?.id === selected.id
       ? savedInvoiceState
@@ -161,19 +160,33 @@ export default function ImportDetailModal({
           invoicedBy: selected.invoicedBy,
           invoicedAt: selected.invoicedAt,
         };
-  const showInvoicePanel = selected.status === 'approved' && (!isDirect || canEditInvoice);
+  const canEditInvoiceNumber = isAdmin || has('wms.imports.invoice');
+  const canConfirmInvoice = isAdmin || has('wms.imports.invoice_confirm');
+  const canManageInvoice = canEditInvoiceNumber || canConfirmInvoice;
+  const canEditInvoiceInput =
+    canEditInvoiceNumber && (!effectiveInvoiceState.isInvoiced || canConfirmInvoice);
+  const showInvoicePanel = selected.status === 'approved' && (!isDirect || canManageInvoice);
+  const hasInvoiceActions =
+    canConfirmInvoice || (canEditInvoiceNumber && !effectiveInvoiceState.isInvoiced);
 
   const handleSaveInvoice = async (isInvoicedTarget: boolean) => {
-    const trimmed = invoiceNumberDraft.trim();
-    if (isInvoicedTarget && !trimmed) {
-      setInvoiceError('Vui lòng nhập số hóa đơn trước khi xác nhận đã xuất hóa đơn.');
+    const effectiveNumber = canEditInvoiceInput
+      ? invoiceNumberDraft.trim()
+      : (effectiveInvoiceState.invoiceNumber ?? '').trim();
+    if (isInvoicedTarget && !effectiveNumber) {
+      setInvoiceError(
+        canEditInvoiceInput
+          ? 'Vui lòng nhập số hóa đơn trước khi xác nhận đã xuất hóa đơn.'
+          : 'Phiếu chưa có số hóa đơn. Cần nhập số hóa đơn trước khi xác nhận.',
+      );
       return;
     }
     setInvoiceError(null);
+    const wasInvoiced = effectiveInvoiceState.isInvoiced;
     try {
       const updated = await updateInvoiceMutation.mutateAsync({
         id: selected.id,
-        invoiceNumber: trimmed || null,
+        invoiceNumber: effectiveNumber || null,
         isInvoiced: isInvoicedTarget,
       });
       setSavedInvoiceState({
@@ -188,8 +201,12 @@ export default function ImportDetailModal({
       showToast(
         'success',
         isInvoicedTarget
-          ? `Đã xác nhận xuất hóa đơn ${updated.invoiceNumber ?? trimmed} cho ${selected.voucherCode}.`
-          : `Đã cập nhật trạng thái hóa đơn cho ${selected.voucherCode}.`,
+          ? `Đã xác nhận xuất hóa đơn ${updated.invoiceNumber ?? effectiveNumber} cho ${selected.voucherCode}.`
+          : wasInvoiced
+            ? `Đã đánh dấu chưa xuất hóa đơn cho ${selected.voucherCode}.`
+            : updated.invoiceNumber
+              ? `Đã lưu số hóa đơn ${updated.invoiceNumber} cho ${selected.voucherCode}.`
+              : `Đã cập nhật số hóa đơn cho ${selected.voucherCode}.`,
       );
     } catch (err) {
       showApiErrorToast(err, 'Không thể cập nhật thông tin hóa đơn GTGT');
@@ -396,43 +413,117 @@ export default function ImportDetailModal({
             </p>
           ) : null}
 
-          {canEditInvoice ? (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="flex-1 min-w-[220px]">
-                  <label
-                    htmlFor="import-invoice-number"
-                    className="block text-xs font-medium text-[var(--md-on-surface-variant)] mb-1"
-                  >
-                    Số hóa đơn GTGT
-                  </label>
-                  <input
-                    id="import-invoice-number"
-                    type="text"
-                    className="form-input w-full text-sm"
-                    aria-label="Số hóa đơn GTGT"
-                    placeholder="Nhập số hóa đơn GTGT (VD: HD-0001234)..."
-                    maxLength={100}
-                    value={invoiceNumberDraft}
-                    disabled={updateInvoiceMutation.isPending}
-                    onChange={e => {
-                      setInvoiceNumberDraft(e.target.value);
-                      if (invoiceError) setInvoiceError(null);
-                    }}
-                  />
-                </div>
+          {canEditInvoiceInput ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="flex-1 min-w-[220px]">
+                <label
+                  htmlFor="import-invoice-number"
+                  className="block text-xs font-medium text-[var(--md-on-surface-variant)] mb-1"
+                >
+                  Số hóa đơn GTGT
+                </label>
+                <input
+                  id="import-invoice-number"
+                  type="text"
+                  className="form-input w-full text-sm"
+                  aria-label="Số hóa đơn GTGT"
+                  placeholder="Nhập số hóa đơn GTGT (VD: HD-0001234)..."
+                  maxLength={100}
+                  value={invoiceNumberDraft}
+                  disabled={updateInvoiceMutation.isPending}
+                  onChange={e => {
+                    setInvoiceNumberDraft(e.target.value);
+                    if (invoiceError) setInvoiceError(null);
+                  }}
+                />
+              </div>
+              {hasInvoiceActions ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="filled"
-                    size="sm"
-                    className="whitespace-nowrap"
-                    disabled={updateInvoiceMutation.isPending}
-                    onClick={() => { void handleSaveInvoice(true); }}
-                  >
-                    {effectiveInvoiceState.isInvoiced ? 'Lưu số hóa đơn' : 'Xác nhận đã xuất hóa đơn'}
-                  </Button>
-                  {effectiveInvoiceState.isInvoiced ? (
+                  {!effectiveInvoiceState.isInvoiced ? (
+                    <>
+                      {canEditInvoiceNumber ? (
+                        <Button
+                          type="button"
+                          variant={canConfirmInvoice ? 'outlined' : 'filled'}
+                          size="sm"
+                          className="whitespace-nowrap"
+                          disabled={updateInvoiceMutation.isPending}
+                          onClick={() => { void handleSaveInvoice(false); }}
+                        >
+                          Lưu số hóa đơn
+                        </Button>
+                      ) : null}
+                      {canConfirmInvoice ? (
+                        <Button
+                          type="button"
+                          variant="filled"
+                          size="sm"
+                          className="whitespace-nowrap"
+                          disabled={updateInvoiceMutation.isPending}
+                          onClick={() => { void handleSaveInvoice(true); }}
+                        >
+                          Xác nhận đã xuất hóa đơn
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        type="button"
+                        variant="filled"
+                        size="sm"
+                        className="whitespace-nowrap"
+                        disabled={updateInvoiceMutation.isPending}
+                        onClick={() => { void handleSaveInvoice(true); }}
+                      >
+                        Lưu số hóa đơn
+                      </Button>
+                      {canConfirmInvoice ? (
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          size="sm"
+                          className="whitespace-nowrap"
+                          disabled={updateInvoiceMutation.isPending}
+                          onClick={() => { void handleSaveInvoice(false); }}
+                        >
+                          Đánh dấu chưa xuất HĐ
+                        </Button>
+                      ) : null}
+                    </>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-1">
+                <div className="text-xs text-[var(--md-on-surface-variant)]">
+                  Số hóa đơn:{' '}
+                  <strong className="font-mono text-[var(--md-on-surface)]">
+                    {effectiveInvoiceState.invoiceNumber?.trim() || 'Chưa cập nhật'}
+                  </strong>
+                </div>
+                {canEditInvoiceNumber && effectiveInvoiceState.isInvoiced && !canConfirmInvoice ? (
+                  <p className="text-xs text-[var(--md-on-surface-variant)] m-0">
+                    Phiếu đã xác nhận xuất hóa đơn — cần quyền xác nhận hóa đơn để mở khóa chỉnh sửa.
+                  </p>
+                ) : null}
+              </div>
+              {canConfirmInvoice ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {!effectiveInvoiceState.isInvoiced ? (
+                    <Button
+                      type="button"
+                      variant="filled"
+                      size="sm"
+                      className="whitespace-nowrap"
+                      disabled={updateInvoiceMutation.isPending}
+                      onClick={() => { void handleSaveInvoice(true); }}
+                    >
+                      Xác nhận đã xuất hóa đơn
+                    </Button>
+                  ) : (
                     <Button
                       type="button"
                       variant="outlined"
@@ -443,23 +534,17 @@ export default function ImportDetailModal({
                     >
                       Đánh dấu chưa xuất HĐ
                     </Button>
-                  ) : null}
+                  )}
                 </div>
-              </div>
-              {invoiceError ? (
-                <p className="text-xs text-[var(--md-error)] m-0" role="alert">
-                  {invoiceError}
-                </p>
               ) : null}
             </div>
-          ) : (
-            <div className="text-xs text-[var(--md-on-surface-variant)]">
-              Số hóa đơn:{' '}
-              <strong className="font-mono text-[var(--md-on-surface)]">
-                {effectiveInvoiceState.invoiceNumber?.trim() || 'Chưa cập nhật'}
-              </strong>
-            </div>
           )}
+
+          {invoiceError ? (
+            <p className="text-xs text-[var(--md-error)] m-0" role="alert">
+              {invoiceError}
+            </p>
+          ) : null}
         </section>
       ) : null}
       {isLinkedPoCode ? (

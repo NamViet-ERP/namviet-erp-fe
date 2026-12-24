@@ -322,11 +322,13 @@ describe('permission catalog labels', () => {
     expect(getActionType('purchasing.plans.remake')).toBe('create');
     expect(getActionType('purchasing.plans.import')).toBe('import');
     expect(getActionType('wms.materials.update')).toBe('update');
+    expect(getActionType('wms.imports.invoice')).toBe('update');
     expect(getActionType('purchasing.plans.submit')).toBe('submit');
     expect(getActionType('purchasing.plans.approve_l1')).toBe('approve_l1');
     expect(getActionType('purchasing.plans.approve_l2')).toBe('approve_l2');
     expect(getActionType('wms.imports.approve')).toBe('approve');
     expect(getActionType('wms.imports.approve_without_evidence')).toBe('approve');
+    expect(getActionType('wms.imports.invoice_confirm')).toBe('approve');
     expect(getActionType('wms.exports.approve_without_evidence')).toBe('approve');
     expect(getActionType('purchasing.plans.reject')).toBe('reject');
     expect(getActionType('purchasing.orders.unapprove')).toBe('unapprove');
@@ -360,10 +362,19 @@ describe('permission catalog labels', () => {
     expect(getActionBadgeInfo('purchasing.plans.remake', 'Tạo lại kế hoạch').label).toBe('TẠO LẠI');
     expect(getActionBadgeInfo('purchasing.plans.import', 'Nhập Excel kế hoạch').label).toBe('NHẬP');
     expect(getActionBadgeInfo('wms.materials.update', 'Sửa vật tư').label).toBe('SỬA');
+    const invoiceNumberBadge = getActionBadgeInfo('wms.imports.invoice', 'Nhập số hóa đơn GTGT');
+    expect(invoiceNumberBadge.type).toBe('update');
+    expect(invoiceNumberBadge.label).toBe('SỐ HÓA ĐƠN');
+    expect(invoiceNumberBadge.tooltip).toBe('Quyền nhập và chỉnh sửa số hóa đơn GTGT trên phiếu nhập đã duyệt');
+
     expect(getActionBadgeInfo('purchasing.plans.submit', 'Gửi duyệt kế hoạch').label).toBe('GỬI DUYỆT');
     expect(getActionBadgeInfo('purchasing.orders.approve_l1', 'Duyệt đơn hàng cấp 1').label).toBe('DUYỆT C1');
     expect(getActionBadgeInfo('purchasing.orders.approve_l2', 'Duyệt đơn hàng cấp 2').label).toBe('DUYỆT C2');
     expect(getActionBadgeInfo('wms.imports.approve', 'Duyệt phiếu nhập').label).toBe('DUYỆT');
+    const invoiceConfirmBadge = getActionBadgeInfo('wms.imports.invoice_confirm', 'Xác nhận xuất hóa đơn GTGT');
+    expect(invoiceConfirmBadge.type).toBe('approve');
+    expect(invoiceConfirmBadge.label).toBe('XÁC NHẬN HĐ');
+    expect(invoiceConfirmBadge.tooltip).toBe('Quyền xác nhận đã xuất hóa đơn hoặc đánh dấu chưa xuất hóa đơn');
     expect(getActionBadgeInfo('purchasing.orders.reject', 'Từ chối đơn hàng').label).toBe('TỪ CHỐI');
 
     expect(getActionType('wms.imports.unapprove')).toBe('unapprove');

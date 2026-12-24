@@ -785,9 +785,10 @@ describe('ImportDetailModal Characterization', () => {
     }
   });
 
-  it('shows GTGT invoice panel only when approved, enforces wms.imports.invoice permission, validates empty invoice, and submits updateInvoice', async () => {
-    // Pending voucher hides GTGT invoice panel even with permission
+  it('hides GTGT invoice panel when pending even with both invoice permissions, and enforces all 4 permission combinations when approved', async () => {
+    // Pending voucher hides GTGT invoice panel even with both permissions
     grantedPermissions.add('wms.imports.invoice');
+    grantedPermissions.add('wms.imports.invoice_confirm');
     const pendingImp = buildImportVoucher({ status: 'pending' });
     await act(async () => {
       renderModal(
@@ -802,21 +803,22 @@ describe('ImportDetailModal Characterization', () => {
     });
     expect(getDialog().textContent).not.toContain('Thông tin hóa đơn GTGT');
 
-    // Approved without wms.imports.invoice -> read-only panel without input/button
-    grantedPermissions.clear();
-    const approvedImp = buildImportVoucher({
+    const baseApproved = buildImportVoucher({
       status: 'approved',
       approvedBy: 'Trần Thủ Kho',
       approvedAt: '2026-11-25T10:00:00.000Z',
       isInvoiced: false,
       invoiceNumber: null,
     });
+
+    // 1) Neither permission -> read-only panel, no input, no buttons
+    grantedPermissions.clear();
     await act(async () => {
       renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
-          selected: approvedImp,
+          selected: baseApproved,
           projectName: () => 'Dự án Cầu Rạch Miễu 2',
         }),
       );
@@ -827,78 +829,258 @@ describe('ImportDetailModal Characterization', () => {
     expect(dialog.textContent).toContain('Chưa xuất hóa đơn');
     expect(dialog.textContent).toContain('Số hóa đơn: Chưa cập nhật');
     expect(dialog.querySelector('input#import-invoice-number')).toBeNull();
+    expect(dialog.textContent).not.toContain('Lưu số hóa đơn');
+    expect(dialog.textContent).not.toContain('Xác nhận đã xuất hóa đơn');
+    expect(dialog.textContent).not.toContain('Đánh dấu chưa xuất HĐ');
 
-    // Approved with wms.imports.invoice -> editable input + validation + updateInvoice
+    // 2) Only wms.imports.invoice -> editable input + "Lưu số hóa đơn" (isInvoiced: false), no confirm button
+    grantedPermissions.clear();
     grantedPermissions.add('wms.imports.invoice');
     const onInvoiceUpdated = vi.fn();
-    vi.mocked(importsService.updateInvoice).mockResolvedValue({
-      ...approvedImp,
-      invoiceNumber: 'HD-0009999',
-      isInvoiced: true,
-      invoicedBy: 'Kế toán trưởng',
-      invoicedAt: '2026-12-24T09:00:00.000Z',
+    vi.mocked(importsService.updateInvoice).mockResolvedValueOnce({
+      ...baseApproved,
+      invoiceNumber: 'HD-0001111',
+      isInvoiced: false,
     });
-
     await act(async () => {
       renderModal(
         createElement(ImportDetailModal, {
           isOpen: true,
           onClose: vi.fn(),
-          selected: approvedImp,
+          selected: baseApproved,
           projectName: () => 'Dự án Cầu Rạch Miễu 2',
           onInvoiceUpdated,
         }),
       );
       await Promise.resolve();
     });
-
     dialog = getDialog();
-    const confirmBtn = [...dialog.querySelectorAll('button')].find(b =>
-      b.textContent?.includes('Xác nhận đã xuất hóa đơn'),
-    ) as HTMLButtonElement;
-    expect(confirmBtn).toBeDefined();
+    const saveOnlyBtn = findButton(dialog, 'Lưu số hóa đơn');
+    expect(dialog.querySelector('input#import-invoice-number')).not.toBeNull();
+    expect(dialog.textContent).not.toContain('Xác nhận đã xuất hóa đơn');
+    expect(dialog.textContent).not.toContain('Đánh dấu chưa xuất HĐ');
 
-    // Submitting blank invoice triggers validation
     await act(async () => {
-      confirmBtn.click();
+      setInputValue(dialog.querySelector('input#import-invoice-number') as HTMLInputElement, 'HD-0001111');
+    });
+    await act(async () => {
+      saveOnlyBtn.click();
+      await Promise.resolve();
+    });
+    expect(importsService.updateInvoice).toHaveBeenCalledWith('imp-2026-018', {
+      invoiceNumber: 'HD-0001111',
+      isInvoiced: false,
+    });
+    expect(onInvoiceUpdated).toHaveBeenCalledWith(
+      expect.objectContaining({ invoiceNumber: 'HD-0001111', isInvoiced: false }),
+    );
+
+    // Only wms.imports.invoice when isInvoiced: true -> input locked/hidden with helper text, no action buttons
+    await act(async () => {
+      renderModal(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: {
+            ...baseApproved,
+            invoiceNumber: 'HD-0001111',
+            isInvoiced: true,
+            invoicedBy: 'Kế toán trưởng',
+            invoicedAt: '2026-12-24T09:00:00.000Z',
+          },
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+        }),
+      );
+      await Promise.resolve();
+    });
+    dialog = getDialog();
+    expect(dialog.querySelector('input#import-invoice-number')).toBeNull();
+    expect(dialog.textContent).toContain('Số hóa đơn: HD-0001111');
+    expect(dialog.textContent).toContain(
+      'Phiếu đã xác nhận xuất hóa đơn — cần quyền xác nhận hóa đơn để mở khóa chỉnh sửa.',
+    );
+    expect(dialog.textContent).not.toContain('Lưu số hóa đơn');
+    expect(dialog.textContent).not.toContain('Đánh dấu chưa xuất HĐ');
+
+    // 3) Only wms.imports.invoice_confirm -> read-only invoice number + confirm/unconfirm
+    vi.mocked(importsService.updateInvoice).mockClear();
+    grantedPermissions.clear();
+    grantedPermissions.add('wms.imports.invoice_confirm');
+    await act(async () => {
+      renderModal(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: baseApproved,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+        }),
+      );
+      await Promise.resolve();
+    });
+    dialog = getDialog();
+    expect(dialog.querySelector('input#import-invoice-number')).toBeNull();
+    expect(dialog.textContent).not.toContain('Lưu số hóa đơn');
+    const confirmOnlyMissingBtn = findButton(dialog, 'Xác nhận đã xuất hóa đơn');
+    await act(async () => {
+      confirmOnlyMissingBtn.click();
+    });
+    expect(dialog.textContent).toContain(
+      'Phiếu chưa có số hóa đơn. Cần nhập số hóa đơn trước khi xác nhận.',
+    );
+    expect(importsService.updateInvoice).not.toHaveBeenCalled();
+
+    // When invoiceNumber already exists -> confirm submits existing number + isInvoiced: true
+    const approvedWithNumber: Import = {
+      ...baseApproved,
+      invoiceNumber: 'HD-0002222',
+      isInvoiced: false,
+    };
+    vi.mocked(importsService.updateInvoice).mockResolvedValueOnce({
+      ...approvedWithNumber,
+      isInvoiced: true,
+      invoicedBy: 'Kế toán trưởng',
+      invoicedAt: '2026-12-24T09:15:00.000Z',
+    });
+    await act(async () => {
+      renderModal(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: approvedWithNumber,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+        }),
+      );
+      await Promise.resolve();
+    });
+    dialog = getDialog();
+    expect(dialog.textContent).toContain('Số hóa đơn: HD-0002222');
+    await act(async () => {
+      findButton(dialog, 'Xác nhận đã xuất hóa đơn').click();
+      await Promise.resolve();
+    });
+    expect(importsService.updateInvoice).toHaveBeenCalledWith('imp-2026-018', {
+      invoiceNumber: 'HD-0002222',
+      isInvoiced: true,
+    });
+    expect(getDialog().textContent).toContain('Đã xuất hóa đơn');
+
+    // Unconfirm via Đánh dấu chưa xuất HĐ when isInvoiced: true (no Lưu số hóa đơn button)
+    vi.mocked(importsService.updateInvoice).mockResolvedValueOnce({
+      ...approvedWithNumber,
+      isInvoiced: false,
+    });
+    dialog = getDialog();
+    expect(dialog.textContent).not.toContain('Lưu số hóa đơn');
+    await act(async () => {
+      findButton(dialog, 'Đánh dấu chưa xuất HĐ').click();
+      await Promise.resolve();
+    });
+    expect(importsService.updateInvoice).toHaveBeenLastCalledWith('imp-2026-018', {
+      invoiceNumber: 'HD-0002222',
+      isInvoiced: false,
+    });
+
+    // 4) Both wms.imports.invoice + wms.imports.invoice_confirm -> full editable input + save + confirm + unconfirm
+    vi.mocked(importsService.updateInvoice).mockClear();
+    onInvoiceUpdated.mockClear();
+    grantedPermissions.clear();
+    grantedPermissions.add('wms.imports.invoice');
+    grantedPermissions.add('wms.imports.invoice_confirm');
+    await act(async () => {
+      renderModal(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: baseApproved,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          onInvoiceUpdated,
+        }),
+      );
+      await Promise.resolve();
+    });
+    dialog = getDialog();
+    expect(dialog.querySelector('input#import-invoice-number')).not.toBeNull();
+    expect(findButton(dialog, 'Lưu số hóa đơn')).toBeDefined();
+    const bothConfirmBtn = findButton(dialog, 'Xác nhận đã xuất hóa đơn');
+
+    // Submitting blank confirm triggers editable validation
+    await act(async () => {
+      bothConfirmBtn.click();
     });
     expect(dialog.textContent).toContain('Vui lòng nhập số hóa đơn trước khi xác nhận đã xuất hóa đơn.');
     expect(importsService.updateInvoice).not.toHaveBeenCalled();
 
-    const invoiceInput = dialog.querySelector('input#import-invoice-number') as HTMLInputElement;
-    await act(async () => {
-      setInputValue(invoiceInput, 'HD-0009999');
-    });
-    await act(async () => {
-      confirmBtn.click();
-      await Promise.resolve();
-    });
-
-    expect(importsService.updateInvoice).toHaveBeenCalledWith('imp-2026-018', {
-      invoiceNumber: 'HD-0009999',
-      isInvoiced: true,
-    });
-    expect(onInvoiceUpdated).toHaveBeenCalledWith(
-      expect.objectContaining({ invoiceNumber: 'HD-0009999', isInvoiced: true }),
-    );
-    expect(getDialog().textContent).toContain('Đã xuất hóa đơn');
-
-    // Toggle back to uninvoiced via Đánh dấu chưa xuất HĐ
+    // Save invoice number without confirming
     vi.mocked(importsService.updateInvoice).mockResolvedValueOnce({
-      ...approvedImp,
+      ...baseApproved,
       invoiceNumber: 'HD-0009999',
       isInvoiced: false,
     });
-    const uninvoiceBtn = [...getDialog().querySelectorAll('button')].find(b =>
-      b.textContent?.includes('Đánh dấu chưa xuất HĐ'),
-    ) as HTMLButtonElement;
-    expect(uninvoiceBtn).toBeDefined();
     await act(async () => {
-      uninvoiceBtn.click();
+      setInputValue(dialog.querySelector('input#import-invoice-number') as HTMLInputElement, 'HD-0009999');
+    });
+    await act(async () => {
+      findButton(dialog, 'Lưu số hóa đơn').click();
+      await Promise.resolve();
+    });
+    expect(importsService.updateInvoice).toHaveBeenCalledWith('imp-2026-018', {
+      invoiceNumber: 'HD-0009999',
+      isInvoiced: false,
+    });
+
+    // Confirm invoice with input value
+    vi.mocked(importsService.updateInvoice).mockResolvedValueOnce({
+      ...baseApproved,
+      invoiceNumber: 'HD-0009999',
+      isInvoiced: true,
+      invoicedBy: 'Kế toán trưởng',
+      invoicedAt: '2026-12-24T09:30:00.000Z',
+    });
+    await act(async () => {
+      findButton(getDialog(), 'Xác nhận đã xuất hóa đơn').click();
       await Promise.resolve();
     });
     expect(importsService.updateInvoice).toHaveBeenLastCalledWith('imp-2026-018', {
       invoiceNumber: 'HD-0009999',
+      isInvoiced: true,
+    });
+    expect(onInvoiceUpdated).toHaveBeenLastCalledWith(
+      expect.objectContaining({ invoiceNumber: 'HD-0009999', isInvoiced: true }),
+    );
+    expect(getDialog().textContent).toContain('Đã xuất hóa đơn');
+
+    // Still unlocked when both permissions are granted: edit number + Lưu số hóa đơn while isInvoiced: true, and Đánh dấu chưa xuất HĐ
+    dialog = getDialog();
+    const unlockedInput = dialog.querySelector('input#import-invoice-number') as HTMLInputElement;
+    expect(unlockedInput).not.toBeNull();
+    vi.mocked(importsService.updateInvoice).mockResolvedValueOnce({
+      ...baseApproved,
+      invoiceNumber: 'HD-0009999-REV',
+      isInvoiced: true,
+    });
+    await act(async () => {
+      setInputValue(unlockedInput, 'HD-0009999-REV');
+    });
+    await act(async () => {
+      findButton(dialog, 'Lưu số hóa đơn').click();
+      await Promise.resolve();
+    });
+    expect(importsService.updateInvoice).toHaveBeenLastCalledWith('imp-2026-018', {
+      invoiceNumber: 'HD-0009999-REV',
+      isInvoiced: true,
+    });
+
+    vi.mocked(importsService.updateInvoice).mockResolvedValueOnce({
+      ...baseApproved,
+      invoiceNumber: 'HD-0009999-REV',
+      isInvoiced: false,
+    });
+    await act(async () => {
+      findButton(getDialog(), 'Đánh dấu chưa xuất HĐ').click();
+      await Promise.resolve();
+    });
+    expect(importsService.updateInvoice).toHaveBeenLastCalledWith('imp-2026-018', {
+      invoiceNumber: 'HD-0009999-REV',
       isInvoiced: false,
     });
   });

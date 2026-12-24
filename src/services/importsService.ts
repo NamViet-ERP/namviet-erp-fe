@@ -14,7 +14,7 @@ export type UpdateImportDto = Partial<CreateImportDto>;
 export type ImportAttachmentKind = 'document' | 'photo' | 'defect_photo';
 export interface UpdateImportInvoiceRequest {
   invoiceNumber: string | null;
-  isInvoiced: boolean;
+  isInvoiced?: boolean;
 }
 
 const ENDPOINT = '/api/imports';
