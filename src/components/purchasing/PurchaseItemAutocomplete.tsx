@@ -14,6 +14,9 @@ export interface UnifiedPurchaseItem {
   unit: string;
   lineType: PurchasePlanLineType;
   referencePrice?: number | null;
+  category?: string | null;
+  spec?: string | null;
+  description?: string | null;
 }
 
 interface PurchaseItemAutocompleteProps {
@@ -48,6 +51,8 @@ export default function PurchaseItemAutocomplete({
 
     for (const m of materials) {
       if (m.materialCode) {
+        const techSpec = m.technicalSpec?.trim() || '';
+        const genSpec = m.generalTechnicalSpec?.trim() || '';
         list.push({
           id: `mat:${m.materialCode.trim()}`,
           code: m.materialCode.trim(),
@@ -55,6 +60,13 @@ export default function PurchaseItemAutocomplete({
           unit: m.unit || '',
           lineType: 'material',
           referencePrice: m.ceilingPrice,
+          category:
+            m.categoryPath?.nhomVatTu?.trim()
+            || m.categoryPath?.danhMuc?.trim()
+            || m.categoryName?.trim()
+            || null,
+          spec: techSpec || genSpec || null,
+          description: techSpec && genSpec ? genSpec : null,
         });
       }
     }
@@ -68,6 +80,9 @@ export default function PurchaseItemAutocomplete({
           unit: s.unit || '',
           lineType: s.type === 'expense' ? 'expense' : 'service',
           referencePrice: s.referencePrice,
+          category: null,
+          spec: null,
+          description: s.description?.trim() || null,
         });
       }
     }

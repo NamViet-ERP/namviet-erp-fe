@@ -20,6 +20,7 @@ export type ExportLineFieldErrors = {
 
 export type ExportFormFieldErrors = {
   projectCode?: string;
+  voucherCode?: string;
   items?: string;
   lineErrors?: Record<number, ExportLineFieldErrors>;
 };
@@ -33,11 +34,21 @@ export function getExportFormFieldErrors(
   items: { materialCode: string; qty: string }[],
   stockOverflow?: boolean,
   frozenByProjectCode?: FrozenProjectMap,
+  voucherCode?: string,
 ): ExportFormFieldErrors {
   const errors: ExportFormFieldErrors = {};
   const projectFreezeError = getFrozenProjectError(frozenByProjectCode, projectCode);
   if (!projectCode.trim()) errors.projectCode = 'Vui lòng chọn kho dự án xuất vật tư';
   else if (projectFreezeError) errors.projectCode = projectFreezeError;
+
+  const trimmedCode = voucherCode?.trim() ?? '';
+  if (trimmedCode) {
+    if (trimmedCode.length > 50) {
+      errors.voucherCode = 'Mã chứng từ tối đa 50 ký tự';
+    } else if (!/^[A-Za-z0-9._-]+$/.test(trimmedCode)) {
+      errors.voucherCode = 'Mã chứng từ chỉ gồm chữ, số và -, _, . (không chứa khoảng trắng)';
+    }
+  }
   const validItems = items.filter(it => it.materialCode && Number(it.qty) > 0);
   if (validItems.length === 0) {
     errors.items = 'Vui lòng thêm ít nhất một dòng vật tư hợp lệ';

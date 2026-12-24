@@ -1,5 +1,5 @@
 import type { Export } from '../../../types';
-import { FileText, Trash2 } from 'lucide-react';
+import { FileText, Pencil, Trash2 } from 'lucide-react';
 import AdminUnapproveAction from '../../../components/shared/AdminUnapproveAction';
 import Button from '../../../components/ui/Button';
 import { usePermission } from '../../../hooks/usePermission';
@@ -23,6 +23,7 @@ interface ExportDetailModalProps {
   onSubmit: (exp: Export) => void;
   onApprove: (exp: Export) => void;
   onUnapprove?: (exp: Export) => Promise<void> | void;
+  onEdit?: (exp: Export) => void;
   onDelete?: (exp: Export) => void;
 }
 
@@ -36,12 +37,18 @@ export default function ExportDetailModal({
   onSubmit,
   onApprove,
   onUnapprove,
+  onEdit,
   onDelete,
 }: ExportDetailModalProps) {
   const { has } = usePermission();
   const isAdmin = useIsAdmin();
   if (!selected) return null;
 
+  const canEdit =
+    Boolean(onEdit)
+    && !selected.isDirectProcurement
+    && (selected.status === 'draft' || selected.status === 'pending')
+    && (isAdmin || has('wms.exports.update'));
   const canDeleteDraft = Boolean(onDelete) && !selected.isDirectProcurement && selected.status === 'draft' && (isAdmin || has('wms.exports.create'));
   const canCancelPending = Boolean(onDelete) && !selected.isDirectProcurement && selected.status === 'pending' && (isAdmin || has('wms.exports.cancel_pending'));
   const showDeleteAction = canDeleteDraft || canCancelPending;
@@ -80,6 +87,11 @@ export default function ExportDetailModal({
             {showDeleteAction ? (
               <Button type="button" variant="danger" size="sm" leftIcon={Trash2} onClick={() => onDelete?.(selected)}>
                 {selected.status === 'pending' ? 'Hủy phiếu dự kiến' : 'Xóa nháp'}
+              </Button>
+            ) : null}
+            {canEdit ? (
+              <Button type="button" variant="outlined" size="sm" leftIcon={Pencil} onClick={() => onEdit?.(selected)}>
+                Sửa phiếu
               </Button>
             ) : null}
             <VoucherDetailFooter

@@ -1,6 +1,7 @@
 import type { Export } from '../types';
 import type { ClearAllResultDto } from '../types/wms';
-import { apiClient } from '../lib/apiClient';
+import type { ExportParseResultApiDto } from '../types/api/exportParseApi';
+import { apiClient, saveBlob } from '../lib/apiClient';
 import { appendVoucherDateQuery, type VoucherListParams } from '../lib/wms/voucherDateUtils';
 
 export type CreateExportDto = Omit<
@@ -46,5 +47,18 @@ export const exportsService = {
 
   async clearAll(): Promise<ClearAllResultDto> {
     return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
+  },
+
+  async downloadImportTemplate(): Promise<void> {
+    saveBlob(
+      await apiClient.getBlob(`${ENDPOINT}/import-template`),
+      'phieu-xuat-vat-tu-mau.xlsx',
+    );
+  },
+
+  async parseImportFile(file: File): Promise<ExportParseResultApiDto> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.postForm<ExportParseResultApiDto>(`${ENDPOINT}/parse-import-file`, formData);
   },
 };

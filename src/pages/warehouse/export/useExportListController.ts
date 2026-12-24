@@ -33,7 +33,9 @@ import { exportToFormLines } from '../../../lib/wms/voucherFormPopulate';
 import { useMaterials } from '../../../hooks/useMaterials';
 import { useProjectInventory, useProjects } from '../../../hooks/useProjects';
 import { DEFAULT_LIST_PAGE_SIZE } from '../../../constants/pagination';
-import type { CreateExportDto } from '../../../services/exportsService';
+import { exportsService, type CreateExportDto } from '../../../services/exportsService';
+import type { ExportParseErrorApiDto } from '../../../types/api/exportParseApi';
+import { mergeParsedExportLines } from './exportExcelMerge';
 import { importsService } from '../../../services/importsService';
 import { emptyQtyLine, type MaterialQtyLine } from '../voucher/voucherFormTypes';
 import { availableExportQty, inventoryRow } from './exportUtils';
@@ -67,9 +69,14 @@ export function useExportListController(
   const prevDirectExportRef = useRef<Export | null>(null);
 
   const [projectCode, setProjectCode] = useState(initialProjectCode ?? '');
+  const [voucherCode, setVoucherCode] = useState('');
   const [note, setNote] = useState('');
   const [items, setItems] = useState<MaterialQtyLine[]>([{ ...emptyQtyLine }]);
   const [createErrors, setCreateErrors] = useState<ExportFormFieldErrors>({});
+  const [isImportParsing, setIsImportParsing] = useState(false);
+  const [importErrors, setImportErrors] = useState<ExportParseErrorApiDto[]>([]);
+  const [importWarnings, setImportWarnings] = useState<ExportParseErrorApiDto[]>([]);
+  const [importSummary, setImportSummary] = useState<{ validCount: number; errorCount: number } | null>(null);
 
   const { data: exports = [], isLoading, isError, error } = useExports({
     dateFrom: dateFrom || undefined,
@@ -182,12 +189,20 @@ export function useExportListController(
     return materials.find(m => m.materialCode === code)?.unit ?? '—';
   };
 
+  const clearImportFeedback = () => {
+    setImportErrors([]);
+    setImportWarnings([]);
+    setImportSummary(null);
+  };
+
   const resetForm = () => {
     setEditing(null);
     setProjectCode('');
+    setVoucherCode('');
     setNote('');
     setItems([{ ...emptyQtyLine }]);
     setCreateErrors({});
+    clearImportFeedback();
   };
 
   const buildDto = (status: 'draft' | 'pending'): CreateExportDto | null => {
@@ -197,7 +212,13 @@ export function useExportListController(
       const max = availableExportQty(projectInventory, it.materialCode, items, idx, editingItems);
       return Number(it.qty) > max;
     });
-    const fieldErrors = getExportFormFieldErrors(projectCode, items, overflow, frozenByProjectCode);
+    const fieldErrors = getExportFormFieldErrors(
+      projectCode,
+      items,
+      overflow,
+      frozenByProjectCode,
+      editing ? undefined : voucherCode,
+    );
     if (Object.keys(fieldErrors).length > 0) {
       setCreateErrors(fieldErrors);
       return null;
@@ -223,7 +244,7 @@ export function useExportListController(
     });
 
     return {
-      voucherCode: '',
+      voucherCode: editing ? editing.voucherCode : voucherCode.trim(),
       date: new Date().toLocaleDateString('vi-VN'),
       soCode: editing?.soCode ?? '',
       customer: '',
@@ -272,9 +293,11 @@ export function useExportListController(
   const openEdit = (exp: Export) => {
     setEditing(exp);
     setProjectCode(exp.project ?? '');
+    setVoucherCode(exp.voucherCode);
     setNote(exp.note);
     setItems(exportToFormLines(exp.items));
     setCreateErrors({});
+    clearImportFeedback();
     setShowCreate(true);
   };
 
@@ -602,10 +625,37 @@ export function useExportListController(
 
   const handleProjectCodeChange = (code: string) => {
     setProjectCode(code);
+    clearImportFeedback();
     setCreateErrors(e => ({
       ...e,
       projectCode: getFrozenProjectError(frozenByProjectCode, code),
     }));
+  };
+
+  const handleDownloadImportTemplate = async () => {
+    try {
+      await exportsService.downloadImportTemplate();
+    } catch (err) {
+      showApiErrorToast(err, 'Không thể tải file mẫu phiếu xuất');
+    }
+  };
+
+  const handleImportExcelFile = async (file: File) => {
+    if (!projectCode) return;
+    setIsImportParsing(true);
+    try {
+      const parsed = await exportsService.parseImportFile(file);
+      const editingItems = editing && editing.project === projectCode ? editing.items : undefined;
+      const merged = mergeParsedExportLines(items, parsed, projectInventory, editingItems);
+      handleItemsChange(merged.items);
+      setImportErrors(merged.errors);
+      setImportWarnings(merged.warnings);
+      setImportSummary({ validCount: merged.validCount, errorCount: merged.errorCount });
+    } catch (err) {
+      showApiErrorToast(err, 'Không thể đọc file Excel phiếu xuất');
+    } finally {
+      setIsImportParsing(false);
+    }
   };
 
   const handleItemsChange = (next: MaterialQtyLine[]) => {
@@ -644,7 +694,8 @@ export function useExportListController(
     isEvidencePending,
     editing,
     deleteTarget, setDeleteTarget,
-    projectCode, note, setNote, items, createErrors,
+    projectCode, voucherCode, setVoucherCode, note, setNote, items, createErrors,
+    isImportParsing, importErrors, importWarnings, importSummary,
     isLoading, isError, error,
     projects, stockMaterials, projectInventory, inventoryLoadError,
     frozenByProjectCode,
@@ -656,6 +707,7 @@ export function useExportListController(
     handleCreate, handleUpdate, openEdit, handleSubmit, handleApprove, handleUnapprove, handleConfirmDelete, openDetail,
     handleDirectApprove, handleDirectUnapprove, handleDirectUpload, handleDirectDeleteAttachment,
     handleDirectDownload, handleDirectSaveEvaluation, handleExportExcel,
+    handleDownloadImportTemplate, handleImportExcelFile,
     handleProjectCodeChange, handleItemsChange, handleDuplicateMaterialAttempt,
   };
 }

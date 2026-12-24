@@ -162,6 +162,8 @@ function ExportListPageApi({
         projectCode={vm.projectCode}
         frozenByProjectCode={vm.frozenByProjectCode}
         onProjectCodeChange={vm.handleProjectCodeChange}
+        voucherCode={vm.voucherCode}
+        onVoucherCodeChange={vm.setVoucherCode}
         note={vm.note}
         onNoteChange={vm.setNote}
         items={vm.items}
@@ -170,10 +172,20 @@ function ExportListPageApi({
         errors={vm.createErrors}
         onCreate={vm.handleCreate}
         onSave={vm.handleUpdate}
-        editVoucher={vm.editing ? { code: vm.editing.voucherCode } : null}
+        editVoucher={
+          vm.editing
+            ? { code: vm.editing.voucherCode, isDirectProcurement: vm.editing.isDirectProcurement }
+            : null
+        }
         originalItems={vm.editing && vm.editing.project === vm.projectCode ? vm.editing.items : undefined}
         materialUnit={vm.materialUnit}
         inventoryLoadError={vm.inventoryLoadError}
+        isImportParsing={vm.isImportParsing}
+        importErrors={vm.importErrors}
+        importWarnings={vm.importWarnings}
+        importSummary={vm.importSummary}
+        onDownloadTemplate={vm.handleDownloadImportTemplate}
+        onImportFile={vm.handleImportExcelFile}
       />
 
       <ExportDetailModal
@@ -186,6 +198,10 @@ function ExportListPageApi({
         onSubmit={vm.handleSubmit}
         onApprove={vm.handleApprove}
         onUnapprove={vm.handleUnapprove}
+        onEdit={exp => {
+          vm.setShowDetail(false);
+          vm.openEdit(exp);
+        }}
         onDelete={
           vm.canDeleteExport
             ? exp => {

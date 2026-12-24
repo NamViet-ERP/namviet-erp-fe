@@ -804,6 +804,7 @@ export function PlanRevisionModal({
     setLineStates(prev =>
       prev.map(l => {
         if (l.key !== key) return l;
+        const isDifferent = item.code !== l.materialCode;
         const currentPrice = parseCurrencyInput(l.budgetUnitPrice);
         return {
           ...l,
@@ -811,12 +812,36 @@ export function PlanRevisionModal({
           productName: item.name,
           unit: item.unit || l.unit || 'Cái',
           lineType: item.lineType,
+          category: isDifferent ? (item.category ?? '') : (l.category || item.category || ''),
+          spec: isDifferent ? (item.spec ?? '') : (l.spec || item.spec || ''),
+          description: isDifferent
+            ? (item.description ?? '')
+            : (l.description || item.description || ''),
           budgetUnitPrice:
             currentPrice === 0 && item.referencePrice != null
               ? String(item.referencePrice)
               : l.budgetUnitPrice,
         };
       }),
+    );
+  };
+
+  const handleClearItem = (key: string) => {
+    setLineStates(prev =>
+      prev.map(l =>
+        l.key === key
+          ? {
+              ...l,
+              materialCode: '',
+              productName: '',
+              unit: '',
+              lineType: 'material',
+              category: '',
+              spec: '',
+              description: '',
+            }
+          : l,
+      ),
     );
   };
 
@@ -1326,6 +1351,7 @@ export function PlanRevisionModal({
                               fallbackLabel={line.productName}
                               disabled={executed}
                               onSelect={item => handleSelectItem(line.key, item)}
+                              onClear={() => handleClearItem(line.key)}
                             />
                             {executed ? (
                               <div className="flex flex-wrap gap-1">

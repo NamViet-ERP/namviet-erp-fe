@@ -1,6 +1,9 @@
 import type React from 'react';
-import { Download, Plus, Upload } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { ImportParseErrorApiDto } from '../../../types/api/importParseApi';
+import VoucherExcelImportBar, {
+  VoucherExcelParseErrorsList,
+} from '../../../components/warehouse/VoucherExcelImportBar';
 
 export interface ImportCreateExcelImportBarProps {
   isDownloadingTemplate: boolean;
@@ -14,55 +17,8 @@ export interface ImportCreateExcelImportBarProps {
   onImport: () => void;
 }
 
-export default function ImportCreateExcelImportBar({
-  isDownloadingTemplate,
-  isPending,
-  importDisabled,
-  selectedFileName,
-  isImportParsing,
-  fileInputRef,
-  onDownloadTemplate,
-  onFileChange,
-  onImport,
-}: ImportCreateExcelImportBarProps) {
-  return (
-    <>
-      <button
-        type="button"
-        className="btn btn-outline btn-sm text-xs"
-        disabled={isDownloadingTemplate || isPending}
-        onClick={onDownloadTemplate}
-      >
-        <Download size={12} />
-        {isDownloadingTemplate ? 'Đang tải…' : 'Tải mẫu import'}
-      </button>
-      <label className={`btn btn-outline btn-sm text-xs ${importDisabled ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}>
-        <Upload size={12} />
-        Chọn file
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".xlsx,.xls,.csv"
-          className="sr-only"
-          disabled={importDisabled}
-          onChange={onFileChange}
-        />
-      </label>
-      {selectedFileName ? (
-        <span className="text-[11px] text-[var(--md-on-surface-variant)] max-w-[140px] truncate" title={selectedFileName}>
-          {selectedFileName}
-        </span>
-      ) : null}
-      <button
-        type="button"
-        className="btn btn-filled btn-sm text-xs"
-        disabled={importDisabled || !selectedFileName}
-        onClick={onImport}
-      >
-        {isImportParsing ? 'Đang import…' : 'Import mặt hàng'}
-      </button>
-    </>
-  );
+export default function ImportCreateExcelImportBar(props: ImportCreateExcelImportBarProps) {
+  return <VoucherExcelImportBar {...props} />;
 }
 
 export function ImportCreateItemsToolbar({
@@ -118,14 +74,5 @@ export function ImportCreateItemsToolbar({
 }
 
 export function ImportParseErrorsList({ importErrors }: { importErrors: ImportParseErrorApiDto[] }) {
-  return (
-    <ul className="rounded-lg border border-[var(--md-error)]/30 bg-[color-mix(in_srgb,var(--md-error)_6%,transparent)] px-3 py-2 text-[11px] text-[var(--md-error)] space-y-0.5 max-h-28 overflow-y-auto">
-      {importErrors.slice(0, 20).map((err, i) => (
-        <li key={`${err.rowNumber}-${err.field}-${i}`}>
-          Dòng {err.rowNumber} · {err.field}: {err.message}
-        </li>
-      ))}
-      {importErrors.length > 20 ? <li>…và {importErrors.length - 20} lỗi khác</li> : null}
-    </ul>
-  );
+  return <VoucherExcelParseErrorsList errors={importErrors} />;
 }

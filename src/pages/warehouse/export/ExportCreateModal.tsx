@@ -1,11 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { Export, Material } from '../../../types';
+import type { ExportParseErrorApiDto } from '../../../types/api/exportParseApi';
 import type { WarehouseProjectApiDto, WarehouseProjectInventoryApiDto } from '../../../types/wms';
 import Modal from '../../../components/ui/Modal';
 import FormField from '../../../components/ui/FormField';
 import QtyStepper from '../../../components/ui/QtyStepper';
 import MaterialAutocomplete from '../../../components/ui/MaterialAutocomplete';
+import VoucherExcelImportBar, {
+  VoucherExcelParseErrorsList,
+} from '../../../components/warehouse/VoucherExcelImportBar';
 import { fmtStockQty } from '../../../lib/wms/stockQtyFormat';
 import type { MaterialQtyLine } from '../voucher/voucherFormTypes';
 import { emptyQtyLine } from '../voucher/voucherFormTypes';
@@ -24,6 +29,8 @@ interface ExportCreateModalProps {
   projectInventory: WarehouseProjectInventoryApiDto[];
   projectCode: string;
   onProjectCodeChange: (code: string) => void;
+  voucherCode?: string;
+  onVoucherCodeChange?: (code: string) => void;
   note: string;
   onNoteChange: (note: string) => void;
   items: MaterialQtyLine[];
@@ -33,10 +40,16 @@ interface ExportCreateModalProps {
   frozenByProjectCode: FrozenProjectMap;
   onCreate: (status: 'draft' | 'pending') => void;
   onSave?: () => void;
-  editVoucher?: { code: string } | null;
+  editVoucher?: { code: string; isDirectProcurement?: boolean } | null;
   originalItems?: Export['items'];
   materialUnit: (code: string) => string;
   inventoryLoadError?: string | null;
+  isImportParsing?: boolean;
+  importErrors?: ExportParseErrorApiDto[];
+  importWarnings?: ExportParseErrorApiDto[];
+  importSummary?: { validCount: number; errorCount: number } | null;
+  onDownloadTemplate?: () => Promise<void>;
+  onImportFile?: (file: File) => Promise<void>;
 }
 
 export default function ExportCreateModal({
@@ -48,6 +61,8 @@ export default function ExportCreateModal({
   projectInventory,
   projectCode,
   onProjectCodeChange,
+  voucherCode,
+  onVoucherCodeChange,
   note,
   onNoteChange,
   items,
@@ -61,8 +76,16 @@ export default function ExportCreateModal({
   originalItems,
   materialUnit,
   inventoryLoadError,
+  isImportParsing = false,
+  importErrors = [],
+  importWarnings = [],
+  importSummary = null,
+  onDownloadTemplate,
+  onImportFile,
 }: ExportCreateModalProps) {
   const [actionError, setActionError] = useState<string | null>(null);
+  const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
   if (prevIsOpen !== isOpen) {
@@ -71,6 +94,29 @@ export default function ExportCreateModal({
       setActionError(null);
     }
   }
+
+  const handleDownloadTemplate = async () => {
+    if (!onDownloadTemplate) return;
+    setIsDownloadingTemplate(true);
+    try {
+      await onDownloadTemplate();
+    } finally {
+      setIsDownloadingTemplate(false);
+    }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !onImportFile) return;
+    try {
+      await onImportFile(file);
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const showExcelBar = Boolean(!editVoucher?.isDirectProcurement && onDownloadTemplate && onImportFile);
+  const importDisabled = !projectCode || isImportParsing || isPending;
 
   const resetItems = () => {
     setActionError(null);
@@ -126,36 +172,104 @@ export default function ExportCreateModal({
       }
     >
       <div className="space-y-4 modal-form-bordered">
-        <FormField label="Kho dự án xuất vật tư" required error={errors?.projectCode}>
-          <ProjectWarehouseSelect
-            projects={projects}
-            frozenByProjectCode={frozenByProjectCode}
-            value={projectCode}
-            onChange={code => {
-              onProjectCodeChange(code);
-              resetItems();
-            }}
-          />
-        </FormField>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <FormField label="Kho dự án xuất vật tư" required error={errors?.projectCode}>
+            <ProjectWarehouseSelect
+              projects={projects}
+              frozenByProjectCode={frozenByProjectCode}
+              value={projectCode}
+              onChange={code => {
+                onProjectCodeChange(code);
+                resetItems();
+              }}
+            />
+          </FormField>
+          <FormField label="Mã chứng từ" error={errors?.voucherCode}>
+            {editVoucher ? (
+              <>
+                <input
+                  className="form-input"
+                  value={editVoucher.code}
+                  disabled
+                  readOnly
+                />
+                <p className="mt-1 text-[11px] text-[var(--md-on-surface-variant)]">
+                  Không thể đổi mã chứng từ sau khi đã tạo.
+                </p>
+              </>
+            ) : (
+              <>
+                <input
+                  className="form-input"
+                  placeholder="Để trống để hệ thống tự sinh (VD: XK-0001)"
+                  value={voucherCode ?? ''}
+                  onChange={e => onVoucherCodeChange?.(e.target.value)}
+                />
+                <p className="mt-1 text-[11px] text-[var(--md-on-surface-variant)]">
+                  Để trống để tự động đánh số tăng dần, hoặc nhập mã phiếu giấy (sẽ kiểm tra trùng).
+                </p>
+              </>
+            )}
+          </FormField>
+        </div>
         <FormField label="Ghi chú">
           <textarea className="form-input" rows={2} value={note} onChange={e => onNoteChange(e.target.value)} />
         </FormField>
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="text-xs font-bold uppercase text-[var(--md-on-surface-variant)]">Chi tiết vật tư</div>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm text-xs"
-              onClick={handleAddItem}
-              disabled={!projectCode}
-            >
-              <Plus size={12} /> Thêm vật tư
-            </button>
+            <div className="flex items-center gap-2 flex-wrap justify-end">
+              {showExcelBar ? (
+                <VoucherExcelImportBar
+                  isDownloadingTemplate={isDownloadingTemplate}
+                  isPending={isPending}
+                  importDisabled={importDisabled}
+                  isImportParsing={isImportParsing}
+                  fileInputRef={fileInputRef}
+                  onDownloadTemplate={() => { void handleDownloadTemplate(); }}
+                  onFileChange={e => { void handleFileChange(e); }}
+                  downloadLabel="Tải file mẫu"
+                  selectLabel="Chọn file"
+                  parsingLabel="Đang đọc file…"
+                  showImportButton={false}
+                />
+              ) : null}
+              <button
+                type="button"
+                className="btn btn-outline btn-sm text-xs"
+                onClick={handleAddItem}
+                disabled={!projectCode}
+              >
+                <Plus size={12} /> Thêm vật tư
+              </button>
+            </div>
           </div>
           {(errors?.items || actionError) && (
             <p className="text-xs text-[var(--md-error)]" role="alert">{errors?.items || actionError}</p>
           )}
+          {importSummary && (
+            <p
+              className="text-[11px] font-medium text-[var(--md-on-surface-variant)]"
+              data-testid="export-import-summary"
+            >
+              Đã nhận {importSummary.validCount} mặt hàng hợp lệ / {importSummary.errorCount} dòng lỗi
+            </p>
+          )}
+          {importErrors.length > 0 ? <VoucherExcelParseErrorsList errors={importErrors} /> : null}
+          {importWarnings.length > 0 ? (
+            <ul
+              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300 space-y-0.5 max-h-28 overflow-y-auto"
+              data-testid="export-import-warnings"
+            >
+              {importWarnings.slice(0, 20).map((warn, i) => (
+                <li key={`${warn.row}-${warn.field}-${i}`}>
+                  Dòng {warn.row} · {warn.field}: {warn.message}
+                </li>
+              ))}
+              {importWarnings.length > 20 ? <li>…và {importWarnings.length - 20} cảnh báo khác</li> : null}
+            </ul>
+          ) : null}
           {inventoryLoadError && (
             <div
               className="rounded-md border border-[var(--md-error)] bg-[var(--md-error-container)] px-3 py-2 text-xs font-medium text-[var(--md-on-error-container)]"

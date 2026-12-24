@@ -227,11 +227,17 @@ export default function PurchasePlanCreateLinesTable({
                                 lineType: item.lineType,
                                 ...(isDifferentMaterial
                                   ? {
+                                      category: item.category ?? '',
+                                      spec: item.spec ?? '',
+                                      description: item.description ?? '',
                                       budgetUnitPrice: item.referencePrice ? String(item.referencePrice) : '',
                                       lockBudgetAmount: false,
                                       budgetAmount: '',
                                     }
                                   : {
+                                      category: line.category || item.category || '',
+                                      spec: line.spec || item.spec || '',
+                                      description: line.description || item.description || '',
                                       budgetUnitPrice: line.budgetUnitPrice || (item.referencePrice ? String(item.referencePrice) : ''),
                                     }),
                               });
@@ -241,6 +247,9 @@ export default function PurchasePlanCreateLinesTable({
                               productName: '',
                               unit: '',
                               lineType: 'material',
+                              category: '',
+                              spec: '',
+                              description: '',
                             })}
                           />
                         </div>

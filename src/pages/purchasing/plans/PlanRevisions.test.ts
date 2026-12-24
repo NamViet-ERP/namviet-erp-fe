@@ -41,8 +41,22 @@ vi.mock('../../../hooks/useMaterials', () => ({
         {
           materialCode: 'VT-ONG-D110',
           materialName: 'Ống nhựa D110',
+          categoryName: 'Ống thoát nước',
+          categoryPath: { danhMuc: 'Vật tư MEP', nhomVatTu: 'Ống uPVC' },
+          technicalSpec: 'uPVC PN10 D110x4.2mm',
+          generalTechnicalSpec: 'Tiêu chuẩn TCVN 8491-2',
           unit: 'Cây',
           ceilingPrice: 350_000,
+        },
+        {
+          materialCode: 'VT-CAP-GEN',
+          materialName: 'Cáp điện XLPE 4x16',
+          categoryName: 'Vật tư điện',
+          categoryPath: { danhMuc: 'Vật tư điện', nhomVatTu: 'Cáp điện' },
+          technicalSpec: null,
+          generalTechnicalSpec: 'IEC 60502-1 Cu/XLPE/PVC',
+          unit: 'Mét',
+          ceilingPrice: 185_000,
         },
       ],
     },
@@ -58,6 +72,7 @@ vi.mock('../../../hooks/useServiceExpenseItems', () => ({
           name: 'Dịch vụ vận chuyển',
           unit: 'Chuyến',
           type: 'service',
+          description: 'Vận chuyển đường bộ giao tại chân công trình',
           isActive: true,
           referencePrice: 2_500_000,
         },
@@ -923,5 +938,223 @@ describe('Plan Revisions UI', () => {
     expect((detailRow.querySelector('input[aria-label="KG/ĐVT"]') as HTMLInputElement).value).toBe('1.5');
     expect((detailRow.querySelector('input[aria-label="Lý do chọn"]') as HTMLInputElement).value).toBe('Đạt chứng chỉ CO/CQ');
     expect([...detailRow.querySelectorAll('input')].every(el => el.disabled)).toBe(true);
+  });
+
+  it('PlanRevisionModal auto-fills category, spec, and description from catalog for both KHMH and MHPS revisions', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{} as DOMRect] as unknown as DOMRectList);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 24,
+      y: 120,
+      top: 120,
+      left: 24,
+      right: 344,
+      bottom: 160,
+      width: 320,
+      height: 40,
+      toJSON: () => ({}),
+    } as DOMRect);
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
+
+    const rev = makeRevision({ status: 'draft' });
+    vi.mocked(purchasePlansService.updateRevision).mockResolvedValue(rev);
+
+    // 1. KHMH revision (kind='plan'): add line (auto-expands), select material VT-ONG-D110 -> auto-fills category & spec
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PlanRevisionModal, {
+            isOpen: true,
+            planCode: 'KHMH-2026-014',
+            kind: 'plan',
+            revision: rev,
+            canUpdate: true,
+            canSubmit: true,
+            canApproveL1: false,
+            canApproveL2: false,
+            canReject: false,
+            onClose: vi.fn(),
+          }),
+        ),
+      );
+    });
+
+    const dialog1 = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    await act(async () => {
+      findButtonByText(dialog1, 'Thêm dòng hàng').click();
+    });
+
+    const rows1 = [...dialog1.querySelectorAll('tbody tr:not(.pur-create-plan__detail-row)')];
+    const addedInput = rows1[2].querySelector('input[role="combobox"]') as HTMLInputElement;
+    await act(async () => {
+      addedInput.focus();
+      setInputValue(addedInput, 'VT-ONG-D110');
+    });
+    const matOpt = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('VT-ONG-D110'),
+    ) as HTMLElement;
+    expect(matOpt).toBeTruthy();
+    await act(async () => {
+      matOpt.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+
+    const detailRow1 = dialog1.querySelector('tr.pur-create-plan__detail-row') as HTMLElement;
+    expect((detailRow1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('Ống uPVC');
+    expect((detailRow1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('uPVC PN10 D110x4.2mm');
+    expect((detailRow1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('Tiêu chuẩn TCVN 8491-2');
+
+    // Re-selecting same material preserves manual edits while filling blank fields from catalog
+    await act(async () => {
+      setInputValue(detailRow1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement, '');
+      setInputValue(detailRow1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement, 'Ống trục đứng');
+      addedInput.focus();
+    });
+    const sameMatOpt = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('VT-ONG-D110'),
+    ) as HTMLElement;
+    await act(async () => {
+      sameMatOpt.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+    expect((detailRow1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('uPVC PN10 D110x4.2mm');
+    expect((detailRow1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('Ống trục đứng');
+
+    // Clear input -> clears category, spec, description cleanly
+    await act(async () => {
+      setInputValue(addedInput, '');
+    });
+    expect((detailRow1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('');
+
+    // Select material with only generalTechnicalSpec -> spec = generalTechnicalSpec, description = ''
+    await act(async () => {
+      addedInput.focus();
+      setInputValue(addedInput, 'VT-CAP-GEN');
+    });
+    const genMatOpt = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('VT-CAP-GEN'),
+    ) as HTMLElement;
+    expect(genMatOpt).toBeTruthy();
+    await act(async () => {
+      genMatOpt.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+    expect((detailRow1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('Cáp điện');
+    expect((detailRow1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('IEC 60502-1 Cu/XLPE/PVC');
+    expect((detailRow1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('');
+
+    await act(async () => {
+      findButtonByText(dialog1, 'Lưu nháp').click();
+    });
+    expect(purchasePlansService.updateRevision).toHaveBeenCalledWith(
+      'KHMH-2026-014',
+      10,
+      expect.objectContaining({
+        lines: expect.arrayContaining([
+          expect.objectContaining({
+            materialCode: 'VT-CAP-GEN',
+            category: 'Cáp điện',
+            spec: 'IEC 60502-1 Cu/XLPE/PVC',
+            description: null,
+          }),
+        ]),
+      }),
+    );
+
+    // 2. MHPS revision (kind='adhoc'): switch line to service DV-VANCHUYEN -> clears material category/spec & fills description
+    const adhocRev = makeRevision({
+      id: 20,
+      planCode: 'MHPS-2026-009',
+      status: 'draft',
+    });
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PlanRevisionModal, {
+            isOpen: true,
+            planCode: 'MHPS-2026-009',
+            kind: 'adhoc',
+            revision: adhocRev,
+            canUpdate: true,
+            canSubmit: true,
+            canApproveL1: false,
+            canApproveL2: false,
+            canReject: false,
+            onClose: vi.fn(),
+          }),
+        ),
+      );
+    });
+
+    const dialog2 = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    const expandFreshBtn = dialog2.querySelector(
+      'button[aria-label="Chi tiết dòng Bu lông M16"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      expandFreshBtn.click();
+    });
+    const detailRow2 = dialog2.querySelector('tr.pur-create-plan__detail-row') as HTMLElement;
+    await act(async () => {
+      setInputValue(
+        detailRow2.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement,
+        'Danh mục cũ',
+      );
+      setInputValue(
+        detailRow2.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement,
+        'Quy cách cũ',
+      );
+    });
+
+    const rows2 = [...dialog2.querySelectorAll('tbody tr:not(.pur-create-plan__detail-row)')];
+    const freshInput = rows2[1].querySelector('input[role="combobox"]') as HTMLInputElement;
+    await act(async () => {
+      freshInput.focus();
+      setInputValue(freshInput, 'DV-VANCHUYEN');
+    });
+    const svcOpt = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('DV-VANCHUYEN'),
+    ) as HTMLElement;
+    expect(svcOpt).toBeTruthy();
+    await act(async () => {
+      svcOpt.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+
+    expect((detailRow2.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow2.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow2.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe(
+      'Vận chuyển đường bộ giao tại chân công trình',
+    );
+
+    await act(async () => {
+      findButtonByText(dialog2, 'Lưu nháp').click();
+    });
+    expect(purchasePlansService.updateRevision).toHaveBeenCalledWith(
+      'MHPS-2026-009',
+      20,
+      expect.objectContaining({
+        lines: expect.arrayContaining([
+          expect.objectContaining({
+            planLineId: 102,
+            materialCode: 'DV-VANCHUYEN',
+            lineType: 'service',
+            category: null,
+            spec: null,
+            description: 'Vận chuyển đường bộ giao tại chân công trình',
+          }),
+        ]),
+      }),
+    );
+
+    // Clear on MHPS revision -> clears category, spec, description cleanly
+    await act(async () => {
+      setInputValue(freshInput, '');
+    });
+    expect((detailRow2.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow2.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow2.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('');
+
+    vi.restoreAllMocks();
   });
 });

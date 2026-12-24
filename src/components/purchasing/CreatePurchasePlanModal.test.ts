@@ -1347,4 +1347,165 @@ describe('CreatePurchasePlanModal characterization', () => {
     );
     expect(onCreated).toHaveBeenCalledWith('KHMH-2026-101');
   });
+
+  it('auto-fills category, spec, and description from catalog for both KHMH and MHPS creation and clears them onClear', async () => {
+    vi.mocked(materialsService.list).mockResolvedValue({
+      items: [
+        {
+          ...sampleMaterials[0],
+          materialCode: 'VT-THEP-H300',
+          materialName: 'Thép hình H300x300',
+          categoryName: 'Thép kết cấu',
+          categoryPath: { danhMuc: 'Vật tư chính', nhomVatTu: 'Thép hình' },
+          technicalSpec: 'SS400 L=12m',
+          generalTechnicalSpec: 'Tiêu chuẩn JIS G3101',
+        },
+        {
+          ...sampleMaterials[0],
+          materialCode: 'VT-ONG-GEN',
+          materialName: 'Ống thép mạ kẽm DN50',
+          categoryName: 'Ống công nghiệp',
+          categoryPath: { danhMuc: 'Vật tư phụ', nhomVatTu: null },
+          technicalSpec: null,
+          generalTechnicalSpec: 'BS1387 Class B',
+          unit: 'Cây',
+          ceilingPrice: 650_000,
+        },
+      ] as never,
+      totalCount: 2,
+      page: 1,
+      pageSize: 500,
+      totalPages: 1,
+    });
+    vi.mocked(serviceExpenseItemsService.list).mockResolvedValue({
+      items: [
+        {
+          ...sampleServices[0],
+          code: 'DV-VC-01',
+          name: 'Vận chuyển thiết bị siêu trường',
+          description: 'Vận chuyển bằng xe moóc lùn từ cảng về công trường',
+        },
+      ] as never,
+      total: 1,
+      page: 1,
+      pageSize: 500,
+      totalPages: 1,
+    });
+
+    // 1. KHMH (kind='plan'): select material -> auto-fills category & spec; switch to service -> clears category/spec & fills description; clear -> empties all
+    await renderModal({ kind: 'plan' });
+    const dialog1 = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    await selectProjectOption(dialog1, 'DA-CRM2');
+
+    const expandBtn1 = dialog1.querySelector('button[aria-label="Mở chi tiết"]') as HTMLButtonElement;
+    await act(async () => {
+      expandBtn1.click();
+    });
+
+    const itemInput1 = dialog1.querySelector('table.pur-create-plan__table input[role="combobox"]') as HTMLInputElement;
+    await act(async () => {
+      itemInput1.focus();
+      setInputValue(itemInput1, 'VT-THEP-H300');
+    });
+    const matOption1 = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('VT-THEP-H300'),
+    ) as HTMLElement;
+    await act(async () => {
+      matOption1.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+
+    expect((dialog1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('Thép hình');
+    expect((dialog1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('SS400 L=12m');
+    expect((dialog1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('Tiêu chuẩn JIS G3101');
+
+    // Re-selecting same material preserves manual edits while filling blank fields from catalog
+    await act(async () => {
+      setInputValue(dialog1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement, '');
+      setInputValue(dialog1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement, 'Dầm chính cầu');
+      itemInput1.focus();
+    });
+    const sameMatOpt = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('VT-THEP-H300'),
+    ) as HTMLElement;
+    await act(async () => {
+      sameMatOpt.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+    expect((dialog1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('SS400 L=12m');
+    expect((dialog1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('Dầm chính cầu');
+
+    // Switch to service item -> clears material category/spec, auto-fills description
+    await act(async () => {
+      itemInput1.focus();
+      setInputValue(itemInput1, 'DV-VC-01');
+    });
+    const svcOption1 = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('DV-VC-01'),
+    ) as HTMLElement;
+    await act(async () => {
+      svcOption1.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+
+    expect((dialog1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('');
+    expect((dialog1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
+    expect((dialog1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe(
+      'Vận chuyển bằng xe moóc lùn từ cảng về công trường',
+    );
+
+    // Clear input -> clears category, spec, description cleanly
+    await act(async () => {
+      setInputValue(itemInput1, '');
+    });
+    expect((dialog1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('');
+    expect((dialog1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
+    expect((dialog1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('');
+
+    // 2. MHPS (kind='adhoc'): fallback to categoryPath.danhMuc + generalTechnicalSpec and submit
+    await renderModal({ open: false });
+    await renderModal({ kind: 'adhoc' });
+    const dialog2 = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    await selectProjectOption(dialog2, 'DA-CRM2');
+
+    const expandBtn2 = dialog2.querySelector('button[aria-label="Mở chi tiết"]') as HTMLButtonElement;
+    await act(async () => {
+      expandBtn2.click();
+    });
+
+    const itemInput2 = dialog2.querySelector('table.pur-create-plan__table input[role="combobox"]') as HTMLInputElement;
+    await act(async () => {
+      itemInput2.focus();
+      setInputValue(itemInput2, 'VT-ONG-GEN');
+    });
+    const matOption2 = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('VT-ONG-GEN'),
+    ) as HTMLElement;
+    await act(async () => {
+      matOption2.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+
+    expect((dialog2.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('Vật tư phụ');
+    expect((dialog2.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('BS1387 Class B');
+    expect((dialog2.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('');
+
+    const submitBtn2 = [...dialog2.querySelectorAll('.md-dialog__footer button')].find(
+      b => b.textContent?.includes('Tạo phiếu'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      submitBtn2.click();
+    });
+    await flushQueries();
+
+    expect(purchasePlansService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'adhoc',
+        lines: [
+          expect.objectContaining({
+            materialCode: 'VT-ONG-GEN',
+            category: 'Vật tư phụ',
+            spec: 'BS1387 Class B',
+            description: null,
+          }),
+        ],
+      }),
+    );
+  });
 });
