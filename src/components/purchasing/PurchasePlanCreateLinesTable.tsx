@@ -132,22 +132,24 @@ export default function PurchasePlanCreateLinesTable({
             Tìm kiếm theo mã hoặc tên để chọn Vật tư kho, Dịch vụ hoặc Chi phí ngoài từ danh mục chuẩn.
           </p>
         </div>
-        <Button type="button" variant="tonal" size="sm" leftIcon={Plus} disabled={linesLocked} onClick={handleAddLine}>
-          Thêm dòng
-        </Button>
       </div>
 
-      <div className="pur-create-plan__toolbar">
-        <SearchBar
-          value={searchQuery}
-          onChange={handleSearchChange}
-          placeholder="Tìm dòng hàng theo mã, tên, ĐVT…"
-        />
-        {searchQuery.trim() ? (
-          <span className="pur-create-plan__search-meta tabular-nums">
-            Khớp {filteredLines.length} / {lines.length} dòng
-          </span>
-        ) : null}
+      <div className="pur-create-plan__toolbar flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3 flex-wrap min-w-0 flex-1">
+          <SearchBar
+            value={searchQuery}
+            onChange={handleSearchChange}
+            placeholder="Tìm dòng hàng theo mã, tên, ĐVT…"
+          />
+          {searchQuery.trim() ? (
+            <span className="pur-create-plan__search-meta tabular-nums">
+              Khớp {filteredLines.length} / {lines.length} dòng
+            </span>
+          ) : null}
+        </div>
+        <Button type="button" variant="tonal" size="sm" leftIcon={Plus} className="shrink-0 whitespace-nowrap" disabled={linesLocked} onClick={handleAddLine}>
+          Thêm dòng
+        </Button>
       </div>
 
       <div className="pur-create-plan__table-shell my-3">
@@ -155,16 +157,16 @@ export default function PurchasePlanCreateLinesTable({
           <table className="form-table import-items-table pur-create-plan__table">
             <thead>
               <tr>
-                <th className="table-header-cell text-center w-12">#</th>
+                <th className="table-header-cell text-center">#</th>
                 <th className="table-header-cell text-left">Mặt hàng (Vật tư / Dịch vụ / Chi phí) *</th>
-                <th className="table-header-cell text-center w-24">ĐVT *</th>
-                <th className="table-header-cell text-center w-28">SL *</th>
+                <th className="table-header-cell text-center">ĐVT *</th>
+                <th className="table-header-cell text-center">SL *</th>
                 <th className="table-header-cell text-right whitespace-nowrap">Khả dụng Kho tồn</th>
                 <th className="table-header-cell text-right whitespace-nowrap">Khả dụng Kho VT phụ</th>
-                <th className="table-header-cell text-right w-48">Đơn giá dự toán</th>
-                <th className="table-header-cell text-right w-44">Thành tiền dự toán</th>
-                <th className="table-header-cell text-center w-12" aria-label="Chi tiết" />
-                <th className="table-header-cell text-center w-12" aria-label="Xóa" />
+                <th className="table-header-cell text-right whitespace-nowrap">Đơn giá dự toán</th>
+                <th className="table-header-cell text-right whitespace-nowrap">Thành tiền dự toán</th>
+                <th className="table-header-cell text-center" aria-label="Chi tiết" />
+                <th className="table-header-cell text-center" aria-label="Xóa" />
               </tr>
             </thead>
             <tbody>
@@ -240,6 +242,7 @@ export default function PurchasePlanCreateLinesTable({
                                 ...(isDifferentMaterial
                                   ? {
                                       category: item.category ?? '',
+                                      materialGroup: item.materialGroup ?? '',
                                       spec: item.spec ?? '',
                                       description: item.description ?? '',
                                       budgetUnitPrice: item.referencePrice ? String(item.referencePrice) : '',
@@ -248,6 +251,7 @@ export default function PurchasePlanCreateLinesTable({
                                     }
                                   : {
                                       category: line.category || item.category || '',
+                                      materialGroup: line.materialGroup || item.materialGroup || '',
                                       spec: line.spec || item.spec || '',
                                       description: line.description || item.description || '',
                                       budgetUnitPrice: line.budgetUnitPrice || (item.referencePrice ? String(item.referencePrice) : ''),
@@ -260,6 +264,7 @@ export default function PurchasePlanCreateLinesTable({
                               unit: '',
                               lineType: 'material',
                               category: '',
+                              materialGroup: '',
                               spec: '',
                               description: '',
                             })}

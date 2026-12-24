@@ -821,7 +821,8 @@ describe('Plan Revisions UI', () => {
     const detailText = detailRow.textContent ?? '';
     expect(detailText).toContain('Phân loại dòng');
     expect(detailText).toContain('Hệ');
-    expect(detailText).toContain('Danh mục / Nhóm');
+    expect(detailText).toContain('Danh mục');
+    expect(detailText).toContain('Nhóm vật tư');
     expect(detailText).toContain('Quy cách');
     expect(detailText).toContain('Diễn giải');
     expect(detailText).toContain('KG/ĐVT');
@@ -838,7 +839,11 @@ describe('Plan Revisions UI', () => {
         'Hệ kết cấu thép',
       );
       setInputValue(
-        detailRow.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement,
+        detailRow.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement,
+        'Vật tư chính',
+      );
+      setInputValue(
+        detailRow.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement,
         'Phụ kiện liên kết',
       );
       setInputValue(
@@ -919,7 +924,8 @@ describe('Plan Revisions UI', () => {
           expect.objectContaining({
             planLineId: 102,
             systemName: 'Hệ kết cấu thép',
-            category: 'Phụ kiện liên kết',
+            category: 'Vật tư chính',
+            materialGroup: 'Phụ kiện liên kết',
             spec: 'M16x60 Inox 304',
             description: 'Liên kết bản mã dầm chính',
             kgPerUnit: 2,
@@ -945,7 +951,8 @@ describe('Plan Revisions UI', () => {
         {
           ...baseRev.lines[0],
           systemName: 'Hệ điện nhẹ',
-          category: 'Cáp tín hiệu',
+          category: 'Vật tư điện nhẹ',
+          materialGroup: 'Cáp tín hiệu',
           spec: 'CAT6 UTP',
           description: 'Kéo trục chính tầng 1-5',
           kgPerUnit: 1.5,
@@ -1009,7 +1016,8 @@ describe('Plan Revisions UI', () => {
     expect(detailText).toContain('25/12/2026');
     expect(detailText).toContain('28/12/2026');
     expect((detailRow.querySelector('input[aria-label="Hệ"]') as HTMLInputElement).value).toBe('Hệ điện nhẹ');
-    expect((detailRow.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('Cáp tín hiệu');
+    expect((detailRow.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement).value).toBe('Vật tư điện nhẹ');
+    expect((detailRow.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement).value).toBe('Cáp tín hiệu');
     expect((detailRow.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('CAT6 UTP');
     expect((detailRow.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('Kéo trục chính tầng 1-5');
     expect((detailRow.querySelector('input[aria-label="KG/ĐVT"]') as HTMLInputElement).value).toBe('1.5');
@@ -1077,7 +1085,8 @@ describe('Plan Revisions UI', () => {
     });
 
     const detailRow1 = dialog1.querySelector('tr.pur-create-plan__detail-row') as HTMLElement;
-    expect((detailRow1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('Ống uPVC');
+    expect((detailRow1.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement).value).toBe('Vật tư MEP');
+    expect((detailRow1.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement).value).toBe('Ống uPVC');
     expect((detailRow1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('uPVC PN10 D110x4.2mm');
     expect((detailRow1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('Tiêu chuẩn TCVN 8491-2');
 
@@ -1096,15 +1105,16 @@ describe('Plan Revisions UI', () => {
     expect((detailRow1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('uPVC PN10 D110x4.2mm');
     expect((detailRow1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('Ống trục đứng');
 
-    // Clear input -> clears category, spec, description cleanly
+    // Clear input -> clears category, materialGroup, spec, description cleanly
     await act(async () => {
       setInputValue(addedInput, '');
     });
-    expect((detailRow1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow1.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow1.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement).value).toBe('');
     expect((detailRow1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
     expect((detailRow1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('');
 
-    // Select material with only generalTechnicalSpec -> spec = generalTechnicalSpec, description = ''
+    // Select material with only generalTechnicalSpec -> spec = '' (null), description = generalTechnicalSpec
     await act(async () => {
       addedInput.focus();
       setInputValue(addedInput, 'VT-CAP-GEN');
@@ -1116,9 +1126,10 @@ describe('Plan Revisions UI', () => {
     await act(async () => {
       genMatOpt.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
     });
-    expect((detailRow1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('Cáp điện');
-    expect((detailRow1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('IEC 60502-1 Cu/XLPE/PVC');
-    expect((detailRow1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow1.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement).value).toBe('Vật tư điện');
+    expect((detailRow1.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement).value).toBe('Cáp điện');
+    expect((detailRow1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('IEC 60502-1 Cu/XLPE/PVC');
 
     await act(async () => {
       findButtonByText(dialog1, 'Lưu nháp').click();
@@ -1130,15 +1141,16 @@ describe('Plan Revisions UI', () => {
         lines: expect.arrayContaining([
           expect.objectContaining({
             materialCode: 'VT-CAP-GEN',
-            category: 'Cáp điện',
-            spec: 'IEC 60502-1 Cu/XLPE/PVC',
-            description: null,
+            category: 'Vật tư điện',
+            materialGroup: 'Cáp điện',
+            spec: null,
+            description: 'IEC 60502-1 Cu/XLPE/PVC',
           }),
         ]),
       }),
     );
 
-    // 2. MHPS revision (kind='adhoc'): switch line to service DV-VANCHUYEN -> clears material category/spec & fills description
+    // 2. MHPS revision (kind='adhoc'): switch line to service DV-VANCHUYEN -> clears material category/materialGroup/spec & fills description
     const adhocRev = makeRevision({
       id: 20,
       planCode: 'MHPS-2026-009',
@@ -1175,8 +1187,12 @@ describe('Plan Revisions UI', () => {
     const detailRow2 = dialog2.querySelector('tr.pur-create-plan__detail-row') as HTMLElement;
     await act(async () => {
       setInputValue(
-        detailRow2.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement,
+        detailRow2.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement,
         'Danh mục cũ',
+      );
+      setInputValue(
+        detailRow2.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement,
+        'Nhóm cũ',
       );
       setInputValue(
         detailRow2.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement,
@@ -1198,7 +1214,8 @@ describe('Plan Revisions UI', () => {
       svcOpt.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
     });
 
-    expect((detailRow2.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow2.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow2.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement).value).toBe('');
     expect((detailRow2.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
     expect((detailRow2.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe(
       'Vận chuyển đường bộ giao tại chân công trình',
@@ -1217,6 +1234,7 @@ describe('Plan Revisions UI', () => {
             materialCode: 'DV-VANCHUYEN',
             lineType: 'service',
             category: null,
+            materialGroup: null,
             spec: null,
             description: 'Vận chuyển đường bộ giao tại chân công trình',
           }),
@@ -1224,11 +1242,12 @@ describe('Plan Revisions UI', () => {
       }),
     );
 
-    // Clear on MHPS revision -> clears category, spec, description cleanly
+    // Clear on MHPS revision -> clears category, materialGroup, spec, description cleanly
     await act(async () => {
       setInputValue(freshInput, '');
     });
-    expect((detailRow2.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow2.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement).value).toBe('');
+    expect((detailRow2.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement).value).toBe('');
     expect((detailRow2.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
     expect((detailRow2.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('');
 

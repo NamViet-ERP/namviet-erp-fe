@@ -66,7 +66,7 @@ export default function CreatePurchasePlanModal({
       onClose={vm.handleClose}
       title={modalTitle}
       size="wide"
-      className="modal-form-bordered"
+      className="modal-form-bordered pur-create-plan-modal"
       footer={(
         <>
           <Button type="button" variant="text" onClick={vm.handleClose} disabled={vm.busy}>

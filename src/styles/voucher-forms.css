@@ -34,6 +34,11 @@
     vertical-align: top;
   }
 
+  .form-table.import-items-table.pur-create-plan__table tbody td:not([colspan]),
+  .form-table.import-items-table.pur-create-plan__table tfoot td {
+    vertical-align: middle;
+  }
+
   .form-table.import-items-table.import-items-table--po-import {
     min-width: 71rem;
   }
@@ -1159,10 +1164,15 @@
     text-align: center;
   }
 
+  .form-table.import-items-table.pur-create-plan__table tbody td:not([colspan]),
+  .form-table.import-items-table.pur-create-plan__table tfoot td {
+    vertical-align: middle;
+  }
+
   .form-table.pur-create-plan__table :is(thead th, tbody td:not([colspan])):nth-child(9),
   .form-table.pur-create-plan__table :is(thead th, tbody td:not([colspan])):nth-child(10) {
-    width: 3.25rem;
-    min-width: 3.25rem;
+    width: 3rem;
+    min-width: 3rem;
     padding: 6px 4px;
     text-align: center;
     vertical-align: middle;
@@ -1220,7 +1230,7 @@
   .qty-stepper__input {
     width: 0;
     flex: 1 1 auto;
-    min-width: 2.5rem;
+    min-width: 1.75rem;
     height: 100%;
     border: none;
     border-left: 1.5px solid var(--md-outline);

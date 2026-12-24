@@ -134,6 +134,7 @@ export default function PurchasePlanDetailLinesTable({
         line.unit,
         line.systemName,
         line.category,
+        line.materialGroup,
         line.proposalSupplierName,
         line.purchaseSupplierName,
       ),
@@ -190,7 +191,7 @@ export default function PurchasePlanDetailLinesTable({
         stickyPageHeader
         className="pur-detail__table-wrap"
         tableClassName="pur-erp__table pur-erp__table--plan pur-detail__lines-table"
-        colSpan={33}
+        colSpan={34}
         isEmpty={filteredLines.length === 0}
         emptyMessage={
           isFiltering
@@ -218,6 +219,7 @@ export default function PurchasePlanDetailLinesTable({
             <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">STT</th>
             <th className="pur-detail__th pur-detail__th--base">Hệ</th>
             <th className="pur-detail__th pur-detail__th--base">Danh mục</th>
+            <th className="pur-detail__th pur-detail__th--base">Nhóm vật tư</th>
             <th className="pur-detail__th pur-detail__th--base">Mã VT</th>
             <th className="pur-detail__th pur-detail__th--base">Tên sản phẩm</th>
             <th className="pur-detail__th pur-detail__th--base">Quy cách</th>
@@ -261,6 +263,7 @@ export default function PurchasePlanDetailLinesTable({
             <td className="pur-erp__td-num">{line.lineNo || (currentPage - 1) * pageSize + idx + 1}</td>
             <td>{line.systemName || '—'}</td>
             <td>{line.category || '—'}</td>
+            <td>{line.materialGroup || '—'}</td>
             <td>{line.materialCode || '—'}</td>
             <td>
               <div>{line.productName}</div>

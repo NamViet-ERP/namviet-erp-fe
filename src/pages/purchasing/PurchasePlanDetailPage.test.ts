@@ -92,7 +92,8 @@ function makePlanDetail(overrides: Partial<PurchasePlanDetailApiDto> = {}): Purc
         id: 101,
         lineNo: 1,
         systemName: 'Hệ kết cấu thép',
-        category: 'Thép hình',
+        category: 'Vật tư chính',
+        materialGroup: 'Thép hình',
         materialCode: 'VT-THEP-I300',
         productName: 'Thép hình I300x150x6.5x9',
         spec: 'SS400 · dài 12m',
@@ -144,7 +145,8 @@ function makePlanDetail(overrides: Partial<PurchasePlanDetailApiDto> = {}): Purc
         id: 102,
         lineNo: 2,
         systemName: 'Hệ đường ống',
-        category: 'Van công nghiệp',
+        category: 'Vật tư MEP',
+        materialGroup: 'Van công nghiệp',
         materialCode: 'VT-VAN-DN100',
         productName: 'Van cổng mặt bích DN100 PN16',
         spec: 'Gang dẻo JIS 10K',
@@ -313,10 +315,14 @@ describe('PurchasePlanDetailPage characterization', () => {
     expect(container.textContent).toContain('Đơn mua hàng liên quan (1)');
     expect(container.textContent).toContain('PO-2026-041');
 
-    // Lines table (33 columns: includes Khả dụng Kho tồn & Khả dụng Kho VT phụ)
+    // Lines table (34 columns: includes Nhóm vật tư + Khả dụng Kho tồn & Khả dụng Kho VT phụ)
     const headerCols = container.querySelectorAll('.pur-detail__lines-table thead th');
-    expect(headerCols.length).toBe(33);
+    expect(headerCols.length).toBe(34);
+    expect([...headerCols].map(th => th.textContent?.trim())).toEqual(
+      expect.arrayContaining(['Danh mục', 'Nhóm vật tư']),
+    );
     expect(container.textContent).toContain('Thép hình I300x150x6.5x9');
+    expect(container.textContent).toContain('Van công nghiệp');
     expect(container.textContent).toContain('Van cổng mặt bích DN100 PN16');
     expect(container.textContent).toContain('PO-2026-043');
 
@@ -737,6 +743,7 @@ describe('PurchasePlanDetailPage characterization', () => {
           quantity: 120,
           systemName: 'Kết cấu thép',
           category: 'Vật tư chính',
+          materialGroup: 'Thép hình',
           proposalSupplierName: 'Công ty Thép Hòa Phát',
           purchaseSupplierName: 'Công ty Thép Hòa Phát',
           orderedQty: 60,
@@ -756,6 +763,7 @@ describe('PurchasePlanDetailPage characterization', () => {
           quantity: 50,
           systemName: 'Cấp thoát nước',
           category: 'Vật tư phụ',
+          materialGroup: 'Ống nhựa cấp thoát',
           proposalSupplierName: 'Nhựa Bình Minh',
           purchaseSupplierName: 'Nhựa Bình Minh',
           orderedQty: 0,
@@ -794,6 +802,17 @@ describe('PurchasePlanDetailPage characterization', () => {
     expect(linesCard.textContent).toContain('VT-THEP-I300');
     expect(linesCard.textContent).toContain('VT-ONG-D110');
     expect(linesCard.textContent).not.toContain('Hiển thị 1 / 2 dòng');
+
+    // Matches materialGroup ("Ống nhựa cấp thoát")
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(searchInput, 'cap thoat');
+      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      searchInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(linesCard.textContent).toContain('Hiển thị 1 / 2 dòng');
+    expect(linesCard.textContent).toContain('VT-ONG-D110');
+    expect(linesCard.textContent).not.toContain('VT-THEP-I300');
   });
 
   it('pins sticky floating table headers below fixed .nv-header for related POs, revisions, and material lines', async () => {
@@ -870,7 +889,7 @@ describe('PurchasePlanDetailPage characterization', () => {
       expect(stickyRevisions).toBeTruthy();
       expect(stickyLines).toBeTruthy();
       const stickyLinesThs = stickyLines?.querySelectorAll('thead th.pur-detail__th') ?? [];
-      expect(stickyLinesThs.length).toBe(33);
+      expect(stickyLinesThs.length).toBe(34);
       expect(stickyLinesThs[stickyLinesThs.length - 1]?.classList.contains('pur-detail__th--track')).toBe(true);
       expect(stickyLinesThs[stickyLinesThs.length - 1]?.textContent).toBe('Ngày TT');
     } finally {

@@ -126,7 +126,6 @@ export function usePurchasePlanDetailController() {
     try {
       await fn();
       showToast('success', okMsg);
-      await planQuery.refetch();
     } catch (err) {
       showApiErrorToast(err, 'Thao tác thất bại.');
     }
@@ -161,13 +160,14 @@ export function usePurchasePlanDetailController() {
 
   const setPlanStatus = async (next: 'approved' | 'closed') => {
     if (!plan) return;
+    const targetCode = plan.code;
+    setConfirmClose(false);
     try {
-      await updateMutation.mutateAsync({ code: plan.code, body: { status: next } });
+      await updateMutation.mutateAsync({ code: targetCode, body: { status: next } });
       showToast(
         'success',
-        next === 'approved' ? `Đã mở lại KHMH ${plan.code}.` : `Đã đóng KHMH ${plan.code}.`,
+        next === 'approved' ? `Đã mở lại KHMH ${targetCode}.` : `Đã đóng KHMH ${targetCode}.`,
       );
-      setConfirmClose(false);
     } catch (err) {
       showApiErrorToast(err, 'Không đổi được trạng thái KHMH.');
     }
@@ -175,33 +175,37 @@ export function usePurchasePlanDetailController() {
 
   const confirmReject = () => {
     if (!plan) return;
-    void runAction(`Đã từ chối ${plan.code}.`, async () => {
-      await rejectMutation.mutateAsync({
-        code: plan.code,
-        reason: rejectReason.trim() || undefined,
-      });
-      setRejectOpen(false);
-      setRejectReason('');
-    });
+    const targetCode = plan.code;
+    const reason = rejectReason.trim() || undefined;
+    setRejectOpen(false);
+    setRejectReason('');
+    void runAction(`Đã từ chối ${targetCode}.`, () =>
+      rejectMutation.mutateAsync({
+        code: targetCode,
+        reason,
+      }),
+    );
   };
 
   const confirmUnapprove = async () => {
     if (!plan) return;
-    await runAction(`Đã hủy duyệt ${plan.code}.`, async () => {
-      await unapproveMutation.mutateAsync(plan.code);
-      setUnapproveOpen(false);
-    });
+    const targetCode = plan.code;
+    setUnapproveOpen(false);
+    await runAction(`Đã hủy duyệt ${targetCode}.`, () =>
+      unapproveMutation.mutateAsync(targetCode),
+    );
   };
 
   const confirmDelete = async () => {
     if (!plan) return;
+    const targetCode = plan.code;
+    setDeleteOpen(false);
+    navigate(listPath, { replace: true });
     try {
-      await deleteMutation.mutateAsync(plan.code);
-      showToast('success', `Đã xóa ${plan.code}.`);
-      setDeleteOpen(false);
-      navigate(listPath, { replace: true });
+      await deleteMutation.mutateAsync(targetCode);
+      showToast('success', `Đã xóa ${targetCode}.`);
     } catch (err) {
-      showApiErrorToast(err, `Không xóa được ${plan.code}.`);
+      showApiErrorToast(err, `Không xóa được ${targetCode}.`);
     }
   };
 

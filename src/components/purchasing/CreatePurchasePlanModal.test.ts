@@ -285,6 +285,7 @@ describe('CreatePurchasePlanModal characterization', () => {
 
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog).not.toBeNull();
+    expect(dialog.querySelector('.md-dialog.pur-create-plan-modal')).not.toBeNull();
     expect(dialog.textContent).toContain('Tạo kế hoạch mua hàng');
 
     await selectProjectOption(dialog, 'DA-CRM2');
@@ -499,6 +500,7 @@ describe('CreatePurchasePlanModal characterization', () => {
 
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog).not.toBeNull();
+    expect(dialog.querySelector('.md-dialog.pur-create-plan-modal')).not.toBeNull();
     expect(dialog.textContent).toContain('Tạo kế hoạch mua hàng');
   });
 
@@ -1371,6 +1373,30 @@ describe('CreatePurchasePlanModal characterization', () => {
           unit: 'Cây',
           ceilingPrice: 650_000,
         },
+        {
+          ...sampleMaterials[0],
+          materialCode: 'VT-VAN-STD',
+          materialName: 'Van bi đồng DN25',
+          categoryName: 'Van nước',
+          categoryPath: { danhMuc: 'Vật tư MEP', nhomVatTu: 'Van' },
+          technicalSpec: 'DN25 PN16',
+          generalTechnicalSpec: null,
+          qualityStandard: 'ISO 9001',
+          unit: 'Cái',
+          ceilingPrice: 280_000,
+        },
+        {
+          ...sampleMaterials[0],
+          materialCode: 'VT-CAP-STD',
+          materialName: 'Cáp chống cháy 2x2.5',
+          categoryName: 'Cáp điện',
+          categoryPath: { danhMuc: 'Vật tư điện', nhomVatTu: 'Cáp' },
+          technicalSpec: '2x2.5mm2',
+          generalTechnicalSpec: 'Chịu nhiệt 750°C',
+          qualityStandard: 'IEC 60331',
+          unit: 'Mét',
+          ceilingPrice: 45_000,
+        },
       ] as never,
       totalCount: 2,
       page: 1,
@@ -1414,7 +1440,8 @@ describe('CreatePurchasePlanModal characterization', () => {
       matOption1.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
     });
 
-    expect((dialog1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('Thép hình');
+    expect((dialog1.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement).value).toBe('Vật tư chính');
+    expect((dialog1.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement).value).toBe('Thép hình');
     expect((dialog1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('SS400 L=12m');
     expect((dialog1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('Tiêu chuẩn JIS G3101');
 
@@ -1445,21 +1472,23 @@ describe('CreatePurchasePlanModal characterization', () => {
       svcOption1.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
     });
 
-    expect((dialog1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('');
+    expect((dialog1.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement).value).toBe('');
+    expect((dialog1.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement).value).toBe('');
     expect((dialog1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
     expect((dialog1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe(
       'Vận chuyển bằng xe moóc lùn từ cảng về công trường',
     );
 
-    // Clear input -> clears category, spec, description cleanly
+    // Clear input -> clears category, materialGroup, spec, description cleanly
     await act(async () => {
       setInputValue(itemInput1, '');
     });
-    expect((dialog1.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('');
+    expect((dialog1.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement).value).toBe('');
+    expect((dialog1.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement).value).toBe('');
     expect((dialog1.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
     expect((dialog1.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('');
 
-    // 2. MHPS (kind='adhoc'): fallback to categoryPath.danhMuc + generalTechnicalSpec and submit
+    // 2. MHPS (kind='adhoc'): fallback to categoryPath.danhMuc + generalTechnicalSpec (in description) and qualityStandard fallback
     await renderModal({ open: false });
     await renderModal({ kind: 'adhoc' });
     const dialog2 = document.body.querySelector('[role="dialog"]') as HTMLElement;
@@ -1473,6 +1502,32 @@ describe('CreatePurchasePlanModal characterization', () => {
     const itemInput2 = dialog2.querySelector('table.pur-create-plan__table input[role="combobox"]') as HTMLInputElement;
     await act(async () => {
       itemInput2.focus();
+      setInputValue(itemInput2, 'VT-VAN-STD');
+    });
+    const stdOption1 = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('VT-VAN-STD'),
+    ) as HTMLElement;
+    await act(async () => {
+      stdOption1.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+    expect((dialog2.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('DN25 PN16');
+    expect((dialog2.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('ISO 9001');
+
+    await act(async () => {
+      itemInput2.focus();
+      setInputValue(itemInput2, 'VT-CAP-STD');
+    });
+    const stdOption2 = [...document.body.querySelectorAll('[role="option"]')].find(
+      el => el.textContent?.includes('VT-CAP-STD'),
+    ) as HTMLElement;
+    await act(async () => {
+      stdOption2.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    });
+    expect((dialog2.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('2x2.5mm2');
+    expect((dialog2.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('Chịu nhiệt 750°C · IEC 60331');
+
+    await act(async () => {
+      itemInput2.focus();
       setInputValue(itemInput2, 'VT-ONG-GEN');
     });
     const matOption2 = [...document.body.querySelectorAll('[role="option"]')].find(
@@ -1482,9 +1537,10 @@ describe('CreatePurchasePlanModal characterization', () => {
       matOption2.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
     });
 
-    expect((dialog2.querySelector('input[aria-label="Danh mục / Nhóm"]') as HTMLInputElement).value).toBe('Vật tư phụ');
-    expect((dialog2.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('BS1387 Class B');
-    expect((dialog2.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('');
+    expect((dialog2.querySelector('input[aria-label="Danh mục"]') as HTMLInputElement).value).toBe('Vật tư phụ');
+    expect((dialog2.querySelector('input[aria-label="Nhóm vật tư"]') as HTMLInputElement).value).toBe('');
+    expect((dialog2.querySelector('input[aria-label="Quy cách"]') as HTMLInputElement).value).toBe('');
+    expect((dialog2.querySelector('input[aria-label="Diễn giải"]') as HTMLInputElement).value).toBe('BS1387 Class B');
 
     const submitBtn2 = [...dialog2.querySelectorAll('.md-dialog__footer button')].find(
       b => b.textContent?.includes('Tạo phiếu'),
@@ -1501,8 +1557,9 @@ describe('CreatePurchasePlanModal characterization', () => {
           expect.objectContaining({
             materialCode: 'VT-ONG-GEN',
             category: 'Vật tư phụ',
-            spec: 'BS1387 Class B',
-            description: null,
+            materialGroup: null,
+            spec: null,
+            description: 'BS1387 Class B',
           }),
         ],
       }),

@@ -113,10 +113,13 @@ export default function PurchasePlanLineDetailRow({
               </div>
             </FormField>
             <FormField label="Hệ" className="pur-create-plan__ff">
-              <input aria-label="Hệ" className="form-input form-input-sm" value={line.systemName} disabled={linesLocked} onChange={e => onUpdateLine(line.key, { systemName: e.target.value })} />
+              <input aria-label="Hệ" className="form-input form-input-sm" value={line.systemName} disabled={linesLocked} onChange={e => onUpdateLine(line.key, { systemName: e.target.value })} placeholder="VD: Hệ bao che, Hệ PCCC (theo dự án)" />
             </FormField>
-            <FormField label="Danh mục / Nhóm" className="pur-create-plan__ff">
-              <input aria-label="Danh mục / Nhóm" className="form-input form-input-sm" value={line.category} disabled={linesLocked} onChange={e => onUpdateLine(line.key, { category: e.target.value })} />
+            <FormField label="Danh mục" className="pur-create-plan__ff">
+              <input aria-label="Danh mục" className="form-input form-input-sm" value={line.category} disabled={linesLocked} onChange={e => onUpdateLine(line.key, { category: e.target.value })} placeholder="VD: Vật tư chính" />
+            </FormField>
+            <FormField label="Nhóm vật tư" className="pur-create-plan__ff">
+              <input aria-label="Nhóm vật tư" className="form-input form-input-sm" value={line.materialGroup} disabled={linesLocked} onChange={e => onUpdateLine(line.key, { materialGroup: e.target.value })} placeholder="VD: Kim loại bao che" />
             </FormField>
             <FormField label="Quy cách" className="pur-create-plan__ff">
               <input aria-label="Quy cách" className="form-input form-input-sm" value={line.spec} disabled={linesLocked} onChange={e => onUpdateLine(line.key, { spec: e.target.value })} />

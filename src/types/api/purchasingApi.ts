@@ -66,6 +66,7 @@ export type PurchasePlanApiDto = Omit<
   pendingRevisionCode?: string | null;
   pendingRevisionStatus?: string | null;
   isUsed?: boolean;
+  lineCount?: number;
 };
 export type PurchasePlanLineQuoteApiDto = Schemas['PurchasePlanLineQuoteDto'];
 export type PurchasePlanLineApiDto = Omit<
@@ -74,6 +75,7 @@ export type PurchasePlanLineApiDto = Omit<
 > & {
   pos?: PurchasePlanLinePoApiDto[] | null;
   materialCode?: string | null;
+  materialGroup?: string | null;
   lineType?: PurchasePlanLineType;
   description?: string | null;
   sourcePlanLineId?: number | null;
@@ -98,6 +100,7 @@ export type PurchasePlanDetailApiDto = Omit<
   isLatestRevision?: boolean;
   revisions?: PurchasePlanRevisionSummaryApiDto[] | null;
   isUsed?: boolean;
+  lineCount?: number;
 };
 
 export type PurchasePlanRevisionStatus =
@@ -115,6 +118,7 @@ export interface PurchasePlanRevisionLineApiDto {
   lineType: PurchasePlanLineType | string;
   systemName?: string | null;
   category?: string | null;
+  materialGroup?: string | null;
   materialCode?: string | null;
   productName: string;
   spec?: string | null;
@@ -166,6 +170,8 @@ export interface PurchasePlanRevisionLineDiffApiDto {
   afterLineType?: string | null;
   beforeLineNote?: string | null;
   afterLineNote?: string | null;
+  beforeMaterialGroup?: string | null;
+  afterMaterialGroup?: string | null;
 }
 
 export interface PurchasePlanRevisionApiDto {
@@ -207,6 +213,7 @@ export interface UpdatePurchasePlanRevisionLineRequest {
   lineType?: PurchasePlanLineType | string | null;
   systemName?: string | null;
   category?: string | null;
+  materialGroup?: string | null;
   materialCode?: string | null;
   productName: string;
   spec?: string | null;
@@ -253,6 +260,7 @@ export type PurchasePlanImportColumnMapApiDto = Schemas['PurchasePlanImportColum
 export type PurchasePlanImportQuotePreviewApiDto = Schemas['PurchasePlanImportQuotePreviewDto'];
 export type PurchasePlanImportLinePreviewApiDto = Omit<Schemas['PurchasePlanImportLinePreviewDto'], 'materialCode' | 'lineType'> & {
   materialCode?: string | null;
+  materialGroup?: string | null;
   lineType?: PurchasePlanLineType;
   description?: string | null;
   selectedKgPerUnit?: number | null;
@@ -269,6 +277,7 @@ export type PurchasePlanImportConfirmRequest = Omit<Schemas['ConfirmPurchasePlan
 export type CreatePurchasePlanLineQuoteRequest = Schemas['CreatePurchasePlanLineQuoteRequest'];
 export type CreatePurchasePlanLineRequest = Omit<Schemas['CreatePurchasePlanLineRequest'], 'materialCode' | 'lineType'> & {
   materialCode?: string | null;
+  materialGroup?: string | null;
   lineType?: PurchasePlanLineType;
   description?: string | null;
   sourcePlanLineId?: number | null;

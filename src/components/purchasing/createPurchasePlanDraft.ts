@@ -39,6 +39,7 @@ export interface DraftLine {
   quantity: string;
   systemName: string;
   category: string;
+  materialGroup: string;
   spec: string;
   description: string;
   lineNote: string;
@@ -92,6 +93,7 @@ export function emptyLine(lineType: PurchasePlanLineType = 'material'): DraftLin
     quantity: '1',
     systemName: '',
     category: '',
+    materialGroup: '',
     spec: '',
     description: '',
     lineNote: '',
@@ -316,6 +318,7 @@ export function toApiLines(
         quantity,
         systemName: d.systemName.trim() || null,
         category: d.category.trim() || null,
+        materialGroup: d.materialGroup.trim() || null,
         spec: d.spec.trim() || null,
         description: d.description.trim() || null,
         lineNote: d.lineNote.trim() || null,
@@ -400,6 +403,7 @@ function apiLineToDraft(
     quantity: String(quantity),
     systemName: l.systemName ?? '',
     category: l.category ?? '',
+    materialGroup: l.materialGroup ?? '',
     spec: l.spec ?? '',
     description: l.description ?? '',
     lineNote: l.lineNote ?? '',

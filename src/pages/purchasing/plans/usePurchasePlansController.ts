@@ -134,10 +134,10 @@ export function usePurchasePlansController(
   };
 
   const setPlanStatus = async (code: string, next: 'approved' | 'closed') => {
+    setCloseCode(null);
     try {
       await updateMutation.mutateAsync({ code, body: { status: next } });
       showToast('success', next === 'approved' ? `Đã mở lại ${code}.` : `Đã đóng ${code}.`);
-      setCloseCode(null);
     } catch (err) {
       showApiErrorToast(err, 'Không đổi được trạng thái.');
     }
@@ -145,10 +145,11 @@ export function usePurchasePlansController(
 
   const confirmDelete = async () => {
     if (!deleteCode) return;
+    const targetCode = deleteCode;
+    setDeleteCode(null);
     try {
-      await deleteMutation.mutateAsync(deleteCode);
-      showToast('success', `Đã xóa ${deleteCode}.`);
-      setDeleteCode(null);
+      await deleteMutation.mutateAsync(targetCode);
+      showToast('success', `Đã xóa ${targetCode}.`);
     } catch (err) {
       showApiErrorToast(err, 'Không xóa được phiếu.');
     }
@@ -156,12 +157,13 @@ export function usePurchasePlansController(
 
   const confirmUnapprove = async () => {
     if (!unapproveCode) return;
+    const targetCode = unapproveCode;
+    setUnapproveCode(null);
     try {
-      await unapproveMutation.mutateAsync(unapproveCode);
-      showToast('success', `Đã hủy duyệt ${unapproveCode}.`);
-      setUnapproveCode(null);
+      await unapproveMutation.mutateAsync(targetCode);
+      showToast('success', `Đã hủy duyệt ${targetCode}.`);
     } catch (err) {
-      showApiErrorToast(err, `Không hủy duyệt được ${unapproveCode}.`);
+      showApiErrorToast(err, `Không hủy duyệt được ${targetCode}.`);
     }
   };
 
@@ -177,14 +179,15 @@ export function usePurchasePlansController(
   const confirmReject = () => {
     if (!rejectCode) return;
     const targetCode = rejectCode;
-    void runAction(`Đã từ chối ${targetCode}.`, async () => {
-      await rejectMutation.mutateAsync({
+    const reason = rejectReason.trim() || undefined;
+    setRejectCode(null);
+    setRejectReason('');
+    void runAction(`Đã từ chối ${targetCode}.`, () =>
+      rejectMutation.mutateAsync({
         code: targetCode,
-        reason: rejectReason.trim() || undefined,
-      });
-      setRejectCode(null);
-      setRejectReason('');
-    });
+        reason,
+      }),
+    );
   };
 
   const handleRemake = async (code: string) => {

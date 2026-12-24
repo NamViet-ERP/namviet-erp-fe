@@ -15,6 +15,7 @@ export interface UnifiedPurchaseItem {
   lineType: PurchasePlanLineType;
   referencePrice?: number | null;
   category?: string | null;
+  materialGroup?: string | null;
   spec?: string | null;
   description?: string | null;
 }
@@ -53,6 +54,13 @@ export default function PurchaseItemAutocomplete({
       if (m.materialCode) {
         const techSpec = m.technicalSpec?.trim() || '';
         const genSpec = m.generalTechnicalSpec?.trim() || '';
+        const qualityStd = m.qualityStandard?.trim() || '';
+        const description =
+          genSpec && qualityStd
+            ? (genSpec.toLowerCase().includes(qualityStd.toLowerCase())
+                ? genSpec
+                : `${genSpec} · ${qualityStd}`)
+            : genSpec || qualityStd || null;
         list.push({
           id: `mat:${m.materialCode.trim()}`,
           code: m.materialCode.trim(),
@@ -61,12 +69,11 @@ export default function PurchaseItemAutocomplete({
           lineType: 'material',
           referencePrice: m.ceilingPrice,
           category:
-            m.categoryPath?.nhomVatTu?.trim()
-            || m.categoryPath?.danhMuc?.trim()
-            || m.categoryName?.trim()
-            || null,
-          spec: techSpec || genSpec || null,
-          description: techSpec && genSpec ? genSpec : null,
+            m.categoryPath?.danhMuc?.trim()
+            || (!m.categoryPath?.nhomVatTu?.trim() ? m.categoryName?.trim() || null : null),
+          materialGroup: m.categoryPath?.nhomVatTu?.trim() || null,
+          spec: techSpec || null,
+          description,
         });
       }
     }
@@ -81,6 +88,7 @@ export default function PurchaseItemAutocomplete({
           lineType: s.type === 'expense' ? 'expense' : 'service',
           referencePrice: s.referencePrice,
           category: null,
+          materialGroup: null,
           spec: null,
           description: s.description?.trim() || null,
         });
@@ -185,7 +193,7 @@ export default function PurchaseItemAutocomplete({
                     </>
                   )}
                 </span>
-                <span className="pur-item-option__code">{item.code}</span>
+                <span className="pur-item-option__code" title={item.code}>{item.code}</span>
               </div>
 
               <div className="pur-item-option__meta">
@@ -198,7 +206,7 @@ export default function PurchaseItemAutocomplete({
               </div>
             </div>
 
-            <div className="pur-item-option__name">{item.name}</div>
+            <div className="pur-item-option__name" title={item.name}>{item.name}</div>
           </>
         );
       }}

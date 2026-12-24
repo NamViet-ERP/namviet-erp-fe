@@ -59,6 +59,7 @@ type EditablePlanLineState = {
   lineType: string;
   systemName: string;
   category: string;
+  materialGroup: string;
   materialCode: string;
   productName: string;
   spec: string;
@@ -124,6 +125,7 @@ function serializeLineDetails(line: EditablePlanLineState): string {
     line.unit.trim(),
     line.systemName.trim(),
     line.category.trim(),
+    line.materialGroup.trim(),
     line.spec.trim(),
     line.description.trim(),
     line.kgPerUnit.trim(),
@@ -159,6 +161,7 @@ function toDraftLine(line: EditablePlanLineState): DraftLine {
     quantity: line.quantity,
     systemName: line.systemName,
     category: line.category,
+    materialGroup: line.materialGroup,
     spec: line.spec,
     description: line.description,
     lineNote: line.lineNote,
@@ -211,6 +214,8 @@ function toDraftLineFromSnapshot(
     quantity: String(matchedLine?.quantity ?? diff.afterQuantity ?? diff.beforeQuantity ?? 0),
     systemName: matchedLine?.systemName ?? '',
     category: matchedLine?.category ?? '',
+    materialGroup:
+      matchedLine?.materialGroup ?? diff.afterMaterialGroup ?? diff.beforeMaterialGroup ?? '',
     spec: matchedLine?.spec ?? '',
     description: matchedLine?.description ?? '',
     lineNote: matchedLine?.lineNote ?? diff.afterLineNote ?? diff.beforeLineNote ?? '',
@@ -260,6 +265,7 @@ function applyDraftPatchToEditableLine(
     quantity: nextDraft.quantity,
     systemName: nextDraft.systemName,
     category: nextDraft.category,
+    materialGroup: nextDraft.materialGroup,
     spec: nextDraft.spec,
     description: nextDraft.description,
     lineNote: nextDraft.lineNote,
@@ -343,6 +349,7 @@ function toEditableLines(
       lineType: line.lineType || 'material',
       systemName: line.systemName ?? '',
       category: line.category ?? '',
+      materialGroup: line.materialGroup ?? '',
       materialCode: line.materialCode ?? '',
       productName: line.productName ?? '',
       spec: line.spec ?? '',
@@ -635,6 +642,7 @@ export function PlanRevisionModal({
           lineType: l.lineType || 'material',
           systemName: l.systemName.trim() || null,
           category: l.category.trim() || null,
+          materialGroup: l.materialGroup.trim() || null,
           materialCode: l.materialCode.trim() || null,
           productName: l.productName.trim(),
           spec: l.spec.trim() || null,
@@ -746,15 +754,16 @@ export function PlanRevisionModal({
   };
 
   const handleConfirmReject = async () => {
+    const trimmedReason = rejectReason.trim() || undefined;
+    setRejectOpen(false);
+    setRejectReason('');
     try {
       const updated = await rejectMutation.mutateAsync({
         code: planCode,
         revisionId: revision.id,
-        reason: rejectReason.trim() || undefined,
+        reason: trimmedReason,
       });
       showToast('success', `Đã từ chối điều chỉnh v${updated.revisionNumber}.`);
-      setRejectOpen(false);
-      setRejectReason('');
       onRevisionUpdated?.(updated);
     } catch (err) {
       showApiErrorToast(err, `Không từ chối được điều chỉnh ${kindLabel}.`);
@@ -762,14 +771,15 @@ export function PlanRevisionModal({
   };
 
   const handleDelete = async () => {
+    const revNum = revision.revisionNumber;
+    onRevisionDeleted?.();
+    onClose();
     try {
       await deleteMutation.mutateAsync({
         code: planCode,
         revisionId: revision.id,
       });
-      showToast('success', `Đã xóa bản nháp v${revision.revisionNumber}.`);
-      onRevisionDeleted?.();
-      onClose();
+      showToast('success', `Đã xóa bản nháp v${revNum}.`);
     } catch (err) {
       showApiErrorToast(err, `Không xóa được bản nháp điều chỉnh ${kindLabel}.`);
     }
@@ -818,6 +828,9 @@ export function PlanRevisionModal({
           unit: item.unit || l.unit || 'Cái',
           lineType: item.lineType,
           category: isDifferent ? (item.category ?? '') : (l.category || item.category || ''),
+          materialGroup: isDifferent
+            ? (item.materialGroup ?? '')
+            : (l.materialGroup || item.materialGroup || ''),
           spec: isDifferent ? (item.spec ?? '') : (l.spec || item.spec || ''),
           description: isDifferent
             ? (item.description ?? '')
@@ -842,6 +855,7 @@ export function PlanRevisionModal({
               unit: '',
               lineType: 'material',
               category: '',
+              materialGroup: '',
               spec: '',
               description: '',
             }
@@ -861,6 +875,7 @@ export function PlanRevisionModal({
         lineType: 'material',
         systemName: '',
         category: '',
+        materialGroup: '',
         materialCode: '',
         productName: '',
         spec: '',
@@ -1202,7 +1217,7 @@ export function PlanRevisionModal({
         ) : null}
 
         <div className="overflow-x-auto rounded-lg border border-slate-200">
-          <table className="pur-erp__table w-full min-w-[820px]">
+          <table className="pur-erp__table pur-rev-edit__table w-full min-w-[820px]">
             <thead>
               <tr>
                 <th className="whitespace-nowrap">Mã vật tư</th>
@@ -1399,7 +1414,7 @@ export function PlanRevisionModal({
                           line.unit || '—'
                         )}
                       </td>
-                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                      <td className="pur-erp__td-num min-w-[8.75rem] align-middle whitespace-nowrap tabular-nums">
                         {canEditLineDetails ? (
                           <div className="flex flex-col items-end gap-1">
                             {line.beforeQuantity != null ? (
@@ -1412,6 +1427,7 @@ export function PlanRevisionModal({
                               onChange={val => updateLine(line.key, { quantity: val })}
                               min={minQty}
                               allowDecimal
+                              className="min-w-[8.25rem]"
                               ariaLabel={`Số lượng ${line.productName || line.key}`}
                             />
                             {minQty > 0 ? (

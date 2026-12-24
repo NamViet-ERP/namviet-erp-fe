@@ -42,15 +42,16 @@ describe('Living Invariant 3: UI Anti-Slop & Text Wrapping Standards', () => {
       'utf-8',
     );
 
-    // 1. PurchasePlanCreateLinesTable (10 cols: min-width 1328px, 2>=17.5rem, 5=9.75rem, 6=11rem, 7=11rem, 8=11.5rem, 9-10=3.25rem)
-    expect(detailCss).toMatch(/\.pur-create-plan__table\s*\{[^}]*min-width:\s*1328px;/);
-    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(2\)[^}]*min-width:\s*17\.5rem/);
-    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(5\)[^}]*width:\s*9\.75rem/);
-    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(6\)[^}]*width:\s*11rem/);
-    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(7\)[^}]*width:\s*11rem/);
-    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(8\)[^}]*width:\s*11\.5rem/);
-    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(9\),[\s\S]*?:nth-child\(10\)[^}]*width:\s*3\.25rem/);
-    expect(voucherCss).toMatch(/\.form-table\.pur-create-plan__table[^{]*?:nth-child\(9\),[^{]*?:nth-child\(10\)[^}]*width:\s*3\.25rem/);
+    // 1. PurchasePlanCreateLinesTable (10 cols: min-width 1260px, 2>=18rem, 4=8.25rem, 5=10rem, 6=11.5rem, 7=9.75rem, 8=10.25rem, 9-10=3rem)
+    expect(detailCss).toMatch(/\.pur-create-plan__table\s*\{[^}]*min-width:\s*1260px;/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(2\)[^}]*min-width:\s*18rem/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(4\)[^}]*width:\s*8\.25rem/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(5\)[^}]*width:\s*10rem/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(6\)[^}]*width:\s*11\.5rem/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(7\)[^}]*width:\s*9\.75rem/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(8\)[^}]*width:\s*10\.25rem/);
+    expect(detailCss).toMatch(/\.pur-create-plan__table[\s\S]*?:nth-child\(9\),[\s\S]*?:nth-child\(10\)[^}]*width:\s*3rem/);
+    expect(voucherCss).toMatch(/\.form-table\.pur-create-plan__table[^{]*?:nth-child\(9\),[^{]*?:nth-child\(10\)[^}]*width:\s*3rem/);
     expect(voucherCss).not.toMatch(/\.form-table\.pur-create-plan__table[^{]*?:nth-child\([78]\)/);
 
     // 2. EstimateLinesEditor (6 cols: min-width 924px, 3=9.75rem, 4=11rem, 5=Giá dự toán, 6=Xóa)
@@ -62,11 +63,13 @@ describe('Living Invariant 3: UI Anti-Slop & Text Wrapping Standards', () => {
     expect(estimateCss).toMatch(/\.pur-estimate-edit__table\s+tbody\s+\.table-cell:nth-child\(5\)\s*\{\s*overflow:\s*visible;/);
     expect(estimateCss).not.toMatch(/\.pur-estimate-edit__table\s+tbody\s+\.table-cell:nth-child\(3\)/);
 
-    // 3. PurchasePlanDetailLinesTable (33 cols: 11=Ghi chú, 23=Lý do chọn)
-    expect(detailCss).toMatch(/\.pur-erp__table--plan\s+td:nth-child\(11\)/);
-    expect(detailCss).toMatch(/\.pur-erp__table--plan\s+td:nth-child\(23\)/);
-    expect(detailCss).not.toMatch(/\.pur-erp__table--plan\s+td:nth-child\(10\)/);
-    expect(detailCss).not.toMatch(/\.pur-erp__table--plan\s+td:nth-child\(22\)/);
+    // 3. PurchasePlanDetailLinesTable (34 cols: 6=Tên sản phẩm, 7=Quy cách, 12=Ghi chú, 24=Lý do chọn)
+    expect(detailCss).toMatch(/\.pur-erp__table--plan\s+td:nth-child\(6\)/);
+    expect(detailCss).toMatch(/\.pur-erp__table--plan\s+td:nth-child\(7\)/);
+    expect(detailCss).toMatch(/\.pur-erp__table--plan\s+td:nth-child\(12\)/);
+    expect(detailCss).toMatch(/\.pur-erp__table--plan\s+td:nth-child\(24\)/);
+    expect(detailCss).not.toMatch(/\.pur-erp__table--plan\s+td:nth-child\(11\)/);
+    expect(detailCss).not.toMatch(/\.pur-erp__table--plan\s+td:nth-child\(23\)/);
 
     // 4. TransferCreateModal (.import-items-table--transfer: semantic col widths + :last-child action col)
     expect(wmsPanelsCss).toMatch(/\.import-items-table--transfer\.import-items-table--transfer-priced\s*\{\s*min-width:\s*1040px;\s*\}/);
