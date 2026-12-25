@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { Check, Plus, Trash2, Undo2, XCircle } from 'lucide-react';
 import Button from '../../components/ui/Button';
@@ -22,6 +23,7 @@ import {
 import { useIsAdmin } from '../../hooks/useIsAdmin';
 import { usePermission } from '../../hooks/usePermission';
 import { defectsService } from '../../services/defectsService';
+import { queryKeys } from '../../services/queryKeys';
 import type { PurchaseDefectApiDto } from '../../types/api/poDefectApi';
 import type { DropdownItem } from '../../types';
 import type { DefectTab } from './defects/defectTypes';
@@ -67,11 +69,29 @@ export default function DefectsPage() {
   const canCreate = has('wms.defects.create');
   const canApprove = has('wms.defects.approve');
 
+  const queryClient = useQueryClient();
   const listQuery = useDefects();
   const approveMutation = useApproveDefect();
   const unapproveMutation = useUnapproveDefect();
   const deleteMutation = useDeleteDefect();
   const cancelMutation = useCancelDefect();
+
+  const activeSelected = useMemo(
+    () => (selected ? listQuery.data?.find(r => r.ticketCode === selected.ticketCode) ?? selected : null),
+    [listQuery.data, selected],
+  );
+
+  const handleSelectedChange = useCallback(
+    (row: PurchaseDefectApiDto | null) => {
+      setSelected(row);
+      if (row) {
+        queryClient.setQueryData<PurchaseDefectApiDto[]>(queryKeys.defects.all, prev =>
+          prev ? prev.map(item => (item.ticketCode === row.ticketCode ? row : item)) : prev,
+        );
+      }
+    },
+    [queryClient],
+  );
 
   const filtered = useMemo(() => {
     let rows = listQuery.data ?? [];
@@ -119,7 +139,7 @@ export default function DefectsPage() {
     let cancelled = false;
     void defectsService.getById(detailId).then(fresh => {
       if (cancelled) return;
-      setSelected(fresh);
+      handleSelectedChange(fresh);
       setShowDetail(true);
     }).catch(err => {
       if (cancelled) return;
@@ -137,7 +157,7 @@ export default function DefectsPage() {
   const openDetail = async (row: PurchaseDefectApiDto) => {
     try {
       const fresh = await defectsService.getById(row.ticketCode);
-      setSelected(fresh);
+      handleSelectedChange(fresh);
       setShowDetail(true);
       setSearchParams(prev => {
         const next = new URLSearchParams(prev);
@@ -165,7 +185,7 @@ export default function DefectsPage() {
       showToast('success', `Đã duyệt ${row.ticketCode} - cập nhật PO/KHMH, không cộng tồn.`);
       if (selected?.ticketCode === row.ticketCode) {
         const fresh = await defectsService.getById(row.ticketCode);
-        setSelected(fresh);
+        handleSelectedChange(fresh);
       }
     } catch (err) {
       showApiErrorToast(err, 'Không duyệt được');
@@ -192,7 +212,7 @@ export default function DefectsPage() {
       const updated = await cancelMutation.mutateAsync(cancelTarget.ticketCode);
       showToast('success', `Đã hủy ${cancelTarget.ticketCode}.`);
       if (selected?.ticketCode === cancelTarget.ticketCode) {
-        setSelected(updated);
+        handleSelectedChange(updated);
       }
       setCancelTarget(null);
     } catch (err) {
@@ -206,7 +226,7 @@ export default function DefectsPage() {
       const updated = await unapproveMutation.mutateAsync(unapproveTarget.ticketCode);
       showToast('success', `Đã hủy duyệt ${unapproveTarget.ticketCode}.`);
       if (selected?.ticketCode === unapproveTarget.ticketCode) {
-        setSelected(updated);
+        handleSelectedChange(updated);
       }
       setUnapproveTarget(null);
     } catch (err) {
@@ -305,10 +325,10 @@ export default function DefectsPage() {
 
       <DefectDetailModal
         isOpen={showDetail}
-        selected={selected}
+        selected={activeSelected}
         onClose={closeDetail}
         onHide={() => setShowDetail(false)}
-        onSelectedChange={setSelected}
+        onSelectedChange={handleSelectedChange}
         onRequestCancel={row => setCancelTarget(row)}
       />
 

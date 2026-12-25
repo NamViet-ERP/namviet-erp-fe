@@ -7,6 +7,7 @@ import Button from '../../../components/ui/Button';
 import EntityCodeLink from '../../../components/ui/EntityCodeLink';
 import SearchBar from '../../../components/ui/SearchBar';
 import SectionCard from '../../../components/ui/SectionCard';
+import SegmentedFilter from '../../../components/ui/SegmentedFilter';
 import StatusBadge from '../../../components/ui/StatusBadge';
 import TabFilter from '../../../components/ui/TabFilter';
 import TableShell from '../../../components/ui/TableShell';
@@ -207,7 +208,7 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
         />
 
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="erp-filter-row">
             <VoucherDateFilter
               from={dateFrom}
               to={dateTo}
@@ -226,7 +227,7 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
               }}
             />
 
-            <div className="min-w-[220px] w-64">
+            <div className="min-w-[220px] w-64 max-w-full">
               <SearchBar
                 value={search}
                 onChange={v => {
@@ -245,10 +246,10 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
 
             {showProjectFilters ? (
               <>
-                <div>
+                <div className="erp-filter-field">
                   <label
                     htmlFor="accounting-project-filter"
-                    className="block text-xs font-medium text-[var(--md-on-surface-variant)] mb-1"
+                    className="erp-filter-field__label"
                   >
                     Công trình / Dự án
                   </label>
@@ -271,38 +272,16 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
                   </select>
                 </div>
 
-                <div>
-                  <span className="block text-xs font-medium text-[var(--md-on-surface-variant)] mb-1">
-                    Nguồn vật tư
-                  </span>
-                  <div
-                    role="group"
-                    aria-label="Lọc nguồn vật tư Xuất – Nhập – Tồn"
-                    className="inline-flex flex-row items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] p-0.5 gap-1"
-                  >
-                    {SOURCE_TYPE_OPTIONS.map(opt => {
-                      const active = sourceType === opt.value;
-                      return (
-                        <button
-                          key={opt.value || 'all'}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => {
-                            setSourceType(opt.value);
-                            setPage(1);
-                          }}
-                          className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                            active
-                              ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)] shadow-sm'
-                              : 'text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <SegmentedFilter
+                  label="Nguồn vật tư"
+                  ariaLabel="Lọc nguồn vật tư Xuất – Nhập – Tồn"
+                  value={sourceType}
+                  onChange={v => {
+                    setSourceType(v);
+                    setPage(1);
+                  }}
+                  options={SOURCE_TYPE_OPTIONS}
+                />
               </>
             ) : null}
           </div>

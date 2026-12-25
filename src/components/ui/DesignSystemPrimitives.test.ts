@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PageShell from './PageShell';
 import PageHeader, { BackButton } from './PageHeader';
 import FilterToolbar from './FilterToolbar';
+import SegmentedFilter from './SegmentedFilter';
 import TableShell from './TableShell';
 import KpiCard from './KpiCard';
 import MetricsStrip from './MetricsStrip';
@@ -875,6 +876,72 @@ describe('Design System UI primitives', () => {
       expect(resetBtn.textContent).toBe('Xóa lọc ngày');
       await act(() => resetBtn.click());
       expect(onReset).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('SegmentedFilter', () => {
+    it('renders optional label in .erp-filter-field, accessible radiogroup/radio roles, and switches active pill', async () => {
+      const onChange = vi.fn();
+      const options = [
+        { value: '', label: 'Tất cả nguồn' },
+        { value: 'warehouse', label: 'Qua kho' },
+        { value: 'direct', label: 'Đưa thẳng công trình' },
+      ] as const;
+
+      await act(() =>
+        root.render(
+          createElement(SegmentedFilter, {
+            label: 'Nguồn vật tư',
+            ariaLabel: 'Lọc nguồn vật tư Xuất – Nhập – Tồn',
+            value: '',
+            onChange,
+            options,
+          }),
+        ),
+      );
+
+      const field = container.querySelector('.erp-filter-field');
+      expect(field).not.toBeNull();
+      expect(field?.querySelector('.erp-filter-field__label')?.textContent).toBe('Nguồn vật tư');
+
+      const group = container.querySelector('[role="radiogroup"].erp-segmented');
+      expect(group).not.toBeNull();
+      expect(group?.getAttribute('aria-label')).toBe('Lọc nguồn vật tư Xuất – Nhập – Tồn');
+
+      const radios = Array.from(group!.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
+      expect(radios).toHaveLength(3);
+      expect(radios[0].getAttribute('aria-checked')).toBe('true');
+      expect(radios[0].className).toContain('is-active');
+      expect(radios[1].getAttribute('aria-checked')).toBe('false');
+      expect(radios[1].className).not.toContain('is-active');
+
+      await act(() => radios[2].click());
+      expect(onChange).toHaveBeenCalledWith('direct');
+    });
+
+    it('falls back aria-label to label when ariaLabel is omitted and respects disabled option', async () => {
+      const onChange = vi.fn();
+      await act(() =>
+        root.render(
+          createElement(SegmentedFilter, {
+            label: 'Trạng thái hóa đơn',
+            value: 'all',
+            onChange,
+            options: [
+              { value: 'all', label: 'Tất cả hóa đơn' },
+              { value: 'invoiced', label: 'Đã xuất hóa đơn' },
+              { value: 'uninvoiced', label: 'Chưa xuất hóa đơn', disabled: true },
+            ],
+          }),
+        ),
+      );
+
+      const group = container.querySelector('[role="radiogroup"][aria-label="Trạng thái hóa đơn"]');
+      expect(group).not.toBeNull();
+      const radios = Array.from(group!.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
+      expect(radios[2].disabled).toBe(true);
+      await act(() => radios[2].click());
+      expect(onChange).not.toHaveBeenCalled();
     });
   });
 });

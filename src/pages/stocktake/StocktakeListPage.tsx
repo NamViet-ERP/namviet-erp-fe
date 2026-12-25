@@ -70,6 +70,10 @@ export default function StocktakeListPage() {
 
   const projects = useMemo(() => projectsPage?.items ?? [], [projectsPage?.items]);
   const materials = useMemo(() => materialsPage?.items ?? [], [materialsPage?.items]);
+  const activeSelectedItem = useMemo(
+    () => (selectedItem ? list.find(st => st.id === selectedItem.id) ?? selectedItem : null),
+    [list, selectedItem],
+  );
   const tabs = useMemo(() => buildStocktakeTabs(list), [list]);
   const filtered = useMemo(() => filterStocktakes(list, activeTab, search), [list, activeTab, search]);
 
@@ -328,7 +332,7 @@ export default function StocktakeListPage() {
       <StocktakeCreateModal isOpen={showCreate} onClose={() => setShowCreate(false)} projects={projects} materials={materials} />
       <StocktakeDetailModal
         isOpen={showDetail}
-        stocktake={selectedItem}
+        stocktake={activeSelectedItem}
         onClose={() => setShowDetail(false)}
         onUnapprove={handleUnapprove}
         isUnapproving={unapproveMutation.isPending}

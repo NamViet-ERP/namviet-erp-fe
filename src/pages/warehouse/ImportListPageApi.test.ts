@@ -254,14 +254,26 @@ describe('ImportListPageApi deep-link', () => {
     expect(container.textContent).toContain('Đã xuất hóa đơn');
     expect(container.textContent).toContain('Chưa xuất HĐ');
 
+    // Verify canonical SegmentedFilter + bottom-aligned toolbar wrapper alongside VoucherDateFilter
+    const invoiceGroup = container.querySelector('[role="radiogroup"].erp-segmented[aria-label="Lọc trạng thái hóa đơn"]');
+    expect(invoiceGroup).not.toBeNull();
+    const invoiceField = invoiceGroup!.closest('.erp-filter-field');
+    expect(invoiceField).not.toBeNull();
+    expect(invoiceField?.querySelector('.erp-filter-field__label')?.textContent).toBe('Trạng thái hóa đơn');
+    expect(invoiceField?.parentElement?.className).toContain('items-end');
+    expect(invoiceField?.parentElement?.querySelector('.voucher-date-filter')).not.toBeNull();
+
     // Filter to invoiced only
     const invoicedPill = [...container.querySelectorAll('[aria-label="Lọc trạng thái hóa đơn"] button')].find(
       b => b.textContent?.trim() === 'Đã xuất hóa đơn',
     ) as HTMLButtonElement;
     expect(invoicedPill).toBeDefined();
+    expect(invoicedPill.getAttribute('role')).toBe('radio');
+    expect(invoicedPill.getAttribute('aria-checked')).toBe('false');
     await act(async () => {
       invoicedPill.click();
     });
+    expect(invoicedPill.getAttribute('aria-checked')).toBe('true');
     expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
     expect(container.textContent).toContain('NK-0040');
 

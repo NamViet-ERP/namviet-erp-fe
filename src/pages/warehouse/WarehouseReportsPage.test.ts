@@ -427,6 +427,12 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
       expect(container.textContent).toContain('Đưa thẳng công trình');
     });
 
+    // Verify aligned .erp-filter-row + .erp-filter-field + SegmentedFilter
+    const sourceGroup = container.querySelector('[role="radiogroup"].erp-segmented[aria-label="Lọc nguồn vật tư Xuất – Nhập – Tồn"]');
+    expect(sourceGroup).not.toBeNull();
+    expect(sourceGroup?.closest('.erp-filter-field')?.querySelector('.erp-filter-field__label')?.textContent).toBe('Nguồn vật tư');
+    expect(sourceGroup?.closest('.erp-filter-row')).not.toBeNull();
+
     // Click Source Type segmented pill "Đưa thẳng công trình"
     const directPill = [...container.querySelectorAll('[aria-label="Lọc nguồn vật tư Xuất – Nhập – Tồn"] button')].find(
       btn => btn.textContent?.trim() === 'Đưa thẳng công trình',

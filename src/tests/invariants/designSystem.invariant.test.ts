@@ -10,6 +10,7 @@ const PRIMITIVE_FILES = [
   'src/components/ui/PageShell.tsx',
   'src/components/ui/PageHeader.tsx',
   'src/components/ui/FilterToolbar.tsx',
+  'src/components/ui/SegmentedFilter.tsx',
   'src/components/ui/TableShell.tsx',
   'src/components/ui/KpiCard.tsx',
   'src/components/ui/MetricsStrip.tsx',

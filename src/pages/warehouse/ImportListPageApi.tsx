@@ -9,6 +9,7 @@ import FilterToolbar from '../../components/ui/FilterToolbar';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
+import SegmentedFilter, { type SegmentedFilterOption } from '../../components/ui/SegmentedFilter';
 import VoucherDateFilter from '../../components/warehouse/VoucherDateFilter';
 import { importsService } from '../../services/importsService';
 import { queryKeys } from '../../services/queryKeys';
@@ -21,10 +22,10 @@ import {
   type ImportInvoiceFilter,
 } from './import/useImportListController';
 
-const INVOICE_FILTER_OPTIONS: Array<{ id: ImportInvoiceFilter; label: string }> = [
-  { id: 'all', label: 'Tất cả hóa đơn' },
-  { id: 'invoiced', label: 'Đã xuất hóa đơn' },
-  { id: 'uninvoiced', label: 'Chưa xuất hóa đơn' },
+const INVOICE_FILTER_OPTIONS: readonly SegmentedFilterOption<ImportInvoiceFilter>[] = [
+  { value: 'all', label: 'Tất cả hóa đơn' },
+  { value: 'invoiced', label: 'Đã xuất hóa đơn' },
+  { value: 'uninvoiced', label: 'Chưa xuất hóa đơn' },
 ];
 
 export default function ImportListPageRoute() {
@@ -104,35 +105,17 @@ function ImportListPageApi({
           onSearchChange={v => { vm.setSearch(v); vm.setPage(1); }}
           searchPlaceholder="Tìm mã chứng từ, số hóa đơn, NCC, kho dự án..."
           filters={
-            <div className="flex flex-wrap items-center gap-3">
-              <div
-                role="radiogroup"
-                aria-label="Lọc trạng thái hóa đơn"
-                className="inline-flex flex-row items-center rounded-lg border border-[var(--md-outline-variant)] bg-[var(--md-surface-container-low)] p-0.5 gap-1"
-              >
-                {INVOICE_FILTER_OPTIONS.map(opt => {
-                  const active = vm.invoiceFilter === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => {
-                        vm.setInvoiceFilter(opt.id);
-                        vm.setPage(1);
-                      }}
-                      className={`px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                        active
-                          ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)] shadow-sm'
-                          : 'text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="flex flex-wrap items-end gap-3 min-w-0 max-w-full">
+              <SegmentedFilter
+                label="Trạng thái hóa đơn"
+                ariaLabel="Lọc trạng thái hóa đơn"
+                value={vm.invoiceFilter}
+                onChange={v => {
+                  vm.setInvoiceFilter(v);
+                  vm.setPage(1);
+                }}
+                options={INVOICE_FILTER_OPTIONS}
+              />
               <VoucherDateFilter
                 from={vm.dateFrom}
                 to={vm.dateTo}

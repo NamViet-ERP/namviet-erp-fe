@@ -2598,15 +2598,16 @@
       var(--md-surface-container);
     border-bottom: 1px solid var(--md-outline-variant02);
   }
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-bar__input,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .hrm-filter-select,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .erp-select-shell,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .form-input,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .hrm-filter-input-inline,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-autocomplete__input,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-autocomplete__input--compact,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .supplier-autocomplete__input,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .hrm-filter-date-picker .hrm-date-picker__trigger,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .search-bar__input,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .hrm-filter-select,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .erp-select-shell,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .form-input,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .form-select,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .hrm-filter-input-inline,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .search-autocomplete__input,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .search-autocomplete__input--compact,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .supplier-autocomplete__input,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .hrm-filter-date-picker .hrm-date-picker__trigger,
   .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) :is(.hrm-list-toolbar__filter-row, .erp-filter-toolbar__controls) :is(
     input.form-input,
     .erp-select-shell,
@@ -2623,17 +2624,33 @@
     background-color: var(--wms-field-bg);
     font-size: var(--fs-sm);
   }
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .erp-select-shell .erp-select-shell__face {
+  .app-shell--wms .erp-segmented {
+    height: 36px;
+    min-height: 36px;
+    border-radius: var(--radius-sm);
+    border: 1px solid color-mix(in srgb, var(--md-outline-variant02) 88%, transparent);
+    background-color: var(--wms-field-bg);
+  }
+  @media (max-width: 639px) {
+    .app-shell--wms .erp-segmented {
+      height: auto;
+      min-height: 36px;
+      flex-wrap: wrap;
+      overflow-x: visible;
+    }
+  }
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .erp-select-shell .erp-select-shell__face {
     font-size: var(--fs-sm);
   }
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-bar__input:focus,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .hrm-filter-select:focus,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .form-input:focus,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-autocomplete__input:focus,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .search-autocomplete__input--compact:focus,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .supplier-autocomplete__input:focus,
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .erp-select-shell:focus-within:not(.erp-select-shell--disabled),
-  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar) .hrm-filter-date-picker .hrm-date-picker__trigger--open {
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .search-bar__input:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .hrm-filter-select:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .form-input:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .form-select:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .search-autocomplete__input:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .search-autocomplete__input--compact:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .supplier-autocomplete__input:focus,
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .erp-select-shell:focus-within:not(.erp-select-shell--disabled),
+  .app-shell--wms :is(.hrm-list-toolbar, .erp-filter-toolbar, .erp-filter-row) .hrm-filter-date-picker .hrm-date-picker__trigger--open {
     border-color: var(--wms-accent);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--wms-accent) 16%, transparent);
   }

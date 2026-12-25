@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { importsService, type CreateImportDto, type UpdateImportDto } from '../services/importsService';
 import type { CreateImportFromPoRequest } from '../types/api/poImportApi';
 import type { ApproveImportRequestApiDto } from '../types/api/importBudgetApi';
@@ -6,6 +6,26 @@ import { queryKeys } from '../services/queryKeys';
 import type { Import } from '../types';
 import type { VoucherListParams } from '../lib/wms/voucherDateUtils';
 import { suppressOwnWmsBellToast } from '../lib/wms/ownWmsBellToast';
+import {
+  optimisticPatchCollection,
+  rollbackOptimisticCollection,
+  syncEntityInCache,
+} from './optimisticCache';
+
+const isImportCacheKey = (key: readonly unknown[]) => key[1] !== 'from-po-preview';
+
+function patchImportFromDto(item: Import, dto: UpdateImportDto): Import {
+  return {
+    ...item,
+    ...(dto.supplier !== undefined ? { supplier: dto.supplier } : {}),
+    ...(dto.referenceCode !== undefined ? { referenceCode: dto.referenceCode } : {}),
+    ...(dto.totalValue !== undefined ? { totalValue: dto.totalValue } : {}),
+    ...(dto.date !== undefined ? { date: dto.date } : {}),
+    ...(dto.note !== undefined ? { note: dto.note } : {}),
+    ...(dto.items !== undefined ? { items: dto.items } : {}),
+    ...(dto.status !== undefined ? { status: dto.status } : {}),
+  };
+}
 
 function invalidateImportSideEffects(qc: ReturnType<typeof useQueryClient>, imp?: Import | null) {
   if (imp?.status === 'pending') suppressOwnWmsBellToast(imp.voucherCode);
@@ -28,6 +48,7 @@ export function useImports(params?: VoucherListParams) {
   return useQuery({
     queryKey: [...queryKeys.imports.all, params?.dateFrom ?? '', params?.dateTo ?? ''],
     queryFn: () => importsService.list(params),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -86,7 +107,24 @@ export function useUpdateImport() {
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: UpdateImportDto }) =>
       importsService.update(id, dto),
+    onMutate: ({ id, dto }) =>
+      optimisticPatchCollection<Import>(qc, {
+        queryKey: queryKeys.imports.all,
+        includeQueryKey: isImportCacheKey,
+        matchesItem: item => item.id === id,
+        updater: item => patchImportFromDto(item, dto),
+      }),
+    onError: (_err, _vars, context) => rollbackOptimisticCollection(qc, context),
     onSuccess: (data, { id }) => {
+      if (data) {
+        syncEntityInCache(qc, {
+          queryKey: queryKeys.imports.all,
+          detailKey: queryKeys.imports.detail(id),
+          includeQueryKey: isImportCacheKey,
+          matchesItem: item => item.id === id,
+          entity: data,
+        });
+      }
       invalidateImportSideEffects(qc, data);
       qc.invalidateQueries({ queryKey: queryKeys.imports.detail(id) });
       qc.invalidateQueries({ queryKey: queryKeys.exports.all });
@@ -116,7 +154,24 @@ export function useApproveImport() {
         shortageReport: shortageReport ?? null,
         defectReason: defectReason ?? null,
       }),
+    onMutate: ({ id }) =>
+      optimisticPatchCollection<Import>(qc, {
+        queryKey: queryKeys.imports.all,
+        includeQueryKey: isImportCacheKey,
+        matchesItem: item => item.id === id,
+        updater: item => ({ ...item, status: 'approved', warehouseApproval: 'approved' }),
+      }),
+    onError: (_err, _vars, context) => rollbackOptimisticCollection(qc, context),
     onSuccess: (data, { id }) => {
+      if (data) {
+        syncEntityInCache(qc, {
+          queryKey: queryKeys.imports.all,
+          detailKey: queryKeys.imports.detail(id),
+          includeQueryKey: isImportCacheKey,
+          matchesItem: item => item.id === id,
+          entity: data,
+        });
+      }
       invalidateImportSideEffects(qc, data);
       qc.invalidateQueries({ queryKey: queryKeys.imports.detail(id) });
       qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
@@ -133,7 +188,30 @@ export function useUnapproveImport() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => importsService.unapprove(id),
+    onMutate: id =>
+      optimisticPatchCollection<Import>(qc, {
+        queryKey: queryKeys.imports.all,
+        includeQueryKey: isImportCacheKey,
+        matchesItem: item => item.id === id,
+        updater: item => ({
+          ...item,
+          status: 'pending',
+          warehouseApproval: 'pending',
+          approvedBy: '',
+          approvedAt: undefined,
+        }),
+      }),
+    onError: (_err, _id, context) => rollbackOptimisticCollection(qc, context),
     onSuccess: (data, id) => {
+      if (data) {
+        syncEntityInCache(qc, {
+          queryKey: queryKeys.imports.all,
+          detailKey: queryKeys.imports.detail(id),
+          includeQueryKey: isImportCacheKey,
+          matchesItem: item => item.id === id,
+          entity: data,
+        });
+      }
       invalidateImportSideEffects(qc, data);
       qc.invalidateQueries({ queryKey: queryKeys.imports.detail(id) });
       qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
@@ -150,8 +228,27 @@ export function useSubmitImport() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => importsService.submit(id),
+    onMutate: id =>
+      optimisticPatchCollection<Import>(qc, {
+        queryKey: queryKeys.imports.all,
+        includeQueryKey: isImportCacheKey,
+        matchesItem: item => item.id === id,
+        updater: item => ({ ...item, status: 'pending', warehouseApproval: 'pending' }),
+      }),
+    onError: (_err, _id, context) => rollbackOptimisticCollection(qc, context),
     onSuccess: (data, id) => {
       suppressOwnWmsBellToast(data?.voucherCode);
+      if (data) {
+        syncEntityInCache(qc, {
+          queryKey: queryKeys.imports.all,
+          detailKey: queryKeys.imports.detail(id),
+          includeQueryKey: isImportCacheKey,
+          matchesItem: item => item.id === id,
+          entity: data,
+        });
+      }
+    },
+    onSettled: (_data, _err, id) => {
       qc.invalidateQueries({ queryKey: queryKeys.imports.all });
       qc.invalidateQueries({ queryKey: queryKeys.imports.detail(id) });
       qc.invalidateQueries({ queryKey: queryKeys.wmsNotifications.all });
@@ -172,51 +269,30 @@ export function useUpdateImportInvoice() {
       invoiceNumber: string | null;
       isInvoiced?: boolean;
     }) => importsService.updateInvoice(id, { invoiceNumber, isInvoiced }),
-    onMutate: async ({ id, invoiceNumber, isInvoiced }) => {
-      await qc.cancelQueries({ queryKey: queryKeys.imports.all });
-      await qc.cancelQueries({ queryKey: queryKeys.imports.detail(id) });
-
-      const listSnapshots = qc
-        .getQueriesData<Import[]>({ queryKey: queryKeys.imports.all })
-        .filter(([, data]) => Array.isArray(data));
-      const detailSnapshot = qc.getQueryData<Import>(queryKeys.imports.detail(id));
-
+    onMutate: ({ id, invoiceNumber, isInvoiced }) => {
       const normalizedInvoiceNumber = invoiceNumber?.trim() || null;
-      const patchImport = (item: Import): Import => ({
-        ...item,
-        invoiceNumber: normalizedInvoiceNumber,
-        ...(isInvoiced !== undefined ? { isInvoiced } : {}),
+      return optimisticPatchCollection<Import>(qc, {
+        queryKey: queryKeys.imports.all,
+        includeQueryKey: isImportCacheKey,
+        matchesItem: item => item.id === id,
+        updater: item => ({
+          ...item,
+          invoiceNumber: normalizedInvoiceNumber,
+          ...(isInvoiced !== undefined ? { isInvoiced } : {}),
+        }),
       });
-
-      for (const [key, list] of listSnapshots) {
-        if (!list) continue;
-        qc.setQueryData<Import[]>(
-          key,
-          list.map(item => (item.id === id ? patchImport(item) : item)),
-        );
-      }
-
-      if (detailSnapshot) {
-        qc.setQueryData<Import>(queryKeys.imports.detail(id), patchImport(detailSnapshot));
-      }
-
-      return { listSnapshots, detailSnapshot };
     },
-    onError: (_err, { id }, context) => {
-      if (context?.listSnapshots) {
-        for (const [key, data] of context.listSnapshots) {
-          qc.setQueryData(key, data);
-        }
-      }
-      if (context && context.detailSnapshot !== undefined) {
-        qc.setQueryData(queryKeys.imports.detail(id), context.detailSnapshot);
-      }
-    },
+    onError: (_err, _vars, context) => rollbackOptimisticCollection(qc, context),
     onSuccess: (data, { id }) => {
-      qc.setQueryData(queryKeys.imports.detail(id), data);
-      qc.setQueriesData<Import[]>({ queryKey: queryKeys.imports.all }, old =>
-        Array.isArray(old) ? old.map(item => (item.id === id ? data : item)) : old,
-      );
+      if (data) {
+        syncEntityInCache(qc, {
+          queryKey: queryKeys.imports.all,
+          detailKey: queryKeys.imports.detail(id),
+          includeQueryKey: isImportCacheKey,
+          matchesItem: item => item.id === id,
+          entity: data,
+        });
+      }
     },
     onSettled: (_data, _err, { id }) => {
       qc.invalidateQueries({ queryKey: queryKeys.imports.all });
@@ -230,7 +306,15 @@ export function useDeleteImport() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => importsService.remove(id),
-    onSuccess: () => {
+    onMutate: id =>
+      optimisticPatchCollection<Import>(qc, {
+        queryKey: queryKeys.imports.all,
+        includeQueryKey: isImportCacheKey,
+        matchesItem: item => item.id === id,
+        updater: () => null,
+      }),
+    onError: (_err, _id, context) => rollbackOptimisticCollection(qc, context),
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: queryKeys.imports.all });
       qc.invalidateQueries({ queryKey: queryKeys.wmsNotifications.all });
       qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });

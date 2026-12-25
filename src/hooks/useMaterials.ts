@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   materialsService,
   type MaterialApiDto,
@@ -6,6 +6,10 @@ import {
   type UpsertMaterialRequest,
 } from '../services/materialsService';
 import { queryKeys } from '../services/queryKeys';
+import {
+  optimisticPatchCollection,
+  rollbackOptimisticCollection,
+} from './optimisticCache';
 
 export function useMaterials(
   params: MaterialListParams = {},
@@ -16,6 +20,7 @@ export function useMaterials(
     queryFn: () => materialsService.list(params),
     enabled: options?.enabled,
     staleTime: options?.staleTime,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -86,7 +91,14 @@ export function useDiscontinueMaterial() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (code: string) => materialsService.discontinue(code),
-    onSuccess: (_data, code) => {
+    onMutate: code =>
+      optimisticPatchCollection<MaterialApiDto>(qc, {
+        queryKey: queryKeys.materials.all,
+        matchesItem: item => item.materialCode === code,
+        updater: item => ({ ...item, isActive: false }),
+      }),
+    onError: (_err, _code, context) => rollbackOptimisticCollection(qc, context),
+    onSettled: (_data, _err, code) => {
       qc.invalidateQueries({ queryKey: queryKeys.materials.all });
       qc.invalidateQueries({ queryKey: queryKeys.materials.detail(code) });
       qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });
@@ -98,7 +110,14 @@ export function useReactivateMaterial() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (code: string) => materialsService.reactivate(code),
-    onSuccess: (_data, code) => {
+    onMutate: code =>
+      optimisticPatchCollection<MaterialApiDto>(qc, {
+        queryKey: queryKeys.materials.all,
+        matchesItem: item => item.materialCode === code,
+        updater: item => ({ ...item, isActive: true }),
+      }),
+    onError: (_err, _code, context) => rollbackOptimisticCollection(qc, context),
+    onSettled: (_data, _err, code) => {
       qc.invalidateQueries({ queryKey: queryKeys.materials.all });
       qc.invalidateQueries({ queryKey: queryKeys.materials.detail(code) });
       qc.invalidateQueries({ queryKey: queryKeys.stock.matrix });

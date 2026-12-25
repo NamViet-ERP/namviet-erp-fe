@@ -198,6 +198,7 @@
     align-items: flex-end;
     gap: 12px;
     flex-shrink: 0;
+    max-width: 100%;
   }
   .voucher-date-filter__field {
     display: flex;
@@ -205,10 +206,92 @@
     gap: 6px;
     min-width: 10.5rem;
   }
+  .erp-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .erp-filter-field__label,
   .voucher-date-filter__label {
+    margin: 0;
     font-size: var(--fs-xs);
     font-weight: var(--fw-medium);
+    line-height: 1.25;
     color: var(--md-on-surface-variant);
+  }
+  .erp-segmented {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 36px;
+    min-height: 36px;
+    max-width: 100%;
+    padding: 3px;
+    box-sizing: border-box;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: var(--radius-sm);
+    border: 1px solid color-mix(in srgb, var(--md-outline-variant02) 88%, transparent);
+    background-color: var(--wms-field-bg, var(--md-surface-container-low));
+  }
+  .erp-segmented::-webkit-scrollbar {
+    display: none;
+  }
+  .erp-segmented__option {
+    height: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    border: 0;
+    border-radius: calc(var(--radius-sm) - 2px);
+    background: transparent;
+    color: var(--md-on-surface-variant);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    line-height: 1.2;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color var(--md-duration-fast) var(--md-easing),
+      color var(--md-duration-fast) var(--md-easing);
+  }
+  .erp-segmented__option:hover:not(:disabled):not(.is-active) {
+    color: var(--md-on-surface);
+    background: color-mix(in srgb, var(--md-on-surface) 6%, transparent);
+  }
+  .erp-segmented__option.is-active {
+    background: var(--nv-action);
+    color: var(--md-on-primary);
+    font-weight: var(--fw-semibold);
+    box-shadow: var(--md-shadow-1);
+  }
+  .erp-segmented__option:focus-visible {
+    outline: 2px solid var(--nv-action);
+    outline-offset: -2px;
+  }
+  .erp-segmented__option:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .erp-segmented__option {
+      transition: none;
+    }
+  }
+  @media (max-width: 639px) {
+    .erp-segmented {
+      height: auto;
+      min-height: 36px;
+      flex-wrap: wrap;
+      overflow-x: visible;
+    }
+    .erp-segmented__option {
+      height: 28px;
+      min-height: 28px;
+    }
   }
   .voucher-date-filter .hrm-date-picker__trigger {
     height: 36px;
@@ -888,8 +971,17 @@
     flex: 1 1 18rem;
     min-width: 0;
   }
-  .erp-filter-toolbar__controls:has(.voucher-date-filter) {
+  .erp-filter-toolbar__controls:has(.voucher-date-filter),
+  .erp-filter-toolbar__controls:has(.erp-filter-field) {
     align-items: flex-end;
+  }
+  .erp-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
   }
   .erp-filter-toolbar__controls .search-bar {
     flex: 1 1 15rem;
