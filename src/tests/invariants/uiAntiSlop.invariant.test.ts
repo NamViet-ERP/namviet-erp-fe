@@ -79,4 +79,76 @@ describe('Living Invariant 3: UI Anti-Slop & Text Wrapping Standards', () => {
     expect(wmsPanelsCss).toMatch(/\.import-items-table--transfer\s+:is\(th,\s*td\):last-child\s*\{\s*width:\s*40px;\s*\}/);
     expect(wmsPanelsCss).not.toMatch(/\.import-items-table--transfer\s+:is\(th,\s*td\):nth-child\(6\)/);
   });
+
+  it('KPI grid items and button.kpi-card never set height: 100% or min-height: 100% (prevents WebKit/Safari height explosion over tables)', () => {
+    const sharedKitCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/shared-kit.css'),
+      'utf-8',
+    );
+    const dashboardChartsCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/components/dashboard-charts.css'),
+      'utf-8',
+    );
+    const purchasingDashboardCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/modules/purchasing/dashboard-and-cockpit.css'),
+      'utf-8',
+    );
+    const cskhCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/modules/cskh.css'),
+      'utf-8',
+    );
+    const componentsCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/components.css'),
+      'utf-8',
+    );
+
+    const kpiRuleBlocks: Array<{ label: string; css: string; pattern: RegExp }> = [
+      {
+        label: 'shared-kit.css (.dashboard-kpi-grid.erp-metrics-strip > *)',
+        css: sharedKitCss,
+        pattern: /\.dashboard-kpi-grid\.erp-metrics-strip\s*>\s*\*\s*\{[^}]*\}/,
+      },
+      {
+        label: 'dashboard-charts.css (.erp-metrics-strip.warehouse-movement-strip .kpi-card)',
+        css: dashboardChartsCss,
+        pattern: /\.erp-metrics-strip\.warehouse-movement-strip\s+\.kpi-card\s*\{[^}]*\}/,
+      },
+      {
+        label: 'dashboard-and-cockpit.css (.pur-dash .dashboard-kpi-grid > *)',
+        css: purchasingDashboardCss,
+        pattern: /\.pur-dash\s+\.dashboard-kpi-grid\s*>\s*\*\s*\{[^}]*\}/,
+      },
+      {
+        label: 'cskh.css (.cskh-desk__kpi-card.kpi-card.card-md)',
+        css: cskhCss,
+        pattern: /\.cskh-desk__kpi-card\.kpi-card\.card-md\s*\{[^}]*\}/,
+      },
+      {
+        label: 'cskh.css (.cskh-desk__kpi > .cskh-desk__kpi-card)',
+        css: cskhCss,
+        pattern: /\.cskh-desk__kpi\s*>\s*\.cskh-desk__kpi-card\s*\{[^}]*\}/,
+      },
+      {
+        label: 'cskh.css (.cskh-project__kpi > .cskh-desk__kpi-card)',
+        css: cskhCss,
+        pattern: /\.cskh-project__kpi\s*>\s*\.cskh-desk__kpi-card\s*\{[^}]*\}/,
+      },
+    ];
+
+    for (const { label, css, pattern } of kpiRuleBlocks) {
+      const matches = [...css.matchAll(new RegExp(pattern.source, 'g'))];
+      expect(matches.length, `Expected CSS rule block for ${label}`).toBeGreaterThan(0);
+      for (const match of matches) {
+        expect(match[0], `${label} must not set height: 100%`).not.toMatch(/\bheight:\s*100%/);
+        expect(match[0], `${label} must not set min-height: 100%`).not.toMatch(/\bmin-height:\s*100%/);
+      }
+    }
+
+    const buttonKpiMatch = componentsCss.match(/\bbutton\.kpi-card\s*\{[^}]*\}/);
+    expect(buttonKpiMatch).not.toBeNull();
+    if (!buttonKpiMatch) return;
+    expect(buttonKpiMatch[0]).toContain('-webkit-appearance: none;');
+    expect(buttonKpiMatch[0]).toContain('appearance: none;');
+    expect(buttonKpiMatch[0]).toContain('height: auto;');
+  });
 });

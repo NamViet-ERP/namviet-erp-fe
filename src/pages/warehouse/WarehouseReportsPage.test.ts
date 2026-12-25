@@ -228,7 +228,14 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     expect(dashboardChartsCss).toContain(
       'grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.55fr) minmax(0, 0.72fr) minmax(0, 1.55fr) minmax(0, 0.72fr);',
     );
-    expect(dashboardChartsCss).toContain('height: 100%;');
+    const movementCardMatch = dashboardChartsCss.match(
+      /\.erp-metrics-strip\.warehouse-movement-strip\s+\.kpi-card\s*\{[^}]*\}/s,
+    );
+    expect(movementCardMatch).not.toBeNull();
+    if (!movementCardMatch) return;
+    expect(movementCardMatch[0]).toContain('height: auto;');
+    expect(movementCardMatch[0]).toContain('align-self: stretch;');
+    expect(movementCardMatch[0]).not.toMatch(/height:\s*100%/);
     expect(dashboardChartsCss).toContain('white-space: nowrap;');
     expect(dashboardChartsCss).toContain('overflow-wrap: normal;');
     expect(dashboardChartsCss).toContain('font-size: clamp(1.125rem, 1.45vw, 1.5rem);');

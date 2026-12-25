@@ -104,8 +104,8 @@
     align-items: stretch;
   }
   .pur-dash .dashboard-kpi-grid > * {
-    height: 100%;
-    min-height: 100%;
+    height: auto;
+    min-height: 0;
     align-self: stretch;
   }
   @media (max-width: 639px) {

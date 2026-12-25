@@ -457,8 +457,11 @@ describe('FactoryPurchasingPage characterization', () => {
     const css = fs.readFileSync(cssPath, 'utf8');
 
     expect(css).toMatch(/\.dashboard-kpi-grid\.erp-metrics-strip\s*\{[^}]*align-items:\s*stretch;/s);
-    expect(css).toMatch(
-      /\.dashboard-kpi-grid\.erp-metrics-strip\s*>\s*\*\s*\{[^}]*height:\s*100%;[^}]*align-self:\s*stretch;/s,
-    );
+    const stripMatch = css.match(/\.dashboard-kpi-grid\.erp-metrics-strip\s*>\s*\*\s*\{[^}]*\}/s);
+    expect(stripMatch).not.toBeNull();
+    if (!stripMatch) return;
+    expect(stripMatch[0]).toMatch(/height:\s*auto;/);
+    expect(stripMatch[0]).toMatch(/align-self:\s*stretch;/);
+    expect(stripMatch[0]).not.toMatch(/height:\s*100%/);
   });
 });

@@ -637,7 +637,9 @@
     align-items: stretch;
   }
   .erp-metrics-strip.warehouse-movement-strip .kpi-card {
-    height: 100%;
+    height: auto;
+    min-height: 0;
+    align-self: stretch;
   }
   .erp-metrics-strip.warehouse-movement-strip .kpi-card__value {
     font-size: clamp(1.125rem, 1.45vw, 1.5rem);

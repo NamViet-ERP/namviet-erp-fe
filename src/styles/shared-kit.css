@@ -1102,7 +1102,8 @@
     align-items: stretch;
   }
   .dashboard-kpi-grid.erp-metrics-strip > * {
-    height: 100%;
+    height: auto;
+    min-height: 0;
     align-self: stretch;
   }
   .erp-metrics-strip--cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

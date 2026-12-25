@@ -294,8 +294,11 @@
     min-width: 0;
   }
   button.kpi-card {
+    appearance: none;
+    -webkit-appearance: none;
     font: inherit;
     width: 100%;
+    height: auto;
     text-align: left;
   }
   a.kpi-card.kpi-card--link:focus-visible,
