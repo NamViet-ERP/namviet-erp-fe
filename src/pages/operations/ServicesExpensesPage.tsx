@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Briefcase, Coins, Plus, RotateCcw, Upload } from 'lucide-react';
+import { Briefcase, Coins, Download, Plus, RotateCcw, Upload } from 'lucide-react';
 import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -8,6 +8,8 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SearchBar from '../../components/ui/SearchBar';
 import SectionCard from '../../components/ui/SectionCard';
+import { showToast } from '../../components/ui/Toast';
+import { getApiErrorMessage } from '../../lib/apiClient';
 import { queryKeys } from '../../services/queryKeys';
 import { serviceExpenseItemsService } from '../../services/serviceExpenseItemsService';
 import ServiceExpenseImportModal from './ServiceExpenseImportModal';
@@ -19,6 +21,25 @@ export default function ServicesExpensesPage() {
   const queryClient = useQueryClient();
   const vm = useServicesExpensesController();
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExportExcel = async () => {
+    try {
+      setIsExporting(true);
+      const saved = await serviceExpenseItemsService.exportExcel({
+        search: vm.search.trim() || undefined,
+        type: vm.typeFilter === 'all' ? undefined : vm.typeFilter,
+        isActive: vm.showInactive ? undefined : true,
+      });
+      if (saved) {
+        showToast('success', 'Đã xuất file Excel danh mục dịch vụ & chi phí');
+      }
+    } catch (err) {
+      showToast('error', getApiErrorMessage(err, 'Không thể xuất file Excel'));
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   return (
     <PageShell variant="list">
@@ -35,6 +56,17 @@ export default function ServicesExpensesPage() {
               onClear={() => serviceExpenseItemsService.clearAll()}
               onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.serviceExpenseItems.all })}
             />
+            <Button
+              type="button"
+              variant="outlined"
+              size="sm"
+              leftIcon={Download}
+              loading={isExporting}
+              disabled={isExporting || vm.isLoading}
+              onClick={handleExportExcel}
+            >
+              Xuất Excel
+            </Button>
             <Button
               type="button"
               variant="outlined"

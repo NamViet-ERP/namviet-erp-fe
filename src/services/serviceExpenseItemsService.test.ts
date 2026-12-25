@@ -157,6 +157,52 @@ describe('serviceExpenseItemsService', () => {
     expect(result).toBe(true);
   });
 
+  it('exports excel with filter params and saves xlsx blob', async () => {
+    const fakeBlob = new Blob(['excel-bytes'], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    getBlob.mockResolvedValueOnce(fakeBlob);
+    saveBlob.mockResolvedValueOnce(true);
+
+    const saved = await serviceExpenseItemsService.exportExcel({
+      search: '  DV-VC  ',
+      type: 'service',
+      isActive: true,
+    });
+
+    expect(saved).toBe(true);
+    expect(getBlob).toHaveBeenCalledTimes(1);
+    expect(getBlob).toHaveBeenCalledWith('/api/purchasing/service-items/export-excel', {
+      search: 'DV-VC',
+      type: 'service',
+      isActive: true,
+    });
+    expect(saveBlob).toHaveBeenCalledTimes(1);
+    expect(saveBlob).toHaveBeenCalledWith(
+      fakeBlob,
+      expect.stringMatching(/^danh-muc-dich-vu-chi-phi-\d{4}-\d{2}-\d{2}\.xlsx$/),
+    );
+  });
+
+  it('returns false when saveBlob returns false on exportExcel and omits blank filters', async () => {
+    const fakeBlob = new Blob(['excel-bytes']);
+    getBlob.mockResolvedValueOnce(fakeBlob);
+    saveBlob.mockResolvedValueOnce(false);
+
+    const saved = await serviceExpenseItemsService.exportExcel({
+      search: '   ',
+      type: '',
+      isActive: undefined,
+    });
+
+    expect(getBlob).toHaveBeenCalledWith('/api/purchasing/service-items/export-excel', {
+      search: undefined,
+      type: undefined,
+      isActive: undefined,
+    });
+    expect(saved).toBe(false);
+  });
+
   it('parses import file via FormData', async () => {
     const mockParseResult = {
       totalRows: 1,

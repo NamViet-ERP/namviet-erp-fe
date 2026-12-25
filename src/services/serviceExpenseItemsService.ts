@@ -124,6 +124,16 @@ export const serviceExpenseItemsService = {
     return await saveBlob(blob, 'mau-import-dich-vu-chi-phi.xlsx');
   },
 
+  async exportExcel(params: ServiceExpenseItemQueryParams = {}): Promise<boolean> {
+    const blob = await apiClient.getBlob(`${ENDPOINT}/export-excel`, {
+      search: params.search?.trim() || undefined,
+      type: params.type || undefined,
+      isActive: params.isActive,
+    });
+    const fileName = `danh-muc-dich-vu-chi-phi-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    return await saveBlob(blob, fileName);
+  },
+
   async parseImportFile(file: File): Promise<ServiceExpenseImportParseResultDto> {
     const formData = new FormData();
     formData.append('file', file);

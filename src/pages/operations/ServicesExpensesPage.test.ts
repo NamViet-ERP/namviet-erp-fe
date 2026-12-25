@@ -16,6 +16,7 @@ vi.mock('../../services/serviceExpenseItemsService', () => ({
     toggleActive: vi.fn(),
     delete: vi.fn(),
     downloadImportTemplate: vi.fn(),
+    exportExcel: vi.fn(),
     parseImportFile: vi.fn(),
     importBatch: vi.fn(),
   },
@@ -393,5 +394,110 @@ describe('ServicesExpensesPage Standard Layout & Actions', () => {
     await flushQueries();
 
     expect(serviceExpenseItemsService.delete).toHaveBeenCalledWith(1);
+  });
+});
+
+function setSearchInputValue(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+describe('ServicesExpensesPage Export Excel', () => {
+  it('renders Xuất Excel button before Nhập Excel and exports with default and active filters', async () => {
+    const { showToast } = await import('../../components/ui/Toast');
+    vi.mocked(serviceExpenseItemsService.exportExcel).mockResolvedValue(true);
+
+    await renderPage();
+
+    const buttons = [...container.querySelectorAll('button')];
+    const exportIdx = buttons.findIndex(btn => btn.textContent?.includes('Xuất Excel'));
+    const importIdx = buttons.findIndex(btn => btn.textContent?.includes('Nhập Excel'));
+    expect(exportIdx).toBeGreaterThanOrEqual(0);
+    expect(importIdx).toBeGreaterThan(exportIdx);
+
+    const exportBtn = buttons[exportIdx] as HTMLButtonElement;
+    expect(exportBtn.disabled).toBe(false);
+
+    await act(async () => {
+      exportBtn.click();
+    });
+
+    expect(serviceExpenseItemsService.exportExcel).toHaveBeenCalledWith({
+      search: undefined,
+      type: undefined,
+      isActive: true,
+    });
+    expect(showToast).toHaveBeenCalledWith('success', 'Đã xuất file Excel danh mục dịch vụ & chi phí');
+
+    // Update search, type filter, and showInactive status filter
+    const searchInput = container.querySelector('.mat-catalog__toolbar input[type="search"]') as HTMLInputElement;
+    expect(searchInput).not.toBeNull();
+    await act(async () => {
+      setSearchInputValue(searchInput, '  cẩu tháp  ');
+    });
+
+    const expenseFilterBtn = Array.from(
+      container.querySelectorAll('[role="group"][aria-label="Lọc theo phân loại"] button'),
+    ).find(b => b.textContent?.includes('Chi phí ngoài')) as HTMLButtonElement;
+    expect(expenseFilterBtn).toBeDefined();
+    await act(async () => {
+      expenseFilterBtn.click();
+    });
+
+    const statusBtn = container.querySelector('button.mat-catalog__status') as HTMLButtonElement;
+    expect(statusBtn).not.toBeNull();
+    await act(async () => {
+      statusBtn.click();
+    });
+    await flushQueries();
+
+    await act(async () => {
+      exportBtn.click();
+    });
+
+    expect(serviceExpenseItemsService.exportExcel).toHaveBeenLastCalledWith({
+      search: 'cẩu tháp',
+      type: 'expense',
+      isActive: undefined,
+    });
+  });
+
+  it('does not show success toast when exportExcel returns false', async () => {
+    const { showToast } = await import('../../components/ui/Toast');
+    vi.mocked(serviceExpenseItemsService.exportExcel).mockResolvedValueOnce(false);
+
+    await renderPage();
+
+    const exportBtn = [...container.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('Xuất Excel'),
+    ) as HTMLButtonElement;
+    expect(exportBtn).toBeDefined();
+
+    await act(async () => {
+      exportBtn.click();
+    });
+
+    expect(serviceExpenseItemsService.exportExcel).toHaveBeenCalledTimes(1);
+    expect(showToast).not.toHaveBeenCalledWith('success', 'Đã xuất file Excel danh mục dịch vụ & chi phí');
+  });
+
+  it('shows error toast when exportExcel rejects', async () => {
+    const { showToast } = await import('../../components/ui/Toast');
+    vi.mocked(serviceExpenseItemsService.exportExcel).mockRejectedValueOnce(new Error('Network down'));
+
+    await renderPage();
+
+    const exportBtn = [...container.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('Xuất Excel'),
+    ) as HTMLButtonElement;
+    expect(exportBtn).toBeDefined();
+
+    await act(async () => {
+      exportBtn.click();
+    });
+
+    expect(showToast).toHaveBeenCalledWith('error', expect.any(String));
   });
 });

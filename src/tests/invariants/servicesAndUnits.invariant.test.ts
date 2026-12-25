@@ -6,6 +6,7 @@ import { getRouteAccess, getRequiredPermissionsForPath } from '../../lib/routePe
 import { hasAnyPermission } from '../../lib/permissions';
 import { operationsMenu } from '../../constants/sidebarMenus';
 import { materialUnitsService } from '../../services/materialUnitsService';
+import { serviceExpenseItemsService } from '../../services/serviceExpenseItemsService';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -54,6 +55,19 @@ describe('Living Invariants: Services and Material Units Excel Import', () => {
       // Verify modal mounting
       expect(content).toContain('<ServiceExpenseImportModal');
       expect(content).toContain('isOpen={importModalOpen}');
+    });
+
+    it('ServicesExpensesPage contains Xuất Excel button before Nhập Excel and serviceExpenseItemsService exposes exportExcel', () => {
+      const pagePath = path.resolve(currentDir, '../../pages/operations/ServicesExpensesPage.tsx');
+      expect(fs.existsSync(pagePath)).toBe(true);
+      const content = fs.readFileSync(pagePath, 'utf-8');
+
+      expect(content).toContain('Xuất Excel');
+      expect(content).toContain('leftIcon={Download}');
+      expect(content).toContain('handleExportExcel');
+      expect(content.indexOf('Xuất Excel')).toBeLessThan(content.indexOf('Nhập Excel'));
+
+      expect(typeof serviceExpenseItemsService.exportExcel).toBe('function');
     });
 
     it('MaterialUnitsSettingsPanel contains Nhập Excel button and mounts MaterialUnitImportModal', () => {
