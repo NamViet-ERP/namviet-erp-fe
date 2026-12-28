@@ -173,6 +173,9 @@ describe('Executive360DashboardPage', () => {
         pendingDefectQty: 0,
         issuedFromPoQty: 80,
         issuedFromGeneralQty: 20,
+        estimatedQty: 0,
+        plannedPurchaseQty: 0,
+        remainingToImportQty: 0,
       },
     ]);
     vi.mocked(projectsService.listConstructionTasks).mockResolvedValue([]);

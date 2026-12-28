@@ -982,6 +982,16 @@
   .app-shell--wms .project-detail-page .project-detail-stat-grid .kpi-card {
     padding: 11px 14px;
   }
+  .project-detail-page .project-detail-stat-grid .kpi-card__value {
+    font-size: clamp(0.9rem, 1.15vw, 1.3rem);
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  @media (max-width: 1023px) {
+    .project-detail-page .project-detail-stat-grid .kpi-card__value {
+      font-size: clamp(0.95rem, 3.6vw, 1.2rem);
+    }
+  }
   .project-warehouse-table .project-col-code {
     width: 13rem;
     min-width: 13rem;

@@ -15107,6 +15107,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/purchasing/service-items/export-excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    search?: string;
+                    type?: string;
+                    isActive?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/purchasing/service-items/import-template": {
         parameters: {
             query?: never;
@@ -20040,6 +20077,7 @@ export interface components {
             sourcePlanLineId?: number | null;
             /** Format: double */
             selectedKgPerUnit?: number | null;
+            materialGroup?: string | null;
         };
         CreatePurchasePlanRequest: {
             projectCode?: string | null;
@@ -21345,6 +21383,12 @@ export interface components {
             issuedFromPoQty: number;
             /** Format: double */
             issuedFromGeneralQty: number;
+            /** Format: double */
+            estimatedQty: number;
+            /** Format: double */
+            plannedPurchaseQty: number;
+            /** Format: double */
+            remainingToImportQty: number;
         };
         ProjectLedgerEntryDto: {
             id: string;
@@ -22414,6 +22458,7 @@ export interface components {
             description?: string | null;
             /** Format: double */
             selectedKgPerUnit?: number | null;
+            materialGroup?: string | null;
         };
         PurchasePlanImportPreviewDto: {
             projectCode: string;
@@ -22515,6 +22560,7 @@ export interface components {
             factoryIssuedQty: number;
             /** Format: double */
             generalIssuedQty: number;
+            materialGroup?: string | null;
         };
         PurchasePlanLinePoDto: {
             poCode: string;
@@ -22630,6 +22676,8 @@ export interface components {
             afterLineType?: string | null;
             beforeLineNote?: string | null;
             afterLineNote?: string | null;
+            beforeMaterialGroup?: string | null;
+            afterMaterialGroup?: string | null;
         };
         PurchasePlanRevisionLineDto: {
             /** Format: int32 */
@@ -22692,6 +22740,7 @@ export interface components {
             selectionReason?: string | null;
             /** Format: double */
             generalIssuedQty: number;
+            materialGroup?: string | null;
         };
         PurchasePlanRevisionSummaryDto: {
             code: string;
@@ -24294,7 +24343,7 @@ export interface components {
         };
         UpdateImportInvoiceRequest: {
             invoiceNumber?: string | null;
-            isInvoiced: boolean;
+            isInvoiced?: boolean | null;
         };
         UpdateImportReceiptEvaluationRequest: {
             evaluation?: string | null;
@@ -24528,6 +24577,7 @@ export interface components {
             selectionReason?: string | null;
             /** Format: double */
             generalIssuedQty: number;
+            materialGroup?: string | null;
         };
         UpdatePurchasePlanRevisionRequest: {
             reason?: string | null;

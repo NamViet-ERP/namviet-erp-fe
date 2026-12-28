@@ -38,4 +38,29 @@ test.describe('WMS pages', () => {
     await expect(page.getByRole('columnheader', { name: 'Mã vật tư' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Tên vật tư' })).toBeVisible();
   });
+
+  test('project warehouse stock tab displays updated columns without Tồn tối thiểu', async ({ page }) => {
+    await page.goto('/warehouse/projects');
+    const rows = page.locator('table.project-warehouse-table tbody tr.table-row');
+    await expect(rows.first()).toBeVisible();
+
+    const nonZeroRows = rows.filter({
+      hasNot: page.locator('td.project-col-count', { hasText: /^0$/ }),
+    });
+    const targetRow = (await nonZeroRows.count()) > 0 ? nonZeroRows.first() : rows.first();
+    await targetRow.click();
+    await expect(page).toHaveURL(/\/warehouse\/projects\/.+/);
+
+    const stockTable = page.locator('table.project-detail-stock-table');
+    const emptyState = page.getByText('Chưa có vật tư tại kho dự án');
+    await expect(stockTable.or(emptyState)).toBeVisible();
+
+    if (await stockTable.isVisible()) {
+      for (const header of ['SL dự toán', 'SL KHMH', 'Nhập thực tế', 'SL chưa nhập', 'Xuất thực tế', 'Tồn thực tế']) {
+        await expect(stockTable.getByRole('columnheader', { name: header, exact: true })).toBeVisible();
+      }
+      await expect(stockTable.getByRole('columnheader', { name: 'Tồn tối thiểu' })).toHaveCount(0);
+    }
+    await expect(page.getByText('mặt hàng đang dưới tồn tối thiểu')).toHaveCount(0);
+  });
 });

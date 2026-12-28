@@ -41,7 +41,8 @@ import {
   getBudgetRemainingTone,
   resolveMaterialBudgetRemaining,
 } from '../../lib/wms/projectBudget';
-import { formatCurrencyFull } from '../../utils/formatCurrency';
+import { hasProjectInventoryActivity } from '../../lib/wms/stockQtyFormat';
+import { formatCurrencyVnd } from '../../utils/formatCurrency';
 import ProjectDialogs from './projectDetail/ProjectDialogs';
 import ProjectInfoTab from './projectDetail/ProjectInfoTab';
 import ProjectStockTab from './projectDetail/ProjectStockTab';
@@ -108,22 +109,13 @@ export default function ProjectDetailPage() {
   const goBack = () => navigate('/warehouse/projects');
 
   const stockWithQty = useMemo(
-    () => inventory.filter(
-      r => r.actualInventoryQty !== 0
-        || r.plannedImportQty !== 0
-        || r.plannedExportQty !== 0
-        || r.pendingDefectQty !== 0
-        || r.minStockQty > 0
-        || (r.issuedFromPoQty ?? 0) !== 0
-        || (r.issuedFromGeneralQty ?? 0) !== 0,
-    ),
+    () => inventory.filter(hasProjectInventoryActivity),
     [inventory],
   );
-  const belowMinRows = useMemo(
-    () => inventory.filter(r => r.minStockQty > 0 && r.actualInventoryQty < r.minStockQty),
+  const actualStockLines = useMemo(
+    () => inventory.filter(r => (r.actualInventoryQty ?? 0) !== 0),
     [inventory],
   );
-  const actualStockLines = useMemo(() => inventory.filter(r => r.actualInventoryQty > 0), [inventory]);
   const pendingLedgerEntries = useMemo(
     () => ledger.filter(r => r.status === 'draft' || r.status === 'pending'),
     [ledger],
@@ -255,13 +247,13 @@ export default function ProjectDetailPage() {
         }
       />
 
-      <MetricsStrip columns={canViewPrices ? 4 : 2} className="project-detail-stat-grid">
+      <MetricsStrip columns={canViewPrices ? 4 : 2} mobileColumns={1} className="project-detail-stat-grid">
         <KpiCard label="Tồn thực tế" value={totalActualQty} hint={`${actualStockLines.length} mặt hàng`} icon={Package} tone="primary" />
         {canViewPrices && (
-          <KpiCard label="Giá trị đã nhập" value={formatCurrencyFull(approvedImportValue)} hint="Phiếu nhập đã duyệt" icon={CircleDollarSign} tone="success" />
+          <KpiCard label="Giá trị đã nhập" value={formatCurrencyVnd(approvedImportValue)} hint="Phiếu nhập đã duyệt" icon={CircleDollarSign} tone="success" />
         )}
         {canViewPrices && (
-          <KpiCard label="Ngân sách còn lại" value={formatCurrencyFull(materialBudgetRemaining)} hint={budgetRemainingHint} icon={Wallet} tone={budgetRemainingTone} />
+          <KpiCard label="Ngân sách còn lại" value={formatCurrencyVnd(materialBudgetRemaining)} hint={budgetRemainingHint} icon={Wallet} tone={budgetRemainingTone} />
         )}
         <KpiCard
           label="Thủ kho phụ trách"
@@ -281,7 +273,7 @@ export default function ProjectDetailPage() {
         </div>
 
         {activeTab === 'stock' && code && (
-          <ProjectStockTab code={code} stockWithQty={stockWithQty} belowMinRows={belowMinRows} isLoading={invLoading} />
+          <ProjectStockTab stockWithQty={stockWithQty} isLoading={invLoading} />
         )}
         {canViewPrices && activeTab === 'budget' && (
           <ProjectBudgetTab

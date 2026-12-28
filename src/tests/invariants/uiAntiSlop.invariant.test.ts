@@ -151,4 +151,39 @@ describe('Living Invariant 3: UI Anti-Slop & Text Wrapping Standards', () => {
     expect(buttonKpiMatch[0]).toContain('appearance: none;');
     expect(buttonKpiMatch[0]).toContain('height: auto;');
   });
+
+  it('Project detail KPI strip uses mobileColumns={1}, safe word wrapping, and regular space before VNĐ to prevent clipping and mid-word VNĐ wrap', () => {
+    const componentsCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/components.css'),
+      'utf-8',
+    );
+    const wmsPanelsCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/components/wms-panels-trees.css'),
+      'utf-8',
+    );
+
+    const globalKpiValue = componentsCss.match(/\.kpi-card__value\s*\{[^}]*\}/);
+    expect(globalKpiValue?.[0]).toContain('overflow-wrap: break-word;');
+
+    const projectStatValue = wmsPanelsCss.match(
+      /\.project-detail-page\s+\.project-detail-stat-grid\s+\.kpi-card__value\s*\{[^}]*\}/,
+    );
+    expect(projectStatValue).not.toBeNull();
+    expect(projectStatValue?.[0]).toContain('font-size: clamp(0.9rem, 1.15vw, 1.3rem);');
+    expect(projectStatValue?.[0]).toContain('overflow-wrap: break-word;');
+    expect(projectStatValue?.[0]).toContain('word-break: normal;');
+    expect(projectStatValue?.[0]).not.toContain('word-break: keep-all');
+    expect(projectStatValue?.[0]).not.toContain('overflow-wrap: normal');
+
+    for (const relPath of [
+      '../../pages/warehouse/ProjectDetailPage.tsx',
+      '../../pages/operations/OperationsProjectDetailPage.tsx',
+      '../../components/warehouse/ProjectBudgetTab.tsx',
+    ]) {
+      const source = fs.readFileSync(path.resolve(currentDir, relPath), 'utf-8');
+      expect(source, `${relPath} must use mobileColumns={1} on .project-detail-stat-grid`).toMatch(
+        /<MetricsStrip[^>]*mobileColumns=\{1\}[^>]*className="[^"]*project-detail-stat-grid/,
+      );
+    }
+  });
 });

@@ -92,7 +92,7 @@ export type UpdateProjectWarehouseConfigRequest = {
   warehouseKeepers?: ProjectWarehouseKeeperDto[] | null;
   materialBudget?: number | null;
 };
-/** Wire + SL cấp công trường (BE `ProjectInventoryDto`; live swagger may omit until API restart). */
+/** BE `ProjectInventoryDto` (includes `estimatedQty`, `plannedPurchaseQty`, `remainingToImportQty`, and direct-issue quantities). */
 export type WarehouseProjectInventoryApiDto = Schemas['ProjectInventoryDto'] & {
   issuedFromPoQty?: number;
   issuedFromGeneralQty?: number;

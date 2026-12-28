@@ -1,3 +1,6 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { act, createElement } from 'react';
 import type React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -98,6 +101,9 @@ const mockInventory: WarehouseProjectInventoryApiDto[] = [
     pendingDefectQty: 0,
     issuedFromPoQty: 6,
     issuedFromGeneralQty: 2,
+    estimatedQty: 25,
+    plannedPurchaseQty: 20,
+    remainingToImportQty: 15,
   },
 ];
 
@@ -226,7 +232,8 @@ describe('ProjectDetailPage characterization', () => {
     // Default tab: stock
     expect(container.textContent).toContain('VT-001');
     expect(container.textContent).toContain('Van bi inox DN50');
-    expect(container.textContent).toContain('mặt hàng đang dưới tồn tối thiểu');
+    expect(container.textContent).not.toContain('Tồn tối thiểu');
+    expect(container.textContent).not.toContain('mặt hàng đang dưới tồn tối thiểu');
 
     // Switch to budget tab
     await act(async () => {
@@ -544,5 +551,203 @@ describe('ProjectDetailPage characterization', () => {
     expect(dialog.textContent).toContain('Thủ kho phụ trách');
     expect(dialog.textContent).not.toContain('Ngân sách vật tư');
     expect(dialog.querySelector('input.currency-input-group__input')).toBeNull();
+  });
+
+  it('renders project stock columns in exact order without Tồn tối thiểu, computes SL chưa nhập, and keeps unimported estimated/planned rows visible', async () => {
+    vi.mocked(projectsService.getInventory).mockResolvedValue([
+      {
+        projectCode: 'DA-2026-001',
+        materialCode: 'VT-EST-PARTIAL',
+        materialName: 'Cáp đồng trục RG6',
+        unit: 'Cuộn',
+        estimatedQty: 100,
+        plannedPurchaseQty: 80,
+        actualImportQty: 40,
+        remainingToImportQty: 60,
+        actualExportQty: 10,
+        actualInventoryQty: 30,
+        plannedImportQty: 0,
+        plannedExportQty: 0,
+        plannedInventoryQty: 30,
+        reservedQty: 0,
+        minStockQty: 5,
+        pendingDefectQty: 0,
+        issuedFromPoQty: 0,
+        issuedFromGeneralQty: 0,
+      },
+      {
+        projectCode: 'DA-2026-001',
+        materialCode: 'VT-NO-EST',
+        materialName: 'Ốc vít inox M8',
+        unit: 'Hộp',
+        estimatedQty: 0,
+        plannedPurchaseQty: 12,
+        actualImportQty: 5,
+        remainingToImportQty: 0,
+        actualExportQty: 0,
+        actualInventoryQty: 5,
+        plannedImportQty: 0,
+        plannedExportQty: 0,
+        plannedInventoryQty: 5,
+        reservedQty: 0,
+        minStockQty: 0,
+        pendingDefectQty: 0,
+        issuedFromPoQty: 0,
+        issuedFromGeneralQty: 0,
+      },
+      {
+        projectCode: 'DA-2026-001',
+        materialCode: 'VT-OVER-IMPORT',
+        materialName: 'Băng keo điện 3M',
+        unit: 'Cuộn',
+        estimatedQty: 10,
+        plannedPurchaseQty: 10,
+        actualImportQty: 15,
+        remainingToImportQty: 0,
+        actualExportQty: 2,
+        actualInventoryQty: 13,
+        plannedImportQty: 0,
+        plannedExportQty: 0,
+        plannedInventoryQty: 13,
+        reservedQty: 0,
+        minStockQty: 0,
+        pendingDefectQty: 0,
+        issuedFromPoQty: 0,
+        issuedFromGeneralQty: 0,
+      },
+      {
+        projectCode: 'DA-2026-001',
+        materialCode: 'VT-UNIMPORTED',
+        materialName: 'Tủ điện phân phối MSB',
+        unit: 'Bộ',
+        estimatedQty: 30,
+        plannedPurchaseQty: 25,
+        actualImportQty: 0,
+        remainingToImportQty: 30,
+        actualExportQty: 0,
+        actualInventoryQty: 0,
+        plannedImportQty: 0,
+        plannedExportQty: 0,
+        plannedInventoryQty: 0,
+        reservedQty: 0,
+        minStockQty: 0,
+        pendingDefectQty: 0,
+        issuedFromPoQty: 0,
+        issuedFromGeneralQty: 0,
+      },
+      {
+        projectCode: 'DA-2026-001',
+        materialCode: 'VT-MIN-ONLY-HIDDEN',
+        materialName: 'Vật tư chỉ có tồn tối thiểu',
+        unit: 'Cái',
+        estimatedQty: 0,
+        plannedPurchaseQty: 0,
+        actualImportQty: 0,
+        remainingToImportQty: 0,
+        actualExportQty: 0,
+        actualInventoryQty: 0,
+        plannedImportQty: 0,
+        plannedExportQty: 0,
+        plannedInventoryQty: 0,
+        reservedQty: 0,
+        minStockQty: 10,
+        pendingDefectQty: 0,
+        issuedFromPoQty: 0,
+        issuedFromGeneralQty: 0,
+      },
+    ]);
+
+    await renderPage();
+
+    const table = container.querySelector('table.project-detail-stock-table');
+    expect(table).not.toBeNull();
+    const headers = [...table!.querySelectorAll('thead th')].map(th => th.textContent?.trim());
+    expect(headers).toEqual([
+      'Mã vật tư',
+      'Tên vật tư',
+      'Đơn vị tính',
+      'SL dự toán',
+      'SL KHMH',
+      'Nhập thực tế',
+      'SL chưa nhập',
+      'Xuất thực tế',
+      'Tồn thực tế',
+      'Nhập dự kiến',
+      'Xuất dự kiến',
+      'Tồn dự kiến',
+      'Cấp thẳng từ PO',
+      'Cấp thẳng từ Kho tồn',
+      'Tổng cấp thẳng',
+    ]);
+    expect(headers).not.toContain('Tồn tối thiểu');
+    expect(container.querySelector('table.project-detail-stock-table input')).toBeNull();
+    expect(container.textContent).not.toContain('mặt hàng đang dưới tồn tối thiểu');
+
+    const rows = [...table!.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(4);
+    expect(container.textContent).not.toContain('VT-MIN-ONLY-HIDDEN');
+
+    const partialCells = [...rows[0].querySelectorAll('td')].map(td => td.textContent?.trim());
+    expect(partialCells.slice(0, 9)).toEqual(['VT-EST-PARTIAL', 'Cáp đồng trục RG6', 'Cuộn', '100', '80', '40', '60', '10', '30']);
+
+    const noEstCells = [...rows[1].querySelectorAll('td')].map(td => td.textContent?.trim());
+    expect(noEstCells.slice(0, 9)).toEqual(['VT-NO-EST', 'Ốc vít inox M8', 'Hộp', '—', '12', '5', '—', '—', '5']);
+
+    const overCells = [...rows[2].querySelectorAll('td')].map(td => td.textContent?.trim());
+    expect(overCells[3]).toBe('10');
+    expect(overCells[5]).toBe('15');
+    expect(overCells[6]).toContain('0');
+    expect(overCells[6]).toContain('+5 vượt DT');
+
+    const unimportedCells = [...rows[3].querySelectorAll('td')].map(td => td.textContent?.trim());
+    expect(unimportedCells.slice(0, 9)).toEqual(['VT-UNIMPORTED', 'Tủ điện phân phối MSB', 'Bộ', '30', '25', '—', '30', '—', '0']);
+  });
+
+  it('renders KPI currency values on .project-detail-stat-grid with mobileColumns={1}, regular space before VNĐ, and safe wrapping rules in CSS', async () => {
+    vi.mocked(projectsService.getByCode).mockResolvedValue({
+      ...mockProject,
+      materialBudgetRemaining: -450_877_257.77,
+    });
+
+    await renderPage();
+
+    const statGrid = container.querySelector('.project-detail-stat-grid');
+    expect(statGrid?.className).toContain('erp-metrics-strip--mobile-1');
+
+    const statValues = [...container.querySelectorAll('.project-detail-stat-grid .kpi-card__value')].map(
+      el => el.textContent ?? '',
+    );
+    expect(statValues.some(v => v.includes('-450.877.257,77 VNĐ'))).toBe(true);
+    for (const v of statValues) {
+      expect(v).not.toContain('\u00a0VNĐ');
+    }
+
+    await act(async () => {
+      clickTab('Dự toán');
+    });
+    const budgetStatGrid = container.querySelector('.project-detail-stat-grid');
+    expect(budgetStatGrid?.className).toContain('erp-metrics-strip--mobile-1');
+
+    const currentDir = path.dirname(fileURLToPath(import.meta.url));
+    const wmsPanelsCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/components/wms-panels-trees.css'),
+      'utf-8',
+    );
+    const componentsCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/components.css'),
+      'utf-8',
+    );
+    const statValueRule = wmsPanelsCss.match(
+      /\.project-detail-page\s+\.project-detail-stat-grid\s+\.kpi-card__value\s*\{[^}]*\}/,
+    );
+    expect(statValueRule).not.toBeNull();
+    expect(statValueRule?.[0]).toContain('font-size: clamp(0.9rem, 1.15vw, 1.3rem);');
+    expect(statValueRule?.[0]).toContain('overflow-wrap: break-word;');
+    expect(statValueRule?.[0]).toContain('word-break: normal;');
+    expect(statValueRule?.[0]).not.toContain('word-break: keep-all');
+    expect(statValueRule?.[0]).not.toContain('overflow-wrap: normal');
+
+    const globalKpiValueRule = componentsCss.match(/\.kpi-card__value\s*\{[^}]*\}/);
+    expect(globalKpiValueRule?.[0]).toContain('overflow-wrap: break-word;');
   });
 });

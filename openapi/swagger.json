@@ -18403,6 +18403,41 @@
         }
       }
     },
+    "/api/purchasing/service-items/export-excel": {
+      "get": {
+        "tags": [
+          "ServiceExpenseItems"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "isActive",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/purchasing/service-items/import-template": {
       "get": {
         "tags": [
@@ -25778,6 +25813,10 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "materialGroup": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -30186,6 +30225,7 @@
           "actualExportQty",
           "actualImportQty",
           "actualInventoryQty",
+          "estimatedQty",
           "issuedFromGeneralQty",
           "issuedFromPoQty",
           "materialCode",
@@ -30195,7 +30235,9 @@
           "plannedExportQty",
           "plannedImportQty",
           "plannedInventoryQty",
+          "plannedPurchaseQty",
           "projectCode",
+          "remainingToImportQty",
           "reservedQty",
           "unit"
         ],
@@ -30254,6 +30296,18 @@
             "format": "double"
           },
           "issuedFromGeneralQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "estimatedQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "plannedPurchaseQty": {
+            "type": "number",
+            "format": "double"
+          },
+          "remainingToImportQty": {
             "type": "number",
             "format": "double"
           }
@@ -33797,6 +33851,10 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "materialGroup": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -34117,6 +34175,10 @@
           "generalIssuedQty": {
             "type": "number",
             "format": "double"
+          },
+          "materialGroup": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -34478,6 +34540,14 @@
           "afterLineNote": {
             "type": "string",
             "nullable": true
+          },
+          "beforeMaterialGroup": {
+            "type": "string",
+            "nullable": true
+          },
+          "afterMaterialGroup": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -34660,6 +34730,10 @@
           "generalIssuedQty": {
             "type": "number",
             "format": "double"
+          },
+          "materialGroup": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -39961,9 +40035,6 @@
         "additionalProperties": false
       },
       "UpdateImportInvoiceRequest": {
-        "required": [
-          "isInvoiced"
-        ],
         "type": "object",
         "properties": {
           "invoiceNumber": {
@@ -39971,7 +40042,8 @@
             "nullable": true
           },
           "isInvoiced": {
-            "type": "boolean"
+            "type": "boolean",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -40765,6 +40837,10 @@
           "generalIssuedQty": {
             "type": "number",
             "format": "double"
+          },
+          "materialGroup": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

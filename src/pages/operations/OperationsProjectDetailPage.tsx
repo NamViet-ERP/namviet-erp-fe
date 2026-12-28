@@ -36,7 +36,7 @@ import {
   resolveMaterialBudgetRemaining,
 } from '../../lib/wms/projectBudget';
 import { fmtStockQty } from '../../lib/wms/stockQtyFormat';
-import { formatCurrencyFull } from '../../utils/formatCurrency';
+import { formatCurrencyVnd } from '../../utils/formatCurrency';
 import OperationsProjectOverviewTab from './projectDetail/OperationsProjectOverviewTab';
 import OperationsProjectProcurementTab from './projectDetail/OperationsProjectProcurementTab';
 import OperationsProjectStockSummaryTab from './projectDetail/OperationsProjectStockSummaryTab';
@@ -109,7 +109,7 @@ export default function OperationsProjectDetailPage() {
           <div className="hrm-table-skeleton h-7 w-72 max-w-full" />
           <div className="hrm-table-skeleton h-3.5 w-44 max-w-full" />
         </div>
-        <MetricsStrip columns={4} className="project-detail-stat-grid mb-4">
+        <MetricsStrip columns={4} mobileColumns={1} className="project-detail-stat-grid mb-4">
           <KpiCard label="Quản lý" tone="primary" loading />
           <KpiCard label="Ngân sách vật tư" tone="success" loading />
           <KpiCard label="Ngân sách còn lại" tone="neutral" loading />
@@ -213,7 +213,7 @@ export default function OperationsProjectDetailPage() {
         )}
       />
 
-      <MetricsStrip columns={canViewPrices ? 4 : 3} className="project-detail-stat-grid">
+      <MetricsStrip columns={canViewPrices ? 4 : 3} mobileColumns={1} className="project-detail-stat-grid">
         <KpiCard
           label="Quản lý"
           value={formatPmDisplayName(project.pmName)}
@@ -224,8 +224,8 @@ export default function OperationsProjectDetailPage() {
         {canViewPrices ? (
           <KpiCard
             label="Ngân sách vật tư"
-            value={formatCurrencyFull(project.materialBudget)}
-            hint={`Đã giải ngân: ${formatCurrencyFull(approvedImportValue)}`}
+            value={formatCurrencyVnd(project.materialBudget)}
+            hint={`Đã giải ngân: ${formatCurrencyVnd(approvedImportValue)}`}
             icon={Wallet}
             tone="success"
           />
@@ -241,7 +241,7 @@ export default function OperationsProjectDetailPage() {
         {canViewPrices ? (
           <KpiCard
             label="Ngân sách còn lại"
-            value={formatCurrencyFull(materialBudgetRemaining)}
+            value={formatCurrencyVnd(materialBudgetRemaining)}
             hint={budgetRemainingHint}
             icon={CircleDollarSign}
             tone={budgetRemainingTone}

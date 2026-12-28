@@ -4,7 +4,7 @@ import KpiCard from '../ui/KpiCard';
 import MetricsStrip from '../ui/MetricsStrip';
 import Badge from '../ui/Badge';
 import PermissionGate from '../auth/PermissionGate';
-import { formatCurrencyFull } from '../../utils/formatCurrency';
+import { formatCurrencyVnd } from '../../utils/formatCurrency';
 import {
   getBudgetRemainingHint,
   getBudgetRemainingTone,
@@ -61,31 +61,31 @@ export default function ProjectBudgetTab({
   return (
     <div className="p-4 sm:p-5 space-y-6">
       {/* KPI Cards */}
-      <MetricsStrip columns={4} className="project-detail-stat-grid">
+      <MetricsStrip columns={4} mobileColumns={1} className="project-detail-stat-grid">
         <KpiCard
           label="Tổng dự toán vật tư"
-          value={formatCurrencyFull(materialBudget)}
+          value={formatCurrencyVnd(materialBudget)}
           hint="Hạn mức được phê duyệt"
           icon={Wallet}
           tone="primary"
         />
         <KpiCard
           label="Đã giải ngân nhập kho"
-          value={formatCurrencyFull(approvedImportValue)}
-          hint={`Xuất kho thực tế: ${formatCurrencyFull(approvedExportValue)}`}
+          value={formatCurrencyVnd(approvedImportValue)}
+          hint={`Xuất kho thực tế: ${formatCurrencyVnd(approvedExportValue)}`}
           icon={CircleDollarSign}
           tone="success"
         />
         <KpiCard
           label="Tỷ lệ sử dụng ngân sách"
           value={`${usedPct.toFixed(1)}%`}
-          hint={`${formatCurrencyFull(approvedImportValue)} / ${formatCurrencyFull(materialBudget)}`}
+          hint={`${formatCurrencyVnd(approvedImportValue)} / ${formatCurrencyVnd(materialBudget)}`}
           icon={TrendingUp}
           tone={tone}
         />
         <KpiCard
           label="Ngân sách còn lại"
-          value={formatCurrencyFull(materialBudgetRemaining)}
+          value={formatCurrencyVnd(materialBudgetRemaining)}
           hint={hint}
           icon={isOverBudget ? AlertTriangle : ShieldCheck}
           tone={tone}
@@ -103,9 +103,9 @@ export default function ProjectBudgetTab({
           </div>
           <div className="flex items-center gap-3">
             <span className="text-xs text-[var(--md-on-surface-variant)] tabular-nums">
-              Đã dùng <strong>{usedPct.toFixed(1)}%</strong> ({formatCurrencyFull(approvedImportValue)}) · Còn lại{' '}
+              Đã dùng <strong>{usedPct.toFixed(1)}%</strong> ({formatCurrencyVnd(approvedImportValue)}) · Còn lại{' '}
               <strong className={isOverBudget ? 'text-[var(--md-error)]' : ''}>
-                {formatCurrencyFull(materialBudgetRemaining)}
+                {formatCurrencyVnd(materialBudgetRemaining)}
               </strong>
             </span>
             {onOpenEditBudget && (
@@ -180,13 +180,13 @@ export default function ProjectBudgetTab({
                   </div>
                 </td>
                 <td className="table-cell text-right font-mono font-medium tabular-nums">
-                  {formatCurrencyFull(materialBudget)}
+                  {formatCurrencyVnd(materialBudget)}
                 </td>
                 <td className="table-cell text-right font-mono tabular-nums text-[var(--md-on-surface)]">
-                  {formatCurrencyFull(approvedImportValue)}
+                  {formatCurrencyVnd(approvedImportValue)}
                 </td>
                 <td className={`table-cell text-right font-mono font-semibold tabular-nums ${isOverBudget ? 'text-[var(--md-error)]' : ''}`}>
-                  {formatCurrencyFull(materialBudgetRemaining)}
+                  {formatCurrencyVnd(materialBudgetRemaining)}
                 </td>
                 <td className="table-cell text-center whitespace-nowrap">
                   {budgetStatusBadge}

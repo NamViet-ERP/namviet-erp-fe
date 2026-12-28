@@ -45,6 +45,57 @@ export function fmtStockQtyOrDash(n: number) {
   return fmtStockQty(n);
 }
 
+export interface ProjectInventoryActivityFields {
+  actualInventoryQty: number;
+  actualImportQty?: number;
+  actualExportQty?: number;
+  plannedImportQty: number;
+  plannedExportQty: number;
+  pendingDefectQty: number;
+  estimatedQty?: number;
+  plannedPurchaseQty?: number;
+  issuedFromPoQty?: number;
+  issuedFromGeneralQty?: number;
+}
+
+/** Shows project stock rows that have warehouse stock/movements OR approved Dự toán / KHMH quantities. */
+export function hasProjectInventoryActivity(row: ProjectInventoryActivityFields): boolean {
+  return (
+    row.actualInventoryQty !== 0
+    || (row.actualImportQty ?? 0) !== 0
+    || (row.actualExportQty ?? 0) !== 0
+    || row.plannedImportQty !== 0
+    || row.plannedExportQty !== 0
+    || row.pendingDefectQty !== 0
+    || (row.estimatedQty ?? 0) !== 0
+    || (row.plannedPurchaseQty ?? 0) !== 0
+    || (row.issuedFromPoQty ?? 0) !== 0
+    || (row.issuedFromGeneralQty ?? 0) !== 0
+  );
+}
+
+export interface RemainingToImportInfo {
+  hasEstimate: boolean;
+  remaining: number;
+  overImported: number;
+}
+
+/** SL chưa nhập = SL dự toán - Nhập thực tế (clamped at 0; exposes over-import diff when Nhập thực tế > SL dự toán). */
+export function resolveRemainingToImport(row: {
+  estimatedQty?: number;
+  actualImportQty?: number;
+  remainingToImportQty?: number;
+}): RemainingToImportInfo {
+  const estimated = row.estimatedQty ?? 0;
+  if (estimated <= 0) {
+    return { hasEstimate: false, remaining: 0, overImported: 0 };
+  }
+  const actualImport = row.actualImportQty ?? 0;
+  const remaining = Math.max(0, row.remainingToImportQty ?? (estimated - actualImport));
+  const overImported = actualImport > estimated ? actualImport - estimated : 0;
+  return { hasEstimate: true, remaining, overImported };
+}
+
 /** Signed diff for stocktake: actual − system */
 export function computeStocktakeDiff(systemQty: number, actualQty: number) {
   return actualQty - systemQty;

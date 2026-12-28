@@ -224,6 +224,9 @@ const mockProjectInventory: WarehouseProjectInventoryApiDto[] = [
     pendingDefectQty: 0,
     issuedFromPoQty: 0,
     issuedFromGeneralQty: 0,
+    estimatedQty: 0,
+    plannedPurchaseQty: 0,
+    remainingToImportQty: 0,
   },
   {
     projectCode: 'DA-2026-RM2',
@@ -241,6 +244,9 @@ const mockProjectInventory: WarehouseProjectInventoryApiDto[] = [
     pendingDefectQty: 0,
     issuedFromPoQty: 0,
     issuedFromGeneralQty: 0,
+    estimatedQty: 0,
+    plannedPurchaseQty: 0,
+    remainingToImportQty: 0,
   },
 ];
 

@@ -143,6 +143,9 @@ const sampleInventory: WarehouseProjectInventoryApiDto[] = [
     pendingDefectQty: 0,
     issuedFromPoQty: 120,
     issuedFromGeneralQty: 60,
+    estimatedQty: 300,
+    plannedPurchaseQty: 280,
+    remainingToImportQty: 50,
   },
 ];
 
@@ -319,6 +322,7 @@ describe('OperationsProjectDetailPage', () => {
     await renderPage();
 
     expect(container.querySelector('.erp-page-shell--detail.operations-dashboard.ops-projects')).not.toBeNull();
+    expect(container.querySelector('.project-detail-stat-grid')?.className).toContain('erp-metrics-strip--mobile-1');
     expect(container.textContent).toContain('Dự án EPC');
     expect(container.textContent).toContain('Danh sách dự án');
     expect(container.textContent).toContain('Mã dự án: DA-RM2-01');
@@ -358,9 +362,86 @@ describe('OperationsProjectDetailPage', () => {
     });
     await waitFor(() => Boolean(container.textContent?.includes('VT-THEP-D16')));
     expect(container.textContent).toContain('Thép thanh vằn D16 CB400-V');
+    expect(container.textContent).not.toContain('Tồn tối thiểu');
+    expect(container.textContent).not.toContain('cập nhật tồn tối thiểu');
+    const stockHeaders = [...container.querySelectorAll('.erp-table-shell thead th')].map(
+      th => th.textContent?.trim(),
+    );
+    expect(stockHeaders).toEqual([
+      'Mã vật tư',
+      'Tên vật tư',
+      'Đơn vị tính',
+      'SL dự toán',
+      'SL KHMH',
+      'Nhập thực tế',
+      'SL chưa nhập',
+      'Xuất thực tế',
+      'Tồn thực tế',
+      'Nhập dự kiến',
+      'Xuất dự kiến',
+      'Tồn dự kiến',
+      'Từ PO / Kho TT',
+    ]);
     expect(container.querySelector('.erp-table-shell input')).toBeNull();
     const openWarehouseCtas = container.querySelectorAll('a[href="/warehouse/projects/DA-RM2-01"]');
     expect(openWarehouseCtas.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('shows unimported estimated/planned items and SL chưa nhập / vượt DT hints in Tồn kho công trình tab', async () => {
+    vi.mocked(projectsService.getInventory).mockResolvedValue([
+      ...sampleInventory,
+      {
+        projectCode: 'DA-RM2-01',
+        materialCode: 'VT-PLAN-002',
+        materialName: 'Bu lông neo M24',
+        unit: 'Bộ',
+        actualImportQty: 0,
+        actualExportQty: 0,
+        actualInventoryQty: 0,
+        plannedInventoryQty: 0,
+        reservedQty: 0,
+        minStockQty: 0,
+        plannedImportQty: 0,
+        plannedExportQty: 0,
+        pendingDefectQty: 0,
+        issuedFromPoQty: 0,
+        issuedFromGeneralQty: 0,
+        estimatedQty: 40,
+        plannedPurchaseQty: 35,
+        remainingToImportQty: 40,
+      },
+      {
+        projectCode: 'DA-RM2-01',
+        materialCode: 'VT-OVER-003',
+        materialName: 'Que hàn E7018',
+        unit: 'Kg',
+        actualImportQty: 18,
+        actualExportQty: 4,
+        actualInventoryQty: 14,
+        plannedInventoryQty: 14,
+        reservedQty: 0,
+        minStockQty: 0,
+        plannedImportQty: 0,
+        plannedExportQty: 0,
+        pendingDefectQty: 0,
+        issuedFromPoQty: 0,
+        issuedFromGeneralQty: 0,
+        estimatedQty: 12,
+        plannedPurchaseQty: 12,
+        remainingToImportQty: 0,
+      },
+    ]);
+
+    await renderPage('/operations/project-list/DA-RM2-01?tab=stock');
+    await waitFor(() => Boolean(container.textContent?.includes('VT-PLAN-002')));
+
+    const rows = [...container.querySelectorAll('.erp-table-shell tbody tr')];
+    expect(rows).toHaveLength(3);
+    const unimportedCells = [...rows[1].querySelectorAll('td')].map(td => td.textContent?.trim());
+    expect(unimportedCells.slice(0, 9)).toEqual(['VT-PLAN-002', 'Bu lông neo M24', 'Bộ', '40', '35', '—', '40', '—', '0']);
+    const overCells = [...rows[2].querySelectorAll('td')].map(td => td.textContent?.trim());
+    expect(overCells[6]).toContain('0');
+    expect(overCells[6]).toContain('+6 vượt DT');
   });
 
   it('opens directly on ?tab=budget and submits Sửa dự án modal via OperationsProjectFormModal', async () => {
