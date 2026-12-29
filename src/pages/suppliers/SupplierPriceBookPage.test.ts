@@ -7,6 +7,7 @@ import { suppliersMenu } from '../../constants/sidebarMenus';
 import { groupPermissionCatalog } from '../../lib/permissions/groupPermissionCatalog';
 import { getRequiredPermissionsForPath } from '../../lib/routePermissions';
 import { categoriesService } from '../../services/categoriesService';
+import { materialSortOrderService } from '../../services/materialSortOrderService';
 import { materialsService } from '../../services/materialsService';
 import { materialUnitsService } from '../../services/materialUnitsService';
 import {
@@ -82,6 +83,12 @@ vi.mock('../../services/materialsService', () => ({
 vi.mock('../../services/categoriesService', () => ({
   categoriesService: {
     getTree: vi.fn(),
+  },
+}));
+
+vi.mock('../../services/materialSortOrderService', () => ({
+  materialSortOrderService: {
+    get: vi.fn(),
   },
 }));
 
@@ -187,6 +194,11 @@ describe('SupplierPriceBookPage', () => {
       { id: 2, name: 'Kg', isActive: true, sortOrder: 2 } as never,
     ]);
     vi.mocked(categoriesService.getTree).mockResolvedValue([]);
+    vi.mocked(materialSortOrderService.get).mockResolvedValue({
+      rules: [],
+      updatedAt: null,
+      updatedBy: null,
+    });
     vi.mocked(supplierPriceBookService.history).mockResolvedValue([]);
     vi.mocked(supplierPriceBookService.list).mockResolvedValue(makeListResponse());
     vi.mocked(supplierPriceBookService.getLatestPurchase).mockResolvedValue({
@@ -692,5 +704,47 @@ describe('SupplierPriceBookPage', () => {
 
     expect(priceInput?.value).toContain('515');
     rectSpy.mockRestore();
+  });
+
+  it('sorts supplier price entries by global material prefix rules and natural code order', async () => {
+    vi.mocked(materialSortOrderService.get).mockResolvedValueOnce({
+      rules: [
+        { prefix: 'TH', label: 'Thép', sortOrder: 1, isActive: true },
+        { prefix: 'BAO-ONG', label: 'Bông ống', sortOrder: 2, isActive: true },
+        { prefix: 'PK', label: 'Phụ kiện', sortOrder: 3, isActive: true },
+      ],
+      updatedAt: null,
+      updatedBy: null,
+    });
+
+    const base = makeListResponse().items[0];
+    vi.mocked(supplierPriceBookService.list).mockResolvedValueOnce(
+      makeListResponse({
+        items: [
+          { ...base, id: 'p-pk', materialCode: 'PK0212', materialName: 'Co hàn', supplierName: 'NCC A' },
+          { ...base, id: 'p-dn100', materialCode: 'BAO-ONG-DN100', materialName: 'Bông ống DN100', supplierName: 'NCC A' },
+          { ...base, id: 'p-dn20', materialCode: 'BAO-ONG-DN20', materialName: 'Bông ống DN20', supplierName: 'NCC A' },
+          { ...base, id: 'p-th', materialCode: 'TH-I200', materialName: 'Thép I200', supplierName: 'NCC A' },
+        ],
+      }),
+    );
+
+    await renderPage();
+    await flush();
+
+    const byMaterialTab = [...container.querySelectorAll('[role="tab"]')].find(t =>
+      t.textContent?.includes('Theo Vật tư'),
+    ) as HTMLButtonElement | undefined;
+    expect(byMaterialTab).toBeDefined();
+
+    await act(async () => {
+      byMaterialTab!.click();
+    });
+    await flush();
+
+    const renderedCodes = [...container.querySelectorAll('tbody tr td:first-child .font-mono')].map(
+      el => el.textContent?.trim(),
+    );
+    expect(renderedCodes).toEqual(['TH-I200', 'BAO-ONG-DN20', 'BAO-ONG-DN100', 'PK0212']);
   });
 });

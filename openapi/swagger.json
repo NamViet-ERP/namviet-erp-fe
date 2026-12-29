@@ -7692,6 +7692,119 @@
         }
       }
     },
+    "/api/warehouse/settings/material-sort-order": {
+      "get": {
+        "tags": [
+          "MaterialSortOrder"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialSortOrderSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialSortOrderSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialSortOrderSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "MaterialSortOrder"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMaterialSortOrderRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMaterialSortOrderRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMaterialSortOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialSortOrderSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialSortOrderSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialSortOrderSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/warehouse/settings/material-sort-order/scan-prefixes": {
+      "get": {
+        "tags": [
+          "MaterialSortOrder"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MaterialSortOrderPrefixSuggestionDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MaterialSortOrderPrefixSuggestionDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MaterialSortOrderPrefixSuggestionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/material-units": {
       "get": {
         "tags": [
@@ -28551,6 +28664,87 @@
         },
         "additionalProperties": false
       },
+      "MaterialSortOrderPrefixSuggestionDto": {
+        "required": [
+          "alreadyConfigured",
+          "materialCount",
+          "prefix",
+          "sampleCodes"
+        ],
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "type": "string"
+          },
+          "materialCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sampleCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suggestedLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "alreadyConfigured": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MaterialSortOrderRuleDto": {
+        "required": [
+          "isActive",
+          "label",
+          "prefix",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MaterialSortOrderSettingsDto": {
+        "required": [
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaterialSortOrderRuleDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "MaterialUnitDto": {
         "required": [
           "id",
@@ -40199,6 +40393,21 @@
           "evaluation": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateMaterialSortOrderRequest": {
+        "required": [
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaterialSortOrderRuleDto"
+            }
           }
         },
         "additionalProperties": false

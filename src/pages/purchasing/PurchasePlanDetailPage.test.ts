@@ -793,6 +793,7 @@ describe('PurchasePlanDetailPage characterization', () => {
     expect(linesCard.textContent).toContain('Hiển thị 1 / 2 dòng');
     expect(linesCard.textContent).toContain('VT-ONG-D110');
     expect(linesCard.textContent).not.toContain('VT-THEP-I300');
+    expect(linesCard.querySelector('tbody tr td:first-child')?.textContent?.trim()).toBe('1');
 
     const clearBtn = findButtonByText(linesCard as HTMLElement, 'Xóa bộ lọc');
     await act(async () => {

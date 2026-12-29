@@ -18,6 +18,7 @@ const WMS_MATERIALS: PermissionKey[] = ['wms.materials.view:all'];
 const WMS_CATEGORIES: PermissionKey[] = ['wms.categories.view:all'];
 const WMS_UNITS: PermissionKey[] = ['wms.material_units.view:all'];
 const WMS_ORIGINS: PermissionKey[] = ['wms.material_origins.view:all', 'wms.materials.view:all'];
+const WMS_MATERIAL_SORT_ORDER: PermissionKey[] = ['wms.categories.view:all', 'wms.materials.view:all'];
 const SUPPLIERS: PermissionKey[] = ['purchasing.suppliers.view', 'wms.suppliers.view:all'];
 const CSKH: PermissionKey[] = ['cskh.dashboard.view'];
 const PUR_DASH: PermissionKey[] = ['purchasing.dashboard.view'];
@@ -62,6 +63,10 @@ export const ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   {
     match: p => p === '/operations/settings/material-origins' || p === '/warehouse/settings/material-origins',
     permissions: WMS_ORIGINS,
+  },
+  {
+    match: p => p === '/operations/settings/material-sort-order' || p === '/warehouse/settings/material-sort-order',
+    permissions: WMS_MATERIAL_SORT_ORDER,
   },
   { match: p => p === '/warehouse/import', permissions: ['wms.imports.view:all'] },
   { match: p => p === '/warehouse/export', permissions: ['wms.exports.view:all'] },

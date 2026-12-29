@@ -115,6 +115,10 @@ export const queryKeys = {
   materialBrands: {
     all: ['materialBrands'] as const,
   },
+  materialSortOrder: {
+    all: ['materialSortOrder'] as const,
+    scan: ['materialSortOrder', 'scan'] as const,
+  },
   projects: {
     all: ['projects'] as const,
     detail: (code: string) => ['projects', code] as const,

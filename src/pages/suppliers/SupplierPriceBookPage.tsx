@@ -33,6 +33,7 @@ import SelectField from '../../components/ui/SelectField';
 import TableSkeletonRows from '../../components/ui/TableSkeletonRows';
 import { showToast } from '../../components/ui/Toast';
 import { useCategoryTree } from '../../hooks/useCategories';
+import { useMaterialSortOrder } from '../../hooks/useMaterialSortOrder';
 import { useMaterials } from '../../hooks/useMaterials';
 import { usePermission } from '../../hooks/usePermission';
 import {
@@ -46,6 +47,7 @@ import { useSuppliers } from '../../hooks/useSuppliers';
 import { getInteractiveRowProps } from '../../lib/a11y/interactiveRow';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { resolveMediaUrl } from '../../lib/hrm/employeeApiMapper';
+import { createMaterialSortComparator } from '../../lib/wms/materialSortOrder';
 import { queryKeys } from '../../services/queryKeys';
 import { supplierPriceBookService, type SupplierPriceEntryDto } from '../../services/supplierPriceBookService';
 import type { DropdownItem } from '../../types';
@@ -104,13 +106,14 @@ export default function SupplierPriceBookPage() {
   const { data: suppliersPage } = useSuppliers({ all: true });
   const { data: materialsPage } = useMaterials({ all: true, status: 'active' });
   const { data: categories = [] } = useCategoryTree();
+  const { data: sortSettings } = useMaterialSortOrder();
 
   const approveMutation = useApproveSupplierPriceEntry();
   const deactivateMutation = useDeactivateSupplierPriceEntry();
   const deleteMutation = useDeleteSupplierPriceEntry();
 
-  const suppliers = suppliersPage?.items ?? [];
-  const materials = materialsPage?.items ?? [];
+  const suppliers = useMemo(() => suppliersPage?.items ?? [], [suppliersPage?.items]);
+  const materials = useMemo(() => materialsPage?.items ?? [], [materialsPage?.items]);
 
   const materialImageMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -145,7 +148,7 @@ export default function SupplierPriceBookPage() {
     [categories],
   );
 
-  const items = listQuery.data?.items ?? [];
+  const items = useMemo(() => listQuery.data?.items ?? [], [listQuery.data?.items]);
   const summary = listQuery.data?.summary ?? {
     total: 0,
     active: 0,
@@ -155,6 +158,11 @@ export default function SupplierPriceBookPage() {
     expired: 0,
   };
 
+  const materialComparator = useMemo(
+    () => createMaterialSortComparator(sortSettings?.rules ?? []),
+    [sortSettings?.rules],
+  );
+
   const sortedItems = useMemo(() => {
     const copy = [...items];
     if (viewMode === 'by-supplier') {
@@ -163,17 +171,17 @@ export default function SupplierPriceBookPage() {
         const sb = b.supplierName || '\uffffTham chiếu chung';
         const cmp = sa.localeCompare(sb, 'vi');
         if (cmp !== 0) return cmp;
-        return a.materialCode.localeCompare(b.materialCode, 'vi');
+        return materialComparator(a.materialCode, b.materialCode);
       });
     } else {
       copy.sort((a, b) => {
-        const cmp = a.materialCode.localeCompare(b.materialCode, 'vi');
+        const cmp = materialComparator(a.materialCode, b.materialCode);
         if (cmp !== 0) return cmp;
         return a.unitPrice - b.unitPrice;
       });
     }
     return copy;
-  }, [items, viewMode]);
+  }, [items, viewMode, materialComparator]);
 
   const handleSupplierFilterChange = (val: string) => {
     setSupplierFilter(val);

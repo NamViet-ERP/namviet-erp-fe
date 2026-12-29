@@ -6723,6 +6723,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/warehouse/settings/material-sort-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MaterialSortOrderSettingsDto"];
+                        "application/json": components["schemas"]["MaterialSortOrderSettingsDto"];
+                        "text/json": components["schemas"]["MaterialSortOrderSettingsDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateMaterialSortOrderRequest"];
+                    "text/json": components["schemas"]["UpdateMaterialSortOrderRequest"];
+                    "application/*+json": components["schemas"]["UpdateMaterialSortOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MaterialSortOrderSettingsDto"];
+                        "application/json": components["schemas"]["MaterialSortOrderSettingsDto"];
+                        "text/json": components["schemas"]["MaterialSortOrderSettingsDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/settings/material-sort-order/scan-prefixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MaterialSortOrderPrefixSuggestionDto"][];
+                        "application/json": components["schemas"]["MaterialSortOrderPrefixSuggestionDto"][];
+                        "text/json": components["schemas"]["MaterialSortOrderPrefixSuggestionDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/material-units": {
         parameters: {
             query?: never;
@@ -20856,6 +20957,27 @@ export interface components {
             sortOrder: number;
             isActive: boolean;
         };
+        MaterialSortOrderPrefixSuggestionDto: {
+            prefix: string;
+            /** Format: int32 */
+            materialCount: number;
+            sampleCodes: string[];
+            suggestedLabel?: string | null;
+            alreadyConfigured: boolean;
+        };
+        MaterialSortOrderRuleDto: {
+            prefix: string;
+            label: string;
+            /** Format: int32 */
+            sortOrder: number;
+            isActive: boolean;
+        };
+        MaterialSortOrderSettingsDto: {
+            rules: components["schemas"]["MaterialSortOrderRuleDto"][];
+            /** Format: date-time */
+            updatedAt?: string | null;
+            updatedBy?: string | null;
+        };
         MaterialUnitDto: {
             /** Format: int32 */
             id: number;
@@ -24399,6 +24521,9 @@ export interface components {
         };
         UpdateImportReceiptEvaluationRequest: {
             evaluation?: string | null;
+        };
+        UpdateMaterialSortOrderRequest: {
+            rules: components["schemas"]["MaterialSortOrderRuleDto"][];
         };
         UpdatePoInstallmentSettingsRequest: {
             /** Format: int32 */

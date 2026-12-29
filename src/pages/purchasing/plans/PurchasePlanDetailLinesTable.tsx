@@ -260,7 +260,7 @@ export default function PurchasePlanDetailLinesTable({
             : undefined;
           return (
           <tr key={line.id}>
-            <td className="pur-erp__td-num">{line.lineNo || (currentPage - 1) * pageSize + idx + 1}</td>
+            <td className="pur-erp__td-num">{(currentPage - 1) * pageSize + idx + 1}</td>
             <td>{line.systemName || '—'}</td>
             <td>{line.category || '—'}</td>
             <td>{line.materialGroup || '—'}</td>

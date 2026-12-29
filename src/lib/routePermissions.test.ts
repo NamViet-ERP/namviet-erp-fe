@@ -33,6 +33,15 @@ describe('routePermissions', () => {
         kind: 'permissions',
         permissions: expectedOrigins,
       });
+      const expectedSortOrder = ['wms.categories.view:all', 'wms.materials.view:all'];
+      expect(getRouteAccess('/operations/settings/material-sort-order')).toEqual({
+        kind: 'permissions',
+        permissions: expectedSortOrder,
+      });
+      expect(getRouteAccess('/warehouse/settings/material-sort-order')).toEqual({
+        kind: 'permissions',
+        permissions: expectedSortOrder,
+      });
       expect(getRouteAccess('/purchasing/price-history')).toEqual({
         kind: 'permissions',
         permissions: ['purchasing.pricebook.view'],
