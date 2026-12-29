@@ -298,7 +298,7 @@
     width: 100%;
     min-width: 0;
   }
-  .export-return-list-table :is(th, td):nth-child(1) { width: 9rem; }
+  .export-return-list-table :is(th, td):nth-child(1) { width: 10.25rem; }
   .export-return-list-table :is(th, td):nth-child(2) { width: 9rem; }
   .export-return-list-table :is(th, td):nth-child(3) {
     min-width: 12rem;

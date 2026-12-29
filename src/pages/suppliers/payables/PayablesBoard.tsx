@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
+import ApprovalActorBlock from '../../../components/shared/ApprovalActorBlock';
 import SectionCard from '../../../components/ui/SectionCard';
-import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import type { SupplierPayableLineApiDto } from '../../../types/api/purchasingApi';
 import {
   lineStatusClass,
@@ -10,16 +10,15 @@ import {
 } from './payablesUtils';
 
 export function LineStatusBadge({ line }: { line: SupplierPayableLineApiDto }) {
-  const paidTime = line.lineStatus === 'paid' ? formatDateTimeVi(line.paidAt ?? undefined) : undefined;
-  const paidBy = line.lineStatus === 'paid' ? (line.paidByName?.trim() || '') : '';
   return (
-    <div className="pur-plan-status-cell">
+    <div className="nv-approval-cell nv-approval-cell--center">
       <span className={lineStatusClass(line)}>{lineStatusLabel(line)}</span>
-      {paidTime || paidBy ? (
-        <div className="pur-plan-status-meta">
-          {paidTime ? <div className="tabular-nums">{paidTime}</div> : null}
-          {paidBy ? <div className="pur-plan-status-meta__name" title={paidBy}>{paidBy}</div> : null}
-        </div>
+      {line.lineStatus === 'paid' ? (
+        <ApprovalActorBlock
+          name={line.paidByName}
+          at={line.paidAt}
+          align="center"
+        />
       ) : null}
     </div>
   );

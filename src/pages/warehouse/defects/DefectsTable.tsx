@@ -75,7 +75,7 @@ export default function DefectsTable({
               <VoucherCodeCell
                 code={row.ticketCode}
                 voucher={{ createdAt: row.createdAt, createdBy: row.createdByName }}
-                showCreator
+                align="center"
                 onCodeClick={() => onOpenDetail(row)}
               />
             </td>

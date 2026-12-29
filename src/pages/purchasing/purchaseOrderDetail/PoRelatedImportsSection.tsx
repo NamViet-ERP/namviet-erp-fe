@@ -152,14 +152,15 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
                       <VoucherCodeCell
                         code={isDirect && imp.linkedTicketCode ? imp.linkedTicketCode : imp.voucherCode}
                         voucher={imp}
-                        showCreator
+                        subline={
+                          isDirect && imp.linkedTicketCode ? (
+                            <span className="text-[length:var(--fs-micro)] text-[var(--md-on-surface-variant)]">
+                              Nhận hàng {imp.voucherCode}
+                            </span>
+                          ) : undefined
+                        }
                         onCodeClick={() => flow.openDetail(imp)}
                       />
-                      {isDirect && imp.linkedTicketCode ? (
-                        <span className="block font-normal text-[length:var(--fs-micro)] text-[var(--md-on-surface-variant)]">
-                          Nhận hàng {imp.voucherCode}
-                        </span>
-                      ) : null}
                     </td>
                     <td className="table-cell">
                       {imp.project || (order?.targetScope === 'factory' ? FACTORY_WAREHOUSE_FULL_LABEL : '—')}

@@ -302,6 +302,8 @@ describe('TransferListPageApi characterization', () => {
     await renderPage();
 
     expect(container.querySelectorAll('tbody tr').length).toBe(3);
+    expect(container.querySelector('tbody tr .nv-code-cell .nv-code-cell__creator')?.textContent).toBe('Nguyễn Hoàng Nam');
+    expect(container.querySelector('tbody tr:nth-child(3) .nv-approval-actor__avatar')?.textContent).toBe('PA');
 
     await act(async () => {
       clickTab('Chuyển sang Kho dự án khác');

@@ -370,6 +370,9 @@ describe('PurchaseEstimateProcurementPage characterization', () => {
 
     expect(container.textContent).toContain('DT-2026-018');
     const firstCodeCell = container.querySelector('tbody tr td:first-child');
+    expect(firstCodeCell?.querySelector('.nv-code-cell')).not.toBeNull();
+    expect(firstCodeCell?.querySelector('.nv-code-cell__creator')?.textContent).toBe('Nguyễn Thị Mai Anh');
+    expect(firstCodeCell?.querySelector('.nv-code-cell__time')?.textContent).toBeTruthy();
     expect(firstCodeCell?.textContent).toContain('DT-2026-018');
     expect(firstCodeCell?.textContent).toContain('Nguyễn Thị Mai Anh');
     expect(firstCodeCell?.querySelector('[title="Nguyễn Thị Mai Anh"]')).not.toBeNull();

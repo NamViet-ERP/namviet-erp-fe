@@ -4,8 +4,9 @@ import Button from '../../../components/ui/Button';
 import EntityCodeLink from '../../../components/ui/EntityCodeLink';
 import Pagination from '../../../components/ui/Pagination';
 import TableShell from '../../../components/ui/TableShell';
+import VoucherCodeCell from '../../../components/warehouse/VoucherCodeCell';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
-import { formatDateCell, formatDateTimeVi } from '../../../lib/hrm/formatters';
+import { formatDateCell } from '../../../lib/hrm/formatters';
 import type { PurchaseContractApiDto } from '../../../types/api/purchasingApi';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import { contractStatusLabel, contractStatusTone } from './usePurchaseContractsController';
@@ -57,32 +58,20 @@ export default function PurchaseContractsTable({
         </tr>
       )}
     >
-      {items.map(row => {
-        const createdLabel = formatDateTimeVi(row.createdAt);
-        const creator = row.createdByName?.trim();
-        return (
-          <tr
-            key={row.id}
-            className="table-row wms-inventory-row--interactive cursor-pointer"
-            onClick={() => onOpenEdit(row)}
-            {...getInteractiveRowProps(() => onOpenEdit(row), `Xem hợp đồng ${row.code}`)}
-          >
-            <td className="table-cell pur-contracts-col-code">
-              <EntityCodeLink code={row.code} onClick={() => onOpenEdit(row)} />
-              {createdLabel ? (
-                <div className="text-[length:var(--fs-micro)] leading-snug text-[var(--md-on-surface-variant)] tabular-nums mt-0.5 whitespace-nowrap">
-                  {createdLabel}
-                </div>
-              ) : null}
-              {creator && creator !== 'USER' ? (
-                <div
-                  className="text-[length:var(--fs-micro)] leading-snug text-[var(--md-on-surface-variant)] truncate max-w-[9rem] mt-0.5"
-                  title={creator}
-                >
-                  {creator}
-                </div>
-              ) : null}
-            </td>
+      {items.map(row => (
+        <tr
+          key={row.id}
+          className="table-row wms-inventory-row--interactive cursor-pointer"
+          onClick={() => onOpenEdit(row)}
+          {...getInteractiveRowProps(() => onOpenEdit(row), `Xem hợp đồng ${row.code}`)}
+        >
+          <td className="table-cell pur-contracts-col-code">
+            <VoucherCodeCell
+              code={row.code}
+              voucher={{ createdAt: row.createdAt, createdBy: row.createdByName }}
+              onCodeClick={() => onOpenEdit(row)}
+            />
+          </td>
           <td className="table-cell font-semibold pur-contracts-col-no">{row.contractNo}</td>
           <td className="table-cell">{row.title}</td>
           <td className="table-cell">{row.supplierName || '—'}</td>
@@ -118,24 +107,23 @@ export default function PurchaseContractsTable({
               ) : null}
             </div>
           </td>
-            <td className="table-cell text-center table-sticky-col-end" onClick={e => e.stopPropagation()}>
-              {row.hasFile ? (
-                <Button
-                  type="button"
-                  variant="text"
-                  size="sm"
-                  leftIcon={Download}
-                  title={`Tải ${row.fileName || 'file đính kèm'}`}
-                  aria-label={`Tải ${row.fileName || 'file đính kèm'}`}
-                  onClick={() => { void onDownload(row); }}
-                />
-              ) : (
-                <span className="text-[var(--md-on-surface-variant)] text-xs">—</span>
-              )}
-            </td>
-          </tr>
-        );
-      })}
+          <td className="table-cell text-center table-sticky-col-end" onClick={e => e.stopPropagation()}>
+            {row.hasFile ? (
+              <Button
+                type="button"
+                variant="text"
+                size="sm"
+                leftIcon={Download}
+                title={`Tải ${row.fileName || 'file đính kèm'}`}
+                aria-label={`Tải ${row.fileName || 'file đính kèm'}`}
+                onClick={() => { void onDownload(row); }}
+              />
+            ) : (
+              <span className="text-[var(--md-on-surface-variant)] text-xs">—</span>
+            )}
+          </td>
+        </tr>
+      ))}
     </TableShell>
   );
 }

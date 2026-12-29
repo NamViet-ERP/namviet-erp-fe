@@ -300,6 +300,8 @@ describe('SupplierPayablesPage characterization', () => {
     expect(linesWrap?.textContent).toContain('DNTT-2026-021 - đợt 2');
     expect(linesWrap?.textContent).toContain('Đã TT đủ');
     expect(linesWrap?.textContent).toContain('Trần Thị Thu Hà');
+    expect(linesWrap?.querySelector('.nv-approval-actor__avatar')?.textContent).toBe('TH');
+    expect(linesWrap?.querySelector('.nv-approval-actor__time')?.textContent).toBeTruthy();
     expect(
       linesWrap?.querySelector('.hrm-table-col-actions a[href="/purchasing/orders/PO-2026-077"]')?.textContent,
     ).toContain('Xem PO');

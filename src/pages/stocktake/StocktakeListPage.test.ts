@@ -373,9 +373,20 @@ describe('StocktakeListPage characterization', () => {
       'Đã hủy1',
     ]);
 
+    const headers = [...container.querySelectorAll('thead th')].map(th => th.textContent?.trim());
+    expect(headers).not.toContain('Ngày chứng từ');
+    expect(headers).not.toContain('Người tạo');
+    expect(headers[0]).toBe('Mã chứng từ');
+    expect(container.querySelector('.table-user-avatar')).toBeNull();
+
     const rows = [...container.querySelectorAll('tbody tr')];
     expect(rows).toHaveLength(3);
 
+    const firstCodeCell = rows[0].querySelector('td:first-child .nv-code-cell');
+    expect(firstCodeCell).not.toBeNull();
+    expect(firstCodeCell?.querySelector('.nv-approval-actor__avatar')).toBeNull();
+    expect(firstCodeCell?.querySelector('.nv-code-cell__creator')?.textContent).toBe('Nguyễn Văn Hùng');
+    expect(firstCodeCell?.querySelector('.nv-code-cell__time')?.textContent).toContain('15/11/2026');
     expect(rows[0].textContent).toContain('KK-2026-001');
     expect(rows[0].textContent).toContain('Dự án Cầu Rạch Miễu 2');
     expect(rows[0].textContent).toContain('Đóng băng');

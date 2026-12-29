@@ -8,7 +8,6 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Dropdown from '../../components/ui/Dropdown';
-import EntityCodeLink from '../../components/ui/EntityCodeLink';
 import FilterToolbar from '../../components/ui/FilterToolbar';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
@@ -16,6 +15,7 @@ import SectionCard from '../../components/ui/SectionCard';
 import StatusBadge from '../../components/ui/StatusBadge';
 import TableShell from '../../components/ui/TableShell';
 import { showToast } from '../../components/ui/Toast';
+import VoucherCodeCell from '../../components/warehouse/VoucherCodeCell';
 import { useIsAdmin } from '../../hooks/useIsAdmin';
 import { useMaterials } from '../../hooks/useMaterials';
 import { useProjects } from '../../hooks/useProjects';
@@ -104,7 +104,8 @@ export default function StocktakeListPage() {
       openDetailRef.current(match);
       const state = location.state as Record<string, unknown> | null;
       if (state && 'openVoucherCode' in state) {
-        const { openVoucherCode: _ignored, ...rest } = state;
+        const rest = { ...state };
+        delete rest.openVoucherCode;
         navigate(location.pathname + location.search, {
           replace: true,
           state: Object.keys(rest).length > 0 ? rest : null,
@@ -246,7 +247,7 @@ export default function StocktakeListPage() {
         <TableShell
           stickyPageHeader
           flushTop
-          colSpan={9}
+          colSpan={7}
           loading={isLoading}
           error={isError ? getApiErrorMessage(error, UI_ERROR.loadStocktakes) : null}
           isEmpty={paginated.length === 0}
@@ -265,9 +266,7 @@ export default function StocktakeListPage() {
           }
           header={
             <tr>
-              <th className="table-header-cell">Ngày chứng từ</th>
               <th className="table-header-cell">Mã chứng từ</th>
-              <th className="table-header-cell">Người tạo</th>
               <th className="table-header-cell">Trạng thái</th>
               <th className="table-header-cell">Kho dự án</th>
               <th className="table-header-cell">Tình trạng</th>
@@ -284,15 +283,13 @@ export default function StocktakeListPage() {
               onClick={() => openDetail(st)}
               {...getInteractiveRowProps(() => openDetail(st), `Xem phiếu kiểm kê ${st.voucherCode}`)}
             >
-              <td className="table-cell">{st.date}</td>
-              <td className="table-cell"><EntityCodeLink code={st.voucherCode} onClick={() => openDetail(st)} /></td>
               <td className="table-cell">
-                <div className="flex items-center gap-2">
-                  <div className="table-user-avatar">
-                    <span>{st.createdBy.split(' ').map(w => w[0]).join('').slice(0, 2)}</span>
-                  </div>
-                  <span>{st.createdBy}</span>
-                </div>
+                <VoucherCodeCell
+                  code={st.voucherCode}
+                  voucher={{ createdBy: st.createdBy, date: st.date }}
+                  fallbackTimeLabel={st.date}
+                  onCodeClick={() => openDetail(st)}
+                />
               </td>
               <td className="table-cell"><Badge status={st.status} /></td>
               <td className="table-cell font-medium">

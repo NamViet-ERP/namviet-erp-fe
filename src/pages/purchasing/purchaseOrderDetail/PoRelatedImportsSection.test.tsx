@@ -211,8 +211,9 @@ describe('PoRelatedImportsSection', () => {
     expect(row2Defect?.textContent).toContain('Hàng lỗi 3');
     expect(row2Defect?.textContent).toContain('PL-2026-009');
 
-    // Row 3: both rendered independently in separate blocks + creator name shown
+    // Row 3: both rendered independently in separate blocks + creator name & approver avatar shown
     expect(rows[0].textContent).toContain('Nguyễn Văn Thành');
+    expect(rows[0].querySelector('.nv-approval-actor__avatar')?.textContent).toBe('TQ');
     const row3Shortage = rows[2].querySelector('[data-testid="po-import-shortage"]');
     const row3Defect = rows[2].querySelector('[data-testid="po-import-defect"]');
     expect(row3Shortage).not.toBeNull();
@@ -224,7 +225,7 @@ describe('PoRelatedImportsSection', () => {
     expect(row3Defect?.textContent).not.toContain('Thiếu');
   });
 
-  it('displays creator name and linked voucher subtitle on direct dispatch rows', async () => {
+  it('displays creator name and linked voucher subtitle in exact order inside VoucherCodeCell on direct dispatch rows', async () => {
     relatedImportsRef.current = [
       buildImport({
         id: 'imp-direct-1',
@@ -247,8 +248,14 @@ describe('PoRelatedImportsSection', () => {
 
     const row = container.querySelector('tbody tr');
     expect(row).not.toBeNull();
-    expect(row?.textContent).toContain('XK-2026-099');
-    expect(row?.textContent).toContain('Lê Thị Thu Hà');
-    expect(row?.textContent).toContain('Nhận hàng NK-2026-099');
+    const codeCell = row?.querySelector('td:first-child .nv-code-cell');
+    expect(codeCell).not.toBeNull();
+    expect(codeCell?.querySelector('.nv-approval-actor__avatar')).toBeNull();
+    const cellText = codeCell?.textContent ?? '';
+    expect(cellText).toContain('XK-2026-099');
+    expect(cellText).toContain('Nhận hàng NK-2026-099');
+    expect(cellText).toContain('Lê Thị Thu Hà');
+    expect(cellText.indexOf('Nhận hàng NK-2026-099')).toBeGreaterThan(cellText.indexOf('XK-2026-099'));
+    expect(cellText.indexOf('Lê Thị Thu Hà')).toBeGreaterThan(cellText.indexOf('Nhận hàng NK-2026-099'));
   });
 });

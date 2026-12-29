@@ -58,10 +58,15 @@ describe('DefectsTable creator visibility', () => {
 
     const firstRow = container.querySelector('tbody tr') as HTMLTableRowElement;
     expect(firstRow).not.toBeNull();
+    const codeCell = firstRow.querySelector('.nv-code-cell.nv-code-cell--center');
+    expect(codeCell).not.toBeNull();
     expect(firstRow.textContent).toContain('HL-2026-014');
     expect(firstRow.textContent).toContain('Phạm Thị Thu Trang');
     const creatorEl = firstRow.querySelector('[title="Phạm Thị Thu Trang"]');
     expect(creatorEl).not.toBeNull();
+    expect(firstRow.querySelector('.nv-approval-cell.nv-approval-cell--center')).not.toBeNull();
+    expect(firstRow.querySelector('.nv-approval-actor__avatar')?.textContent).toBe('TQ');
+    expect(firstRow.textContent).toContain('Trần Minh Quang');
 
     const codeLink = firstRow.querySelector('button.entity-code-link') as HTMLButtonElement;
     expect(codeLink).not.toBeNull();
@@ -69,5 +74,44 @@ describe('DefectsTable creator visibility', () => {
       codeLink.click();
     });
     expect(onOpenDetail).toHaveBeenCalledWith(rows[0]);
+  });
+
+  it('renders processedByName & processedAt via ApprovalActorBlock when processingPhase is processed', async () => {
+    const rows: PurchaseDefectApiDto[] = [
+      {
+        id: 'def-2',
+        ticketCode: 'HL-2026-020',
+        sourceType: 'stock',
+        planCode: 'KHMH-2026-020',
+        projectCode: 'DA-CRM2',
+        status: 'approved',
+        processingPhase: 'processed',
+        createdByName: 'Phạm Thị Thu Trang',
+        createdAt: '2026-12-10T08:15:00Z',
+        approvedByName: 'Trần Minh Quang',
+        approvedAt: '2026-12-10T09:00:00Z',
+        processedByName: 'Lê Hoàng Nam',
+        processedAt: '2026-12-11T14:20:00Z',
+        items: [],
+        attachments: [],
+      },
+    ];
+
+    await act(async () => {
+      root.render(
+        createElement(DefectsTable, {
+          isLoading: false,
+          rows,
+          buildRowActions: () => [],
+          onOpenDetail: vi.fn(),
+        }),
+      );
+    });
+
+    const firstRow = container.querySelector('tbody tr') as HTMLTableRowElement;
+    expect(firstRow.textContent).toContain('Đã xử lý');
+    expect(firstRow.querySelector('.nv-approval-actor__avatar')?.textContent).toBe('LN');
+    expect(firstRow.textContent).toContain('Lê Hoàng Nam');
+    expect(firstRow.querySelector('.nv-approval-actor__time')?.textContent).toBeTruthy();
   });
 });

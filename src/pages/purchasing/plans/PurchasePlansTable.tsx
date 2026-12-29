@@ -12,20 +12,19 @@ import {
   Undo2,
   XCircle,
 } from 'lucide-react';
+import ApprovalActorBlock from '../../../components/shared/ApprovalActorBlock';
 import Button from '../../../components/ui/Button';
 import Dropdown from '../../../components/ui/Dropdown';
-import EntityCodeLink from '../../../components/ui/EntityCodeLink';
 import Pagination from '../../../components/ui/Pagination';
 import TableShell from '../../../components/ui/TableShell';
+import VoucherCodeCell from '../../../components/warehouse/VoucherCodeCell';
 import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
-import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import { FACTORY_WAREHOUSE_LABEL } from '../../../lib/wms/stockTerminology';
 import type { DropdownItem } from '../../../types';
 import type { PurchasePlanApiDto } from '../../../types/api/purchasingApi';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import {
-  planApprovalMeta,
   planStatusBadgeClass,
   planStatusLabel,
 } from './planStatusHelpers';
@@ -91,7 +90,7 @@ export default function PurchasePlansTable({
     <TableShell
       stickyPageHeader
       tableClassName="pur-erp__table pur-erp__table--plans-list"
-      colSpan={10}
+      colSpan={9}
       loading={isLoading}
       skeletonRows={8}
       error={errorMessage}
@@ -105,7 +104,6 @@ export default function PurchasePlansTable({
       pagination={pagination}
       header={(
         <tr>
-          <th>Ngày tạo</th>
           <th>{codeLabel}</th>
           <th>Dự án</th>
           <th className="pur-erp__th-num">Dự toán</th>
@@ -125,8 +123,6 @@ export default function PurchasePlansTable({
         const isApproved = row.status === 'approved' || row.status === 'active';
         const isRejected = row.status === 'rejected';
         const isClosed = row.status === 'closed';
-        const approvalMeta = planApprovalMeta(row);
-        const creator = row.createdByName?.trim();
 
         const actionItems: DropdownItem[] = [
           {
@@ -179,41 +175,31 @@ export default function PurchasePlansTable({
             onClick={() => onNavigateDetail(row.code)}
             {...getInteractiveRowProps(() => onNavigateDetail(row.code), `Xem chi tiết ${row.code}`)}
           >
-            <td className="tabular-nums">
-              <div>{formatDateTimeVi(row.createdAt) ?? '-'}</div>
-              {creator && creator !== 'USER' ? (
-                <div
-                  className="text-[length:var(--fs-micro)] leading-snug text-[var(--md-on-surface-variant)] truncate max-w-[10rem] mt-0.5"
-                  title={creator}
-                >
-                  {creator}
-                </div>
-              ) : null}
-            </td>
             <td className="pur-erp__td-code" onClick={e => e.stopPropagation()}>
-              <div className="pur-plan-code-cell">
-                <div className="pur-plan-code-cell__main">
-                  <EntityCodeLink
-                    code={row.code}
-                    to={`${detailBase}/${encodeURIComponent(row.code)}`}
-                  />
-                  {(row.revisionCount ?? 1) > 1 || (row.revisionNumber ?? 1) > 1 ? (
+              <VoucherCodeCell
+                code={row.code}
+                to={`${detailBase}/${encodeURIComponent(row.code)}`}
+                voucher={{ createdAt: row.createdAt, createdBy: row.createdByName }}
+                codeBadge={
+                  (row.revisionCount ?? 1) > 1 || (row.revisionNumber ?? 1) > 1 ? (
                     <span className="pur-plan-code-cell__ver">
                       {`v${row.revisionNumber ?? 1}`}
                       {(row.revisionCount ?? 1) > 1 ? ` (${row.revisionCount} phiên bản)` : ''}
                     </span>
-                  ) : null}
-                </div>
-                {row.pendingRevisionCode && row.pendingRevisionCode !== row.code ? (
-                  <Link
-                    to={`${detailBase}/${encodeURIComponent(row.pendingRevisionCode)}`}
-                    onClick={e => e.stopPropagation()}
-                    className="pur-plan-code-cell__pending"
-                  >
-                    {`Có bản sửa: ${row.pendingRevisionCode}`}
-                  </Link>
-                ) : null}
-              </div>
+                  ) : undefined
+                }
+                subline={
+                  row.pendingRevisionCode && row.pendingRevisionCode !== row.code ? (
+                    <Link
+                      to={`${detailBase}/${encodeURIComponent(row.pendingRevisionCode)}`}
+                      onClick={e => e.stopPropagation()}
+                      className="pur-plan-code-cell__pending"
+                    >
+                      {`Có bản sửa: ${row.pendingRevisionCode}`}
+                    </Link>
+                  ) : undefined
+                }
+              />
             </td>
             <td className="pur-erp__td-project">
               {row.targetScope === 'factory'
@@ -225,40 +211,24 @@ export default function PurchasePlansTable({
             <td className="pur-erp__td-num">{formatCurrencyFull(row.purchaseTotal)}</td>
             <td className="pur-erp__td-num">{formatCurrencyFull(row.paidTotal)}</td>
             <td className="pur-erp__td-status">
-              <div className="pur-plan-status-cell">
+              <div className="nv-approval-cell nv-approval-cell--center">
                 <span className={`pur-plan-status ${planStatusBadgeClass(row.status)}`}>
                   {planStatusLabel(row.status)}
                 </span>
-                {approvalMeta ? (
-                  <div className="pur-plan-status-meta">
-                    {approvalMeta.l1Approver || approvalMeta.l1ApprovedTime ? (
-                      <div className="pur-plan-status-meta__item">
-                        {approvalMeta.l1Approver ? (
-                          <div className="pur-plan-status-meta__name" title={`C1: ${approvalMeta.l1Approver}`}>
-                            {`C1: ${approvalMeta.l1Approver}`}
-                          </div>
-                        ) : null}
-                        {approvalMeta.l1ApprovedTime ? (
-                          <div className="tabular-nums">{approvalMeta.l1ApprovedTime}</div>
-                        ) : null}
-                      </div>
-                    ) : null}
-                    {approvalMeta.l2Approver || approvalMeta.l2ApprovedTime ? (
-                      <div className="pur-plan-status-meta__item">
-                        {approvalMeta.l2Approver ? (
-                          <div className="pur-plan-status-meta__name" title={`C2: ${approvalMeta.l2Approver}`}>
-                            {`C2: ${approvalMeta.l2Approver}`}
-                          </div>
-                        ) : null}
-                        {approvalMeta.l2ApprovedTime ? (
-                          <div className="tabular-nums">{approvalMeta.l2ApprovedTime}</div>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
+                <ApprovalActorBlock
+                  levelLabel="Cấp 1"
+                  name={row.l1ApprovedByName}
+                  at={row.l1ApprovedAt}
+                />
+                <ApprovalActorBlock
+                  levelLabel="Cấp 2"
+                  name={row.l2ApprovedByName}
+                  at={row.l2ApprovedAt}
+                />
                 {isRejected && row.rejectReason ? (
-                  <div className="pur-erp__muted text-xs mt-1">{row.rejectReason}</div>
+                  <span className="nv-approval-actor__time" title={row.rejectReason}>
+                    {row.rejectReason}
+                  </span>
                 ) : null}
               </div>
             </td>

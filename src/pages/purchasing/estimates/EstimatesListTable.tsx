@@ -1,7 +1,7 @@
 import Dropdown from '../../../components/ui/Dropdown';
 import TableShell from '../../../components/ui/TableShell';
+import VoucherCodeCell from '../../../components/warehouse/VoucherCodeCell';
 import type { ListPageSize } from '../../../constants/pagination';
-import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import { estimateStatusBadge, estimateStatusLabel } from '../../../lib/purchaseEstimateStatus';
 import type { DropdownItem } from '../../../types';
 import type { PurchaseEstimateListItemApiDto } from '../../../types/api/purchasingApi';
@@ -63,44 +63,30 @@ export default function EstimatesListTable({
         </tr>
       )}
     >
-      {items.map(row => {
-        const createdLabel = formatDateTimeVi(row.createdAt);
-        const creator = row.createdByName?.trim();
-        return (
-          <tr key={row.id} className="table-row">
-            <td className="table-cell">
-              <div className="font-mono whitespace-nowrap">{row.code}</div>
-              {createdLabel ? (
-                <div className="text-[length:var(--fs-micro)] leading-snug text-[var(--md-on-surface-variant)] tabular-nums mt-0.5 whitespace-nowrap">
-                  {createdLabel}
-                </div>
-              ) : null}
-              {creator && creator !== 'USER' ? (
-                <div
-                  className="text-[length:var(--fs-micro)] leading-snug text-[var(--md-on-surface-variant)] truncate max-w-[10rem] mt-0.5"
-                  title={creator}
-                >
-                  {creator}
-                </div>
-              ) : null}
-            </td>
-            <td className="table-cell">
-              <div className="font-medium">{row.title}</div>
-              <div className="text-[var(--md-on-surface-variant)]">{row.projectCode}</div>
-            </td>
-            <td className="table-cell tabular-nums">{row.filledLineCount}/{row.lineCount}</td>
-            <td className="table-cell">
-              <span className={`badge ${estimateStatusBadge(row.status)}`}>
-                {estimateStatusLabel(row.status)}
-              </span>
-            </td>
-            <td className="table-cell">Ver {row.currentVersion}</td>
-            <td className="table-cell hrm-table-col-actions table-sticky-col-end">
-              <Dropdown trigger="Tác vụ" items={getRowActions(row)} />
-            </td>
-          </tr>
-        );
-      })}
+      {items.map(row => (
+        <tr key={row.id} className="table-row">
+          <td className="table-cell">
+            <VoucherCodeCell
+              code={row.code}
+              voucher={{ createdAt: row.createdAt, createdBy: row.createdByName }}
+            />
+          </td>
+          <td className="table-cell">
+            <div className="font-medium">{row.title}</div>
+            <div className="text-[var(--md-on-surface-variant)]">{row.projectCode}</div>
+          </td>
+          <td className="table-cell tabular-nums">{row.filledLineCount}/{row.lineCount}</td>
+          <td className="table-cell">
+            <span className={`badge ${estimateStatusBadge(row.status)}`}>
+              {estimateStatusLabel(row.status)}
+            </span>
+          </td>
+          <td className="table-cell">Ver {row.currentVersion}</td>
+          <td className="table-cell hrm-table-col-actions table-sticky-col-end">
+            <Dropdown trigger="Tác vụ" items={getRowActions(row)} />
+          </td>
+        </tr>
+      ))}
     </TableShell>
   );
 }

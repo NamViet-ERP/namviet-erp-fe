@@ -191,6 +191,8 @@ describe('PurchaseContractsPage characterization', () => {
     await renderPage();
 
     expect(container.textContent).toContain('HD-2026-009');
+    expect(container.querySelector('.pur-contracts-col-code .nv-code-cell__creator')?.textContent).toBe('Trần Thị Ngọc Lan');
+    expect(container.querySelector('.pur-contracts-col-code .nv-code-cell__time')?.textContent).toBeTruthy();
     expect(container.textContent).toContain('Trần Thị Ngọc Lan');
     expect(container.querySelector('.pur-contracts-col-code [title="Trần Thị Ngọc Lan"]')).not.toBeNull();
     expect(container.textContent).toContain('24/2026/HDKT-NV');

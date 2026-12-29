@@ -1,8 +1,9 @@
+import ApprovalActorBlock from '../../../components/shared/ApprovalActorBlock';
 import Badge from '../../../components/ui/Badge';
 import type { PurchaseDefectApiDto } from '../../../types/api/poDefectApi';
-import { nameInitials, statusLabel, toStatusKey } from './defectUtils';
+import { statusLabel, toStatusKey } from './defectUtils';
 
-/** Trạng thái phiếu — khớp hình dáng PoApprovalStatusCell (purchasing) khi đã duyệt/đang xử lý/đã xử lý. */
+/** Trạng thái phiếu — thống nhất dùng ApprovalActorBlock khi đã duyệt hoặc đã xử lý. */
 export default function DefectStatusCell({ row }: { row: PurchaseDefectApiDto }) {
   if (row.status !== 'approved') {
     return <Badge status={toStatusKey(row.status)} label={statusLabel(row.status)} />;
@@ -13,30 +14,26 @@ export default function DefectStatusCell({ row }: { row: PurchaseDefectApiDto })
   }
 
   if (row.processingPhase === 'processed') {
-    const name = row.processedByName?.trim() || '-';
     return (
-      <div className="pur-erp--po defect-status-cell">
-        <div className="pur-erp__approve">
-          <Badge status="approved" label="Đã xử lý" />
-          <div className="pur-erp__approve-user">
-            <span className="pur-erp__approve-avatar" title={name}>{nameInitials(name)}</span>
-            <span className="pur-erp__approve-name" title={name}>{name}</span>
-          </div>
-        </div>
+      <div className="nv-approval-cell nv-approval-cell--center">
+        <Badge status="approved" label="Đã xử lý" />
+        <ApprovalActorBlock
+          name={row.processedByName}
+          at={row.processedAt}
+          align="center"
+        />
       </div>
     );
   }
 
-  const approver = row.approvedByName?.trim() || '-';
   return (
-    <div className="pur-erp--po defect-status-cell">
-      <div className="pur-erp__approve">
-        <Badge status="approved" label="Đã duyệt" />
-        <div className="pur-erp__approve-user">
-          <span className="pur-erp__approve-avatar" title={approver}>{nameInitials(approver)}</span>
-          <span className="pur-erp__approve-name" title={approver}>{approver}</span>
-        </div>
-      </div>
+    <div className="nv-approval-cell nv-approval-cell--center">
+      <Badge status="approved" label="Đã duyệt" />
+      <ApprovalActorBlock
+        name={row.approvedByName}
+        at={row.approvedAt}
+        align="center"
+      />
     </div>
   );
 }

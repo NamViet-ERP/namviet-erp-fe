@@ -220,4 +220,97 @@ describe('Living Invariant 3: UI Anti-Slop & Text Wrapping Standards', () => {
     expect(settlementTable).toMatch(/displayPrices\s*\?[\s\S]*VAT \(%\)/);
     expect(settlementTable).toMatch(/displayPrices\s*\?[\s\S]*Tổng sau VAT/);
   });
+
+  it('Unified ApprovalActorBlock & VoucherCodeCell invariant: all actor cells use ApprovalActorBlock, all Column 1 code cells use VoucherCodeCell, and PO nth-child widths align to Col 1/2', () => {
+    const actorTables = [
+      '../../pages/purchasing/plans/PurchasePlansTable.tsx',
+      '../../pages/purchasing/orders/PurchaseOrdersTable.tsx',
+      '../../pages/purchasing/payments/PurchasePaymentsTable.tsx',
+      '../../components/warehouse/VoucherStatusCell.tsx',
+      '../../pages/warehouse/defects/DefectStatusCell.tsx',
+      '../../pages/suppliers/payables/PayablesBoard.tsx',
+    ];
+
+    for (const relPath of actorTables) {
+      const source = fs.readFileSync(path.resolve(currentDir, relPath), 'utf-8');
+      expect(source, `${relPath} must import ApprovalActorBlock`).toMatch(/import\s+ApprovalActorBlock\s+from/);
+      expect(source, `${relPath} must render <ApprovalActorBlock`).toContain('<ApprovalActorBlock');
+      expect(source, `${relPath} must not retain pur-plan-status-meta drift`).not.toContain('pur-plan-status-meta');
+    }
+
+    const codeCellTables = [
+      '../../pages/warehouse/import/ImportTable.tsx',
+      '../../pages/warehouse/export/ExportTable.tsx',
+      '../../pages/warehouse/transfer/TransferTable.tsx',
+      '../../pages/warehouse/materialReturn/ExportReturnTable.tsx',
+      '../../pages/warehouse/defects/DefectsTable.tsx',
+      '../../pages/stocktake/StocktakeListPage.tsx',
+      '../../pages/purchasing/plans/PurchasePlansTable.tsx',
+      '../../pages/purchasing/orders/PurchaseOrdersTable.tsx',
+      '../../pages/purchasing/payments/PurchasePaymentsTable.tsx',
+      '../../pages/purchasing/estimates/EstimatesListTable.tsx',
+      '../../pages/purchasing/contracts/PurchaseContractsTable.tsx',
+      '../../pages/purchasing/warranties/WarrantyComplaintsPanel.tsx',
+      '../../pages/purchasing/purchaseOrderDetail/PoRelatedImportsSection.tsx',
+    ];
+
+    for (const relPath of codeCellTables) {
+      const source = fs.readFileSync(path.resolve(currentDir, relPath), 'utf-8');
+      expect(source, `${relPath} must import VoucherCodeCell`).toMatch(/import\s+VoucherCodeCell\s+from/);
+      expect(source, `${relPath} must render <VoucherCodeCell`).toContain('<VoucherCodeCell');
+      expect(source, `${relPath} must not retain table-user-avatar creator drift`).not.toContain('table-user-avatar');
+    }
+
+    const plansAndOrdersCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/modules/purchasing/plans-and-orders.css'),
+      'utf-8',
+    );
+    expect(plansAndOrdersCss).toMatch(/\.pur-erp__table--po\s+th:nth-child\(1\)/);
+    expect(plansAndOrdersCss).toMatch(/\.pur-erp__table--po\s+td:nth-child\(1\)/);
+    expect(plansAndOrdersCss).toMatch(/\.pur-erp__table--po\s+th:nth-child\(2\)/);
+    expect(plansAndOrdersCss).toMatch(/\.pur-erp__table--po\s+td:nth-child\(2\)/);
+    expect(plansAndOrdersCss).not.toMatch(/\.pur-erp__table--po\s+(?:th|td):nth-child\(3\)/);
+  });
+
+  it('PO list table prevents 1920x1080 horizontal overflow and keeps 1-line approver names across KHMH, PO, and WMS', () => {
+    const tableActorsCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/components/table-actors.css'),
+      'utf-8',
+    );
+    expect(tableActorsCss).toMatch(/\.nv-approval-actor__user\s*\{[^}]*max-width:\s*11\.5rem;/);
+    expect(tableActorsCss).toMatch(
+      /\.nv-approval-actor--center\s+\.nv-approval-actor__user\s*\{[^}]*max-width:\s*min\(11\.5rem,\s*100%\);/,
+    );
+
+    const plansAndOrdersCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/modules/purchasing/plans-and-orders.css'),
+      'utf-8',
+    );
+    expect(plansAndOrdersCss).toMatch(/\.pur-erp--po\s+\.pur-erp__table--po\s*\{[^}]*min-width:\s*1280px;/);
+    expect(plansAndOrdersCss).toMatch(
+      /\.pur-erp--po\s+\.pur-erp__table--po\s+\.pur-erp__td-project\s*\{[^}]*min-width:\s*10rem;[^}]*max-width:\s*18rem;/,
+    );
+    expect(plansAndOrdersCss).toMatch(
+      /\.pur-erp--po\s+\.pur-erp__table--po\s+th:nth-child\(1\),[\s\S]*?td:nth-child\(1\)\s*\{[^}]*min-width:\s*8\.75rem;[^}]*width:\s*8\.75rem;/,
+    );
+    expect(plansAndOrdersCss).toMatch(
+      /\.pur-erp--po\s+\.pur-erp__table--po\s+th:nth-child\(2\),[\s\S]*?td:nth-child\(2\)\s*\{[^}]*min-width:\s*6\.75rem;[^}]*width:\s*6\.75rem;/,
+    );
+    expect(plansAndOrdersCss).toMatch(
+      /\.pur-erp--po\s+\.pur-erp__table--po\s+thead\s+th\.pur-erp__th-status,[\s\S]*?\.erp-table-shell__sticky-table\.pur-erp__table--po\s+thead\s+th\.pur-erp__th-status\s*\{[^}]*white-space:\s*normal;[^}]*line-height:\s*1\.25;[^}]*min-width:\s*6\.25rem;[^}]*max-width:\s*7\.75rem;/,
+    );
+    expect(plansAndOrdersCss).toMatch(
+      /\.pur-erp--po\s+\.pur-erp__table--po\s+\.pur-erp__td-status\s*\{[^}]*min-width:\s*6\.25rem;/,
+    );
+    expect(plansAndOrdersCss).toMatch(
+      /thead\s+th\.pur-erp__th-status--approval[\s\S]*?\.pur-erp__td-status--approval[\s\S]*?\{[^}]*min-width:\s*11\.25rem;[^}]*max-width:\s*none;[^}]*white-space:\s*nowrap;/,
+    );
+
+    const poTableSource = fs.readFileSync(
+      path.resolve(currentDir, '../../pages/purchasing/orders/PurchaseOrdersTable.tsx'),
+      'utf-8',
+    );
+    expect(poTableSource).toContain('<th className="pur-erp__th-status pur-erp__th-status--approval">Trạng thái</th>');
+    expect(poTableSource).toContain('className="pur-erp__td-status pur-erp__td-status--approval"');
+  });
 });

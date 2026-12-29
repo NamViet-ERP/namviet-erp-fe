@@ -167,7 +167,12 @@ describe('PurchasePlansPage Clickable Rows & Navigation', () => {
     expect(firstRow.getAttribute('tabindex')).toBe('0');
     expect(firstRow.getAttribute('aria-label')).toBe('Xem chi tiết KHMH-2026-001');
     expect(firstRow.getAttribute('title')).toBe('Nhấn để xem chi tiết KHMH-2026-001');
-    expect(firstRow.querySelector('td')?.textContent).toContain('Nguyễn Thị Hương');
+    const firstCodeCell = firstRow.querySelector('td')!;
+    expect(firstCodeCell.textContent).toContain('KHMH-2026-001');
+    expect(firstCodeCell.textContent).toContain('Nguyễn Thị Hương');
+    expect(firstCodeCell.querySelector('.nv-code-cell__creator')?.textContent).toBe('Nguyễn Thị Hương');
+    expect(firstCodeCell.querySelector('.nv-approval-actor__avatar')).toBeNull();
+    expect(container.querySelector('thead')?.textContent).not.toContain('Ngày tạo');
 
     const rejectedRow = rows[1] as HTMLTableRowElement;
     expect(rejectedRow.className).toContain('pur-erp__row-clickable');
@@ -351,7 +356,7 @@ describe('planApprovalMeta & L1/L2 approver display', () => {
     expect(approved?.approver).toBe('Trần Thị Bình');
   });
 
-  it('renders C1 approver on pending_l2 row and both C1 and C2 approvers on approved row', async () => {
+  it('renders Cấp 1 approver on pending_l2 row and both Cấp 1 and Cấp 2 approvers with circular avatars on approved row', async () => {
     vi.mocked(purchasePlansService.list).mockResolvedValue({
       items: [
         {
@@ -381,10 +386,18 @@ describe('planApprovalMeta & L1/L2 approver display', () => {
 
     const rows = container.querySelectorAll('tbody tr');
     expect(rows.length).toBe(2);
-    expect(rows[0].textContent).toContain('C1: Nguyễn Văn An');
-    expect(rows[0].textContent).not.toContain('C2:');
-    expect(rows[1].textContent).toContain('C1: Nguyễn Văn An');
-    expect(rows[1].textContent).toContain('C2: Trần Thị Bình');
+    expect(rows[0].textContent).toContain('Cấp 1');
+    expect(rows[0].textContent).toContain('Nguyễn Văn An');
+    expect(rows[0].textContent).not.toContain('Cấp 2');
+    const row0Avatars = [...rows[0].querySelectorAll('.nv-approval-actor__avatar')].map(el => el.textContent);
+    expect(row0Avatars).toEqual(['NA']);
+
+    expect(rows[1].textContent).toContain('Cấp 1');
+    expect(rows[1].textContent).toContain('Nguyễn Văn An');
+    expect(rows[1].textContent).toContain('Cấp 2');
+    expect(rows[1].textContent).toContain('Trần Thị Bình');
+    const row1Avatars = [...rows[1].querySelectorAll('.nv-approval-actor__avatar')].map(el => el.textContent);
+    expect(row1Avatars).toEqual(['NA', 'TB']);
   });
 });
 
@@ -419,13 +432,13 @@ describe('PurchasePlansPage UX Polish (toolbar alignment, project deduplication,
     const projectCell = container.querySelector('tbody tr .pur-erp__td-project') as HTMLTableCellElement;
     expect(projectCell.textContent?.trim()).toBe('26-CHAINYARN-TS-30T-24T');
 
-    const codeMain = container.querySelector('tbody tr .pur-plan-code-cell__main') as HTMLElement;
+    const codeMain = container.querySelector('tbody tr .nv-code-cell__main') as HTMLElement;
     expect(codeMain).toBeTruthy();
     expect(codeMain.querySelector('.pur-plan-code-cell__ver')?.textContent?.trim()).toBe('v1 (2 phiên bản)');
 
     const pendingLink = container.querySelector('tbody tr .pur-plan-code-cell__pending') as HTMLAnchorElement;
     expect(pendingLink?.textContent?.trim()).toBe('Có bản sửa: KHMH-0002');
-    expect(pendingLink.closest('.pur-plan-code-cell__main')).toBeNull();
+    expect(pendingLink.closest('.nv-code-cell__main')).toBeNull();
 
     const toggleBtn = [...container.querySelectorAll('button')].find(
       b => b.textContent?.trim() === 'Hiện tất cả phiên bản',

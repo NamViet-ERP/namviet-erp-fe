@@ -1,3 +1,4 @@
+import ApprovalActorBlock from '../shared/ApprovalActorBlock';
 import Badge from '../ui/Badge';
 import { formatDateTimeVi } from '../../lib/hrm/formatters';
 import { getVoucherStatusLabel, type WmsVoucherKind } from '../../lib/wms/voucherStatusLabels';
@@ -48,13 +49,14 @@ export function VoucherApprovalDetail({
     </>
   );
 }
+
 export default function VoucherStatusCell({
   status,
   voucherKind,
   approvedBy,
   approvedAt,
 }: VoucherApprovalProps) {
-  const { approver, approvedTime, showMeta } = useApprovalMeta({
+  const { approver, showMeta } = useApprovalMeta({
     status,
     approvedBy,
     approvedAt,
@@ -63,14 +65,15 @@ export default function VoucherStatusCell({
   const label = voucherKind ? getVoucherStatusLabel(status, voucherKind) : undefined;
 
   return (
-    <div className="inline-flex flex-col items-center gap-1">
+    <div className="nv-approval-cell nv-approval-cell--center">
       <Badge status={status} label={label} />
-      {showMeta && (
-        <div className="max-w-[9rem] text-center text-[10px] leading-snug text-[var(--md-on-surface-variant)]">
-          {approvedTime && <div className="tabular-nums">{approvedTime}</div>}
-          {approver && <div className="truncate" title={approver}>{approver}</div>}
-        </div>
-      )}
+      {showMeta ? (
+        <ApprovalActorBlock
+          name={approver}
+          at={approvedAt}
+          align="center"
+        />
+      ) : null}
     </div>
   );
 }

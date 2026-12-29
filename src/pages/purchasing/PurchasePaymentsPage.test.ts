@@ -63,6 +63,8 @@ const samplePayments: PurchasePaymentApiDto[] = [
     status: 'paid',
     createdAt: '2026-12-11T08:00:00Z',
     createdByName: 'Nguyễn Văn Hoàng',
+    paidByName: 'Trần Thị Thu Hà',
+    paidAt: '2026-12-11T10:30:00Z',
   },
 ];
 
@@ -134,9 +136,13 @@ describe('PurchasePaymentsPage row actions', () => {
     });
     await flush();
 
+    expect(container.querySelector('thead')?.textContent).not.toContain('Ngày tạo');
     const rows = Array.from(container.querySelectorAll('tbody tr'));
     expect(rows).toHaveLength(2);
-    expect(rows[0].querySelector('.pur-erp__td-datetime')?.textContent).toContain('Nguyễn Văn Hoàng');
+    expect(rows[0].querySelector('.pur-erp__td-code .nv-code-cell__creator')?.textContent).toBe('Nguyễn Văn Hoàng');
+    expect(rows[0].querySelector('.pur-erp__td-code .nv-code-cell__time')?.textContent).toBeTruthy();
+    expect(rows[1].querySelector('.nv-approval-actor__avatar')?.textContent).toBe('TH');
+    expect(rows[1].textContent).toContain('Trần Thị Thu Hà');
 
     // Paid row (index 1) should not have Hủy đề nghị in dropdown
     const paidMenuBtn = rows[1].querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;

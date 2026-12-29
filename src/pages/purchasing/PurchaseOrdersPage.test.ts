@@ -262,8 +262,25 @@ describe('PurchaseOrdersPage characterization', () => {
   it('renders PO list, filters by text/selects, and shows project budget hint banner', async () => {
     await renderPage();
 
+    expect(container.querySelector('thead')?.textContent).not.toContain('Ngày tạo');
+    const approvalTh = container.querySelector('thead th.pur-erp__th-status--approval');
+    expect(approvalTh?.textContent?.trim()).toBe('Trạng thái');
+    expect(approvalTh?.classList.contains('pur-erp__th-status')).toBe(true);
+    const wrappedStatusThs = Array.from(
+      container.querySelectorAll('thead th.pur-erp__th-status:not(.pur-erp__th-status--approval)'),
+    ).map(el => el.textContent?.trim());
+    expect(wrappedStatusThs).toEqual([
+      'Trạng thái đặt',
+      'Trạng thái giao',
+      'Tình trạng thanh toán',
+      'Cảnh báo thanh toán',
+    ]);
+    expect(container.querySelector('tbody td.pur-erp__td-status.pur-erp__td-status--approval')).not.toBeNull();
     expect(container.textContent).toContain('PO-2026-041');
-    expect(container.querySelector('tbody tr .pur-erp__td-datetime')?.textContent).toContain('Nguyễn Văn Hoàng');
+    const firstCodeCell = container.querySelector('tbody tr .pur-erp__td-code .nv-code-cell');
+    expect(firstCodeCell?.querySelector('.nv-code-cell__creator')?.textContent).toBe('Nguyễn Văn Hoàng');
+    expect(firstCodeCell?.querySelector('.nv-code-cell__time')?.textContent).toBeTruthy();
+    expect(firstCodeCell?.querySelector('.nv-approval-actor__avatar')).toBeNull();
     expect(container.textContent).toContain('Công ty Cổ phần Thép Hòa Phát');
     expect(container.textContent).toContain('-5,4%');
     expect(container.textContent).toContain('PO-2026-042');

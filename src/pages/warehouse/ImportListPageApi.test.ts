@@ -251,6 +251,8 @@ describe('ImportListPageApi deep-link', () => {
 
     expect(container.textContent).toContain('Số hóa đơn');
     expect(container.textContent).toContain('Nguyễn Văn Hùng');
+    expect(container.querySelector('tbody tr .nv-code-cell.nv-code-cell--center .nv-code-cell__creator')?.textContent).toBe('Nguyễn Văn Hùng');
+    expect(container.querySelector('tbody tr:nth-child(2) .nv-approval-actor__avatar')?.textContent).toBe('TK');
     expect(container.textContent).toContain('HD-2026-040');
     expect(container.textContent).toContain('Đã xuất hóa đơn');
     expect(container.textContent).toContain('Chưa xuất HĐ');

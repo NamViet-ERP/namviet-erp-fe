@@ -1,0 +1,184 @@
+/* Shared circular-initials approval actor & unified column-1 voucher code/creator/time cells. */
+@layer components {
+  .nv-approval-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    font-size: var(--fs-micro);
+    color: var(--md-on-surface);
+    text-align: left;
+  }
+
+  .nv-approval-cell--center {
+    align-items: center;
+    text-align: center;
+  }
+
+  .nv-approval-actor {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .nv-approval-actor--center {
+    align-items: center;
+    text-align: center;
+  }
+
+  .nv-approval-actor__level {
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-medium);
+    line-height: 1;
+    color: var(--md-on-surface-variant);
+  }
+
+  .nv-approval-actor__user {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    max-width: 11.5rem;
+    text-align: left;
+  }
+
+  .nv-approval-actor--center .nv-approval-actor__user {
+    justify-content: center;
+    text-align: center;
+    max-width: min(11.5rem, 100%);
+  }
+
+  .nv-approval-actor__avatar {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--nv-action);
+    color: var(--md-on-primary);
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-bold);
+    line-height: 1;
+    white-space: nowrap;
+    user-select: none;
+    box-shadow: none;
+    outline: none;
+    cursor: default;
+  }
+
+  .nv-approval-actor__avatar:focus-visible {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-action) 35%, transparent);
+  }
+
+  .nv-approval-actor__avatar[data-tip]:hover::after,
+  .nv-approval-actor__avatar[data-tip]:focus-visible::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%);
+    z-index: 20;
+    width: max-content;
+    max-width: 220px;
+    padding: 5px 8px;
+    border-radius: 3px;
+    background: var(--md-on-surface);
+    color: var(--md-on-primary);
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-medium);
+    line-height: 1.35;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: var(--md-shadow-2);
+  }
+
+  .nv-approval-actor__avatar[data-tip]:hover::before,
+  .nv-approval-actor__avatar[data-tip]:focus-visible::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 2px);
+    transform: translateX(-50%);
+    z-index: 21;
+    border: 5px solid transparent;
+    border-top-color: var(--md-on-surface);
+    pointer-events: none;
+  }
+
+  .nv-approval-actor__name {
+    min-width: 0;
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    line-height: 1.25;
+    color: var(--md-on-surface);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: normal;
+  }
+
+  .nv-approval-actor__time {
+    font-size: var(--fs-micro);
+    color: var(--md-on-surface-variant);
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    white-space: normal;
+  }
+
+  .nv-code-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .nv-code-cell--center {
+    align-items: center;
+    text-align: center;
+  }
+
+  .nv-code-cell__main {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .nv-code-cell--center .nv-code-cell__main {
+    justify-content: center;
+  }
+
+  .nv-code-cell__creator {
+    max-width: min(10.5rem, 100%);
+    font-size: var(--fs-micro);
+    line-height: 1.35;
+    color: var(--md-on-surface-variant);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nv-code-cell__time {
+    font-size: var(--fs-micro);
+    line-height: 1.35;
+    color: var(--md-on-surface-variant);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}

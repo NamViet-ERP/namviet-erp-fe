@@ -159,8 +159,13 @@ describe('PurchaseWarrantiesPage characterization', () => {
     });
     await flushQueries();
 
-    expect(container.textContent).toContain('KNBH-2026-003');
-    expect(container.textContent).toContain('Trần Văn Bảo');
+    const headers = [...container.querySelectorAll('thead th')].map(th => th.textContent?.trim());
+    expect(headers).not.toContain('Ngày');
+    const codeCell = container.querySelector('tbody tr td:first-child .nv-code-cell');
+    expect(codeCell).not.toBeNull();
+    expect(codeCell?.textContent).toContain('KNBH-2026-003');
+    expect(codeCell?.querySelector('.nv-code-cell__creator')?.textContent).toBe('Trần Văn Bảo');
+    expect(codeCell?.querySelector('.nv-code-cell__time')?.textContent).toBeTruthy();
     expect(container.querySelector('[title="Trần Văn Bảo"]')).not.toBeNull();
     expect(container.textContent).toContain('NCC đang xử lý');
     expect(container.textContent).toContain('SL lỗi: 2');

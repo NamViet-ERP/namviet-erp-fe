@@ -264,6 +264,8 @@ describe('ExportListPageApi characterization', () => {
     await renderPage();
 
     expect(container.querySelectorAll('tbody tr').length).toBe(3);
+    expect(container.querySelector('tbody tr .nv-code-cell .nv-code-cell__creator')?.textContent).toBe('Trần Minh Quang');
+    expect(container.querySelector('tbody tr:nth-child(3) .nv-approval-actor__avatar')?.textContent).toBe('TK');
     expect(container.textContent).toContain('Trần Minh Quang');
     expect(container.textContent).toContain('Lê Thị Thu Hà');
     expect(container.textContent).toContain('Nguyễn Văn Thành');

@@ -1,12 +1,13 @@
 import type { ComponentProps } from 'react';
 import { Check, Send } from 'lucide-react';
+import ApprovalActorBlock from '../../../components/shared/ApprovalActorBlock';
 import Dropdown from '../../../components/ui/Dropdown';
 import EntityCodeLink from '../../../components/ui/EntityCodeLink';
 import Pagination from '../../../components/ui/Pagination';
 import TableShell from '../../../components/ui/TableShell';
+import VoucherCodeCell from '../../../components/warehouse/VoucherCodeCell';
 import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
-import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import { FACTORY_WAREHOUSE_LABEL } from '../../../lib/wms/stockTerminology';
 import {
   PoStatusPill,
@@ -20,14 +21,7 @@ import type { DropdownItem } from '../../../types';
 import type { PurchaseOrderApiDto } from '../../../types/api/purchasingApi';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 
-const COL_COUNT_BASE = 12;
-
-function nameInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1]?.[0] ?? ''}`.toUpperCase();
-}
+const COL_COUNT_BASE = 11;
 
 function formatVariancePercent(pct: number): string {
   const rounded = Math.round(pct * 10) / 10;
@@ -36,45 +30,6 @@ function formatVariancePercent(pct: number): string {
     maximumFractionDigits: 1,
   });
   return `${rounded > 0 ? '+' : '-'}${formatted}%`;
-}
-
-function ApprovalActorBlock({
-  levelLabel,
-  name,
-  at,
-}: {
-  levelLabel?: string;
-  name?: string | null;
-  at?: string | null;
-}) {
-  const approver = name?.trim() || '';
-  const timeText = at ? (formatDateTimeVi(at) ?? at) : '';
-  if (!approver && !timeText) return null;
-  const displayName = approver || '—';
-  const tip = [levelLabel, timeText ? `Vào lúc: ${timeText}` : ''].filter(Boolean).join(' · ');
-
-  return (
-    <div className="flex flex-col items-start gap-0.5">
-      {levelLabel ? (
-        <span className="text-[var(--md-on-surface-variant)] font-medium leading-none">
-          {levelLabel}
-        </span>
-      ) : null}
-      <div className="pur-erp__approve-user">
-        <span
-          className="pur-erp__approve-avatar"
-          data-tip={tip || undefined}
-          tabIndex={tip ? 0 : undefined}
-          role={tip ? 'img' : undefined}
-          aria-label={tip || undefined}
-        >
-          {nameInitials(displayName)}
-        </span>
-        <span className="pur-erp__approve-name" title={displayName}>{displayName}</span>
-      </div>
-      {timeText ? <span className="pur-erp__approve-time">{timeText}</span> : null}
-    </div>
-  );
 }
 
 function PoApprovalStatusCell({
@@ -167,7 +122,7 @@ function PoApprovalStatusCell({
   }
 
   return (
-    <div className="pur-erp__approve">
+    <div className="nv-approval-cell nv-approval-cell--center">
       {statusPill}
       {hasL1 ? (
         <ApprovalActorBlock
@@ -187,16 +142,18 @@ function PoApprovalStatusCell({
         <ApprovalActorBlock
           name={row.approvedByName}
           at={row.approvedAt}
+          align="center"
         />
       ) : null}
       {isRejected && (row.rejectedByName?.trim() || row.rejectedAt) ? (
         <ApprovalActorBlock
           name={row.rejectedByName}
           at={row.rejectedAt}
+          align="center"
         />
       ) : null}
       {rejectReason ? (
-        <span className="pur-erp__approve-time" title={rejectReason}>
+        <span className="nv-approval-actor__time" title={rejectReason}>
           {rejectReason}
         </span>
       ) : null}
@@ -252,13 +209,12 @@ export default function PurchaseOrdersTable({
       pagination={pagination}
       header={(
         <tr>
-          <th>Ngày tạo</th>
           <th>Mã PO</th>
           <th>KHMH</th>
           <th>Dự án</th>
           <th>Nhà cung cấp</th>
           <th className="pur-erp__th-num">Tổng tiền</th>
-          <th className="pur-erp__th-status">Trạng thái</th>
+          <th className="pur-erp__th-status pur-erp__th-status--approval">Trạng thái</th>
           <th className="pur-erp__th-status">Trạng thái đặt</th>
           <th className="pur-erp__th-status">Trạng thái giao</th>
           <th className="pur-erp__th-status">Tình trạng thanh toán</th>
@@ -274,7 +230,6 @@ export default function PurchaseOrdersTable({
         const payment = poPaymentStatus(row.paymentStatus);
         const warning = poPaymentWarningStatus(row.paymentWarning);
         const actions = showActionsCol ? rowActions(row) : [];
-        const creator = row.createdByName?.trim();
 
         const isRejected = row.approvalStatus?.trim().toLowerCase() === 'rejected';
         const varianceAmount = row.priceVarianceAmount ?? 0;
@@ -294,21 +249,11 @@ export default function PurchaseOrdersTable({
             onClick={() => onOpenOrder(row.code)}
             {...getInteractiveRowProps(() => onOpenOrder(row.code), `Xem đơn hàng ${row.code}`)}
           >
-            <td className="pur-erp__td-datetime">
-              <div>{formatDateTimeVi(row.createdAt) ?? '—'}</div>
-              {creator && creator !== 'USER' ? (
-                <div
-                  className="text-[length:var(--fs-micro)] leading-snug text-[var(--md-on-surface-variant)] truncate max-w-[10rem] mt-0.5"
-                  title={creator}
-                >
-                  {creator}
-                </div>
-              ) : null}
-            </td>
             <td className="pur-erp__td-code" onClick={e => e.stopPropagation()}>
-              <EntityCodeLink
+              <VoucherCodeCell
                 code={row.code}
                 to={`/purchasing/orders/${encodeURIComponent(row.code)}`}
+                voucher={{ createdAt: row.createdAt, createdBy: row.createdByName }}
               />
             </td>
             <td className="pur-erp__td-code" onClick={e => e.stopPropagation()}>
@@ -351,7 +296,7 @@ export default function PurchaseOrdersTable({
                 </div>
               ) : null}
             </td>
-            <td className="pur-erp__td-status" onClick={e => e.stopPropagation()}>
+            <td className="pur-erp__td-status pur-erp__td-status--approval" onClick={e => e.stopPropagation()}>
               <PoApprovalStatusCell
                 row={row}
                 canSubmit={canSubmit}
