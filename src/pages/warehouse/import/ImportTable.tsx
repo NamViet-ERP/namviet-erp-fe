@@ -71,6 +71,7 @@ export default function ImportTable({
             <VoucherCodeCell
               code={imp.voucherCode}
               voucher={imp}
+              showCreator
               onCodeClick={() => onOpenDetail(imp)}
             />
           </td>

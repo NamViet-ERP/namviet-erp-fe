@@ -73,6 +73,22 @@ export default function PurchaseContractModal({
         <EmptyState message="Đang tải…" />
       ) : (
         <div className="space-y-3">
+          {!creating && detailData ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-[var(--md-surface-container-low)] px-3 py-2 text-xs text-[var(--md-on-surface-variant)]">
+              <span>
+                Người tạo:{' '}
+                <strong className="text-[var(--md-on-surface)]">
+                  {detailData.createdByName?.trim() || '—'}
+                </strong>
+              </span>
+              <span>
+                Tạo lúc:{' '}
+                <strong className="text-[var(--md-on-surface)] tabular-nums">
+                  {formatDateTimeVi(detailData.createdAt) ?? '—'}
+                </strong>
+              </span>
+            </div>
+          ) : null}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <FormField label="Số hợp đồng *">
               <input

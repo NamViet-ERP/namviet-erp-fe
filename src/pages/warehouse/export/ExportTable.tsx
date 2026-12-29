@@ -125,6 +125,7 @@ export default function ExportTable({
               <VoucherCodeCell
                 code={exp.voucherCode}
                 voucher={exp}
+                showCreator
                 onCodeClick={() => onOpenDetail(exp)}
               />
             </td>

@@ -146,6 +146,8 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
       row.projectName,
       row.warehouseName,
       row.ticketCode,
+      row.createdBy,
+      row.approvedBy,
       row.supplierName,
       row.invoiceNumber,
       row.exportPurposeLabel,
@@ -192,7 +194,7 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
 
   const summaryColSpan = 4 + (canViewPrices ? 8 : 4);
   const projectSummaryColSpan = 7 + (canViewPrices ? 8 : 4);
-  const projectDetailColSpan = 11 + (canViewPrices ? 6 : 2);
+  const projectDetailColSpan = 13 + (canViewPrices ? 6 : 2);
   const companyTotalColSpan = 3 + (canViewPrices ? 8 : 4);
   const showProjectFilters = activeTab === 'projectSummary' || activeTab === 'projectDetail';
 
@@ -529,6 +531,8 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
                   <th rowSpan={2} className="table-header-cell min-w-[14rem]">Công trình</th>
                   <th rowSpan={2} className="table-header-cell whitespace-nowrap">Ngày duyệt</th>
                   <th rowSpan={2} className="table-header-cell whitespace-nowrap">Số chứng từ</th>
+                  <th rowSpan={2} className="table-header-cell whitespace-nowrap">Người lập</th>
+                  <th rowSpan={2} className="table-header-cell whitespace-nowrap">Người duyệt</th>
                   <th rowSpan={2} className="table-header-cell whitespace-nowrap">Mã hàng</th>
                   <th rowSpan={2} className="table-header-cell min-w-[14rem]">Tên hàng</th>
                   <th rowSpan={2} className="table-header-cell whitespace-nowrap">Tên kho</th>
@@ -569,6 +573,8 @@ export default function AccountingXntReportsSection({ projects }: AccountingXntR
                 <td className="table-cell whitespace-nowrap">
                   <span className="entity-code whitespace-nowrap">{row.ticketCode}</span>
                 </td>
+                <td className="table-cell whitespace-nowrap">{row.createdBy?.trim() || '—'}</td>
+                <td className="table-cell whitespace-nowrap">{row.approvedBy?.trim() || '—'}</td>
                 <td className="table-cell whitespace-nowrap">
                   <EntityCodeLink
                     code={row.materialCode}

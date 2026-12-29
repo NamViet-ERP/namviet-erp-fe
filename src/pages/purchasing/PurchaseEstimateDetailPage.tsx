@@ -8,6 +8,7 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import TableShell from '../../components/ui/TableShell';
 import { getApiErrorMessage } from '../../lib/apiClient';
+import { formatDateTimeVi } from '../../lib/hrm/formatters';
 import {
   canEditEstimate,
   canSubmitEstimate,
@@ -104,6 +105,9 @@ export default function PurchaseEstimateDetailPage() {
           <div className="flex flex-wrap gap-3 items-center">
             <span className={`badge ${estimateStatusBadge(row.status)}`}>
               {estimateStatusLabel(row.status)}
+            </span>
+            <span className="text-xs text-[var(--md-on-surface-variant)]">
+              Người tạo: <strong className="text-[var(--md-on-surface)]">{row.createdByName || '—'}</strong> · Tạo lúc: {formatDateTimeVi(row.createdAt) ?? '—'}
             </span>
             {row.convertedPlanCode ? (
               <Button

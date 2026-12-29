@@ -369,6 +369,10 @@ describe('PurchaseEstimateProcurementPage characterization', () => {
     await flushQueries();
 
     expect(container.textContent).toContain('DT-2026-018');
+    const firstCodeCell = container.querySelector('tbody tr td:first-child');
+    expect(firstCodeCell?.textContent).toContain('DT-2026-018');
+    expect(firstCodeCell?.textContent).toContain('Nguyễn Thị Mai Anh');
+    expect(firstCodeCell?.querySelector('[title="Nguyễn Thị Mai Anh"]')).not.toBeNull();
   });
 
   it('filters by project and displays toolbar budget bar calculation + reset', async () => {

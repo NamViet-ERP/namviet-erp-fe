@@ -31228,6 +31228,10 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "createdByName": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -42646,6 +42650,14 @@
             "nullable": true
           },
           "exportPurposeLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvedBy": {
             "type": "string",
             "nullable": true
           }

@@ -33,18 +33,29 @@ export function paymentStatusBadgeClass(status: string | null | undefined): stri
 export function paymentDetailSubtitle(payment: {
   status?: string | null;
   createdAt?: string | null;
+  createdByName?: string | null;
   paidAt?: string | null;
   paidByName?: string | null;
 } | undefined): string {
   if (!payment) return '';
+  const creator = payment.createdByName?.trim();
+  const createdAtText = formatDateTimeVi(payment.createdAt ?? undefined);
   if (payment.status === 'paid') {
     return [
       paymentStatusLabel(payment.status),
       formatDateTimeVi(payment.paidAt ?? undefined),
       payment.paidByName?.trim() || undefined,
+      creator ? `Người tạo: ${creator}` : undefined,
+      createdAtText ? `Tạo lúc: ${createdAtText}` : undefined,
     ]
       .filter(Boolean)
       .join(' · ');
   }
-  return `${paymentStatusLabel(payment.status)}${payment.createdAt ? ` · ${formatDateTimeVi(payment.createdAt)}` : ''}`;
+  return [
+    paymentStatusLabel(payment.status),
+    creator ? `Người tạo: ${creator}` : undefined,
+    createdAtText,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }

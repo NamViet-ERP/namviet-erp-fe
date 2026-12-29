@@ -17,6 +17,7 @@ import type {
   PurchasePaymentApiDto,
   PurchasePaymentNextStageApiDto,
 } from '../../types/api/purchasingApi';
+import { paymentDetailSubtitle } from './payments/paymentStatusHelpers';
 import PurchasePaymentDetailPage from './PurchasePaymentDetailPage';
 
 const mockNavigate = vi.fn();
@@ -479,6 +480,7 @@ describe('PurchasePaymentDetailPage characterization', () => {
     await renderPaymentPage('/purchasing/payments/DNTT-2026-009');
 
     expect(container.textContent).toContain('DNTT DNTT-2026-009');
+    expect(container.textContent).toContain('Người tạo: Nguyễn Văn Hoàng');
     expect(container.textContent).toContain('Đợt 1');
     expect(container.textContent).toContain('DNTT gắn đợt thanh toán số 1 của PO-2026-041');
 
@@ -1170,5 +1172,26 @@ describe('PurchasePaymentDetailPage characterization', () => {
     // Mixed rates automatically expand per-line overrides
     expect(container.querySelector('input[aria-label="VAT % cho Thép I300"]')).not.toBeNull();
     expect(container.querySelector('input[aria-label="VAT % cho Ống đồng D28"]')).not.toBeNull();
+  });
+
+  it('paymentDetailSubtitle includes Người tạo for draft and paid payments', () => {
+    expect(
+      paymentDetailSubtitle({
+        status: 'draft',
+        createdAt: '2026-11-15T08:30:00Z',
+        createdByName: 'Nguyễn Văn Hoàng',
+      }),
+    ).toContain('Người tạo: Nguyễn Văn Hoàng');
+
+    const paidSubtitle = paymentDetailSubtitle({
+      status: 'paid',
+      createdAt: '2026-11-15T08:30:00Z',
+      createdByName: 'Nguyễn Văn Hoàng',
+      paidAt: '2026-11-16T10:00:00Z',
+      paidByName: 'Trần Thị Kế Toán',
+    });
+    expect(paidSubtitle).toContain('Đã thanh toán');
+    expect(paidSubtitle).toContain('Trần Thị Kế Toán');
+    expect(paidSubtitle).toContain('Người tạo: Nguyễn Văn Hoàng');
   });
 });

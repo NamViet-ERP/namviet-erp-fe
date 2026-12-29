@@ -78,6 +78,10 @@ export default function StocktakeDetailModal({
               <p className="font-medium text-sm">{stocktake.date}</p>
             </div>
             <div>
+              <span className="wms-detail-tile__label">Người lập</span>
+              <p className="font-medium text-sm">{stocktake.createdBy || '—'}</p>
+            </div>
+            <div>
               <span className="wms-detail-tile__label">Kho kiểm kê</span>
               <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                 <p className="font-medium text-sm">{stocktake.warehouseName}</p>

@@ -126,6 +126,7 @@ export default function PurchasePlansTable({
         const isRejected = row.status === 'rejected';
         const isClosed = row.status === 'closed';
         const approvalMeta = planApprovalMeta(row);
+        const creator = row.createdByName?.trim();
 
         const actionItems: DropdownItem[] = [
           {
@@ -178,7 +179,17 @@ export default function PurchasePlansTable({
             onClick={() => onNavigateDetail(row.code)}
             {...getInteractiveRowProps(() => onNavigateDetail(row.code), `Xem chi tiết ${row.code}`)}
           >
-            <td className="tabular-nums">{formatDateTimeVi(row.createdAt) ?? '-'}</td>
+            <td className="tabular-nums">
+              <div>{formatDateTimeVi(row.createdAt) ?? '-'}</div>
+              {creator && creator !== 'USER' ? (
+                <div
+                  className="text-[length:var(--fs-micro)] leading-snug text-[var(--md-on-surface-variant)] truncate max-w-[10rem] mt-0.5"
+                  title={creator}
+                >
+                  {creator}
+                </div>
+              ) : null}
+            </td>
             <td className="pur-erp__td-code" onClick={e => e.stopPropagation()}>
               <div className="pur-plan-code-cell">
                 <div className="pur-plan-code-cell__main">

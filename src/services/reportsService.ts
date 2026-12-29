@@ -20,6 +20,7 @@ export type {
   WmsCompanyTotalRowDto,
   WmsProjectXntSummaryRowDto,
   WmsProjectXntDetailRowDto,
+  WmsProjectXntDetailRowApiDto,
 } from '../types/api/wms/opsApi';
 
 const ENDPOINT = '/api/warehouse/reports';

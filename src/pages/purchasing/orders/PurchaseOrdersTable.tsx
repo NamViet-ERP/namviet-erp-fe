@@ -274,6 +274,7 @@ export default function PurchaseOrdersTable({
         const payment = poPaymentStatus(row.paymentStatus);
         const warning = poPaymentWarningStatus(row.paymentWarning);
         const actions = showActionsCol ? rowActions(row) : [];
+        const creator = row.createdByName?.trim();
 
         const isRejected = row.approvalStatus?.trim().toLowerCase() === 'rejected';
         const varianceAmount = row.priceVarianceAmount ?? 0;
@@ -293,7 +294,17 @@ export default function PurchaseOrdersTable({
             onClick={() => onOpenOrder(row.code)}
             {...getInteractiveRowProps(() => onOpenOrder(row.code), `Xem đơn hàng ${row.code}`)}
           >
-            <td className="pur-erp__td-datetime">{formatDateTimeVi(row.createdAt) ?? '—'}</td>
+            <td className="pur-erp__td-datetime">
+              <div>{formatDateTimeVi(row.createdAt) ?? '—'}</div>
+              {creator && creator !== 'USER' ? (
+                <div
+                  className="text-[length:var(--fs-micro)] leading-snug text-[var(--md-on-surface-variant)] truncate max-w-[10rem] mt-0.5"
+                  title={creator}
+                >
+                  {creator}
+                </div>
+              ) : null}
+            </td>
             <td className="pur-erp__td-code" onClick={e => e.stopPropagation()}>
               <EntityCodeLink
                 code={row.code}

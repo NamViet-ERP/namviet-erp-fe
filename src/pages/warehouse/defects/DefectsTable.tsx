@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react';
 import Button from '../../../components/ui/Button';
 import Dropdown from '../../../components/ui/Dropdown';
-import EntityCodeLink from '../../../components/ui/EntityCodeLink';
 import Pagination from '../../../components/ui/Pagination';
 import TableShell from '../../../components/ui/TableShell';
+import VoucherCodeCell from '../../../components/warehouse/VoucherCodeCell';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import type { DropdownItem } from '../../../types';
@@ -72,7 +72,12 @@ export default function DefectsTable({
             {...getInteractiveRowProps(() => onOpenDetail(row), `Xem phiếu hàng lỗi ${row.ticketCode}`)}
           >
             <td className="table-cell text-center">
-              <EntityCodeLink code={row.ticketCode} onClick={() => onOpenDetail(row)} />
+              <VoucherCodeCell
+                code={row.ticketCode}
+                voucher={{ createdAt: row.createdAt, createdBy: row.createdByName }}
+                showCreator
+                onCodeClick={() => onOpenDetail(row)}
+              />
             </td>
             <td className="table-cell text-center">
               <span className={`badge ${row.sourceType === 'stock' ? 'badge-md-neutral' : 'badge-new'}`}>

@@ -374,12 +374,37 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
         invoiceNumber: 'HD-2026-088',
         exportPurpose: 'che_tao',
         exportPurposeLabel: 'CHẾ TẠO',
+        createdBy: 'Nguyễn Văn Thành',
+        approvedBy: 'Trần Minh Quang',
         importQty: 10,
         importUnitPrice: 5_000_000,
         importAmount: 50_000_000,
         exportQty: 0,
         exportUnitPrice: 0,
         exportAmount: 0,
+      },
+      {
+        projectCode: 'DA-2026-RM2',
+        projectName: 'Dự án Cầu Rạch Miễu 2',
+        approvedDate: '16/12/2026',
+        ticketCode: 'XK-2026-015',
+        materialCode: 'VT-THEP-001',
+        materialName: 'Thép hình H300',
+        unit: 'Cây',
+        warehouseName: 'Kho dự án RM2',
+        sourceType: 'warehouse',
+        supplierName: null,
+        invoiceNumber: null,
+        exportPurpose: null,
+        exportPurposeLabel: null,
+        createdBy: null,
+        approvedBy: null,
+        importQty: 0,
+        importUnitPrice: 0,
+        importAmount: 0,
+        exportQty: 4,
+        exportUnitPrice: 5_000_000,
+        exportAmount: 20_000_000,
       },
     ]);
     mockCompanyTotal.mockResolvedValue([
@@ -467,11 +492,38 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     await vi.waitFor(() => {
       const normalized = container.textContent?.replace(/\u00a0/g, ' ') ?? '';
       expect(mockProjectXntDetail).toHaveBeenCalled();
+      expect(normalized).toContain('Người lập');
+      expect(normalized).toContain('Người duyệt');
       expect(normalized).toContain('NK-2026-010');
+      expect(normalized).toContain('Nguyễn Văn Thành');
+      expect(normalized).toContain('Trần Minh Quang');
+      expect(normalized).toContain('XK-2026-015');
       expect(normalized).toContain('Công ty Thép Hòa Phát');
       expect(normalized).toContain('HD-2026-088');
       expect(normalized).toContain('CHẾ TẠO');
       expect(normalized).toContain('5.000.000 VNĐ');
+    });
+
+    // Search filter matches createdBy / approvedBy in Tab 3
+    const detailSearchInput = container.querySelector(
+      'input[placeholder="Tìm mã VT, công trình, chứng từ, NCC, hóa đơn..."]',
+    ) as HTMLInputElement;
+    expect(detailSearchInput).not.toBeNull();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(detailSearchInput, 'Nguyễn Văn Thành');
+      detailSearchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      detailSearchInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain('NK-2026-010');
+      expect(container.textContent).not.toContain('XK-2026-015');
+    });
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(detailSearchInput, '');
+      detailSearchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      detailSearchInput.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
     // Switch to Tab 4: Tổng hợp Kho tổng

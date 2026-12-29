@@ -79,6 +79,7 @@ const sampleContracts: PurchaseContractApiDto[] = [
     hasFile: true,
     uploadedAt: '2026-11-02T09:00:00Z',
     createdAt: '2026-11-01T08:00:00Z',
+    createdByName: 'Trần Thị Ngọc Lan',
   },
 ];
 
@@ -190,6 +191,8 @@ describe('PurchaseContractsPage characterization', () => {
     await renderPage();
 
     expect(container.textContent).toContain('HD-2026-009');
+    expect(container.textContent).toContain('Trần Thị Ngọc Lan');
+    expect(container.querySelector('.pur-contracts-col-code [title="Trần Thị Ngọc Lan"]')).not.toBeNull();
     expect(container.textContent).toContain('24/2026/HDKT-NV');
     expect(container.textContent).toContain('Hợp đồng cung cấp thép hình Cầu Rạch Miễu 2');
     expect(container.textContent).toContain('Hiệu lực');
@@ -264,6 +267,8 @@ describe('PurchaseContractsPage characterization', () => {
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog).not.toBeNull();
     expect(dialog.textContent).toContain('Hợp đồng HD-2026-009');
+    expect(dialog.textContent).toContain('Người tạo: Trần Thị Ngọc Lan');
+    expect(dialog.textContent).toContain('Tạo lúc:');
     expect(dialog.textContent).toContain('HopDong_Thep_CRM2.pdf');
 
     const deleteBtn = [...dialog.querySelectorAll('button')].find(

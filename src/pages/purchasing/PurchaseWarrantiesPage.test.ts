@@ -83,6 +83,7 @@ beforeEach(() => {
       warrantyId: 'bh-01',
       ticketCode: 'KNBH-2026-003',
       createdAt: '2026-11-12T08:00:00Z',
+      createdByName: 'Trần Văn Bảo',
       supplierName: 'Công ty Cơ điện Ebara',
       materialName: 'Máy bơm ly tâm trục ngang 15kW',
       materialCode: 'VT-MAYBOM-15KW',
@@ -159,6 +160,8 @@ describe('PurchaseWarrantiesPage characterization', () => {
     await flushQueries();
 
     expect(container.textContent).toContain('KNBH-2026-003');
+    expect(container.textContent).toContain('Trần Văn Bảo');
+    expect(container.querySelector('[title="Trần Văn Bảo"]')).not.toBeNull();
     expect(container.textContent).toContain('NCC đang xử lý');
     expect(container.textContent).toContain('SL lỗi: 2');
     expect(container.textContent).toContain('Sửa chữa');

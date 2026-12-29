@@ -82,6 +82,7 @@ const sampleOrders: PurchaseOrderApiDto[] = [
     supplierName: 'Công ty Cổ phần Thép Hòa Phát',
     orderDate: '2026-11-12',
     createdAt: '2026-11-12T08:30:00Z',
+    createdByName: 'Nguyễn Văn Hoàng',
     totalAmount: 350_000_000,
     planTotalAmount: 370_000_000,
     priceVarianceAmount: -20_000_000,
@@ -262,6 +263,7 @@ describe('PurchaseOrdersPage characterization', () => {
     await renderPage();
 
     expect(container.textContent).toContain('PO-2026-041');
+    expect(container.querySelector('tbody tr .pur-erp__td-datetime')?.textContent).toContain('Nguyễn Văn Hoàng');
     expect(container.textContent).toContain('Công ty Cổ phần Thép Hòa Phát');
     expect(container.textContent).toContain('-5,4%');
     expect(container.textContent).toContain('PO-2026-042');

@@ -211,7 +211,8 @@ describe('PoRelatedImportsSection', () => {
     expect(row2Defect?.textContent).toContain('Hàng lỗi 3');
     expect(row2Defect?.textContent).toContain('PL-2026-009');
 
-    // Row 3: both rendered independently in separate blocks
+    // Row 3: both rendered independently in separate blocks + creator name shown
+    expect(rows[0].textContent).toContain('Nguyễn Văn Thành');
     const row3Shortage = rows[2].querySelector('[data-testid="po-import-shortage"]');
     const row3Defect = rows[2].querySelector('[data-testid="po-import-defect"]');
     expect(row3Shortage).not.toBeNull();
@@ -221,5 +222,33 @@ describe('PoRelatedImportsSection', () => {
     expect(row3Defect?.textContent).toContain('Hàng lỗi 2');
     expect(row3Defect?.textContent).toContain('PL-2026-010');
     expect(row3Defect?.textContent).not.toContain('Thiếu');
+  });
+
+  it('displays creator name and linked voucher subtitle on direct dispatch rows', async () => {
+    relatedImportsRef.current = [
+      buildImport({
+        id: 'imp-direct-1',
+        voucherCode: 'NK-2026-099',
+        linkedTicketCode: 'XK-2026-099',
+        isDirectProcurement: true,
+        createdBy: 'Lê Thị Thu Hà',
+      }),
+    ];
+
+    await act(async () => {
+      root.render(
+        createElement(PoRelatedImportsSection, {
+          poCode: 'PO-2026-088',
+          order: undefined,
+          directDispatch: true,
+        }),
+      );
+    });
+
+    const row = container.querySelector('tbody tr');
+    expect(row).not.toBeNull();
+    expect(row?.textContent).toContain('XK-2026-099');
+    expect(row?.textContent).toContain('Lê Thị Thu Hà');
+    expect(row?.textContent).toContain('Nhận hàng NK-2026-099');
   });
 });

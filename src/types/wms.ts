@@ -373,3 +373,4 @@ export interface PagedApiResult<T> {
 }
 
 export type { PurchasePlanLineApiDto } from './api/purchasingApi';
+export type { WmsProjectXntDetailRowApiDto } from './api/wms/opsApi';

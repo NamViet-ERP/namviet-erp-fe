@@ -548,6 +548,10 @@ describe('StocktakeListPage characterization', () => {
     let dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog).not.toBeNull();
     expect(dialog.textContent).toContain('Phiếu kiểm kê — KK-2026-001');
+    const summary = dialog.querySelector('.wms-detail-summary');
+    expect(summary).not.toBeNull();
+    expect(summary?.textContent).toContain('Người lập');
+    expect(summary?.textContent).toContain('Nguyễn Văn Hùng');
     expect(dialog.textContent).toContain('Thép hình H300');
     expect(dialog.textContent).toContain('VT-THEP-001');
     expect(dialog.textContent).toContain('-2');

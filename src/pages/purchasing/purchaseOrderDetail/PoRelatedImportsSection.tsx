@@ -1,9 +1,9 @@
 import { Plus } from 'lucide-react';
 import EmptyState from '../../../components/ui/EmptyState';
-import EntityCodeLink from '../../../components/ui/EntityCodeLink';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
 import PermissionGate from '../../../components/auth/PermissionGate';
 import TableSkeletonRows from '../../../components/ui/TableSkeletonRows';
+import VoucherCodeCell from '../../../components/warehouse/VoucherCodeCell';
 import VoucherStatusCell from '../../../components/warehouse/VoucherStatusCell';
 import { getInteractiveRowProps } from '../../../lib/a11y/interactiveRow';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
@@ -149,9 +149,11 @@ export function PoRelatedImportsSection({ poCode, order, directDispatch = false 
                     )}
                   >
                     <td className="table-cell">
-                      <EntityCodeLink
+                      <VoucherCodeCell
                         code={isDirect && imp.linkedTicketCode ? imp.linkedTicketCode : imp.voucherCode}
-                        onClick={() => flow.openDetail(imp)}
+                        voucher={imp}
+                        showCreator
+                        onCodeClick={() => flow.openDetail(imp)}
                       />
                       {isDirect && imp.linkedTicketCode ? (
                         <span className="block font-normal text-[length:var(--fs-micro)] text-[var(--md-on-surface-variant)]">

@@ -63,27 +63,8 @@ export interface WmsProjectXntSummaryRowDto {
   closingValue: number;
 }
 
-export interface WmsProjectXntDetailRowDto {
-  projectCode: string;
-  projectName: string;
-  approvedDate: string;
-  ticketCode: string;
-  materialCode: string;
-  materialName: string;
-  unit: string;
-  warehouseName: string;
-  sourceType: string;
-  importQty: number;
-  importUnitPrice: number;
-  importAmount: number;
-  exportQty: number;
-  exportUnitPrice: number;
-  exportAmount: number;
-  supplierName?: string | null;
-  invoiceNumber?: string | null;
-  exportPurpose?: string | null;
-  exportPurposeLabel?: string | null;
-}
+export type WmsProjectXntDetailRowDto = Schemas['WmsProjectXntDetailRowDto'];
+export type WmsProjectXntDetailRowApiDto = WmsProjectXntDetailRowDto;
 
 export interface WmsCompanyTotalRowDto {
   materialCode: string;

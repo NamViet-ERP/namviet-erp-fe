@@ -136,6 +136,7 @@ describe('PurchasePaymentsPage row actions', () => {
 
     const rows = Array.from(container.querySelectorAll('tbody tr'));
     expect(rows).toHaveLength(2);
+    expect(rows[0].querySelector('.pur-erp__td-datetime')?.textContent).toContain('Nguyễn Văn Hoàng');
 
     // Paid row (index 1) should not have Hủy đề nghị in dropdown
     const paidMenuBtn = rows[1].querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;

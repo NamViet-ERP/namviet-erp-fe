@@ -293,6 +293,8 @@ describe('PurchaseEstimateDetailPage characterization', () => {
     await renderDetail();
 
     expect(container.textContent).toContain('DT-2026-018 · Dự toán ống thép tuyến hơi chính');
+    expect(container.textContent).toContain('Người tạo: Nguyễn Thị Mai Anh');
+    expect(container.textContent).toContain('Tạo lúc:');
     expect(container.textContent).toContain('120');
     expect(container.textContent).toContain('Khớp nối giãn nở DN100');
     expect(findButton(container, 'Sửa dòng vật tư')).toBeTruthy();

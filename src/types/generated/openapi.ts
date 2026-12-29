@@ -21647,6 +21647,7 @@ export interface components {
             uploadedByName?: string | null;
             /** Format: date-time */
             createdAt: string;
+            createdByName?: string | null;
         };
         PurchaseContractPagedResponse: {
             items: components["schemas"]["PurchaseContractDto"][];
@@ -25128,6 +25129,8 @@ export interface components {
             invoiceNumber?: string | null;
             exportPurpose?: string | null;
             exportPurposeLabel?: string | null;
+            createdBy?: string | null;
+            approvedBy?: string | null;
         };
         WmsProjectXntSummaryRowDto: {
             projectCode: string;

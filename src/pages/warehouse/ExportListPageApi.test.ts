@@ -264,6 +264,9 @@ describe('ExportListPageApi characterization', () => {
     await renderPage();
 
     expect(container.querySelectorAll('tbody tr').length).toBe(3);
+    expect(container.textContent).toContain('Trần Minh Quang');
+    expect(container.textContent).toContain('Lê Thị Thu Hà');
+    expect(container.textContent).toContain('Nguyễn Văn Thành');
 
     await act(async () => {
       clickTab('Xuất thẳng');

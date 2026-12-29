@@ -29,6 +29,7 @@ export interface VoucherPrintPayload {
   grandTotalLabel?: string;
   grandTotal?: number;
   signatures?: string[];
+  signatureNames?: (string | undefined)[];
 }
 
 function escapeHtml(value: string): string {
@@ -89,12 +90,19 @@ export function buildVoucherPrintHtml(payload: VoucherPrintPayload): string {
     payload.grandTotal != null
       ? `<div class="grand-total"><span>${escapeHtml(payload.grandTotalLabel || 'Tổng cộng')}</span><strong>${escapeHtml(formatCurrencyFull(payload.grandTotal))}</strong></div>`
       : '';
-  const signatures = payload.signatures?.filter(s => s.trim().length > 0) ?? [];
+  const signatures = (payload.signatures ?? [])
+    .map((label, idx) => ({
+      label: label.trim(),
+      name: payload.signatureNames?.[idx]?.trim(),
+    }))
+    .filter(s => s.label.length > 0);
   const signaturesHtml = signatures.length > 0
     ? `<div class="signatures" style="grid-template-columns: repeat(${signatures.length}, minmax(0, 1fr));">${signatures
         .map(
-          label =>
-            `<div class="signature-col"><div class="signature-title">${escapeHtml(label)}</div><div class="signature-hint">(Ký, ghi rõ họ tên)</div></div>`,
+          ({ label, name }) =>
+            `<div class="signature-col"><div class="signature-title">${escapeHtml(label)}</div><div class="signature-hint">(Ký, ghi rõ họ tên)</div>${
+              name ? `<div class="signature-name">${escapeHtml(name)}</div>` : ''
+            }</div>`,
         )
         .join('')}</div>`
     : '';
@@ -126,6 +134,7 @@ export function buildVoucherPrintHtml(payload: VoucherPrintPayload): string {
     .signature-col { display: flex; flex-direction: column; align-items: center; min-height: 88px; }
     .signature-title { font-weight: 700; font-size: 11px; color: #111; }
     .signature-hint { font-size: 10px; color: #666; font-style: italic; margin-top: 2px; }
+    .signature-name { margin-top: auto; padding-top: 28px; font-weight: 600; font-size: 11px; color: #111; }
     @media print { body { margin: 12mm; } }
   </style>
 </head>

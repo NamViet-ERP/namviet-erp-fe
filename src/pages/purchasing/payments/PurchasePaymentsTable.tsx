@@ -87,6 +87,7 @@ export default function PurchasePaymentsTable({
     >
       {items.map(row => {
         const paidMeta = paymentPaidMeta(row);
+        const creator = row.createdByName?.trim();
         return (
           <tr
             key={row.code}
@@ -132,7 +133,17 @@ export default function PurchasePaymentsTable({
                 ) : null}
               </div>
             </td>
-            <td className="pur-erp__td-datetime">{formatDateTimeVi(row.createdAt)}</td>
+            <td className="pur-erp__td-datetime">
+              <div>{formatDateTimeVi(row.createdAt)}</div>
+              {creator && creator !== 'USER' ? (
+                <div
+                  className="text-[length:var(--fs-micro)] leading-snug text-[var(--md-on-surface-variant)] truncate max-w-[10rem] mt-0.5"
+                  title={creator}
+                >
+                  {creator}
+                </div>
+              ) : null}
+            </td>
             <td
               className="pur-erp__td-actions text-center table-sticky-col-end"
               onClick={e => e.stopPropagation()}

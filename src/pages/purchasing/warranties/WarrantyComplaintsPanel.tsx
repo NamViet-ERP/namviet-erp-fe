@@ -122,12 +122,22 @@ export default function WarrantyComplaintsPanel({
           </tr>
         )}
       >
-        {pageRows.map(row => (
-          <tr key={row.id} className="table-row">
-            <td className="table-cell font-mono">{row.ticketCode}</td>
-            <td className="table-cell tabular-nums">
-              {formatDateCell(row.createdAt)}
-            </td>
+        {pageRows.map(row => {
+          const creator = row.createdByName?.trim();
+          return (
+            <tr key={row.id} className="table-row">
+              <td className="table-cell font-mono">{row.ticketCode}</td>
+              <td className="table-cell tabular-nums">
+                <div>{formatDateCell(row.createdAt)}</div>
+                {creator && creator !== 'USER' ? (
+                  <div
+                    className="text-[length:var(--fs-micro)] leading-snug text-[var(--md-on-surface-variant)] truncate max-w-[9rem] mt-0.5"
+                    title={creator}
+                  >
+                    {creator}
+                  </div>
+                ) : null}
+              </td>
             <td className="table-cell">{row.supplierName || '-'}</td>
             <td className="table-cell">
               <div className="font-semibold">{row.materialName}</div>
@@ -175,18 +185,19 @@ export default function WarrantyComplaintsPanel({
                 {claimStatusLabel(row.status)}
               </span>
             </td>
-            <td className="table-cell warranty-col-actions">
-              <Button
-                type="button"
-                variant="filled"
-                size="sm"
-                onClick={() => onOpenWarranty(row.warrantyId)}
-              >
-                Xử lý
-              </Button>
-            </td>
-          </tr>
-        ))}
+              <td className="table-cell warranty-col-actions">
+                <Button
+                  type="button"
+                  variant="filled"
+                  size="sm"
+                  onClick={() => onOpenWarranty(row.warrantyId)}
+                >
+                  Xử lý
+                </Button>
+              </td>
+            </tr>
+          );
+        })}
       </TableShell>
     </>
   );

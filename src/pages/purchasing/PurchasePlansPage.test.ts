@@ -63,6 +63,7 @@ const mockPlans = [
     purchaseTotal: 90000000,
     paidTotal: 50000000,
     createdAt: '2026-11-10T08:00:00Z',
+    createdByName: 'Nguyễn Thị Hương',
     note: 'Đợt 1',
   },
   {
@@ -166,6 +167,7 @@ describe('PurchasePlansPage Clickable Rows & Navigation', () => {
     expect(firstRow.getAttribute('tabindex')).toBe('0');
     expect(firstRow.getAttribute('aria-label')).toBe('Xem chi tiết KHMH-2026-001');
     expect(firstRow.getAttribute('title')).toBe('Nhấn để xem chi tiết KHMH-2026-001');
+    expect(firstRow.querySelector('td')?.textContent).toContain('Nguyễn Thị Hương');
 
     const rejectedRow = rows[1] as HTMLTableRowElement;
     expect(rejectedRow.className).toContain('pur-erp__row-clickable');
