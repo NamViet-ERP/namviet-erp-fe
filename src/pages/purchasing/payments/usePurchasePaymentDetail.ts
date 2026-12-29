@@ -315,7 +315,7 @@ export function usePurchasePaymentDetail() {
         : [];
     }
     return groupVatLinesByRate(vatLineRows, vatPercent);
-  }, [isCreate, payment?.vatLines, payment?.vatPercent, vatPercent, vatLineRows]);
+  }, [isCreate, payment, vatPercent, vatLineRows]);
 
   const stagePreVatNum = useMemo(() => {
     if (isCreate) {
@@ -337,26 +337,82 @@ export function usePurchasePaymentDetail() {
     });
   }, [isCreate, stagePreVatNum, vatScope, order?.totalAmount, parsedCustomVatBasePercent, vatLineRows]);
 
+  const poLineVatSignature = (order?.lines ?? [])
+    .map(l => `${l.id}:${l.vatPercent ?? 0}`)
+    .join(',');
+  const nextStageVatLinesCount = nextStage?.defaultVatLines?.length ?? 0;
   const createSeedKey = isCreate && order
-    ? `${poCode}|${stagePreVatNum}|${order.paymentDueDate ?? ''}`
+    ? `${poCode}|${nextStage?.stageNumber ?? ''}|${stagePreVatNum}|${nextStage?.vatPercent ?? ''}|${nextStage?.vatAmount ?? ''}|${nextStageVatLinesCount}|${poLineVatSignature}|${order.paymentDueDate ?? ''}`
     : null;
   const hydratedCreateSeedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!createSeedKey || createSeedKey === hydratedCreateSeedRef.current) return;
     hydratedCreateSeedRef.current = createSeedKey;
-    const seedVatPct = nextStage?.vatPercent ?? 0;
-    const seedVatAmt = Math.round(nextStage?.vatAmount ?? (stagePreVatNum * seedVatPct) / 100);
+
+    const defaultLines = nextStage?.defaultVatLines ?? [];
+    const effectiveLineRates = defaultLines.length > 0
+      ? defaultLines.map(dl => ({
+          poItemId: dl.poItemId,
+          vatRate: Math.max(0, Math.min(100, Number(dl.vatRate ?? 0) || 0)),
+          vatAmount: dl.vatAmount ?? 0,
+        }))
+      : (order?.lines ?? []).map(line => ({
+          poItemId: line.id,
+          vatRate: Math.max(0, Math.min(100, Number(line.vatPercent ?? 0) || 0)),
+          vatAmount: null as number | null,
+        }));
+
+    const distinctRates = Array.from(
+      new Set(effectiveLineRates.map(item => Math.round(item.vatRate * 100) / 100)),
+    );
+    const hasMixedLineRates = distinctRates.length > 1;
+    const singlePositiveRate =
+      distinctRates.length === 1 && distinctRates[0]! > 0 ? distinctRates[0]! : null;
+
+    let seedVatPct: number | null;
+    const seedOverrides: Record<number, number | null> = {};
+    let shouldExpandLines = false;
+
+    if (hasMixedLineRates) {
+      seedVatPct = null;
+      for (const item of effectiveLineRates) {
+        seedOverrides[item.poItemId] = item.vatRate;
+      }
+      shouldExpandLines = true;
+    } else if (nextStage?.vatPercent != null && nextStage.vatPercent > 0) {
+      seedVatPct = nextStage.vatPercent;
+    } else if (singlePositiveRate != null) {
+      seedVatPct = singlePositiveRate;
+    } else {
+      seedVatPct = nextStage?.vatPercent ?? 0;
+    }
+
+    const seededRows = computeVatLineRows({
+      lines: order?.lines ?? [],
+      vatScope: 'stage',
+      stagePercent,
+      vatBasePercent: null,
+      headerVatPercent: seedVatPct ?? 0,
+      lineVatOverrides: seedOverrides,
+    });
+    const computedFromLines = seededRows.reduce((sum, row) => sum + row.vatAmount, 0);
+    const seedVatAmt = nextStage?.vatAmount != null
+      ? Math.round(nextStage.vatAmount)
+      : Object.keys(seedOverrides).length > 0 || singlePositiveRate != null
+        ? computedFromLines
+        : Math.round((stagePreVatNum * (seedVatPct ?? 0)) / 100);
+
     setVatCustomMode(false);
     setVatScope('stage');
     setSelectedVatStages(nextStage ? [nextStage.stageNumber] : []);
     setCustomVatBasePercentInput(nextStage ? String(nextStage.percent) : '');
-    setVatLinesExpanded(false);
-    setLineVatOverrides({});
+    setVatLinesExpanded(shouldExpandLines);
+    setLineVatOverrides(seedOverrides);
     setVatPercent(seedVatPct);
     setVatAmountInput(formatCurrencyInput(seedVatAmt));
     setAmount(nextStage ? formatCurrencyInput(Math.round(stagePreVatNum + seedVatAmt)) : '');
     setDueDate(order?.paymentDueDate ? String(order.paymentDueDate).slice(0, 10) : todayIso());
-  }, [createSeedKey, nextStage, stagePreVatNum, order?.paymentDueDate]);
+  }, [createSeedKey, nextStage, order?.lines, order?.paymentDueDate, stagePercent, stagePreVatNum]);
 
   const vatAmountNum = useMemo(() => {
     if (isCreate) {

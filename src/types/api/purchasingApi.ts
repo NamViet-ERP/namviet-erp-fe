@@ -304,17 +304,19 @@ export type PurchaseOrderApprovalStatus =
 
 export type PurchaseOrderApiDto = Omit<
   Schemas['PurchaseOrderDto'],
-  'targetScope' | 'planTotalAmount' | 'priceVarianceAmount' | 'currentRevisionNumber'
+  'targetScope' | 'planTotalAmount' | 'priceVarianceAmount' | 'currentRevisionNumber' | 'vatAmount' | 'totalAfterVat'
 > & {
   targetScope?: PurchaseTargetScope | string;
   targetWarehouseId?: string | null;
   planTotalAmount?: number;
   priceVarianceAmount?: number;
   currentRevisionNumber?: number;
+  vatAmount?: number;
+  totalAfterVat?: number;
 };
 export type PurchaseOrderLineApiDto = Omit<
   Schemas['PurchaseOrderLineDto'],
-  'lineType' | 'acceptedServiceQty' | 'planUnitPrice' | 'planLineAmount' | 'priceVarianceAmount'
+  'lineType' | 'acceptedServiceQty' | 'planUnitPrice' | 'planLineAmount' | 'priceVarianceAmount' | 'vatPercent' | 'vatAmount' | 'totalAfterVat'
 > & {
   lineType?: PurchasePlanLineType | string;
   acceptedServiceQty?: number;
@@ -324,10 +326,13 @@ export type PurchaseOrderLineApiDto = Omit<
   planUnitPrice?: number;
   planLineAmount?: number;
   priceVarianceAmount?: number;
+  vatPercent?: number;
+  vatAmount?: number;
+  totalAfterVat?: number;
 };
 export type PurchaseOrderDetailApiDto = Omit<
   Schemas['PurchaseOrderDetailDto'],
-  'lines' | 'targetScope' | 'planTotalAmount' | 'priceVarianceAmount' | 'currentRevisionNumber'
+  'lines' | 'targetScope' | 'planTotalAmount' | 'priceVarianceAmount' | 'currentRevisionNumber' | 'vatAmount' | 'totalAfterVat'
 > & {
   supplierTaxCode?: string | null;
   targetScope?: PurchaseTargetScope | string;
@@ -335,6 +340,8 @@ export type PurchaseOrderDetailApiDto = Omit<
   planTotalAmount?: number;
   priceVarianceAmount?: number;
   currentRevisionNumber?: number;
+  vatAmount?: number;
+  totalAfterVat?: number;
   lines: PurchaseOrderLineApiDto[];
 };
 
@@ -372,9 +379,13 @@ export interface PurchaseOrderRevisionLineApiDto {
   warrantyAnchorType?: string;
   note?: string | null;
   lineAmount: number;
+  vatPercent?: number;
+  vatAmount?: number;
+  totalAfterVat?: number;
   prevOrdered?: number | null;
   prevPoPrice?: number | null;
   prevLineAmount?: number | null;
+  prevVatPercent?: number | null;
   changeType: PurchaseOrderRevisionChangeType | string;
 }
 
@@ -388,6 +399,8 @@ export interface PurchaseOrderRevisionApiDto {
   note?: string | null;
   totalAmount: number;
   previousTotalAmount: number;
+  vatAmount?: number;
+  totalAfterVat?: number;
   lines: PurchaseOrderRevisionLineApiDto[];
   createdByName?: string | null;
   createdAt: string;
@@ -416,6 +429,7 @@ export interface UpdatePurchaseOrderRevisionLineRequest {
   warrantyMonths?: number;
   warrantyAnchorType?: string;
   kgPerUnit?: number | null;
+  vatPercent: number;
 }
 
 export interface UpdatePurchaseOrderRevisionRequest {
@@ -555,12 +569,13 @@ export type PurchasePaymentPlanRowApiDto = Schemas['PurchasePaymentPlanRowDto'] 
 export type PurchasePaymentPlanPagedApiDto = Schemas['PurchasePaymentPlanPagedResponse'];
 export type PurchasePaymentNextStageApiDto = Omit<
   Schemas['PurchasePaymentNextStageDto'],
-  'stageAmount' | 'preVatAmount' | 'vatPercent' | 'vatAmount'
+  'stageAmount' | 'preVatAmount' | 'vatPercent' | 'vatAmount' | 'defaultVatLines'
 > & {
   stageAmount?: number;
   preVatAmount?: number;
   vatPercent?: number | null;
   vatAmount?: number;
+  defaultVatLines?: PurchasePaymentVatLineDto[] | null;
 };
 
 /** OpenAPI aliases — PO attachments + plan variance */

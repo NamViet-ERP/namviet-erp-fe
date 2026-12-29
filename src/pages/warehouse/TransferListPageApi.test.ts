@@ -14,6 +14,7 @@ import { factoryPurchasingService } from '../../services/factoryPurchasingServic
 import { apiClient, saveBlob } from '../../lib/apiClient';
 import { showToast } from '../../components/ui/Toast';
 import TransferListPageRoute from './TransferListPageApi';
+import TransferDetailModal from './transfer/TransferDetailModal';
 
 vi.mock('../../services/transfersService', () => ({
   transfersService: {
@@ -409,7 +410,7 @@ describe('TransferListPageApi characterization', () => {
 
     const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
     const factoryModeBtn = [...dialog.querySelectorAll('[role="radio"]')].find(b =>
-      b.textContent?.includes('Kho vật tư phụ → Kho dự án'),
+      b.textContent?.includes('Xuất Kho vật tư phụ → Dự án'),
     ) as HTMLButtonElement;
     expect(factoryModeBtn).toBeDefined();
 
@@ -420,9 +421,9 @@ describe('TransferListPageApi characterization', () => {
       await new Promise(resolve => setTimeout(resolve, 40));
     });
 
-    expect(dialog.textContent).toContain('Kho vật tư phụ → Kho dự án');
+    expect(dialog.textContent).toContain('Xuất Kho vật tư phụ → Dự án');
     expect(dialog.textContent).not.toContain('Nhập vào Kho Dự án');
-    expect(dialog.textContent).not.toContain('Xuất thẳng Công trường');
+    expect(dialog.textContent).toContain('không qua sổ tồn Kho dự án');
     expect(dialog.textContent).toContain('Mục đích xuất');
     expect(dialog.textContent).toContain('CHẾ TẠO');
     expect(dialog.textContent).toContain('LẮP ĐẶT');
@@ -474,7 +475,7 @@ describe('TransferListPageApi characterization', () => {
         fromWarehouseId: 'wh-factory',
         project: '',
         toProject: 'DA-CRM2',
-        isFactoryDirectIssue: false,
+        isFactoryDirectIssue: true,
         exportPurpose: 'che_tao',
         items: expect.arrayContaining([
           expect.objectContaining({
@@ -679,5 +680,181 @@ describe('TransferListPageApi characterization', () => {
     expect(dialog).not.toBeNull();
     expect(dialog.textContent).toContain('Mục đích xuất');
     expect(dialog.textContent).toContain('LẮP ĐẶT');
+  });
+
+  it('filters transfers by Dự án and Mục đích xuất (CHẾ TẠO / LẮP ĐẶT) and updates summary strip', async () => {
+    vi.mocked(projectsService.list).mockResolvedValue({
+      items: [
+        {
+          projectCode: 'DA-CRM2',
+          projectName: 'Cầu Rạch Miễu 2',
+          status: 'Active',
+        },
+        {
+          projectCode: 'DA-LTA',
+          projectName: 'Sân bay Long Thành',
+          status: 'Active',
+        },
+      ] as never,
+      totalCount: 2,
+      totalPages: 1,
+      page: 1,
+      pageSize: 200,
+    });
+    vi.mocked(transfersService.list).mockResolvedValue([
+      {
+        ...sampleTransfers[0],
+        id: 'tf-f1',
+        voucherCode: 'CK-2026-201',
+        fromWarehouseId: 'wh-factory',
+        fromWarehouseName: 'Kho vật tư phụ',
+        toProject: 'DA-CRM2',
+        toProjectName: 'Cầu Rạch Miễu 2',
+        isFactoryDirectIssue: true,
+        exportPurpose: 'che_tao',
+        exportPurposeLabel: 'CHẾ TẠO',
+        status: 'approved',
+        items: [{ lineId: 1, productId: 'VT-1', sku: 'VT-1', name: 'Bulong', unit: 'Cái', qty: 10 }],
+        totalAmount: 1_000_000,
+      },
+      {
+        ...sampleTransfers[0],
+        id: 'tf-f2',
+        voucherCode: 'CK-2026-202',
+        fromWarehouseId: 'wh-factory',
+        fromWarehouseName: 'Kho vật tư phụ',
+        toProject: 'DA-LTA',
+        toProjectName: 'Sân bay Long Thành',
+        isFactoryDirectIssue: true,
+        exportPurpose: 'lap_dat',
+        exportPurposeLabel: 'LẮP ĐẶT',
+        status: 'approved',
+        items: [{ lineId: 2, productId: 'VT-2', sku: 'VT-2', name: 'Ống thép', unit: 'Cây', qty: 20 }],
+        totalAmount: 2_500_000,
+      },
+    ]);
+
+    await renderPage();
+
+    const projectSelect = container.querySelector('#transfer-project-filter') as HTMLSelectElement;
+    expect(projectSelect).not.toBeNull();
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+      setter?.call(projectSelect, 'DA-LTA');
+      projectSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(container.textContent).toContain('CK-2026-202');
+    expect(container.textContent).not.toContain('CK-2026-201');
+    expect(container.textContent).toContain('Tổng SL vật tư:');
+    expect(container.textContent).toContain('20');
+
+    const resetBtn = [...container.querySelectorAll('button')].find(b =>
+      b.textContent?.includes('Xóa lọc'),
+    ) as HTMLButtonElement | undefined;
+    expect(resetBtn).toBeDefined();
+    await act(async () => {
+      resetBtn?.click();
+    });
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+
+    const cheTaoFilter = [...container.querySelectorAll('[aria-label="Lọc mục đích xuất"] button')].find(
+      b => b.textContent?.trim() === 'CHẾ TẠO',
+    ) as HTMLButtonElement;
+    expect(cheTaoFilter).toBeDefined();
+    await act(async () => {
+      cheTaoFilter.click();
+    });
+
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(container.textContent).toContain('CK-2026-201');
+    expect(container.textContent).not.toContain('CK-2026-202');
+  });
+
+  it('Wave 2 A.6: shows kgPerUnit & price/kg in TransferDetailModal when canViewPrices=true and hides money when false', async () => {
+    const weightedTransfer: Transfer = {
+      ...sampleTransfers[0],
+      id: 'tf-kg-1',
+      voucherCode: 'CK-2026-300',
+      fromWarehouseId: 'wh-factory',
+      fromWarehouseName: 'Kho vật tư phụ',
+      toProject: 'DA-CRM2',
+      toProjectName: 'Cầu Rạch Miễu 2',
+      isFactoryDirectIssue: true,
+      exportPurpose: 'che_tao',
+      exportPurposeLabel: 'CHẾ TẠO',
+      totalAmount: 10_000_000,
+      items: [
+        {
+          lineId: 1,
+          productId: 'VT-THEP-T10',
+          sku: 'VT-THEP-T10',
+          name: 'Thép tấm dày 10mm',
+          qty: 2,
+          unit: 'Tấm',
+          unitPrice: 20_000,
+          totalAmount: 2_000_000,
+          kgPerUnit: 50,
+        },
+      ],
+    };
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(TransferDetailModal, {
+              isOpen: true,
+              onClose: vi.fn(),
+              selected: weightedTransfer,
+              canViewPrices: true,
+              isSubmitPending: false,
+              isApprovePending: false,
+              onSubmit: vi.fn(),
+              onApprove: vi.fn(),
+            }),
+          ),
+        ),
+      );
+    });
+
+    const visibleText = (document.body.querySelector('[role="dialog"]')?.textContent ?? '').replace(/\u00a0/g, ' ');
+    expect(visibleText).toContain('20.000 đ/kg · 50 kg/ĐVT');
+    expect(visibleText).toContain('2.000.000 VNĐ');
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            null,
+            createElement(TransferDetailModal, {
+              isOpen: true,
+              onClose: vi.fn(),
+              selected: weightedTransfer,
+              canViewPrices: false,
+              isSubmitPending: false,
+              isApprovePending: false,
+              onSubmit: vi.fn(),
+              onApprove: vi.fn(),
+            }),
+          ),
+        ),
+      );
+    });
+
+    const hiddenText = (document.body.querySelector('[role="dialog"]')?.textContent ?? '').replace(/\u00a0/g, ' ');
+    expect(hiddenText).not.toContain('kg/ĐVT');
+    expect(hiddenText).not.toContain('20.000 VNĐ');
+    expect(hiddenText).not.toContain('2.000.000 VNĐ');
+    expect(hiddenText).not.toContain('Tổng giá trị');
   });
 });

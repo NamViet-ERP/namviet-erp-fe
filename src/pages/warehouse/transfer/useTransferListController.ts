@@ -64,6 +64,8 @@ export type TransferTypeTab =
   | 'return-factory'
   | 'cross-project';
 
+export type TransferExportPurposeFilter = '' | 'che_tao' | 'lap_dat';
+
 export function useTransferListController(
   initialProjectCode?: string,
   openVoucherCode?: string,
@@ -71,6 +73,8 @@ export function useTransferListController(
 ) {
   const [transferTypeTab, setTransferTypeTab] = useState<TransferTypeTab>('all');
   const [activeTab, setActiveTab] = useState('all');
+  const [projectFilter, setProjectFilter] = useState('');
+  const [exportPurposeFilter, setExportPurposeFilter] = useState<TransferExportPurposeFilter>('');
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -251,7 +255,7 @@ export function useTransferListController(
 
   const typeTabs = [
     { id: 'all', label: 'Tất cả', count: transfers.length },
-    { id: 'factory-issue', label: `${FACTORY_WAREHOUSE_LABEL} → Kho dự án`, count: factoryIssueTransfers.length },
+    { id: 'factory-issue', label: `Xuất ${FACTORY_WAREHOUSE_LABEL} → Dự án`, count: factoryIssueTransfers.length },
     { id: 'general-issue', label: `${GENERAL_WAREHOUSE_LABEL} → Kho dự án`, count: generalIssueTransfers.length },
     { id: 'return', label: `Hoàn trả ${GENERAL_WAREHOUSE_LABEL}`, count: returnTransfers.length },
     { id: 'return-factory', label: `Hoàn trả ${FACTORY_WAREHOUSE_LABEL}`, count: returnToFactoryTransfers.length },
@@ -269,6 +273,14 @@ export function useTransferListController(
   const filtered = useMemo(() => {
     let list = typeFiltered;
     if (activeTab !== 'all') list = list.filter(t => t.status === activeTab);
+    if (projectFilter) {
+      list = list.filter(t => t.project === projectFilter || t.toProject === projectFilter);
+    }
+    if (exportPurposeFilter) {
+      list = list.filter(
+        t => (t.exportPurpose ?? '').trim().toLowerCase() === exportPurposeFilter,
+      );
+    }
     if (search.trim()) {
       list = list.filter(t =>
         matchesVietnameseSearch(
@@ -283,7 +295,44 @@ export function useTransferListController(
       );
     }
     return list;
-  }, [typeFiltered, activeTab, search]);
+  }, [typeFiltered, activeTab, projectFilter, exportPurposeFilter, search]);
+
+  const filteredSummary = useMemo(() => {
+    let totalQty = 0;
+    let totalAmount = 0;
+    for (const tf of filtered) {
+      totalAmount += tf.totalAmount ?? 0;
+      for (const item of tf.items ?? []) {
+        totalQty += Number(item.qty) || 0;
+      }
+    }
+    return {
+      voucherCount: filtered.length,
+      totalQty: Math.round(totalQty * 10000) / 10000,
+      totalAmount: Math.round(totalAmount * 100) / 100,
+    };
+  }, [filtered]);
+
+  const hasActiveFilters = Boolean(
+    search.trim()
+    || dateFrom
+    || dateTo
+    || projectFilter
+    || exportPurposeFilter
+    || transferTypeTab !== 'all'
+    || activeTab !== 'all',
+  );
+
+  const resetFilters = () => {
+    setTransferTypeTab('all');
+    setActiveTab('all');
+    setProjectFilter('');
+    setExportPurposeFilter('');
+    setSearch('');
+    setDateFrom('');
+    setDateTo('');
+    setPage(1);
+  };
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -376,7 +425,7 @@ export function useTransferListController(
         note,
         project: '',
         toProject: toProjectCode.trim(),
-        isFactoryDirectIssue: false,
+        isFactoryDirectIssue: true,
         exportPurpose: exportPurpose.trim(),
       };
     }
@@ -632,9 +681,13 @@ export function useTransferListController(
   return {
     transferTypeTab, setTransferTypeTab,
     activeTab, setActiveTab,
+    projectFilter, setProjectFilter,
+    exportPurposeFilter, setExportPurposeFilter,
     search, setSearch,
     dateFrom, setDateFrom,
     dateTo, setDateTo,
+    hasActiveFilters, resetFilters,
+    filteredSummary,
     isExporting,
     page, setPage,
     pageSize, setPageSize,

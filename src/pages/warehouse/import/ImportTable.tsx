@@ -91,7 +91,18 @@ export default function ImportTable({
           </td>
           {showPrices ? (
             <td className="table-cell text-right tabular-nums font-mono">
-              {isIssueFromGeneralWarehouse(imp) ? '—' : formatCurrencyFull(imp.totalValue)}
+              {isIssueFromGeneralWarehouse(imp) ? (
+                '—'
+              ) : (
+                <div>
+                  <div>{formatCurrencyFull(imp.totalValue)}</div>
+                  {(imp.vatAmount ?? 0) > 0 ? (
+                    <div className="text-[length:var(--fs-micro)] text-[var(--md-on-surface-variant)]">
+                      {`Sau VAT: ${formatCurrencyFull(imp.totalAfterVat ?? (imp.totalValue + (imp.vatAmount ?? 0)))}`}
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </td>
           ) : null}
           <td className="table-cell text-center">

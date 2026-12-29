@@ -165,7 +165,7 @@ export default function TransferCreateModal({
   const modalTitle = editVoucher
     ? `Sửa phiếu chuyển — ${editVoucher.code}`
     : isFactoryIssue
-      ? `${FACTORY_WAREHOUSE_LABEL} → Kho dự án`
+      ? `Xuất ${FACTORY_WAREHOUSE_LABEL} → Dự án`
       : isGeneralIssue
         ? `${GENERAL_WAREHOUSE_LABEL} → Kho dự án`
         : 'Tạo phiếu chuyển kho dự án';
@@ -257,7 +257,7 @@ export default function TransferCreateModal({
               resetItems();
             }}
           >
-            {FACTORY_WAREHOUSE_LABEL} → Kho dự án
+            Xuất {FACTORY_WAREHOUSE_LABEL} → Dự án
           </button>
           <button
             type="button"
@@ -285,7 +285,7 @@ export default function TransferCreateModal({
                 disabled
               />
             </FormField>
-            <FormField label="Kho dự án đích" required error={errors?.toProjectCode}>
+            <FormField label={isFactoryIssue ? 'Dự án thụ hưởng' : 'Kho dự án đích'} required error={errors?.toProjectCode}>
               <ProjectWarehouseSelect
                 projects={targetProjects}
                 frozenByProjectCode={frozenByProjectCode}
@@ -294,7 +294,7 @@ export default function TransferCreateModal({
                   onToProjectCodeChange(code);
                   resetItems();
                 }}
-                placeholder="— Chọn kho dự án đích —"
+                placeholder={isFactoryIssue ? '— Chọn dự án thụ hưởng —' : '— Chọn kho dự án đích —'}
               />
             </FormField>
           </div>
@@ -375,7 +375,7 @@ export default function TransferCreateModal({
               </p>
             ) : null}
             <p className="text-[length:var(--fs-xs)] text-[var(--md-on-surface-variant)]">
-              Chuyển vào Kho dự án đích, bắt buộc chọn mục đích xuất (CHẾ TẠO / LẮP ĐẶT) và hạch toán chi phí dự án theo giá nhập gần nhất của {FACTORY_WAREHOUSE_LABEL}.
+              Xuất thẳng 1 bước từ {FACTORY_WAREHOUSE_LABEL} cho Dự án (không qua sổ tồn Kho dự án). Bắt buộc chọn mục đích xuất (CHẾ TẠO / LẮP ĐẶT) và hạch toán chi phí dự án theo giá nhập gần nhất.
             </p>
           </div>
         ) : isGeneralIssue ? (
@@ -504,9 +504,11 @@ export default function TransferCreateModal({
           )}
           {!itemsReadyForDetails ? (
             <p className="text-[11px] text-[var(--md-on-surface-variant)]">
-              {isCompanyIssue
-                ? 'Chọn kho dự án đích trước khi thêm vật tư.'
-                : 'Chọn kho dự án trước khi thêm vật tư.'}
+              {isFactoryIssue
+                ? 'Chọn dự án thụ hưởng trước khi thêm vật tư.'
+                : isCompanyIssue
+                  ? 'Chọn kho dự án đích trước khi thêm vật tư.'
+                  : 'Chọn kho dự án trước khi thêm vật tư.'}
             </p>
           ) : (
             <div className="overflow-x-auto table-scroll">

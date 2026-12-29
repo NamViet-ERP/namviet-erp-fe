@@ -281,6 +281,7 @@ describe('usePurchaseOrders optimistic UI + rollback', () => {
               planLineId: 201,
               qty: 5,
               unitPrice: 1_500_000,
+              vatPercent: 10,
               expectedDeliveryDate: '2026-12-22',
               note: 'Giao cổng B',
               warrantyMonths: 24,
@@ -295,6 +296,7 @@ describe('usePurchaseOrders optimistic UI + rollback', () => {
         expect(cached?.orderDate).toBe('2026-12-15');
         expect(cached?.lines[0]?.ordered).toBe(5);
         expect(cached?.lines[0]?.poPrice).toBe(1_500_000);
+        expect(cached?.lines[0]?.vatPercent).toBe(10);
         expect(cached?.lines[0]?.expectedDeliveryDate).toBe('2026-12-22');
         expect(cached?.lines[0]?.note).toBe('Giao cổng B');
         expect(cached?.lines[0]?.warrantyMonths).toBe(24);

@@ -121,6 +121,9 @@ export interface ImportItem {
   shortageQty?: number | null;
   defectLineReason?: string | null;
   shortageLineReason?: string | null;
+  vatPercent?: number;
+  vatAmount?: number;
+  totalAfterVat?: number;
   [key: string]: unknown;
 }
 
@@ -169,6 +172,11 @@ export interface Import {
   isInvoiced?: boolean;
   invoicedBy?: string | null;
   invoicedAt?: string | null;
+  invoiceDate?: string | null;
+  dnttNumber?: string | null;
+  suggestedDnttNumbers?: string[] | null;
+  vatAmount?: number;
+  totalAfterVat?: number;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -181,6 +189,7 @@ export interface ExportItem {
   name: string;
   qty: number;
   unit: string;
+  notes?: string | null;
   [key: string]: unknown;
 }
 
@@ -221,6 +230,7 @@ export interface TransferItem {
   constructionPhase?: string;
   unitPrice?: number;
   totalAmount?: number;
+  kgPerUnit?: number | null;
   purchasePlanLineId?: number | null;
   [key: string]: unknown;
 }

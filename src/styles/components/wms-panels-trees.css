@@ -260,12 +260,13 @@
   .import-items-table--import :is(th, td):nth-child(4) { width: 16%; }
   .import-items-table--import :is(th, td):nth-child(5) { width: 16%; }
   .import-items-table--import :is(th, td):nth-child(6) { width: 40px; }
-  .import-items-table--export { min-width: 560px; }
-  .import-items-table--export :is(th, td):nth-child(1) { width: 36%; }
-  .import-items-table--export :is(th, td):nth-child(2) { width: 14%; }
-  .import-items-table--export :is(th, td):nth-child(3) { width: 10%; }
-  .import-items-table--export :is(th, td):nth-child(4) { width: 12%; }
-  .import-items-table--export :is(th, td):nth-child(5) { width: 40px; }
+  .import-items-table--export { min-width: 760px; }
+  .import-items-table--export :is(th, td):nth-child(1) { width: 30%; }
+  .import-items-table--export :is(th, td):nth-child(2) { width: 13%; }
+  .import-items-table--export :is(th, td):nth-child(3) { width: 9%; }
+  .import-items-table--export :is(th, td):nth-child(4) { width: 10%; }
+  .import-items-table--export .import-export-col-notes { width: 28%; min-width: 11rem; }
+  .import-items-table--export :is(th, td):last-child { width: 40px; }
   .import-items-table--transfer { min-width: 880px; }
   .import-items-table--transfer.import-items-table--transfer-priced { min-width: 1040px; }
   .import-items-table--transfer :is(th, td):nth-child(1) { width: auto; min-width: 15.5rem; }

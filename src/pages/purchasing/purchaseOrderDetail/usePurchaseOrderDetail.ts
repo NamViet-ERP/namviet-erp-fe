@@ -33,10 +33,12 @@ import {
   poPlacementStatus,
 } from '../../../lib/purchasing/purchaseOrderStatus';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
+import { computePoLineAmount, computeVatAmount } from './poDetailHelpers';
 
 export type PoEditLineDraft = {
   qty: string;
   unitPrice: string;
+  vatPercent: string;
   note: string;
   expectedDeliveryDate: string;
   warrantyMonths: string;
@@ -153,6 +155,11 @@ export function usePurchaseOrderDetail(code: string) {
 
   const printModel: PoVoucherModel | null = useMemo(() => {
     if (!order) return null;
+    const computedVatAmount = order.vatAmount ?? order.lines.reduce((sum, l) => {
+      const amt = l.lineAmount ?? computePoLineAmount(l.ordered, l.poPrice, l.kgPerUnit);
+      return sum + (l.vatAmount ?? computeVatAmount(amt, l.vatPercent ?? 0));
+    }, 0);
+    const computedTotalAfterVat = order.totalAfterVat ?? (order.totalAmount + computedVatAmount);
     return {
       code: order.code,
       supplierName: order.supplierName || '',
@@ -170,6 +177,9 @@ export function usePurchaseOrderDetail(code: string) {
       paymentDueDateLabel: order.paymentDueDate ?? undefined,
       note: order.note ?? undefined,
       totalAmount: order.totalAmount,
+      vatAmount: computedVatAmount,
+      totalAfterVat: computedTotalAfterVat,
+      vatRate: order.totalAmount > 0 ? computedVatAmount / order.totalAmount : 0,
       lines: order.lines.map(l => ({
         name: l.name,
         model: l.spec ?? undefined,
@@ -204,6 +214,7 @@ export function usePurchaseOrderDetail(code: string) {
       next[line.id] = {
         qty: String(line.ordered),
         unitPrice: String(line.poPrice),
+        vatPercent: String(line.vatPercent ?? 0),
         note: line.note ?? '',
         expectedDeliveryDate: line.expectedDeliveryDate
           ? String(line.expectedDeliveryDate).slice(0, 10)
@@ -223,16 +234,28 @@ export function usePurchaseOrderDetail(code: string) {
 
   const saveEdit = async () => {
     if (!order) return;
+    for (const line of order.lines) {
+      const draft = editLines[line.id];
+      const rawVat = String(draft?.vatPercent ?? line.vatPercent ?? 0).trim().replace(',', '.');
+      const vatPct = rawVat === '' ? 0 : Number(rawVat);
+      if (!Number.isFinite(vatPct) || vatPct < 0 || vatPct > 100) {
+        showToast('warning', 'Thuế suất VAT (%) mỗi dòng phải từ 0 đến 100.');
+        return;
+      }
+    }
     const bodyLines = order.lines.map(line => {
       const draft = editLines[line.id];
       const planLineId = line.planLineId;
       if (planLineId == null) {
         throw new Error(`Dòng "${line.name}" thiếu planLineId — không thể lưu.`);
       }
+      const rawVat = String(draft?.vatPercent ?? line.vatPercent ?? 0).trim().replace(',', '.');
+      const vatPercent = rawVat === '' ? 0 : Number(rawVat);
       return {
         planLineId,
         qty: Number(String(draft?.qty ?? line.ordered).replace(',', '.')),
         unitPrice: draft ? parseCurrencyInput(draft.unitPrice) : line.poPrice,
+        vatPercent,
         expectedDeliveryDate: draft?.expectedDeliveryDate?.trim()
           ? draft.expectedDeliveryDate.trim()
           : null,

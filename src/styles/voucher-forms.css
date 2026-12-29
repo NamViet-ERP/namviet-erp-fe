@@ -248,7 +248,7 @@
   }
 
   .form-table.import-items-table.import-items-table--import-receive {
-    min-width: 81rem;
+    min-width: 96rem;
     width: 100%;
   }
 
@@ -323,6 +323,30 @@
   }
 
   .form-table.import-items-table.import-items-table--import-receive td.import-po-col-amount {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 0.625rem;
+    white-space: nowrap;
+  }
+
+  .form-table.import-items-table.import-items-table--import-detail .import-col-vat,
+  .form-table.import-items-table.import-items-table--import-receive .import-col-vat {
+    width: 5.5rem;
+    min-width: 5.5rem;
+    max-width: 6.5rem;
+    white-space: nowrap;
+  }
+
+  .form-table.import-items-table.import-items-table--import-detail .import-col-after-vat,
+  .form-table.import-items-table.import-items-table--import-receive .import-col-after-vat {
+    width: 11.25rem;
+    min-width: 11.25rem;
+    max-width: 13.5rem;
+    white-space: nowrap;
+  }
+
+  .form-table.import-items-table.import-items-table--import-detail td.import-col-after-vat,
+  .form-table.import-items-table.import-items-table--import-receive td.import-col-after-vat {
     overflow: hidden;
     text-overflow: ellipsis;
     padding: 0 0.625rem;

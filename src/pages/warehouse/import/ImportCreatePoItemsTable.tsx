@@ -139,7 +139,14 @@ export default function ImportCreatePoItemsTable({
                   )}
                   <td className="table-cell text-center tabular-nums import-col-kg">{formatKgPerUnit(line.kgPerUnit)}</td>
                   {showPrices && (
-                    <td className="table-cell text-center tabular-nums import-po-col-price">{formatCurrencyFull(line.unitPrice)}</td>
+                    <td className="table-cell text-center tabular-nums import-po-col-price">
+                      <div>{formatCurrencyFull(line.unitPrice)}</div>
+                      {(line.vatPercent ?? 0) > 0 && (
+                        <div className="text-xs text-[var(--md-on-surface-variant)]">
+                          VAT {line.vatPercent}%
+                        </div>
+                      )}
+                    </td>
                   )}
                   <td className="table-cell text-center import-po-col-qty">
                     {outOfStock || !draft.selected ? (

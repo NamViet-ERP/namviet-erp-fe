@@ -59,7 +59,7 @@ export function transferStatusHint(
     const tf = isCrossProjectOrTransfer;
     if (isFactoryIssueTransfer(tf)) {
       return tf.isFactoryDirectIssue
-        ? `Đã duyệt — xuất thẳng từ ${FACTORY_WAREHOUSE_LABEL} ra Công trường`
+        ? `Đã duyệt — xuất thẳng từ ${FACTORY_WAREHOUSE_LABEL} cho Dự án (không qua tồn Kho dự án)`
         : `Đã duyệt — chuyển từ ${FACTORY_WAREHOUSE_LABEL} vào Kho dự án`;
     }
     if (isGeneralIssueTransfer(tf)) {

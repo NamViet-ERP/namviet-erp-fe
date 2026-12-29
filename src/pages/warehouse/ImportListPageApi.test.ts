@@ -296,9 +296,10 @@ describe('ImportListPageApi deep-link', () => {
     });
 
     const exportBtn = [...container.querySelectorAll('button')].find(b =>
-      b.textContent?.includes('Xuất Excel'),
+      b.textContent?.includes('Xuất Excel MISA'),
     ) as HTMLButtonElement;
     expect(exportBtn).toBeDefined();
+    expect(exportBtn.getAttribute('title')?.toLowerCase()).toContain('misa');
     await act(async () => {
       exportBtn.click();
     });
@@ -315,6 +316,6 @@ describe('ImportListPageApi deep-link', () => {
       }),
     );
     expect(saveBlob).toHaveBeenCalledTimes(1);
-    expect(showToastMock).toHaveBeenCalledWith('success', 'Đã xuất file Excel.');
+    expect(showToastMock).toHaveBeenCalledWith('success', 'Đã xuất file Excel MISA.');
   });
 });

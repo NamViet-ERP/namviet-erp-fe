@@ -665,4 +665,71 @@ describe('CreatePoLinePicker', () => {
     expect(rows[0]?.textContent).toContain('18');
     expect(rows[1]?.textContent).toContain('—');
   });
+
+  it('Wave 2 A.5: edits line VAT (%) and updates Tiền VAT, Tổng sau VAT, and summary strip live', () => {
+    const line1 = makeLine({
+      id: 501,
+      productName: 'Thép góc V50',
+      kgPerUnit: null,
+      purchaseKgPerUnit: null,
+      selectedKgPerUnit: null,
+      purchaseUnitPrice: 1_000_000,
+      remainingOrderableQty: 10,
+    });
+
+    function StatefulVatPicker() {
+      const [selectedIds] = useState<number[]>([501]);
+      const [qtyByLine, setQtyByLine] = useState<Record<number, string>>({ 501: '10' });
+      const [unitPriceByLine, setUnitPriceByLine] = useState<Record<number, string>>({ 501: '1000000' });
+      const [vatPercentByLine, setVatPercentByLine] = useState<Record<number, string>>({ 501: '0' });
+      const [warrantyMonthsByLine, setWarrantyMonthsByLine] = useState<Record<number, string>>({ 501: '0' });
+      const [warrantyAnchorByLine, setWarrantyAnchorByLine] = useState<Record<number, string>>({ 501: 'delivery' });
+
+      return createElement(
+        MemoryRouter,
+        null,
+        createElement(CreatePoLinePicker, {
+          planCode: 'KHMH-2026-014',
+          planLoading: false,
+          supplierName: 'Công ty Cổ phần Thép Hòa Phát',
+          supplierLines: [line1],
+          visibleSupplierLines: [line1],
+          productSearch: '',
+          onProductSearchChange: vi.fn(),
+          selectedLineIds: selectedIds,
+          qtyByLine,
+          onQtyChange: setQtyByLine,
+          unitPriceByLine,
+          onUnitPriceChange: setUnitPriceByLine,
+          vatPercentByLine,
+          onVatPercentChange: setVatPercentByLine,
+          warrantyMonthsByLine,
+          onWarrantyMonthsChange: setWarrantyMonthsByLine,
+          warrantyAnchorByLine,
+          onWarrantyAnchorChange: setWarrantyAnchorByLine,
+          allVisibleSelected: true,
+          someVisibleSelected: true,
+          onToggleLine: vi.fn(),
+          onToggleSelectAllVisible: vi.fn(),
+        }),
+      );
+    }
+
+    act(() => {
+      root.render(createElement(StatefulVatPicker));
+    });
+
+    const vatInput = container.querySelector<HTMLInputElement>('input[aria-label="VAT (%) Thép góc V50"]')!;
+    expect(vatInput).not.toBeNull();
+    expect(vatInput.value).toBe('0');
+
+    act(() => {
+      setInputValue(vatInput, '10');
+    });
+
+    const summary = container.querySelector('[aria-label="Tổng hợp giá trị dòng hàng đã chọn"]')?.textContent?.replace(/\u00a0/g, ' ') ?? '';
+    expect(summary).toContain('Tổng tiền PO: 10.000.000');
+    expect(summary).toContain('Tiền VAT: 1.000.000');
+    expect(summary).toContain('Tổng sau VAT: 11.000.000');
+  });
 });

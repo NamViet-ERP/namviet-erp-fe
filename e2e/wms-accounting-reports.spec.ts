@@ -72,24 +72,24 @@ test.describe('WMS Accounting XNT Reports & Company Warehouse Stocktake', () => 
     expect(projectSummaryRes.status()).toBe(200);
 
     // Source Type pill transitions
-    const sourceFilterGroup = page.getByRole('group', { name: 'Lọc nguồn vật tư Xuất – Nhập – Tồn' });
-    for (const pillLabel of ['Qua kho', 'Đưa thẳng công trình']) {
+    const sourceFilterGroup = page.getByRole('radiogroup', { name: 'Lọc nguồn vật tư Xuất – Nhập – Tồn' });
+    for (const pillLabel of ['Qua kho', 'Xuất thẳng công trình']) {
       const filterResPromise = page.waitForResponse(
         res =>
           res.url().includes('/api/warehouse/reports/project-summary') &&
           res.request().method() === 'GET',
       );
-      const pillBtn = sourceFilterGroup.getByRole('button', { name: pillLabel, exact: true });
+      const pillBtn = sourceFilterGroup.getByRole('radio', { name: pillLabel, exact: true });
       await pillBtn.click();
       const filterRes = await filterResPromise;
       expect(filterRes.status()).toBe(200);
-      await expect(pillBtn).toHaveAttribute('aria-pressed', 'true');
+      await expect(pillBtn).toHaveAttribute('aria-checked', 'true');
     }
 
     // Returning to 'Tất cả nguồn' serves from TanStack Query cache (already fetched on tab open)
-    const allBtn = sourceFilterGroup.getByRole('button', { name: 'Tất cả nguồn', exact: true });
+    const allBtn = sourceFilterGroup.getByRole('radio', { name: 'Tất cả nguồn', exact: true });
     await allBtn.click();
-    await expect(allBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(allBtn).toHaveAttribute('aria-checked', 'true');
 
     // Tab 3: Chi tiết Xuất – Nhập – Tồn dự án
     const projectDetailPromise = page.waitForResponse(

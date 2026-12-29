@@ -63,3 +63,11 @@ export function planKgPerUnitOf(line: PurchasePlanLineApiDto): number | null {
 
 /** Canonical impl: src/utils/lineAmountWithKg.ts. */
 export const computePoLineAmount = computeLineAmountWithKg;
+
+export function computeVatAmount(preVatAmount: number, vatPercent?: number | null): number {
+  const pct = Number(vatPercent ?? 0);
+  if (!Number.isFinite(pct) || pct <= 0 || !Number.isFinite(preVatAmount) || preVatAmount <= 0) {
+    return 0;
+  }
+  return Math.round(((preVatAmount * pct) / 100) * 100) / 100;
+}

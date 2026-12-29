@@ -149,6 +149,7 @@ export function useUpdatePurchaseOrder() {
                 ...line,
                 ordered: updated.qty,
                 poPrice: updated.unitPrice,
+                vatPercent: updated.vatPercent ?? line.vatPercent ?? 0,
                 expectedDeliveryDate:
                   updated.expectedDeliveryDate !== undefined
                     ? updated.expectedDeliveryDate

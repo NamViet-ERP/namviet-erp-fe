@@ -15,6 +15,7 @@ export interface VoucherPrintLine {
   lineTotal?: number;
   extra?: string;
   reason?: string;
+  note?: string;
 }
 
 export interface VoucherPrintPayload {
@@ -27,6 +28,7 @@ export interface VoucherPrintPayload {
   footerNote?: string;
   grandTotalLabel?: string;
   grandTotal?: number;
+  signatures?: string[];
 }
 
 function escapeHtml(value: string): string {
@@ -66,6 +68,8 @@ function buildLineCells(line: VoucherPrintLine, columns: string[]): string {
       cells.push(`<td class="num">${escapeHtml(String(line.lineTotal ?? '—'))}</td>`);
     } else if (col === 'Lý do') {
       cells.push(`<td>${escapeHtml(line.reason || '—')}</td>`);
+    } else if (col === 'Ghi chú') {
+      cells.push(`<td>${escapeHtml(line.note?.trim() || '—')}</td>`);
     } else {
       cells.push(`<td>${escapeHtml(line.extra ?? '')}</td>`);
     }
@@ -85,6 +89,15 @@ export function buildVoucherPrintHtml(payload: VoucherPrintPayload): string {
     payload.grandTotal != null
       ? `<div class="grand-total"><span>${escapeHtml(payload.grandTotalLabel || 'Tổng cộng')}</span><strong>${escapeHtml(formatCurrencyFull(payload.grandTotal))}</strong></div>`
       : '';
+  const signatures = payload.signatures?.filter(s => s.trim().length > 0) ?? [];
+  const signaturesHtml = signatures.length > 0
+    ? `<div class="signatures" style="grid-template-columns: repeat(${signatures.length}, minmax(0, 1fr));">${signatures
+        .map(
+          label =>
+            `<div class="signature-col"><div class="signature-title">${escapeHtml(label)}</div><div class="signature-hint">(Ký, ghi rõ họ tên)</div></div>`,
+        )
+        .join('')}</div>`
+    : '';
 
   return `<!DOCTYPE html>
 <html lang="vi">
@@ -109,6 +122,10 @@ export function buildVoucherPrintHtml(payload: VoucherPrintPayload): string {
     .code { font-family: Consolas, monospace; font-size: 10px; color: #666; margin-top: 2px; }
     .grand-total { margin-top: 12px; display: flex; justify-content: flex-end; gap: 12px; font-size: 13px; }
     .footer { margin-top: 24px; color: #666; font-size: 11px; }
+    .signatures { display: grid; gap: 16px; margin-top: 28px; text-align: center; page-break-inside: avoid; }
+    .signature-col { display: flex; flex-direction: column; align-items: center; min-height: 88px; }
+    .signature-title { font-weight: 700; font-size: 11px; color: #111; }
+    .signature-hint { font-size: 10px; color: #666; font-style: italic; margin-top: 2px; }
     @media print { body { margin: 12mm; } }
   </style>
 </head>
@@ -123,6 +140,7 @@ export function buildVoucherPrintHtml(payload: VoucherPrintPayload): string {
   </table>
   ${totalRow}
   ${payload.footerNote ? `<div class="footer">${escapeHtml(payload.footerNote)}</div>` : ''}
+  ${signaturesHtml}
 </body>
 </html>`;
 }

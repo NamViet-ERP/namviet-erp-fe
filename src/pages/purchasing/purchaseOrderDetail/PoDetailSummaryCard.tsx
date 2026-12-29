@@ -32,6 +32,8 @@ type Props = {
   paymentWarning: StatusView;
   livePlanTotalAmount?: number;
   liveTotalAmount?: number;
+  liveVatAmount?: number;
+  liveTotalAfterVat?: number;
   liveVarianceAmount?: number;
   liveVariancePercent?: number | null;
 };
@@ -71,6 +73,8 @@ export function PoDetailSummaryCard({
   paymentWarning,
   livePlanTotalAmount,
   liveTotalAmount,
+  liveVatAmount,
+  liveTotalAfterVat,
   liveVarianceAmount,
   liveVariancePercent,
 }: Props) {
@@ -133,6 +137,12 @@ export function PoDetailSummaryCard({
   const actualTotal = editing && liveTotalAmount !== undefined
     ? liveTotalAmount
     : (order.totalAmount ?? 0);
+  const actualVatAmount = editing && liveVatAmount !== undefined
+    ? liveVatAmount
+    : (order.vatAmount ?? 0);
+  const actualTotalAfterVat = editing && liveTotalAfterVat !== undefined
+    ? liveTotalAfterVat
+    : (order.totalAfterVat ?? (actualTotal + actualVatAmount));
   const varianceAmount = editing && liveVarianceAmount !== undefined
     ? liveVarianceAmount
     : (order.priceVarianceAmount ?? (actualTotal - planTotal));
@@ -391,10 +401,11 @@ export function PoDetailSummaryCard({
             Giá trị thực tế PO
           </div>
           <div className="mt-1 text-lg font-bold font-mono tabular-nums text-[var(--md-primary)]">
-            {formatCurrencyFull(actualTotal)}
+            {formatCurrencyFull(actualTotalAfterVat)}
           </div>
-          <div className="mt-0.5 text-xs text-[var(--md-on-surface-variant)]">
-            Tổng tiền chốt đặt hàng với nhà cung cấp
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--md-on-surface-variant)] tabular-nums">
+            <span>Trước VAT: <strong className="text-[var(--md-on-surface)]">{formatCurrencyFull(actualTotal)}</strong></span>
+            <span>Tiền VAT: <strong className="text-[var(--md-on-surface)]">{formatCurrencyFull(actualVatAmount)}</strong></span>
           </div>
         </div>
 

@@ -14,7 +14,13 @@ import { fmtStockQty } from '../../../lib/wms/stockQtyFormat';
 import type { PurchasePlanLineApiDto } from '../../../types/api/purchasingApi';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
-import { computePoLineAmount, planKgPerUnitOf, planUnitPriceOf, unitPriceOf } from './poDetailHelpers';
+import {
+  computePoLineAmount,
+  computeVatAmount,
+  planKgPerUnitOf,
+  planUnitPriceOf,
+  unitPriceOf,
+} from './poDetailHelpers';
 
 const WARRANTY_ANCHOR_OPTIONS = [
   { value: 'delivery', label: 'Giao hàng' },
@@ -74,6 +80,8 @@ type Props = {
   onQtyChange: (updater: (prev: Record<number, string>) => Record<number, string>) => void;
   unitPriceByLine: Record<number, string>;
   onUnitPriceChange: (updater: (prev: Record<number, string>) => Record<number, string>) => void;
+  vatPercentByLine?: Record<number, string>;
+  onVatPercentChange?: (updater: (prev: Record<number, string>) => Record<number, string>) => void;
   warrantyMonthsByLine: Record<number, string>;
   onWarrantyMonthsChange: (updater: (prev: Record<number, string>) => Record<number, string>) => void;
   warrantyAnchorByLine: Record<number, string>;
@@ -100,6 +108,8 @@ export function CreatePoLinePicker({
   onQtyChange,
   unitPriceByLine,
   onUnitPriceChange,
+  vatPercentByLine = {},
+  onVatPercentChange,
   warrantyMonthsByLine,
   onWarrantyMonthsChange,
   warrantyAnchorByLine,
@@ -185,6 +195,9 @@ export function CreatePoLinePicker({
                 <th className="pur-erp__th-num pur-create-po-lines__col-amount whitespace-nowrap">Thành tiền kế hoạch</th>
                 <th className="pur-erp__th-num pur-create-po-lines__col-price whitespace-nowrap">Đơn giá PO</th>
                 <th className="pur-erp__th-num pur-create-po-lines__col-amount whitespace-nowrap">Thành tiền PO</th>
+                <th className="pur-erp__th-num pur-create-po-lines__col-vat whitespace-nowrap">VAT (%)</th>
+                <th className="pur-erp__th-num pur-create-po-lines__col-vat-amt whitespace-nowrap">Tiền VAT</th>
+                <th className="pur-erp__th-num pur-create-po-lines__col-amount whitespace-nowrap">Tổng sau VAT</th>
                 <th
                   className="pur-erp__th-num pur-create-po-lines__col-warranty whitespace-nowrap"
                   title="Số tháng bảo hành"
@@ -224,6 +237,15 @@ export function CreatePoLinePicker({
                   : null;
                 const poLineAmount = checked && Number.isFinite(qty) && qty >= 0
                   ? computePoLineAmount(qty, currentPoPrice, planKg)
+                  : null;
+                const rawVatPct = checked ? (vatPercentByLine[line.id] ?? '0') : '0';
+                const parsedVatPct = Number(String(rawVatPct).replace(',', '.'));
+                const safeVatPct = Number.isFinite(parsedVatPct) && parsedVatPct >= 0 ? Math.min(100, parsedVatPct) : 0;
+                const lineVatAmount = poLineAmount !== null
+                  ? computeVatAmount(poLineAmount, safeVatPct)
+                  : null;
+                const lineTotalAfterVat = poLineAmount !== null && lineVatAmount !== null
+                  ? Math.round((poLineAmount + lineVatAmount) * 100) / 100
                   : null;
                 const priceDiff = currentPoPrice - planPrice;
                 const hasPriceDiff = planPrice > 0 && Math.abs(priceDiff) >= 1;
@@ -384,6 +406,31 @@ export function CreatePoLinePicker({
                       {poLineAmount !== null ? formatCurrencyFull(poLineAmount) : '—'}
                     </td>
                     <td
+                      className="pur-erp__td-num pur-create-po-lines__col-vat"
+                      onClick={e => e.stopPropagation()}
+                    >
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        step="0.1"
+                        className="form-input form-input-sm pur-create-po-lines__input-vat"
+                        disabled={!checked}
+                        value={checked ? (vatPercentByLine[line.id] ?? '0') : '0'}
+                        aria-label={`VAT (%) ${line.productName}`}
+                        onChange={e => onVatPercentChange?.(prev => ({
+                          ...prev,
+                          [line.id]: e.target.value,
+                        }))}
+                      />
+                    </td>
+                    <td className="pur-erp__td-num pur-create-po-lines__col-vat-amt tabular-nums font-mono text-[var(--md-on-surface-variant)]">
+                      {lineVatAmount !== null ? formatCurrencyFull(lineVatAmount) : '—'}
+                    </td>
+                    <td className="pur-erp__td-num pur-create-po-lines__col-amount tabular-nums font-mono font-semibold text-[var(--md-on-surface)]">
+                      {lineTotalAfterVat !== null ? formatCurrencyFull(lineTotalAfterVat) : '—'}
+                    </td>
+                    <td
                       className="pur-erp__td-num pur-create-po-lines__col-warranty"
                       onClick={e => e.stopPropagation()}
                     >
@@ -430,6 +477,7 @@ export function CreatePoLinePicker({
       {supplierLines.length > 0 && (() => {
         let totalPlanAmount = 0;
         let totalPoAmount = 0;
+        let totalVatAmount = 0;
         for (const line of supplierLines) {
           if (!selectedLineIds.includes(line.id)) continue;
           const qty = Number(String(qtyByLine[line.id] ?? '').replace(',', '.'));
@@ -438,9 +486,14 @@ export function CreatePoLinePicker({
           const planKg = planKgPerUnitOf(line);
           const rawPoPrice = unitPriceByLine[line.id] ?? String(unitPriceOf(line));
           const currentPoPrice = parseCurrencyInput(rawPoPrice);
+          const poLineAmt = computePoLineAmount(validQty, currentPoPrice, planKg);
+          const rawVatPct = Number(String(vatPercentByLine[line.id] ?? '0').replace(',', '.'));
+          const validVatPct = Number.isFinite(rawVatPct) && rawVatPct > 0 ? Math.min(100, rawVatPct) : 0;
           totalPlanAmount += computePoLineAmount(validQty, planPrice, planKg);
-          totalPoAmount += computePoLineAmount(validQty, currentPoPrice, planKg);
+          totalPoAmount += poLineAmt;
+          totalVatAmount += computeVatAmount(poLineAmt, validVatPct);
         }
+        const totalAfterVat = Math.round((totalPoAmount + totalVatAmount) * 100) / 100;
         const totalVariance = totalPoAmount - totalPlanAmount;
         const isSaving = totalVariance < -0.5;
         const isOver = totalVariance > 0.5;
@@ -463,6 +516,18 @@ export function CreatePoLinePicker({
                 Tổng tiền PO:{' '}
                 <span className="font-mono font-bold tabular-nums text-[var(--md-primary)]">
                   {formatCurrencyFull(totalPoAmount)}
+                </span>
+              </div>
+              <div className="text-[var(--md-on-surface-variant)]">
+                Tiền VAT:{' '}
+                <span className="font-mono font-semibold tabular-nums text-[var(--md-on-surface)]">
+                  {formatCurrencyFull(totalVatAmount)}
+                </span>
+              </div>
+              <div className="text-[var(--md-on-surface-variant)]">
+                Tổng sau VAT:{' '}
+                <span className="font-mono font-bold tabular-nums text-[var(--md-primary)]">
+                  {formatCurrencyFull(totalAfterVat)}
                 </span>
               </div>
               <div className="text-[var(--md-on-surface-variant)]">

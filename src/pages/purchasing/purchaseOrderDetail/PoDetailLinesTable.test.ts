@@ -85,7 +85,10 @@ describe('PoDetailLinesTable', () => {
     const headers = [...container.querySelectorAll('thead th')].map(th => th.textContent?.trim());
     expect(headers[0]).toBe('Mã vật tư');
     expect(headers[1]).toBe('Tên hàng');
-    expect(headers).toHaveLength(16);
+    expect(headers).toContain('VAT (%)');
+    expect(headers).toContain('Tiền VAT');
+    expect(headers).toContain('Tổng sau VAT');
+    expect(headers).toHaveLength(19);
 
     const firstColCells = [...container.querySelectorAll('tbody tr')].map(tr =>
       tr.querySelector('td')?.textContent?.trim(),
@@ -128,10 +131,10 @@ describe('PoDetailLinesTable', () => {
   });
 
   it('unifies typography across all columns without font-mono and with tabular-nums on numeric cells', async () => {
-    await renderTable([makeLine(1, { kgPerUnit: 12.5, planUnitPrice: 1_250_000 })]);
+    await renderTable([makeLine(1, { kgPerUnit: 12.5, planUnitPrice: 1_250_000, vatPercent: 10 })]);
 
     const cells = [...container.querySelectorAll('tbody td')];
-    expect(cells.length).toBe(16);
+    expect(cells.length).toBe(19);
     for (const td of cells) {
       expect(td.classList.contains('font-mono')).toBe(false);
       expect(td.classList.contains('text-xs')).toBe(false);
@@ -144,9 +147,14 @@ describe('PoDetailLinesTable', () => {
     expect(codeCell.classList.contains('tabular-nums')).toBe(true);
 
     const numCells = [...container.querySelectorAll('tbody td.pur-erp__td-num')];
-    expect(numCells.length).toBe(9);
+    expect(numCells.length).toBe(12);
     for (const td of numCells) {
       expect(td.classList.contains('tabular-nums')).toBe(true);
     }
+
+    const normalized = container.textContent?.replace(/\u00a0/g, ' ') ?? '';
+    expect(normalized).toContain('10%');
+    expect(normalized).toContain('240.000');
+    expect(normalized).toContain('2.640.000');
   });
 });

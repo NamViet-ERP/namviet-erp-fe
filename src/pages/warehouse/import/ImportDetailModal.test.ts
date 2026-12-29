@@ -869,6 +869,8 @@ describe('ImportDetailModal Characterization', () => {
     });
     expect(importsService.updateInvoice).toHaveBeenCalledWith('imp-2026-018', {
       invoiceNumber: 'HD-0001111',
+      invoiceDate: null,
+      dnttNumber: null,
       isInvoiced: false,
     });
     expect(onInvoiceUpdated).toHaveBeenCalledWith(
@@ -960,6 +962,8 @@ describe('ImportDetailModal Characterization', () => {
     });
     expect(importsService.updateInvoice).toHaveBeenCalledWith('imp-2026-018', {
       invoiceNumber: 'HD-0002222',
+      invoiceDate: null,
+      dnttNumber: null,
       isInvoiced: true,
     });
     expect(getDialog().textContent).toContain('Đã xuất hóa đơn');
@@ -977,6 +981,8 @@ describe('ImportDetailModal Characterization', () => {
     });
     expect(importsService.updateInvoice).toHaveBeenLastCalledWith('imp-2026-018', {
       invoiceNumber: 'HD-0002222',
+      invoiceDate: null,
+      dnttNumber: null,
       isInvoiced: false,
     });
 
@@ -1025,6 +1031,8 @@ describe('ImportDetailModal Characterization', () => {
     });
     expect(importsService.updateInvoice).toHaveBeenCalledWith('imp-2026-018', {
       invoiceNumber: 'HD-0009999',
+      invoiceDate: null,
+      dnttNumber: null,
       isInvoiced: false,
     });
 
@@ -1042,6 +1050,8 @@ describe('ImportDetailModal Characterization', () => {
     });
     expect(importsService.updateInvoice).toHaveBeenLastCalledWith('imp-2026-018', {
       invoiceNumber: 'HD-0009999',
+      invoiceDate: null,
+      dnttNumber: null,
       isInvoiced: true,
     });
     expect(onInvoiceUpdated).toHaveBeenLastCalledWith(
@@ -1067,6 +1077,8 @@ describe('ImportDetailModal Characterization', () => {
     });
     expect(importsService.updateInvoice).toHaveBeenLastCalledWith('imp-2026-018', {
       invoiceNumber: 'HD-0009999-REV',
+      invoiceDate: null,
+      dnttNumber: null,
       isInvoiced: true,
     });
 
@@ -1081,7 +1093,147 @@ describe('ImportDetailModal Characterization', () => {
     });
     expect(importsService.updateInvoice).toHaveBeenLastCalledWith('imp-2026-018', {
       invoiceNumber: 'HD-0009999-REV',
+      invoiceDate: null,
+      dnttNumber: null,
       isInvoiced: false,
     });
+  });
+
+  it('Wave 2 A.4: edits invoiceDate, dnttNumber with suggestedDnttNumbers chips, and warns Admin before unapproving invoiced import', async () => {
+    grantedPermissions.clear();
+    grantedPermissions.add('wms.imports.invoice');
+    grantedPermissions.add('wms.imports.invoice_confirm');
+    grantedPermissions.add('wms.imports.unapprove');
+
+    const invoicedImport: Import = buildImportVoucher({
+      status: 'approved',
+      referenceCode: 'PO-2026-088',
+      invoiceNumber: 'HD-2026-088',
+      invoiceDate: '2026-12-20',
+      dnttNumber: 'DNTT-2026-001',
+      suggestedDnttNumbers: ['DNTT-2026-001', 'DNTT-2026-002'],
+      isInvoiced: true,
+      invoicedBy: 'Nguyễn Kế Toán',
+      invoicedAt: '2026-12-21T08:00:00.000Z',
+      vatAmount: 1_500_000,
+      totalAfterVat: 16_500_000,
+    });
+
+    vi.mocked(importsService.updateInvoice).mockResolvedValueOnce({
+      ...invoicedImport,
+      invoiceDate: '2026-12-22',
+      dnttNumber: 'DNTT-2026-001, DNTT-2026-002',
+    });
+
+    await act(async () => {
+      renderModal(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: invoicedImport,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          showPrices: true,
+          onUnapprove: vi.fn(),
+        }),
+      );
+      await Promise.resolve();
+    });
+
+    const dialog = getDialog();
+    const dateInput = dialog.querySelector('input#import-invoice-date') as HTMLInputElement;
+    const dnttInput = dialog.querySelector('input#import-dntt-number') as HTMLInputElement;
+    expect(dateInput?.value).toBe('2026-12-20');
+    expect(dnttInput?.value).toBe('DNTT-2026-001');
+
+    // Click suggested chip DNTT-2026-002 to append cleanly
+    const chip2 = [...dialog.querySelectorAll('button')].find(b =>
+      b.textContent?.includes('DNTT-2026-002'),
+    ) as HTMLButtonElement;
+    expect(chip2).toBeDefined();
+    await act(async () => {
+      chip2.click();
+    });
+    expect(dnttInput.value).toBe('DNTT-2026-001, DNTT-2026-002');
+
+    await act(async () => {
+      setInputValue(dateInput, '2026-12-22');
+      findButton(dialog, 'Lưu số hóa đơn').click();
+      await Promise.resolve();
+    });
+
+    expect(importsService.updateInvoice).toHaveBeenCalledWith('imp-2026-018', {
+      invoiceNumber: 'HD-2026-088',
+      invoiceDate: '2026-12-22',
+      dnttNumber: 'DNTT-2026-001, DNTT-2026-002',
+      isInvoiced: true,
+    });
+
+    // Click Hủy duyệt thực tế -> warning message mentions invoice metadata + auto-reset
+    await act(async () => {
+      findButton(getDialog(), 'Hủy duyệt thực tế').click();
+    });
+    const confirmText = document.body.textContent ?? '';
+    expect(confirmText).toContain('HD-2026-088');
+    expect(confirmText).toContain('DNTT-2026-001');
+    expect(confirmText).toContain('Chưa xuất hóa đơn');
+  });
+
+  it('Wave 2 A.5: displays VAT (%) and Tổng sau VAT when showPrices=true and hides them completely when showPrices=false', async () => {
+    const impWithVat = buildImportVoucher({
+      status: 'approved',
+      totalValue: 10_000_000,
+      vatAmount: 1_000_000,
+      totalAfterVat: 11_000_000,
+      items: [
+        {
+          lineId: 1,
+          productId: 'VT-THP-01',
+          sku: 'VT-THP-01',
+          name: 'Thép hình',
+          unit: 'Cây',
+          qty: 10,
+          plannedQty: 10,
+          acceptedQty: 10,
+          unitPrice: 1_000_000,
+          vatPercent: 10,
+          vatAmount: 1_000_000,
+          totalAfterVat: 11_000_000,
+        },
+      ],
+    });
+
+    await act(async () => {
+      renderModal(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: impWithVat,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          showPrices: true,
+        }),
+      );
+    });
+    const accText = getDialog().textContent?.replace(/\u00a0/g, ' ') ?? '';
+    expect(accText).toContain('Trước VAT');
+    expect(accText).toContain('Tiền VAT');
+    expect(accText).toContain('Tổng sau VAT');
+    expect(accText).toContain('11.000.000');
+
+    await act(async () => {
+      renderModal(
+        createElement(ImportDetailModal, {
+          isOpen: true,
+          onClose: vi.fn(),
+          selected: impWithVat,
+          projectName: () => 'Dự án Cầu Rạch Miễu 2',
+          showPrices: false,
+        }),
+      );
+    });
+    const storekeeperText = getDialog().textContent?.replace(/\u00a0/g, ' ') ?? '';
+    expect(storekeeperText).not.toContain('VAT (%)');
+    expect(storekeeperText).not.toContain('Tiền VAT');
+    expect(storekeeperText).not.toContain('Tổng sau VAT');
+    expect(storekeeperText).not.toContain('11.000.000');
   });
 });

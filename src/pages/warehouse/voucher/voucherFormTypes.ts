@@ -2,6 +2,7 @@
 export interface MaterialQtyLine {
   materialCode: string;
   qty: string;
+  notes?: string | null;
 }
 
 export interface MaterialQtyPriceLine extends MaterialQtyLine {

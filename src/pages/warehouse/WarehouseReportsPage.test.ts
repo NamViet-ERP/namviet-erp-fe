@@ -431,7 +431,7 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     await vi.waitFor(() => {
       expect(mockProjectXntSummary).toHaveBeenCalled();
       expect(container.textContent).toContain('Dự án Cầu Rạch Miễu 2');
-      expect(container.textContent).toContain('Đưa thẳng công trình');
+      expect(container.textContent).toContain('Xuất thẳng công trình');
     });
 
     // Verify aligned .erp-filter-row + .erp-filter-field + SegmentedFilter
@@ -440,9 +440,9 @@ describe('WarehouseReportsPage movement summary KPI strip', () => {
     expect(sourceGroup?.closest('.erp-filter-field')?.querySelector('.erp-filter-field__label')?.textContent).toBe('Nguồn vật tư');
     expect(sourceGroup?.closest('.erp-filter-row')).not.toBeNull();
 
-    // Click Source Type segmented pill "Đưa thẳng công trình"
+    // Click Source Type segmented pill "Xuất thẳng công trình"
     const directPill = [...container.querySelectorAll('[aria-label="Lọc nguồn vật tư Xuất – Nhập – Tồn"] button')].find(
-      btn => btn.textContent?.trim() === 'Đưa thẳng công trình',
+      btn => btn.textContent?.trim() === 'Xuất thẳng công trình',
     ) as HTMLButtonElement;
     expect(directPill).toBeDefined();
     await act(async () => {

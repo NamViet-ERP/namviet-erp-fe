@@ -43,7 +43,11 @@ export interface PoVoucherModel {
   note?: string;
   /** Tổng trước VAT (= Subtotal trên mẫu). */
   totalAmount: number;
-  /** Tỷ lệ VAT, mặc định 10% như mẫu. */
+  /** Tiền VAT theo dòng PO (nếu đã biết). */
+  vatAmount?: number;
+  /** Tổng cộng sau VAT (nếu đã biết). */
+  totalAfterVat?: number;
+  /** Tỷ lệ VAT, mặc định 10% như mẫu khi chưa truyền vatAmount. */
   vatRate?: number;
   lines: PoVoucherLine[];
 }
@@ -71,8 +75,11 @@ function buildDeliveryText(lines: PoVoucherLine[]): string | undefined {
 export default function PoVoucherPreview({ model }: { model: PoVoucherModel }) {
   const vatRate = model.vatRate ?? 0.1;
   const subtotal = model.totalAmount;
-  const vat = Math.round(subtotal * vatRate * 100) / 100;
-  const grandTotal = subtotal + vat;
+  const vat = model.vatAmount ?? Math.round(subtotal * vatRate * 100) / 100;
+  const grandTotal = model.totalAfterVat ?? (subtotal + vat);
+  const vatDisplayPercent = model.vatAmount !== undefined
+    ? (subtotal > 0 ? Math.round((vat / subtotal) * 1000) / 10 : 0)
+    : Math.round(vatRate * 1000) / 10;
   const hasLines = model.lines.length > 0;
 
   const paymentTerms = model.paymentTermsText
@@ -218,7 +225,7 @@ export default function PoVoucherPreview({ model }: { model: PoVoucherModel }) {
               <td>{formatCurrencyFull(subtotal)}</td>
             </tr>
             <tr>
-              <th scope="row">VAT {(vatRate * 100).toFixed(0)}%</th>
+              <th scope="row">VAT {vatDisplayPercent}%</th>
               <td>{formatCurrencyFull(vat)}</td>
             </tr>
             <tr className="po-sheet__sum-grand">

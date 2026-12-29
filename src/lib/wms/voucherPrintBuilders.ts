@@ -38,6 +38,12 @@ export function buildImportPrintPayload(
   };
 }
 
+const CHIQ_VOUCHER_SIGNATURES = [
+  'Người lập phiếu',
+  'Thủ kho (xuất/nhận) / Chỉ huy công trình',
+  'Trưởng bộ phận',
+];
+
 export function buildExportPrintPayload(
   exp: Export,
   projectLabel: string,
@@ -54,13 +60,15 @@ export function buildExportPrintPayload(
       { label: 'Tạo lúc', value: formatDateTimeVi(getVoucherCreatedAt(exp)?.toISOString()) || '—' },
       { label: 'Ghi chú', value: exp.note || '—' },
     ],
-    columns: ['Vật tư', 'SL', 'ĐVT'],
+    columns: ['Vật tư', 'ĐVT', 'SL', 'Ghi chú'],
     lines: exp.items.map(it => ({
       name: it.name,
       code: it.sku || it.productId,
       qty: it.qty,
       unit: it.unit,
+      note: it.notes?.trim() || undefined,
     })),
+    signatures: CHIQ_VOUCHER_SIGNATURES,
   };
 }
 
@@ -92,6 +100,7 @@ export function buildTransferPrintPayload(transfer: Transfer): VoucherPrintPaylo
       qty: it.qty,
       unit: it.unit,
     })),
+    signatures: CHIQ_VOUCHER_SIGNATURES,
   };
 }
 

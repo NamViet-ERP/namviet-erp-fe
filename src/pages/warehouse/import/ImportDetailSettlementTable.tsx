@@ -3,6 +3,7 @@ import type { ImportItem } from '../../../types';
 import { formatCurrencyVnd } from '../../../utils/formatCurrency';
 import { computeLineAmountWithKg, formatKgPerUnit } from '../../../utils/lineAmountWithKg';
 import QtyStepper from '../../../components/ui/QtyStepper';
+import { computeVatAmount } from '../../purchasing/purchaseOrderDetail/poDetailHelpers';
 import { lineNeedsReason, type ReceiveLineDraft } from './importReceiveSettlement';
 
 export interface ImportDetailSettlementTableProps {
@@ -43,6 +44,20 @@ export default function ImportDetailSettlementTable({
       }, 0)
     : totalValue;
 
+  const totalAfterVat = items.reduce((sum, it, idx) => {
+    const draft = settlementEditable ? lineDrafts.find(d => d.lineId === Number(it.lineId)) ?? lineDrafts[idx] : undefined;
+    const effectiveQty = Number(draft?.accepted ?? it.acceptedQty ?? it.qty) || 0;
+    const preVat = computeLineAmountWithKg(effectiveQty, it.unitPrice, it.kgPerUnit);
+    const vatPct = Number(it.vatPercent ?? 0);
+    const lineVat = settlementEditable
+      ? computeVatAmount(preVat, vatPct)
+      : (it.vatAmount ?? computeVatAmount(preVat, vatPct));
+    const lineTotalAfterVat = settlementEditable
+      ? Math.round((preVat + lineVat) * 100) / 100
+      : (it.totalAfterVat ?? Math.round((preVat + lineVat) * 100) / 100);
+    return sum + lineTotalAfterVat;
+  }, 0);
+
   return (
     <>
       <div className="overflow-auto max-h-[min(52vh,28rem)] table-scroll" ref={tableScrollRef}>
@@ -70,6 +85,8 @@ export default function ImportDetailSettlementTable({
                 <>
                   <th className="table-header-cell text-center import-po-col-amount">Đơn giá</th>
                   <th className="table-header-cell text-center import-po-col-amount">Thành tiền</th>
+                  <th className="table-header-cell text-center import-col-vat">VAT (%)</th>
+                  <th className="table-header-cell text-center import-col-after-vat">Tổng sau VAT</th>
                 </>
               ) : null}
               {showSettlement ? (
@@ -82,6 +99,15 @@ export default function ImportDetailSettlementTable({
               const code = (it.sku || it.productId || '').trim();
               const draft = lineDrafts.find(d => d.lineId === Number(it.lineId));
               const planned = Number(it.plannedQty) > 0 ? Number(it.plannedQty) : Number(it.qty) || 0;
+              const effectiveQty = Number(draft?.accepted ?? it.acceptedQty ?? it.qty) || 0;
+              const linePreVat = computeLineAmountWithKg(effectiveQty, it.unitPrice, it.kgPerUnit);
+              const vatPct = Number(it.vatPercent ?? 0);
+              const lineVat = settlementEditable
+                ? computeVatAmount(linePreVat, vatPct)
+                : (it.vatAmount ?? computeVatAmount(linePreVat, vatPct));
+              const lineAfterVat = settlementEditable
+                ? Math.round((linePreVat + lineVat) * 100) / 100
+                : (it.totalAfterVat ?? Math.round((linePreVat + lineVat) * 100) / 100);
               return (
                 <tr key={`${code}-${i}`} className="table-row">
                   <td className="table-cell import-line-item-col">
@@ -156,7 +182,13 @@ export default function ImportDetailSettlementTable({
                         {formatCurrencyVnd(it.unitPrice)}
                       </td>
                       <td className="table-cell text-center tabular-nums font-semibold text-[var(--md-primary)] import-po-col-amount">
-                        {formatCurrencyVnd(computeLineAmountWithKg(Number(draft?.accepted ?? it.acceptedQty ?? it.qty) || 0, it.unitPrice, it.kgPerUnit))}
+                        {formatCurrencyVnd(linePreVat)}
+                      </td>
+                      <td className="table-cell text-center tabular-nums import-col-vat">
+                        {`${vatPct}%`}
+                      </td>
+                      <td className="table-cell text-center tabular-nums font-semibold text-[var(--md-on-surface)] import-col-after-vat">
+                        {formatCurrencyVnd(lineAfterVat)}
                       </td>
                     </>
                   ) : null}
@@ -224,6 +256,10 @@ export default function ImportDetailSettlementTable({
                   <td className="table-cell py-2" />
                   <td className="table-cell text-center tabular-nums font-bold text-[var(--md-primary)] py-2 import-po-col-amount">
                     {formatCurrencyVnd(totalAmount)}
+                  </td>
+                  <td className="table-cell py-2" />
+                  <td className="table-cell text-center tabular-nums font-bold text-[var(--md-on-surface)] py-2 import-col-after-vat">
+                    {formatCurrencyVnd(Math.round(totalAfterVat * 100) / 100)}
                   </td>
                 </>
               ) : null}

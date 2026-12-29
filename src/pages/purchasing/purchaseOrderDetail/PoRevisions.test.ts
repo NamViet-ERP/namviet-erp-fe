@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PurchaseOrderRevisionApiDto } from '../../../types/api/purchasingApi';
+import { purchaseOrdersService } from '../../../services/purchaseOrdersService';
 import { PoRevisionModal } from './PoRevisionModal';
 import { PoRevisionsBar } from './PoRevisionsBar';
 
@@ -200,5 +201,87 @@ describe('PO Revisions UI', () => {
     expect(deleteReceivedBtn.title).toContain('Không thể xóa dòng đã nhập kho');
     expect(deleteFreshBtn).not.toBeNull();
     expect(deleteFreshBtn.disabled).toBe(false);
+  });
+
+  it('Wave 2 A.5: displays prevVatPercent → vatPercent diff and submits vatPercent on updateRevision', async () => {
+    const rev = makeRevision({
+      status: 'draft',
+      vatAmount: 10_000_000,
+      totalAfterVat: 120_000_000,
+      lines: [
+        {
+          ...makeRevision().lines[0]!,
+          vatPercent: 10,
+          prevVatPercent: 8,
+          vatAmount: 5_000_000,
+          totalAfterVat: 55_000_000,
+        },
+        {
+          ...makeRevision().lines[1]!,
+          vatPercent: 0,
+          prevVatPercent: 0,
+          vatAmount: 0,
+          totalAfterVat: 60_000_000,
+        },
+      ],
+    });
+    vi.mocked(purchaseOrdersService.updateRevision).mockResolvedValue(rev);
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(PoRevisionModal, {
+            isOpen: true,
+            poCode: 'PO-2026-200',
+            revision: rev,
+            canUpdate: true,
+            canSubmit: true,
+            canApproveL1: false,
+            canApproveL2: false,
+            canReject: false,
+            onClose: vi.fn(),
+          }),
+        ),
+      );
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]')!;
+    expect(dialog.textContent).toContain('VAT (%) (Trước → Sau)');
+    expect(dialog.textContent).toContain('Tổng sau VAT');
+    expect(dialog.textContent).toContain('Trước: 8%');
+
+    const vatInput = dialog.querySelector<HTMLInputElement>(
+      'input[aria-label="VAT (%) Tấm Inox 304 dày 3mm"]',
+    )!;
+    expect(vatInput.value).toBe('10');
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(vatInput, '12');
+      vatInput.dispatchEvent(new Event('input', { bubbles: true }));
+      vatInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    const saveBtn = Array.from(dialog.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Lưu nháp'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      saveBtn.click();
+    });
+
+    expect(purchaseOrdersService.updateRevision).toHaveBeenCalledWith(
+      'PO-2026-200',
+      1,
+      expect.objectContaining({
+        lines: expect.arrayContaining([
+          expect.objectContaining({
+            poItemId: 101,
+            vatPercent: 12,
+          }),
+        ]),
+      }),
+    );
   });
 });

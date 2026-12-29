@@ -13,6 +13,7 @@ import { stocktakesService } from '../../services/stocktakesService';
 import { apiClient, saveBlob } from '../../lib/apiClient';
 import { showToast } from '../../components/ui/Toast';
 import ExportListPageRoute from './ExportListPageApi';
+import ExportCreateModal from './export/ExportCreateModal';
 
 vi.mock('../../services/exportsService', () => ({
   exportsService: {
@@ -470,5 +471,80 @@ describe('ExportListPageApi characterization', () => {
     expect(dialog.textContent).toContain('Duyệt thực tế');
     expect(dialog.querySelector('textarea')).not.toBeNull();
     expect(dialog.textContent).not.toContain('Thông tin hóa đơn GTGT');
+  });
+
+  it('Wave 2 A.2: renders Ghi chú input in ExportCreateModal and Ghi chú column after SL in ExportDetailModal', async () => {
+    vi.mocked(exportsService.list).mockResolvedValue([
+      {
+        ...sampleExports[0],
+        id: 'exp-note-1',
+        voucherCode: 'XK-2026-091',
+        items: [
+          {
+            productId: 'VT-THP-01',
+            sku: 'VT-THP-01',
+            name: 'Thép hình H300',
+            qty: 12,
+            unit: 'Cây',
+            notes: 'Cắt theo bản vẽ trục A2',
+          },
+        ],
+      },
+    ]);
+
+    await renderPage();
+
+    const row = container.querySelector('tbody tr') as HTMLTableRowElement;
+    expect(row).not.toBeNull();
+    await act(async () => {
+      row.click();
+    });
+
+    const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    const detailHeaders = [...dialog.querySelectorAll('table.wms-voucher-detail-table thead th')].map(
+      th => th.textContent?.trim(),
+    );
+    expect(detailHeaders).toEqual(['Vật tư', 'ĐVT', 'SL', 'Ghi chú']);
+    expect(dialog.textContent).toContain('Cắt theo bản vẽ trục A2');
+
+    // Verify ExportCreateModal line notes field updates items state cleanly
+    const onItemsChange = vi.fn();
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(ExportCreateModal, {
+            isOpen: true,
+            onClose: vi.fn(),
+            projectCode: 'DA-CRM2',
+            onProjectCodeChange: vi.fn(),
+            note: '',
+            onNoteChange: vi.fn(),
+            items: [{ materialCode: 'VT-THP-01', qty: '5', notes: '' }],
+            onItemsChange,
+            stockMaterials: [],
+            projectInventory: [],
+            projects: [],
+            materialUnit: () => 'Cây',
+            frozenByProjectCode: new Map(),
+            errors: {},
+            isPending: false,
+            onCreate: vi.fn(),
+          }),
+        ),
+      );
+    });
+
+    const noteInputs = document.body.querySelectorAll('input[placeholder="Ghi chú dòng (tùy chọn)..."]');
+    const noteInput = noteInputs[noteInputs.length - 1] as HTMLInputElement;
+    expect(noteInput).not.toBeNull();
+    await act(async () => {
+      setSearchInput(noteInput, 'Giao cổng số 3');
+    });
+    expect(onItemsChange).toHaveBeenCalledWith([
+      { materialCode: 'VT-THP-01', qty: '5', notes: 'Giao cổng số 3' },
+    ]);
   });
 });

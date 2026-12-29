@@ -527,4 +527,102 @@ describe('CreatePurchaseOrderForm', () => {
       container.querySelector('input[aria-label="Chọn Khóa tay gạt inox 304"]'),
     ).not.toBeNull();
   });
+
+  it('Wave 2 A.5: submits line vatPercent when creating PO', async () => {
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(
+      makePlanDetail({
+        id: 701,
+        productName: 'Thép tấm Q345B',
+        materialCode: 'VT-Q345B',
+        purchaseSupplierName: 'Công ty Cổ phần Thép Hòa Phát',
+        remainingOrderableQty: 10,
+        purchaseUnitPrice: 2_000_000,
+      }),
+    );
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: qc },
+          createElement(MemoryRouter, null, createElement(CreatePurchaseOrderForm, { onCreated: vi.fn() })),
+        ),
+      );
+    });
+    await flush();
+
+    const planInput = container.querySelector<HTMLInputElement>('input[aria-label="Mã kế hoạch mua hàng"]')!;
+    vi.spyOn(planInput, 'getBoundingClientRect').mockReturnValue({
+      width: 280,
+      height: 36,
+      top: 40,
+      left: 40,
+      bottom: 76,
+      right: 320,
+      x: 40,
+      y: 40,
+      toJSON: () => ({}),
+    });
+    await act(async () => {
+      planInput.focus();
+    });
+    await flush();
+
+    const planOption = Array.from(document.body.querySelectorAll('[role="option"]')).find(el =>
+      el.textContent?.includes('KHMH-2026-014'),
+    ) as HTMLElement;
+    await act(async () => {
+      planOption.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    await flush();
+
+    const supplierSelect = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="Nhà cung cấp theo kế hoạch mua hàng"]',
+    )!;
+    await act(async () => {
+      setSelectValue(supplierSelect, 'Công ty Cổ phần Thép Hòa Phát');
+    });
+    await flush();
+
+    const lineCheckbox = container.querySelector<HTMLInputElement>('input[aria-label="Chọn Thép tấm Q345B"]')!;
+    await act(async () => {
+      lineCheckbox.click();
+    });
+
+    const addDocBtn = Array.from(container.querySelectorAll('button')).find(btn =>
+      btn.textContent?.includes('Thêm dòng'),
+    )!;
+    await act(async () => {
+      addDocBtn.click();
+    });
+    await flush();
+
+    const vatInput = container.querySelector<HTMLInputElement>('input[aria-label="VAT (%) Thép tấm Q345B"]')!;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(vatInput, '8');
+      vatInput.dispatchEvent(new Event('input', { bubbles: true }));
+      vatInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    const submitBtn = Array.from(container.querySelectorAll('button')).find(b =>
+      b.textContent?.includes('Tạo Đơn Hàng'),
+    ) as HTMLButtonElement;
+    await act(async () => {
+      submitBtn.click();
+    });
+    await flush();
+
+    expect(purchaseOrdersService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lines: [
+          expect.objectContaining({
+            planLineId: 701,
+            vatPercent: 8,
+          }),
+        ],
+      }),
+    );
+  });
 });

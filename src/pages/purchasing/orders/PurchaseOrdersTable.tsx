@@ -322,6 +322,11 @@ export default function PurchaseOrdersTable({
             <td>{row.supplierName || '—'}</td>
             <td className="pur-erp__td-num tabular-nums font-mono">
               <div>{formatCurrencyFull(row.totalAmount)}</div>
+              {(row.vatAmount ?? 0) > 0 ? (
+                <div className="text-xs text-[var(--md-on-surface-variant)] mt-0.5">
+                  Sau VAT: {formatCurrencyFull(row.totalAfterVat ?? (row.totalAmount + (row.vatAmount ?? 0)))}
+                </div>
+              ) : null}
               {hasVariance ? (
                 <div
                   className={`text-xs font-medium mt-0.5 ${

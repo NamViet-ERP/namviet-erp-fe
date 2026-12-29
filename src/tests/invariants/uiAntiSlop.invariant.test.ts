@@ -186,4 +186,38 @@ describe('Living Invariant 3: UI Anti-Slop & Text Wrapping Standards', () => {
       );
     }
   });
+
+  it('Wave 2 anti-slop: PO lines table uses semantic column classes (no :nth-child), Export lines keep notes column wide, Print preserves 3 signatures, and Import VAT obeys showPrices', () => {
+    const detailCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/modules/purchasing/detail-and-forms.css'),
+      'utf-8',
+    );
+    expect(detailCss).not.toMatch(/\.pur-detail__lines-table--po\s+(th|td):nth-child\(/);
+    expect(detailCss).toContain('.pur-po-cell--name');
+    expect(detailCss).toContain('.pur-po-col--vat');
+    expect(detailCss).toContain('.pur-po-cell--note');
+
+    const wmsPanelsCss = fs.readFileSync(
+      path.resolve(currentDir, '../../styles/components/wms-panels-trees.css'),
+      'utf-8',
+    );
+    const exportTableMatch = wmsPanelsCss.match(/\.import-items-table--export\s*\{[^}]*\}/);
+    expect(exportTableMatch?.[0]).toContain('min-width: 760px;');
+    expect(wmsPanelsCss).toContain('.import-export-col-notes');
+
+    const printBuilders = fs.readFileSync(
+      path.resolve(currentDir, '../../lib/wms/voucherPrintBuilders.ts'),
+      'utf-8',
+    );
+    expect(printBuilders).toContain('Người lập phiếu');
+    expect(printBuilders).toContain('Thủ kho (xuất/nhận) / Chỉ huy công trình');
+    expect(printBuilders).toContain('Trưởng bộ phận');
+
+    const settlementTable = fs.readFileSync(
+      path.resolve(currentDir, '../../pages/warehouse/import/ImportDetailSettlementTable.tsx'),
+      'utf-8',
+    );
+    expect(settlementTable).toMatch(/displayPrices\s*\?[\s\S]*VAT \(%\)/);
+    expect(settlementTable).toMatch(/displayPrices\s*\?[\s\S]*Tổng sau VAT/);
+  });
 });

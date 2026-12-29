@@ -289,6 +289,7 @@ export default function ExportCreateModal({
                     <th className="table-header-cell text-center import-manual-col-qty">SL</th>
                     <th className="table-header-cell text-center import-po-col-unit">ĐVT</th>
                     <th className="table-header-cell text-center" title="Tồn thực tế - dự kiến xuất">Tồn TT</th>
+                    <th className="table-header-cell text-left import-export-col-notes">Ghi chú</th>
                     <th className="table-header-cell text-center import-manual-col-action" />
                   </tr>
                 </thead>
@@ -350,6 +351,22 @@ export default function ExportCreateModal({
                           <div className="import-cell-placeholder import-cell-placeholder--center font-semibold">
                             {it.materialCode ? fmtStockQty(maxQty ?? 0) : '-'}
                           </div>
+                        </td>
+                        <td className="table-cell import-export-col-notes">
+                          <input
+                            type="text"
+                            className="form-input text-xs"
+                            placeholder="Ghi chú dòng (tùy chọn)..."
+                            maxLength={500}
+                            aria-label={`Ghi chú ${it.materialCode || `dòng ${idx + 1}`}`}
+                            value={it.notes ?? ''}
+                            onChange={e => {
+                              setActionError(null);
+                              const next = [...items];
+                              next[idx] = { ...next[idx], notes: e.target.value };
+                              onItemsChange(next);
+                            }}
+                          />
                         </td>
                         <td className="table-cell text-center import-manual-col-action">
                           <div className="import-cell-placeholder import-cell-placeholder--center">

@@ -15,6 +15,8 @@ export type ImportAttachmentKind = 'document' | 'photo' | 'defect_photo';
 export interface UpdateImportInvoiceRequest {
   invoiceNumber: string | null;
   isInvoiced?: boolean;
+  invoiceDate?: string | null;
+  dnttNumber?: string | null;
 }
 
 const ENDPOINT = '/api/imports';

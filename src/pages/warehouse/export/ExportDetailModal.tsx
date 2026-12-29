@@ -152,8 +152,9 @@ export default function ExportDetailModal({
           <thead>
             <tr>
               <th className="table-header-cell text-left">Vật tư</th>
-              <th className="table-header-cell text-right">SL</th>
               <th className="table-header-cell text-center">ĐVT</th>
+              <th className="table-header-cell text-right">SL</th>
+              <th className="table-header-cell text-left">Ghi chú</th>
             </tr>
           </thead>
           <tbody>
@@ -165,8 +166,11 @@ export default function ExportDetailModal({
                     {it.sku || it.productId}
                   </span>
                 </td>
-                <td className="table-cell text-right tabular-nums">{it.qty}</td>
                 <td className="table-cell text-center">{it.unit || '—'}</td>
+                <td className="table-cell text-right tabular-nums">{it.qty}</td>
+                <td className="table-cell whitespace-pre-wrap break-words">
+                  {it.notes?.trim() || '—'}
+                </td>
               </tr>
             ))}
           </tbody>

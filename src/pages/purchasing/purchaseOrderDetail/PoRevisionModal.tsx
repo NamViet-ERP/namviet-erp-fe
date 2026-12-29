@@ -23,7 +23,7 @@ import type {
 } from '../../../types/api/purchasingApi';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
-import { computePoLineAmount } from './poDetailHelpers';
+import { computePoLineAmount, computeVatAmount } from './poDetailHelpers';
 import {
   poRevisionChangeLabel,
   poRevisionChangeTone,
@@ -42,6 +42,7 @@ type EditableLineState = {
   unit: string;
   qty: string;
   unitPrice: string;
+  vatPercent: string;
   received: number;
   defected: number;
   acceptedServiceQty: number;
@@ -52,6 +53,7 @@ type EditableLineState = {
   note: string;
   prevOrdered?: number | null;
   prevPoPrice?: number | null;
+  prevVatPercent?: number | null;
   prevLineAmount?: number | null;
   changeType: string;
   removed: boolean;
@@ -75,6 +77,7 @@ function toEditableLines(lines: readonly PurchaseOrderRevisionLineApiDto[]): Edi
     unit: line.unit,
     qty: String(line.ordered),
     unitPrice: String(line.poPrice),
+    vatPercent: String(line.vatPercent ?? 0),
     received: line.received ?? 0,
     defected: line.defected ?? 0,
     acceptedServiceQty: line.acceptedServiceQty ?? 0,
@@ -87,6 +90,7 @@ function toEditableLines(lines: readonly PurchaseOrderRevisionLineApiDto[]): Edi
     note: line.note ?? '',
     prevOrdered: line.prevOrdered,
     prevPoPrice: line.prevPoPrice,
+    prevVatPercent: line.prevVatPercent ?? null,
     prevLineAmount: line.prevLineAmount,
     changeType: line.changeType || 'unchanged',
     removed: (line.changeType ?? '').toLowerCase() === 'removed',
@@ -108,12 +112,16 @@ function resolveMaterialCode(line: { materialCode?: string | null; sku?: string 
 function computeEffectiveChangeType(line: EditableLineState): string {
   if (line.removed) return 'removed';
   if ((line.changeType ?? '').toLowerCase() === 'added') return 'added';
-  if (line.prevOrdered == null && line.prevPoPrice == null) return line.changeType || 'unchanged';
+  if (line.prevOrdered == null && line.prevPoPrice == null && line.prevVatPercent == null) {
+    return line.changeType || 'unchanged';
+  }
   const qty = Number(String(line.qty).replace(',', '.')) || 0;
   const price = parseCurrencyInput(line.unitPrice);
+  const vatPct = Number(String(line.vatPercent).replace(',', '.')) || 0;
   const qtyChanged = line.prevOrdered != null && Math.abs(qty - line.prevOrdered) > 1e-6;
   const priceChanged = line.prevPoPrice != null && Math.abs(price - line.prevPoPrice) > 1e-6;
-  return qtyChanged || priceChanged ? 'modified' : 'unchanged';
+  const vatChanged = line.prevVatPercent != null && Math.abs(vatPct - line.prevVatPercent) > 1e-6;
+  return qtyChanged || priceChanged || vatChanged ? 'modified' : 'unchanged';
 }
 
 export interface PoRevisionModalProps {
@@ -193,8 +201,25 @@ export function PoRevisionModal({
     }, 0);
   }, [canEdit, lineStates, revision]);
 
+  const computedVatAfter = useMemo(() => {
+    if (!revision) return 0;
+    if (!canEdit) return revision.vatAmount ?? 0;
+    return lineStates.reduce((sum, line) => {
+      if (line.removed) return sum;
+      const qty = Number(String(line.qty).replace(',', '.')) || 0;
+      const price = parseCurrencyInput(line.unitPrice);
+      const amt = computePoLineAmount(qty, price, line.kgPerUnit);
+      const rawVat = Number(String(line.vatPercent).replace(',', '.'));
+      const vatPct = Number.isFinite(rawVat) && rawVat >= 0 ? Math.min(100, rawVat) : 0;
+      return sum + computeVatAmount(Number.isFinite(amt) ? amt : 0, vatPct);
+    }, 0);
+  }, [canEdit, lineStates, revision]);
+
   if (!revision) return null;
 
+  const computedTotalAfterVat = !canEdit && revision.totalAfterVat != null
+    ? revision.totalAfterVat
+    : Math.round((computedTotalAfter + computedVatAfter) * 100) / 100;
   const totalBefore = revision.previousTotalAmount ?? 0;
   const diffAmount = computedTotalAfter - totalBefore;
   const diffPercent = totalBefore > 0
@@ -204,17 +229,22 @@ export function PoRevisionModal({
   const buildUpdatePayload = () => {
     const linesPayload: UpdatePurchaseOrderRevisionLineRequest[] = lineStates
       .filter(l => !l.removed)
-      .map(l => ({
-        poItemId: l.poItemId ?? null,
-        planLineId: l.planLineId ?? null,
-        qty: Number(String(l.qty).replace(',', '.')) || 0,
-        unitPrice: parseCurrencyInput(l.unitPrice),
-        expectedDeliveryDate: l.expectedDeliveryDate.trim() || null,
-        note: l.note.trim() || null,
-        warrantyMonths: l.warrantyMonths,
-        warrantyAnchorType: l.warrantyAnchorType || 'delivery',
-        kgPerUnit: l.kgPerUnit ?? null,
-      }));
+      .map(l => {
+        const parsedVat = Number(String(l.vatPercent).replace(',', '.'));
+        const safeVat = Number.isFinite(parsedVat) ? Math.max(0, Math.min(100, parsedVat)) : 0;
+        return {
+          poItemId: l.poItemId ?? null,
+          planLineId: l.planLineId ?? null,
+          qty: Number(String(l.qty).replace(',', '.')) || 0,
+          unitPrice: parseCurrencyInput(l.unitPrice),
+          vatPercent: safeVat,
+          expectedDeliveryDate: l.expectedDeliveryDate.trim() || null,
+          note: l.note.trim() || null,
+          warrantyMonths: l.warrantyMonths,
+          warrantyAnchorType: l.warrantyAnchorType || 'delivery',
+          kgPerUnit: l.kgPerUnit ?? null,
+        };
+      });
     return {
       reason: reason.trim() || null,
       orderDate: orderDate.trim() || null,
@@ -450,6 +480,13 @@ export function PoRevisionModal({
               ? 'Không đổi'
               : `${diffAmount > 0 ? '+' : '-'}${formatCurrencyFull(Math.abs(diffAmount))}${diffPercent != null ? ` (${diffPercent > 0 ? '+' : ''}${diffPercent}%)` : ''}`}
           </span>
+          {(computedVatAfter > 0 || computedTotalAfterVat > computedTotalAfter) ? (
+            <span>
+              VAT: <strong className="text-slate-800">{formatCurrencyFull(computedVatAfter)}</strong>
+              {' · '}
+              Sau VAT: <strong className="text-slate-900">{formatCurrencyFull(computedTotalAfterVat)}</strong>
+            </span>
+          ) : null}
         </div>
       )}
       footer={footer}
@@ -591,7 +628,9 @@ export function PoRevisionModal({
                 <th>ĐVT</th>
                 <th className="pur-erp__th-num">SL (Trước → Sau)</th>
                 <th className="pur-erp__th-num">Đơn giá (Trước → Sau)</th>
+                <th className="pur-erp__th-num">VAT (%) (Trước → Sau)</th>
                 <th className="pur-erp__th-num">Thành tiền (Trước → Sau)</th>
+                <th className="pur-erp__th-num">Tổng sau VAT</th>
                 {canEdit ? <th>Ngày giao dự kiến</th> : null}
                 {canEdit ? <th>Ghi chú</th> : null}
                 <th className="pur-erp__th-status">Thay đổi</th>
@@ -601,7 +640,7 @@ export function PoRevisionModal({
             <tbody>
               {lineStates.length === 0 ? (
                 <tr>
-                  <td colSpan={canEdit ? 11 : 8} className="py-6 text-center text-sm text-slate-500">
+                  <td colSpan={canEdit ? 13 : 10} className="py-6 text-center text-sm text-slate-500">
                     Không có dòng hàng trong phiên bản điều chỉnh này.
                   </td>
                 </tr>
@@ -609,9 +648,14 @@ export function PoRevisionModal({
                 lineStates.map(line => {
                   const qtyNum = Number(String(line.qty).replace(',', '.')) || 0;
                   const priceNum = parseCurrencyInput(line.unitPrice);
+                  const rawVatPct = Number(String(line.vatPercent).replace(',', '.'));
+                  const vatNum = Number.isFinite(rawVatPct) && rawVatPct >= 0 ? Math.min(100, rawVatPct) : 0;
+                  const vatChanged = line.prevVatPercent != null && Math.abs(vatNum - line.prevVatPercent) > 1e-6;
                   const lineAmountAfter = line.removed
                     ? 0
                     : computePoLineAmount(qtyNum, priceNum, line.kgPerUnit);
+                  const lineVatAfter = line.removed ? 0 : computeVatAmount(lineAmountAfter, vatNum);
+                  const lineTotalAfterVat = Math.round((lineAmountAfter + lineVatAfter) * 100) / 100;
                   const lineAmountBefore = line.prevLineAmount ?? 0;
                   const minQty = Math.max(0, line.received, line.acceptedServiceQty);
                   const hasExecuted =
@@ -677,12 +721,52 @@ export function PoRevisionModal({
                         )}
                       </td>
                       <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                        {canEdit && !line.removed ? (
+                          <div className="flex flex-col items-end gap-1">
+                            <span
+                              className={`text-[11px] ${
+                                vatChanged ? 'font-medium text-amber-700' : 'text-slate-500'
+                              }`}
+                            >
+                              {`Trước: ${line.prevVatPercent ?? 0}%`}
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              step="0.1"
+                              className={`form-input w-20 text-right text-xs ${
+                                vatChanged ? 'border-amber-400 bg-amber-50/40' : ''
+                              }`}
+                              aria-label={`VAT (%) ${line.name}`}
+                              value={line.vatPercent}
+                              onChange={e => updateLine(line.key, { vatPercent: e.target.value })}
+                            />
+                          </div>
+                        ) : (
+                          <span className={vatChanged ? 'text-amber-700 font-medium' : undefined}>
+                            {line.prevVatPercent != null ? `${line.prevVatPercent}% → ` : ''}
+                            <strong>{line.removed ? 0 : vatNum}%</strong>
+                          </span>
+                        )}
+                      </td>
+                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
                         <div className="text-xs text-slate-500">
                           {line.prevLineAmount != null ? `${formatCurrencyFull(lineAmountBefore)} →` : ''}
                         </div>
                         <div className="font-medium text-slate-900">
                           {formatCurrencyFull(Number.isFinite(lineAmountAfter) ? lineAmountAfter : 0)}
                         </div>
+                      </td>
+                      <td className="pur-erp__td-num whitespace-nowrap tabular-nums">
+                        <div className="font-medium text-slate-900">
+                          {formatCurrencyFull(Number.isFinite(lineTotalAfterVat) ? lineTotalAfterVat : 0)}
+                        </div>
+                        {!line.removed && lineVatAfter > 0 ? (
+                          <div className="text-[11px] text-slate-500">
+                            VAT: {formatCurrencyFull(lineVatAfter)}
+                          </div>
+                        ) : null}
                       </td>
                       {canEdit ? (
                         <td className="whitespace-nowrap">

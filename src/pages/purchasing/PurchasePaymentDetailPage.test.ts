@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import process from 'node:process';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -1039,5 +1040,135 @@ describe('PurchasePaymentDetailPage characterization', () => {
     expect(printSection).toMatch(/\.dntt05__signs\s*\{[^}]*break-inside:\s*avoid/);
     expect(printSection).toMatch(/\.dntt05__refs\s*\{[^}]*break-inside:\s*avoid/);
     expect(printSection).toMatch(/\.dntt05__ref\s*\{[^}]*grid-template-columns:\s*6rem minmax\(0,\s*1fr\)/);
+  });
+
+  it('Wave 2 A.5: auto-seeds uniform PO VAT and mixed line-level PO VAT on DNTT create while keeping legacy 0% PO compatible', async () => {
+    vi.mocked(purchaseOrdersService.getByCode).mockResolvedValueOnce({
+      ...sampleOrderDetail,
+      totalAmount: 100_000_000,
+      vatAmount: 10_000_000,
+      totalAfterVat: 110_000_000,
+      lines: [
+        {
+          ...sampleOrderDetail.lines[0]!,
+          id: 1,
+          lineAmount: 100_000_000,
+          vatPercent: 10,
+          vatAmount: 10_000_000,
+          totalAfterVat: 110_000_000,
+        },
+      ],
+    });
+    const uniformStage: PurchasePaymentNextStageApiDto = {
+      poCode: 'PO-2026-041',
+      poTotalAmount: 100_000_000,
+      stageNumber: 1,
+      totalStages: 2,
+      percent: 50,
+      amount: 50_000_000,
+      preVatAmount: 50_000_000,
+      vatPercent: 10,
+      vatAmount: 5_000_000,
+      defaultVatLines: [
+        {
+          poItemId: 1,
+          materialName: 'Thép hình I300x150x6.5x9',
+          vatRate: 10,
+          preVatAmount: 50_000_000,
+          vatAmount: 5_000_000,
+        },
+      ],
+      missingDocTypes: [],
+    };
+    vi.mocked(purchasePaymentPlansService.getNextStage).mockResolvedValueOnce(uniformStage);
+
+    await renderPaymentPage('/purchasing/payments/new?po=PO-2026-041');
+
+    expect((container.querySelector('input[aria-label="Tiền VAT"]') as HTMLInputElement).value).toBe('5.000.000');
+    expect((container.querySelector('input[aria-label="Số tiền đề nghị"]') as HTMLInputElement).value).toBe('55.000.000');
+  });
+
+  it('Wave 2 A.5: auto-seeds mixed line-level PO VAT and expands per-line VAT panel on DNTT create', async () => {
+    vi.mocked(purchaseOrdersService.getByCode).mockResolvedValue({
+      ...sampleOrderDetail,
+      totalAmount: 200_000_000,
+      vatAmount: 15_000_000,
+      totalAfterVat: 215_000_000,
+      lines: [
+        {
+          id: 1,
+          materialCode: 'VT-1',
+          sku: 'VT-1',
+          name: 'Thép I300',
+          unit: 'Cây',
+          ordered: 10,
+          received: 10,
+          poPrice: 10_000_000,
+          estPrice: 10_000_000,
+          lineAmount: 100_000_000,
+          vatPercent: 10,
+          vatAmount: 10_000_000,
+          totalAfterVat: 110_000_000,
+          warrantyMonths: 12,
+          warrantyAnchorType: 'delivery',
+        },
+        {
+          id: 2,
+          materialCode: 'VT-2',
+          sku: 'VT-2',
+          name: 'Ống đồng D28',
+          unit: 'Mét',
+          ordered: 100,
+          received: 100,
+          poPrice: 1_000_000,
+          estPrice: 1_000_000,
+          lineAmount: 100_000_000,
+          vatPercent: 5,
+          vatAmount: 5_000_000,
+          totalAfterVat: 105_000_000,
+          warrantyMonths: 12,
+          warrantyAnchorType: 'delivery',
+        },
+      ],
+    });
+    const mixedStage: PurchasePaymentNextStageApiDto = {
+      poCode: 'PO-2026-041',
+      poTotalAmount: 200_000_000,
+      stageNumber: 1,
+      totalStages: 2,
+      percent: 50,
+      amount: 100_000_000,
+      preVatAmount: 100_000_000,
+      vatPercent: null,
+      vatAmount: 7_500_000,
+      defaultVatLines: [
+        {
+          poItemId: 1,
+          materialName: 'Thép I300',
+          vatRate: 10,
+          preVatAmount: 50_000_000,
+          vatAmount: 5_000_000,
+        },
+        {
+          poItemId: 2,
+          materialName: 'Ống đồng D28',
+          vatRate: 5,
+          preVatAmount: 50_000_000,
+          vatAmount: 2_500_000,
+        },
+      ],
+      missingDocTypes: [],
+    };
+    vi.mocked(purchasePaymentPlansService.getNextStage).mockResolvedValue(mixedStage);
+
+    await renderPaymentPage('/purchasing/payments/new?po=PO-2026-041');
+
+    const vatAmountInput = container.querySelector('input[aria-label="Tiền VAT"]') as HTMLInputElement;
+    const totalInput = container.querySelector('input[aria-label="Số tiền đề nghị"]') as HTMLInputElement;
+    expect(vatAmountInput.value).toBe('7.500.000');
+    expect(totalInput.value).toBe('107.500.000');
+    // Mixed rates automatically expand per-line overrides
+    expect(container.querySelector('input[aria-label="VAT % cho Thép I300"]')).not.toBeNull();
+    expect(container.querySelector('input[aria-label="VAT % cho Ống đồng D28"]')).not.toBeNull();
   });
 });

@@ -25392,6 +25392,7 @@
           "planLineId",
           "qty",
           "unitPrice",
+          "vatPercent",
           "warrantyMonths"
         ],
         "type": "object",
@@ -25429,6 +25430,10 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "vatPercent": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -26921,6 +26926,10 @@
           },
           "unit": {
             "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -27605,7 +27614,9 @@
           "referenceCode",
           "status",
           "supplier",
+          "totalAfterVat",
           "totalValue",
+          "vatAmount",
           "voucherCode",
           "warehouseApproval",
           "warehouseId",
@@ -27718,6 +27729,30 @@
           "invoicedAt": {
             "type": "string",
             "nullable": true
+          },
+          "invoiceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "dnttNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "suggestedDnttNumbers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "vatAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalAfterVat": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -27728,8 +27763,11 @@
           "productId",
           "qty",
           "sku",
+          "totalAfterVat",
           "unit",
-          "unitPrice"
+          "unitPrice",
+          "vatAmount",
+          "vatPercent"
         ],
         "type": "object",
         "properties": {
@@ -27803,6 +27841,18 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "vatPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "vatAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalAfterVat": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -28982,7 +29032,8 @@
           "received",
           "reservedPending",
           "unit",
-          "unitPrice"
+          "unitPrice",
+          "vatPercent"
         ],
         "type": "object",
         "properties": {
@@ -29028,6 +29079,10 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "vatPercent": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -32050,8 +32105,10 @@
           "priceVarianceAmount",
           "supplierPaymentTermsDays",
           "targetScope",
+          "totalAfterVat",
           "totalAmount",
-          "updatedAt"
+          "updatedAt",
+          "vatAmount"
         ],
         "type": "object",
         "properties": {
@@ -32223,6 +32280,14 @@
           "currentRevisionNumber": {
             "type": "integer",
             "format": "int32"
+          },
+          "vatAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalAfterVat": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -32243,7 +32308,9 @@
           "priceVarianceAmount",
           "supplierPaymentTermsDays",
           "targetScope",
-          "totalAmount"
+          "totalAfterVat",
+          "totalAmount",
+          "vatAmount"
         ],
         "type": "object",
         "properties": {
@@ -32395,6 +32462,14 @@
           "currentRevisionNumber": {
             "type": "integer",
             "format": "int32"
+          },
+          "vatAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalAfterVat": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -32523,7 +32598,10 @@
           "priceVarianceAmount",
           "received",
           "sku",
+          "totalAfterVat",
           "unit",
+          "vatAmount",
+          "vatPercent",
           "warrantyAnchorType",
           "warrantyMonths"
         ],
@@ -32637,6 +32715,18 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "vatPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "vatAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalAfterVat": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -32685,8 +32775,10 @@
           "previousTotalAmount",
           "revisionNumber",
           "status",
+          "totalAfterVat",
           "totalAmount",
-          "updatedAt"
+          "updatedAt",
+          "vatAmount"
         ],
         "type": "object",
         "properties": {
@@ -32798,6 +32890,14 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "vatAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalAfterVat": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -32814,7 +32914,10 @@
           "poPrice",
           "received",
           "sku",
+          "totalAfterVat",
           "unit",
+          "vatAmount",
+          "vatPercent",
           "warrantyAnchorType",
           "warrantyMonths"
         ],
@@ -32913,6 +33016,23 @@
           },
           "changeType": {
             "type": "string"
+          },
+          "vatPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "vatAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalAfterVat": {
+            "type": "number",
+            "format": "double"
+          },
+          "prevVatPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -33121,6 +33241,13 @@
           "vatAmount": {
             "type": "number",
             "format": "double"
+          },
+          "defaultVatLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchasePaymentVatLineDto"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -39858,6 +39985,11 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "kgPerUnit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -40043,6 +40175,15 @@
           },
           "isInvoiced": {
             "type": "boolean",
+            "nullable": true
+          },
+          "invoiceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "dnttNumber": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -40563,6 +40704,7 @@
         "required": [
           "qty",
           "unitPrice",
+          "vatPercent",
           "warrantyAnchorType",
           "warrantyMonths"
         ],
@@ -40606,6 +40748,10 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "vatPercent": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false

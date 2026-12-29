@@ -108,7 +108,9 @@ export function useImportListController(
 
   const reloadImport = async (id: string) => {
     const refreshed = await importsService.getById(id);
-    setSelected(prev => (prev?.id === id ? refreshed : prev));
+    if (refreshed) {
+      setSelected(prev => (prev?.id === id ? refreshed : prev));
+    }
     return refreshed;
   };
 
@@ -184,7 +186,7 @@ export function useImportListController(
             : undefined;
       const ok = await downloadVoucherExport(
         '/api/imports/export',
-        `PhieuNhapKho_${new Date().toISOString().slice(0, 10)}.xlsx`,
+        `FileNhapKhoMISA_${new Date().toISOString().slice(0, 10)}.xlsx`,
         {
           dateFrom: dateFrom || undefined,
           dateTo: dateTo || undefined,
@@ -193,7 +195,7 @@ export function useImportListController(
           isInvoiced: isInvoicedParam,
         },
       );
-      if (ok) showToast('success', 'Đã xuất file Excel.');
+      if (ok) showToast('success', 'Đã xuất file Excel MISA.');
     } catch (err) {
       showApiErrorToast(err, 'Không thể xuất file Excel');
     } finally {
@@ -205,6 +207,11 @@ export function useImportListController(
     selfRemovedIdRef.current = null;
     setSelected(imp);
     setShowDetail(true);
+    if (typeof importsService?.getById === 'function') {
+      void reloadImport(imp.id).catch(() => {
+        /* keep list summary when detail refresh fails transiently */
+      });
+    }
   };
 
   useEffect(() => {

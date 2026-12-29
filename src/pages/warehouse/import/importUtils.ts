@@ -3,6 +3,7 @@ import { displayValue, type VoucherDetailField } from '../../../components/wareh
 import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import { getVoucherCreatedAt } from '../../../lib/wms/voucherDateUtils';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
+import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import { computeLineAmountWithKg } from '../../../utils/lineAmountWithKg';
 import type { MaterialQtyPriceLine } from '../voucher/voucherFormTypes';
 
@@ -52,8 +53,12 @@ export function importLineTotal(it: MaterialQtyPriceLine) {
 export function buildImportDetailFields(
   selected: Import,
   projectName: (code?: string) => string,
+  options?: { showPrices?: boolean },
 ): VoucherDetailField[] {
   const isDirect = Boolean(selected.isDirectProcurement);
+  const showPrices = options?.showPrices === true;
+  const vatAmount = selected.vatAmount ?? 0;
+  const totalAfterVat = selected.totalAfterVat ?? (selected.totalValue + vatAmount);
   return [
     ...(isDirect ? [{ label: 'Loại', value: 'Xuất thẳng công trường' }] : []),
     { label: 'Kho dự án', value: selected.project ? projectName(selected.project) : displayValue() },
@@ -62,6 +67,13 @@ export function buildImportDetailFields(
     { label: 'KHMH', value: displayValue(selected.planCode) },
     { label: 'Tạo lúc', value: displayValue(formatDateTimeVi(getVoucherCreatedAt(selected)?.toISOString())) },
     { label: 'Người lập', value: displayValue(selected.createdBy) },
+    ...(showPrices
+      ? [
+          { label: 'Trước VAT', value: formatCurrencyFull(selected.totalValue) },
+          { label: 'Tiền VAT', value: formatCurrencyFull(vatAmount) },
+          { label: 'Tổng sau VAT', value: formatCurrencyFull(totalAfterVat) },
+        ]
+      : []),
     ...(isDirect && selected.linkedTicketCode
       ? [{ label: 'Phiếu xuất', value: displayValue(selected.linkedTicketCode) }]
       : []),

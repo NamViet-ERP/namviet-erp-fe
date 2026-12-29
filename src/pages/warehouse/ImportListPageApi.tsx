@@ -87,10 +87,12 @@ function ImportListPageApi({
               variant="outlined"
               size="sm"
               leftIcon={Download}
+              className="whitespace-nowrap"
+              title="Xuất workbook 1 sheet (File nhập kho misa) — chỉ gồm phiếu Đã duyệt thực tế theo Ngày duyệt thực tế và bộ lọc hiện tại"
               onClick={() => void vm.handleExportExcel()}
               disabled={vm.isExporting}
             >
-              {vm.isExporting ? 'Đang xuất…' : 'Xuất Excel'}
+              {vm.isExporting ? 'Đang xuất…' : 'Xuất Excel MISA'}
             </Button>
           </div>
         }

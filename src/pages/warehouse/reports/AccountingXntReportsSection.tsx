@@ -34,7 +34,7 @@ type AccountingTabId = 'summary' | 'projectSummary' | 'projectDetail' | 'company
 const SOURCE_TYPE_OPTIONS = [
   { value: '', label: 'Tất cả nguồn' },
   { value: 'warehouse', label: 'Qua kho' },
-  { value: 'direct', label: 'Đưa thẳng công trình' },
+  { value: 'direct', label: 'Xuất thẳng công trình' },
 ] as const;
 
 interface AccountingXntReportsSectionProps {
@@ -43,8 +43,12 @@ interface AccountingXntReportsSectionProps {
 
 function renderSourceBadge(sourceType: string) {
   const normalized = sourceType.trim().toLowerCase();
-  if (normalized === 'direct' || normalized === 'đưa thẳng công trình') {
-    return <StatusBadge tone="warning" label="Đưa thẳng công trình" />;
+  if (
+    normalized === 'direct'
+    || normalized === 'xuất thẳng công trình'
+    || normalized === 'đưa thẳng công trình'
+  ) {
+    return <StatusBadge tone="warning" label="Xuất thẳng công trình" />;
   }
   if (normalized === 'warehouse' || normalized === 'qua kho') {
     return <StatusBadge tone="info" label="Qua kho" />;

@@ -18,7 +18,7 @@ import { PoRelatedImportsSection } from './PoRelatedImportsSection';
 import { PoRevisionModal } from './PoRevisionModal';
 import { PoRevisionsBar } from './PoRevisionsBar';
 import { PoServiceAcceptanceSection } from './PoServiceAcceptanceSection';
-import { computePoLineAmount } from './poDetailHelpers';
+import { computePoLineAmount, computeVatAmount } from './poDetailHelpers';
 import { usePurchaseOrderDetail } from './usePurchaseOrderDetail';
 
 export function PurchaseOrderDetailView({ code }: { code: string }) {
@@ -109,11 +109,14 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
             {(() => {
               let livePlanTotalAmount: number | undefined;
               let liveTotalAmount: number | undefined;
+              let liveVatAmount: number | undefined;
+              let liveTotalAfterVat: number | undefined;
               let liveVarianceAmount: number | undefined;
               let liveVariancePercent: number | null | undefined;
               if (d.editing) {
                 let planSum = 0;
                 let poSum = 0;
+                let vatSum = 0;
                 for (const line of d.lines) {
                   const draft = d.editLines[line.id];
                   const qty = Number(String(draft?.qty ?? line.ordered).replace(',', '.')) || 0;
@@ -125,11 +128,17 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
                     line.planKgPerUnit ?? line.kgPerUnit,
                   );
                   const computedPoAmt = computePoLineAmount(qty, price, line.kgPerUnit);
+                  const safePoAmt = Number.isFinite(computedPoAmt) ? computedPoAmt : line.lineAmount;
+                  const rawVatPct = Number(String(draft?.vatPercent ?? line.vatPercent ?? 0).replace(',', '.'));
+                  const safeVatPct = Number.isFinite(rawVatPct) && rawVatPct >= 0 ? Math.min(100, rawVatPct) : 0;
                   planSum += Number.isFinite(computedPlanAmt) ? computedPlanAmt : (line.planLineAmount ?? 0);
-                  poSum += Number.isFinite(computedPoAmt) ? computedPoAmt : line.lineAmount;
+                  poSum += safePoAmt;
+                  vatSum += computeVatAmount(safePoAmt, safeVatPct);
                 }
                 livePlanTotalAmount = planSum;
                 liveTotalAmount = poSum;
+                liveVatAmount = Math.round(vatSum * 100) / 100;
+                liveTotalAfterVat = Math.round((poSum + liveVatAmount) * 100) / 100;
                 liveVarianceAmount = poSum - planSum;
                 liveVariancePercent = planSum > 0
                   ? Math.round((liveVarianceAmount / planSum) * 10000) / 100
@@ -155,6 +164,8 @@ export function PurchaseOrderDetailView({ code }: { code: string }) {
                   paymentWarning={d.paymentWarning}
                   livePlanTotalAmount={livePlanTotalAmount}
                   liveTotalAmount={liveTotalAmount}
+                  liveVatAmount={liveVatAmount}
+                  liveTotalAfterVat={liveTotalAfterVat}
                   liveVarianceAmount={liveVarianceAmount}
                   liveVariancePercent={liveVariancePercent}
                 />

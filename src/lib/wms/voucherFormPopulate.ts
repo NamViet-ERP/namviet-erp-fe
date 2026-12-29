@@ -26,6 +26,7 @@ export function exportToFormLines(items: Export['items']): MaterialQtyLine[] {
   return items.map(it => ({
     materialCode: it.sku || it.productId,
     qty: String(it.qty),
+    ...(typeof it.notes === 'string' && it.notes.trim() ? { notes: it.notes } : {}),
   }));
 }
 

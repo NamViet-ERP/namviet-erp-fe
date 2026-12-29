@@ -9,7 +9,7 @@ import { parseCurrencyInput } from '../../../utils/currencyInput';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import type { PurchaseOrderLineApiDto } from '../../../types/api/purchasingApi';
 import type { PoEditLineDraft } from './usePurchaseOrderDetail';
-import { computePoLineAmount } from './poDetailHelpers';
+import { computePoLineAmount, computeVatAmount } from './poDetailHelpers';
 
 type Props = {
   lines: PurchaseOrderLineApiDto[];
@@ -49,39 +49,45 @@ export function PoDetailLinesTable({
               <colgroup>
                 <col className="pur-po-col pur-po-col--code" />
                 <col className="pur-po-col pur-po-col--name" />
-              <col className="pur-po-col pur-po-col--spec" />
-              <col className="pur-po-col pur-po-col--unit" />
-              <col className="pur-po-col pur-po-col--qty" />
-              <col className="pur-po-col pur-po-col--kg" />
-              <col className="pur-po-col pur-po-col--price" />
-              <col className="pur-po-col pur-po-col--amount" />
-              <col className="pur-po-col pur-po-col--price" />
-              <col className="pur-po-col pur-po-col--amount" />
-              <col className="pur-po-col pur-po-col--amount" />
-              <col className="pur-po-col pur-po-col--date" />
-              <col className="pur-po-col pur-po-col--recv" />
-              <col className="pur-po-col pur-po-col--warranty" />
-              <col className="pur-po-col pur-po-col--anchor" />
-              <col className="pur-po-col pur-po-col--note" />
-            </colgroup>
+                <col className="pur-po-col pur-po-col--spec" />
+                <col className="pur-po-col pur-po-col--unit" />
+                <col className="pur-po-col pur-po-col--qty" />
+                <col className="pur-po-col pur-po-col--kg" />
+                <col className="pur-po-col pur-po-col--price" />
+                <col className="pur-po-col pur-po-col--amount" />
+                <col className="pur-po-col pur-po-col--price" />
+                <col className="pur-po-col pur-po-col--amount" />
+                <col className="pur-po-col pur-po-col--vat" />
+                <col className="pur-po-col pur-po-col--vat-amt" />
+                <col className="pur-po-col pur-po-col--amount" />
+                <col className="pur-po-col pur-po-col--amount" />
+                <col className="pur-po-col pur-po-col--date" />
+                <col className="pur-po-col pur-po-col--recv" />
+                <col className="pur-po-col pur-po-col--warranty" />
+                <col className="pur-po-col pur-po-col--anchor" />
+                <col className="pur-po-col pur-po-col--note" />
+              </colgroup>
             <thead>
               <tr>
                 <th className="pur-detail__th pur-detail__th--base">Mã vật tư</th>
-                <th className="pur-detail__th pur-detail__th--base">Tên hàng</th>
-                <th className="pur-detail__th pur-detail__th--base">Quy cách</th>
-                <th className="pur-detail__th pur-detail__th--base">Đơn vị tính</th>
+                <th className="pur-detail__th pur-detail__th--base pur-po-cell--name">Tên hàng</th>
+                <th className="pur-detail__th pur-detail__th--base pur-po-cell--spec">Quy cách</th>
+                <th className="pur-detail__th pur-detail__th--base pur-po-cell--unit">Đơn vị tính</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Số lượng</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Khối lượng (kg)</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá kế hoạch</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Thành tiền kế hoạch</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Đơn giá PO</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Thành tiền PO</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base pur-po-cell--vat">VAT (%)</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Tiền VAT</th>
+                <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Tổng sau VAT</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--base">Chênh lệch</th>
-                <th className="pur-detail__th pur-detail__th--track">Ngày dự kiến giao</th>
+                <th className="pur-detail__th pur-detail__th--track pur-po-cell--date">Ngày dự kiến giao</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--track">Đã nhận</th>
                 <th className="pur-erp__th-num pur-detail__th pur-detail__th--track">Tháng bảo hành</th>
                 <th className="pur-detail__th pur-detail__th--track">Mốc bảo hành</th>
-                <th className="pur-detail__th pur-detail__th--track">Ghi chú</th>
+                <th className="pur-detail__th pur-detail__th--track pur-po-cell--note">Ghi chú</th>
               </tr>
             </thead>
             <tbody>
@@ -98,6 +104,19 @@ export function PoDetailLinesTable({
                 const amount = editing
                   ? (Number.isFinite(computedAmount) ? computedAmount : line.lineAmount)
                   : line.lineAmount;
+                const rawVatPct = editing
+                  ? (draft?.vatPercent ?? String(line.vatPercent ?? 0))
+                  : String(line.vatPercent ?? 0);
+                const parsedVatPct = Number(String(rawVatPct).replace(',', '.'));
+                const safeVatPct = Number.isFinite(parsedVatPct) && parsedVatPct >= 0
+                  ? Math.min(100, parsedVatPct)
+                  : 0;
+                const lineVatAmount = editing
+                  ? computeVatAmount(amount, safeVatPct)
+                  : (line.vatAmount ?? computeVatAmount(amount, safeVatPct));
+                const lineTotalAfterVat = editing
+                  ? Math.round((amount + lineVatAmount) * 100) / 100
+                  : (line.totalAfterVat ?? Math.round((amount + lineVatAmount) * 100) / 100);
                 const planUnitPrice = line.planUnitPrice ?? line.estPrice ?? 0;
                 const computedPlanAmount = computePoLineAmount(
                   qty,
@@ -127,9 +146,9 @@ export function PoDetailLinesTable({
                     <td className="tabular-nums">
                       {line.materialCode?.trim() || line.sku?.trim() || '—'}
                     </td>
-                    <td>{line.name}</td>
-                    <td>{line.spec || '—'}</td>
-                    <td>{line.unit || '—'}</td>
+                    <td className="pur-po-cell--name">{line.name}</td>
+                    <td className="pur-po-cell--spec">{line.spec || '—'}</td>
+                    <td className="pur-po-cell--unit">{line.unit || '—'}</td>
                     <td className="pur-erp__td-num tabular-nums">
                       {editing ? (
                         <QtyStepper
@@ -175,6 +194,25 @@ export function PoDetailLinesTable({
                       ) : formatCurrencyFull(line.poPrice)}
                     </td>
                     <td className="pur-erp__td-num tabular-nums">{formatCurrencyFull(amount)}</td>
+                    <td className="pur-erp__td-num tabular-nums pur-po-cell--vat">
+                      {editing ? (
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          step="0.1"
+                          className="form-input"
+                          aria-label={`VAT (%) ${line.name}`}
+                          value={draft?.vatPercent ?? '0'}
+                          onChange={e => onEditLinesChange(prev => ({
+                            ...prev,
+                            [line.id]: { ...prev[line.id]!, vatPercent: e.target.value },
+                          }))}
+                        />
+                      ) : `${safeVatPct.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`}
+                    </td>
+                    <td className="pur-erp__td-num tabular-nums">{formatCurrencyFull(lineVatAmount)}</td>
+                    <td className="pur-erp__td-num tabular-nums">{formatCurrencyFull(lineTotalAfterVat)}</td>
                     <td className="pur-erp__td-num tabular-nums">
                       {hasVariance ? (
                         <div
@@ -191,7 +229,7 @@ export function PoDetailLinesTable({
                         <span>—</span>
                       )}
                     </td>
-                    <td>
+                    <td className="pur-po-cell--date">
                       {editing ? (
                         <input
                           className="form-input"
@@ -244,7 +282,7 @@ export function PoDetailLinesTable({
                         line.warrantyAnchorType === 'acceptance' ? 'Nghiệm thu' : 'Giao hàng'
                       )}
                     </td>
-                    <td>
+                    <td className="pur-po-cell--note">
                       {editing ? (
                         <input
                           className="form-input"

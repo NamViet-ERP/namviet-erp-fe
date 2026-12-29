@@ -16,7 +16,8 @@ import { formatDateTimeVi } from '../../../lib/hrm/formatters';
 import { getVoucherCreatedAt } from '../../../lib/wms/voucherDateUtils';
 import { printVoucherWithFeedback } from '../../../lib/wms/printVoucher';
 import { buildTransferPrintPayload } from '../../../lib/wms/voucherPrintBuilders';
-import { formatCurrencyFull } from '../../../utils/formatCurrency';
+import { formatCurrency, formatCurrencyFull } from '../../../utils/formatCurrency';
+import { formatKgPerUnit } from '../../../utils/lineAmountWithKg';
 
 interface TransferDetailModalProps {
   isOpen: boolean;
@@ -47,7 +48,13 @@ export default function TransferDetailModal({
 
   const badge = transferModeBadge(selected);
   const purposeLabel = resolveExportPurposeLabel(selected.exportPurpose, selected.exportPurposeLabel);
-  const showMoney = canViewPrices && (isCompanyIssueTransfer(selected) || (selected.totalAmount ?? 0) > 0);
+  const showMoney =
+    canViewPrices
+    && (
+      isCompanyIssueTransfer(selected)
+      || (selected.totalAmount ?? 0) > 0
+      || selected.items.some(it => (it.unitPrice ?? 0) > 0)
+    );
 
   return (
     <VoucherDetailModal
@@ -134,7 +141,16 @@ export default function TransferDetailModal({
                 {showMoney ? (
                   <>
                     <td className="table-cell text-right tabular-nums">
-                      {(it.unitPrice ?? 0) > 0 ? formatCurrencyFull(it.unitPrice!) : '—'}
+                      {(it.unitPrice ?? 0) > 0 ? (
+                        <div>
+                          <div>{formatCurrencyFull(it.unitPrice!)}</div>
+                          {(it.kgPerUnit ?? 0) > 0 ? (
+                            <div className="text-[length:var(--fs-micro)] text-[var(--md-on-surface-variant)] whitespace-nowrap">
+                              {`${formatCurrency(it.unitPrice!)} đ/kg · ${formatKgPerUnit(it.kgPerUnit)} kg/ĐVT`}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : '—'}
                     </td>
                     <td className="table-cell text-right font-semibold tabular-nums">
                       {(it.totalAmount ?? 0) > 0 ? formatCurrencyFull(it.totalAmount!) : '—'}

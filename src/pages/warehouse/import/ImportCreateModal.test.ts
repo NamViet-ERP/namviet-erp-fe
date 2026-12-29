@@ -103,6 +103,7 @@ const samplePoLines: PoImportLinePreviewApiDto[] = [
     available: 30,
     unitPrice: 4_500_000,
     generalAvailableQty: 15,
+    vatPercent: 0,
   },
   {
     poItemId: 102,
@@ -115,6 +116,7 @@ const samplePoLines: PoImportLinePreviewApiDto[] = [
     available: 0,
     unitPrice: 320_000,
     generalAvailableQty: 0,
+    vatPercent: 0,
   },
 ];
 

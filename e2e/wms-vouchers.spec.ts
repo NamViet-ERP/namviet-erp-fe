@@ -123,6 +123,8 @@ test('import invoice update sets Số hóa đơn and Đã xuất hóa đơn filt
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: receipt.voucherCode })).toBeVisible();
   await dialog.getByLabel('Số hóa đơn GTGT', { exact: true }).fill(invoiceNo);
+  await dialog.getByLabel('Ngày hóa đơn', { exact: true }).fill('2026-12-25');
+  await dialog.getByLabel('Số ĐNTT', { exact: true }).fill('DNTT-2026-E2E');
 
   const savedInvoice = page.waitForResponse(
     res => res.request().method() === 'PUT' && res.url().endsWith(`/api/imports/${receipt.id}/invoice`),
@@ -139,8 +141,11 @@ test('import invoice update sets Số hóa đơn and Đã xuất hóa đơn filt
   await expect(row.getByText('Đã xuất hóa đơn', { exact: true })).toBeVisible();
 });
 
-test('transfer create modal supports Kho tồn → Kho dự án and Kho vật tư phụ → Kho dự án (CHẾ TẠO / LẮP ĐẶT)', async ({ page }) => {
+test('transfer create modal supports Kho tồn → Kho dự án, Xuất Kho vật tư phụ → Dự án (CHẾ TẠO / LẮP ĐẶT), and project/purpose filters', async ({ page }) => {
   await page.goto('/warehouse/transfer');
+  await expect(page.getByLabel('Lọc theo dự án', { exact: true })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Lọc mục đích xuất' })).toBeVisible();
+
   await page.getByRole('button', { name: 'Tạo phiếu chuyển', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -149,7 +154,7 @@ test('transfer create modal supports Kho tồn → Kho dự án and Kho vật t�
   await modeGroup.getByRole('radio', { name: 'Kho tồn → Kho dự án', exact: true }).click();
   await expect(dialog.locator('.form-field', { hasText: 'Kho nguồn' }).locator('input')).toHaveValue('Kho tồn');
 
-  await modeGroup.getByRole('radio', { name: 'Kho vật tư phụ → Kho dự án', exact: true }).click();
+  await modeGroup.getByRole('radio', { name: 'Xuất Kho vật tư phụ → Dự án', exact: true }).click();
   await expect(dialog.locator('.form-field', { hasText: 'Kho nguồn' }).locator('input')).toHaveValue('Kho vật tư phụ');
 
   const purposeGroup = dialog.getByRole('radiogroup', { name: 'Mục đích xuất' });

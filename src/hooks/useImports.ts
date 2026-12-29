@@ -264,13 +264,25 @@ export function useUpdateImportInvoice() {
       id,
       invoiceNumber,
       isInvoiced,
+      invoiceDate,
+      dnttNumber,
     }: {
       id: string;
       invoiceNumber: string | null;
       isInvoiced?: boolean;
-    }) => importsService.updateInvoice(id, { invoiceNumber, isInvoiced }),
-    onMutate: ({ id, invoiceNumber, isInvoiced }) => {
+      invoiceDate?: string | null;
+      dnttNumber?: string | null;
+    }) =>
+      importsService.updateInvoice(id, {
+        invoiceNumber,
+        isInvoiced,
+        ...(invoiceDate !== undefined ? { invoiceDate } : {}),
+        ...(dnttNumber !== undefined ? { dnttNumber } : {}),
+      }),
+    onMutate: ({ id, invoiceNumber, isInvoiced, invoiceDate, dnttNumber }) => {
       const normalizedInvoiceNumber = invoiceNumber?.trim() || null;
+      const normalizedDnttNumber = dnttNumber === undefined ? undefined : (dnttNumber?.trim() || null);
+      const normalizedInvoiceDate = invoiceDate === undefined ? undefined : (invoiceDate?.trim() || null);
       return optimisticPatchCollection<Import>(qc, {
         queryKey: queryKeys.imports.all,
         includeQueryKey: isImportCacheKey,
@@ -279,6 +291,8 @@ export function useUpdateImportInvoice() {
           ...item,
           invoiceNumber: normalizedInvoiceNumber,
           ...(isInvoiced !== undefined ? { isInvoiced } : {}),
+          ...(normalizedInvoiceDate !== undefined ? { invoiceDate: normalizedInvoiceDate } : {}),
+          ...(normalizedDnttNumber !== undefined ? { dnttNumber: normalizedDnttNumber } : {}),
         }),
       });
     },

@@ -19958,6 +19958,8 @@ export interface components {
             warrantyAnchorType?: string | null;
             /** Format: double */
             kgPerUnit?: number | null;
+            /** Format: double */
+            vatPercent: number;
         };
         CreatePurchaseOrderRequest: {
             planCode: string;
@@ -20386,6 +20388,7 @@ export interface components {
             /** Format: double */
             qty: number;
             unit: string;
+            notes?: string | null;
         };
         ExportParseErrorDto: {
             /** Format: int32 */
@@ -20615,6 +20618,14 @@ export interface components {
             isInvoiced: boolean;
             invoicedBy?: string | null;
             invoicedAt?: string | null;
+            /** Format: date */
+            invoiceDate?: string | null;
+            dnttNumber?: string | null;
+            suggestedDnttNumbers?: string[] | null;
+            /** Format: double */
+            vatAmount: number;
+            /** Format: double */
+            totalAfterVat: number;
         };
         ImportItemDto: {
             productId: string;
@@ -20643,6 +20654,12 @@ export interface components {
             shortageLineReason?: string | null;
             /** Format: double */
             kgPerUnit?: number | null;
+            /** Format: double */
+            vatPercent: number;
+            /** Format: double */
+            vatAmount: number;
+            /** Format: double */
+            totalAfterVat: number;
         };
         ImportParseErrorDto: {
             /** Format: int32 */
@@ -20997,6 +21014,8 @@ export interface components {
             generalAvailableQty: number;
             /** Format: double */
             kgPerUnit?: number | null;
+            /** Format: double */
+            vatPercent: number;
         };
         PoImportPreviewDto: {
             poCode: string;
@@ -21943,6 +21962,10 @@ export interface components {
             priceVariancePercent?: number | null;
             /** Format: int32 */
             currentRevisionNumber: number;
+            /** Format: double */
+            vatAmount: number;
+            /** Format: double */
+            totalAfterVat: number;
         };
         PurchaseOrderDto: {
             code: string;
@@ -21998,6 +22021,10 @@ export interface components {
             priceVariancePercent?: number | null;
             /** Format: int32 */
             currentRevisionNumber: number;
+            /** Format: double */
+            vatAmount: number;
+            /** Format: double */
+            totalAfterVat: number;
         };
         PurchaseOrderInstallmentDocumentDto: {
             /** Format: int32 */
@@ -22075,6 +22102,12 @@ export interface components {
             kgPerUnit?: number | null;
             /** Format: double */
             planKgPerUnit?: number | null;
+            /** Format: double */
+            vatPercent: number;
+            /** Format: double */
+            vatAmount: number;
+            /** Format: double */
+            totalAfterVat: number;
         };
         PurchaseOrderPagedResponse: {
             items: components["schemas"]["PurchaseOrderDto"][];
@@ -22128,6 +22161,10 @@ export interface components {
             rejectReason?: string | null;
             /** Format: date-time */
             updatedAt: string;
+            /** Format: double */
+            vatAmount: number;
+            /** Format: double */
+            totalAfterVat: number;
         };
         PurchaseOrderRevisionLineDto: {
             /** Format: int32 */
@@ -22168,6 +22205,14 @@ export interface components {
             /** Format: double */
             prevLineAmount?: number | null;
             changeType: string;
+            /** Format: double */
+            vatPercent: number;
+            /** Format: double */
+            vatAmount: number;
+            /** Format: double */
+            totalAfterVat: number;
+            /** Format: double */
+            prevVatPercent?: number | null;
         };
         PurchasePaymentDocTypeDto: {
             /** Format: int32 */
@@ -22235,6 +22280,7 @@ export interface components {
             vatPercent?: number | null;
             /** Format: double */
             vatAmount: number;
+            defaultVatLines?: components["schemas"]["PurchasePaymentVatLineDto"][] | null;
         };
         PurchasePaymentPagedResponse: {
             items: components["schemas"]["PurchasePaymentDto"][];
@@ -24294,6 +24340,8 @@ export interface components {
             totalAmount: number;
             /** Format: int32 */
             purchasePlanLineId?: number | null;
+            /** Format: double */
+            kgPerUnit?: number | null;
         };
         UpdateAdminRoleRequest: {
             label: string;
@@ -24344,6 +24392,9 @@ export interface components {
         UpdateImportInvoiceRequest: {
             invoiceNumber?: string | null;
             isInvoiced?: boolean | null;
+            /** Format: date */
+            invoiceDate?: string | null;
+            dnttNumber?: string | null;
         };
         UpdateImportReceiptEvaluationRequest: {
             evaluation?: string | null;
@@ -24506,6 +24557,8 @@ export interface components {
             warrantyAnchorType: string;
             /** Format: double */
             kgPerUnit?: number | null;
+            /** Format: double */
+            vatPercent: number;
         };
         UpdatePurchaseOrderRevisionRequest: {
             reason?: string | null;

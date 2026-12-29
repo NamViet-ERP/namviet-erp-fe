@@ -240,12 +240,14 @@ export function useExportListController(
     const mappedItems = validItems.map(it => {
       const mat = materials.find(m => m.materialCode === it.materialCode);
       const inv = inventoryRow(projectInventory, it.materialCode);
+      const trimmedNotes = it.notes?.trim() ?? '';
       return {
         productId: it.materialCode,
         sku: it.materialCode,
         name: mat?.materialName ?? inv?.materialName ?? it.materialCode,
         qty: Number(it.qty),
         unit: inv?.unit ?? mat?.unit ?? '',
+        notes: trimmedNotes || null,
       };
     });
 
