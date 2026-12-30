@@ -1,5 +1,5 @@
 import { apiClient } from '../lib/apiClient';
-import type { MaterialBrandApiDto, UpsertMaterialBrandRequest } from '../types/wms';
+import type { ClearAllResultDto, MaterialBrandApiDto, UpsertMaterialBrandRequest } from '../types/wms';
 
 export type { UpsertMaterialBrandRequest };
 
@@ -21,5 +21,9 @@ export const materialBrandsService = {
 
   async remove(id: number): Promise<void> {
     await apiClient.delete(`${ENDPOINT}/${id}`);
+  },
+
+  async clearAll(): Promise<ClearAllResultDto> {
+    return apiClient.delete<ClearAllResultDto>(`${ENDPOINT}/clear-all`);
   },
 };

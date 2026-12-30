@@ -1,10 +1,8 @@
 import { useCallback } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Download, Plus } from 'lucide-react';
 import PermissionGate from '../../components/auth/PermissionGate';
 import { formatProjectNameWithCode } from '../../components/purchasing/ProjectAutocomplete';
-import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import FilterToolbar from '../../components/ui/FilterToolbar';
 import PageHeader from '../../components/ui/PageHeader';
@@ -15,8 +13,6 @@ import TabFilter from '../../components/ui/TabFilter';
 import VoucherDateFilter from '../../components/warehouse/VoucherDateFilter';
 import { fmtStockQty } from '../../lib/wms/stockQtyFormat';
 import { GENERAL_WAREHOUSE_LABEL_LOWER } from '../../lib/wms/stockTerminology';
-import { queryKeys } from '../../services/queryKeys';
-import { transfersService } from '../../services/transfersService';
 import { formatCurrencyFull } from '../../utils/formatCurrency';
 import TransferCreateModal from './transfer/TransferCreateModal';
 import TransferDetailModal from './transfer/TransferDetailModal';
@@ -68,7 +64,6 @@ function TransferListPageApi({
   openVoucherCode,
   onClearOpenVoucherCode,
 }: TransferListPageApiProps) {
-  const queryClient = useQueryClient();
   const vm = useTransferListController(initialProjectCode, openVoucherCode, onClearOpenVoucherCode);
 
   return (
@@ -78,14 +73,6 @@ function TransferListPageApi({
         subtitle={`Chuyển kho giữa ${GENERAL_WAREHOUSE_LABEL_LOWER}, kho vật tư phụ và các kho dự án.`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <AdminClearCatalogAction
-              title="Dọn sạch danh sách phiếu chuyển kho"
-              entityName="phiếu chuyển kho"
-              unusedPolicyText="Chỉ xóa các phiếu chuyển nháp hoặc chờ duyệt chưa hoàn tất."
-              linkedPolicyText="Các phiếu chuyển đã duyệt hoàn tất sẽ được giữ nguyên để bảo toàn thẻ kho."
-              onClear={() => transfersService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.transfers.all })}
-            />
             <Button
               type="button"
               variant="outlined"

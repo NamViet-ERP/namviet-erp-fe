@@ -16,11 +16,11 @@ import SupplierAttachmentUploader from '../../../components/suppliers/SupplierAt
 import { useSupplierContacts } from '../../../hooks/useSupplierDirectory';
 import { usePermission } from '../../../hooks/usePermission';
 import { useSupplierPriceBookList } from '../../../hooks/useSupplierPriceBook';
+import { PriceStatusBadge } from '../../suppliers/priceBook/PriceStatusBadge';
 import {
   formatEntryUnitPrice,
   formatShortDate,
-  PriceStatusBadge,
-} from '../../suppliers/priceBook/supplierPriceBookHelpers';
+} from '../../suppliers/priceBook/supplierPriceBookUtils';
 import { normalizeSupplierApproval, SUPPLIER_APPROVAL } from '../../../lib/suppliers/supplierStatus';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 import {

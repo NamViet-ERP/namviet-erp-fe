@@ -1,5 +1,5 @@
 import { AlertTriangle, History } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import HrmDatePicker from '../../../components/hr/HrmDatePicker';
 import Button from '../../../components/ui/Button';
 import CurrencyInput from '../../../components/ui/CurrencyInput';
@@ -21,7 +21,7 @@ import { supplierPriceBookService, type SupplierPriceEntryDto } from '../../../s
 import { findSupplierByName, type SupplierApiDto } from '../../../services/suppliersService';
 import { parseCurrencyInput } from '../../../utils/currencyInput';
 import MaterialImageField from '../../warehouse/materials/MaterialImageField';
-import { computePricePerKg, isPriceDeviationError } from './supplierPriceBookHelpers';
+import { computePricePerKg, isPriceDeviationError } from './supplierPriceBookUtils';
 
 interface SupplierPriceCreateModalProps {
   isOpen: boolean;
@@ -219,7 +219,7 @@ export default function SupplierPriceCreateModal({
   const parsedKg = Number(kgPerUnit.replace(',', '.'));
   const pricePerKg = computePricePerKg(parsedPrice, Number.isFinite(parsedKg) ? parsedKg : null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!isEdit && !materialCode.trim()) {
       showToast('warning', 'Vui lòng chọn vật tư.');

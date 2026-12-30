@@ -7,8 +7,21 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { showToast } from '../../components/ui/Toast';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
+import { adminMaintenanceService } from '../../services/adminMaintenanceService';
+import { rolePermissionsService } from '../../services/rolePermissionsService';
 import { rolesService, type SystemRole } from '../../services/rolesService';
 import AdminSettingsPage from './AdminSettingsPage';
+
+vi.mock('../../hooks/useIsAdmin', () => ({
+  useIsAdmin: vi.fn(),
+}));
+
+vi.mock('../../services/adminMaintenanceService', () => ({
+  adminMaintenanceService: {
+    getStatus: vi.fn(),
+  },
+}));
 
 vi.mock('../../services/rolesService', async importOriginal => {
   const actual = await importOriginal<typeof import('../../services/rolesService')>();
@@ -23,6 +36,12 @@ vi.mock('../../services/rolesService', async importOriginal => {
     },
   };
 });
+
+vi.mock('../../services/rolePermissionsService', () => ({
+  rolePermissionsService: {
+    getCatalog: vi.fn(),
+  },
+}));
 
 vi.mock('../../components/ui/Toast', () => ({
   showToast: vi.fn(),
@@ -52,8 +71,18 @@ describe('AdminSettingsPage characterization', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.resetAllMocks();
+    vi.mocked(useIsAdmin).mockReturnValue(false);
+    vi.mocked(adminMaintenanceService.getStatus).mockResolvedValue({ enableClearAll: false });
 
     vi.mocked(rolesService.listAsync).mockResolvedValue(initialRoles);
+    vi.mocked(rolePermissionsService.getCatalog).mockResolvedValue(
+      Array.from({ length: 64 }, (_, i) => ({
+        key: `perm.${i}`,
+        module: 'WMS',
+        resource: 'General',
+        label: `Quyền ${i}`,
+      })),
+    );
     vi.mocked(rolesService.create).mockResolvedValue({
       code: 'warehouse_lead',
       label: 'Trưởng phòng Kho',
@@ -118,7 +147,7 @@ describe('AdminSettingsPage characterization', () => {
 
     expect(container.textContent).toContain('Nhân viên Mua hàng');
     expect(container.textContent).toContain('Thủ kho công trình');
-    expect(container.textContent).toContain('(61 quyền pilot)');
+    expect(container.textContent).toContain('(64 quyền hệ thống)');
 
     const searchInput = container.querySelector('input[placeholder="Tìm theo tên vai trò..."]') as HTMLInputElement;
     expect(searchInput).not.toBeNull();
@@ -241,10 +270,36 @@ describe('AdminSettingsPage characterization', () => {
     for (const rel of [
       'src/pages/admin/AdminSettingsPage.tsx',
       'src/pages/admin/settings/AdminRoleEditModal.tsx',
+      'src/pages/admin/settings/AdminMaintenancePanel.tsx',
     ]) {
       const src = fs.readFileSync(path.join(repoRoot, rel), 'utf-8');
       expect(src, `${rel} must not contain rounded-xl`).not.toContain('rounded-xl');
       expect(src, `${rel} must not contain legacy btn-primary/btn-outline`).not.toMatch(/btn-(?:primary|outline)\b/);
     }
+  });
+
+  it('shows Bảo trì dữ liệu tab only for Admin and renders AdminMaintenancePanel when selected', async () => {
+    vi.mocked(useIsAdmin).mockReturnValue(false);
+    await renderPage();
+    expect(container.textContent).not.toContain('Bảo trì dữ liệu');
+
+    vi.mocked(useIsAdmin).mockReturnValue(true);
+    await renderPage();
+    const maintTab = [...container.querySelectorAll('[role="tab"]')].find(b =>
+      b.textContent?.includes('Bảo trì dữ liệu'),
+    ) as HTMLButtonElement;
+    expect(maintTab).toBeDefined();
+
+    await act(async () => {
+      maintTab.click();
+    });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+
+    expect(adminMaintenanceService.getStatus).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain(
+      'Chức năng dọn dữ liệu đang bị khóa trên môi trường Production (AdminMaintenance:EnableClearAll = false).',
+    );
   });
 });

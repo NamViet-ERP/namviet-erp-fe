@@ -333,7 +333,7 @@ describe('MaterialsPage Table Rendering & Standards', () => {
     expect(originCell.textContent?.trim()).toBe('Việt Nam');
   });
 
-  it('renders 9 columns with "Thao tác", "Dọn sạch danh mục" button, and row delete buttons when user is admin', async () => {
+  it('renders 9 columns with "Thao tác" and row delete buttons when user is admin, without toolbar Quản trị clear action', async () => {
     mockSessionUser.mockReturnValue({
       user: { id: 'usr-admin', username: 'admin', role: 'admin' },
       permissions: ['wms.materials.view:all', 'wms.materials.delete'],
@@ -359,16 +359,15 @@ describe('MaterialsPage Table Rendering & Standards', () => {
     ]);
     expect(headers).toHaveLength(9);
 
-    // Nút menu "Quản trị" CÓ hiển thị và chứa mục "Dọn sạch danh mục"
+    // Chức năng dọn sạch danh mục đã chuyển về /admin/settings (tab Bảo trì dữ liệu)
     const adminMenuButton = [...container.querySelectorAll('button')].find(btn =>
       btn.textContent?.includes('Quản trị'),
     );
-    expect(adminMenuButton).toBeDefined();
-    await act(async () => {
-      adminMenuButton!.click();
-    });
-    const clearMenuItem = container.querySelector('[role="menuitem"]');
-    expect(clearMenuItem?.textContent).toContain('Dọn sạch danh mục');
+    expect(adminMenuButton).toBeUndefined();
+    const clearButton = [...container.querySelectorAll('button')].find(btn =>
+      btn.textContent?.includes('Dọn sạch danh mục'),
+    );
+    expect(clearButton).toBeUndefined();
 
     // Nút thùng rác xóa từng dòng CÓ hiển thị
     const rows = container.querySelectorAll('tbody tr');

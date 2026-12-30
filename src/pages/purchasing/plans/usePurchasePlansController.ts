@@ -53,9 +53,14 @@ export function usePurchasePlansController(
       { replace: true },
     );
   }, [setSearchParams]);
-  const { has } = usePermission();
+  const { has, hasAny } = usePermission();
   const isAdmin = useIsAdmin();
-  const canSubmit = has('purchasing.plans.submit');
+  const canUpdate = isFactory
+    ? hasAny(['purchasing.factory.update', 'purchasing.plans.update'])
+    : has('purchasing.plans.update');
+  const canSubmit = isFactory
+    ? hasAny(['purchasing.factory.update', 'purchasing.plans.submit'])
+    : has('purchasing.plans.submit');
   const canApproveL1 = has('purchasing.plans.approve_l1');
   const canApproveL2 = has('purchasing.plans.approve_l2');
   const canReject = has('purchasing.plans.reject');
@@ -131,6 +136,10 @@ export function usePurchasePlansController(
 
   const navigateDetail = (code: string) => {
     navigate(`${detailBase}/${encodeURIComponent(code)}`);
+  };
+
+  const navigatePendingRevision = (code: string, revisionId: number) => {
+    navigate(`${detailBase}/${encodeURIComponent(code)}?revisionId=${revisionId}`);
   };
 
   const setPlanStatus = async (code: string, next: 'approved' | 'closed') => {
@@ -223,6 +232,7 @@ export function usePurchasePlansController(
     title,
     codeLabel,
     detailBase,
+    canUpdate,
     canSubmit,
     canApproveL1,
     canApproveL2,
@@ -280,6 +290,7 @@ export function usePurchasePlansController(
     emptyMessage,
     resetFilters,
     navigateDetail,
+    navigatePendingRevision,
     setPlanStatus,
     confirmDelete,
     confirmUnapprove,

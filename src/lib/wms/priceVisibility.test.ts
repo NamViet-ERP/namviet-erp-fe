@@ -17,15 +17,17 @@ describe('canViewWmsPrices', () => {
     expect(canViewWmsPrices([], 'admin')).toBe(true);
   });
 
-  it('denies storekeeper even with prices claim', () => {
-    expect(canViewWmsPrices(['wms.prices.view'], 'storekeeper')).toBe(false);
+  it('obeys wms.prices.view dynamically for storekeeper and warehouse_keeper', () => {
+    expect(canViewWmsPrices(['wms.prices.view'], 'storekeeper')).toBe(true);
+    expect(canViewWmsPrices([], 'storekeeper')).toBe(false);
+    expect(canViewWmsPrices(['wms.prices.view'], 'warehouse_keeper')).toBe(true);
+    expect(canViewWmsPrices([], 'warehouse_keeper')).toBe(false);
   });
 
-  it('allows other roles with wms.prices.view', () => {
+  it('obeys wms.prices.view for standard and custom roles', () => {
     expect(canViewWmsPrices(['wms.prices.view'], 'procurement')).toBe(true);
-  });
-
-  it('denies other roles without claim', () => {
     expect(canViewWmsPrices([], 'procurement')).toBe(false);
+    expect(canViewWmsPrices(['wms.prices.view'], 'custom_cost_auditor')).toBe(true);
+    expect(canViewWmsPrices(['wms.stock.view:all'], 'custom_cost_auditor')).toBe(false);
   });
 });

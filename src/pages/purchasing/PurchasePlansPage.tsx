@@ -1,8 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ClipboardList, Clock, FileText, Layers, Plus } from 'lucide-react';
 import CreatePurchasePlanModal from '../../components/purchasing/CreatePurchasePlanModal';
 import PurchasePlanVariancePanel from '../../components/purchasing/PurchasePlanVariancePanel';
-import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import FilterToolbar from '../../components/ui/FilterToolbar';
@@ -12,8 +10,6 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
 import VoucherDateFilter from '../../components/warehouse/VoucherDateFilter';
-import { purchasePlansService } from '../../services/purchasePlansService';
-import { queryKeys } from '../../services/queryKeys';
 import type { PurchasePlanKind } from '../../types/api/purchasingApi';
 import { STATUS_TABS } from './plans/planStatusHelpers';
 import PurchasePlansTable from './plans/PurchasePlansTable';
@@ -25,7 +21,6 @@ type Props = {
 
 /** Danh sách KHMH hoặc Mua hàng phát sinh — cùng form, lọc theo kind. */
 export default function PurchasePlansPage({ kind = 'plan' }: Props) {
-  const queryClient = useQueryClient();
   const vm = usePurchasePlansController(kind);
 
   return (
@@ -40,15 +35,6 @@ export default function PurchasePlansPage({ kind = 'plan' }: Props) {
         }
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <AdminClearCatalogAction
-              title="Dọn sạch danh sách kế hoạch mua hàng"
-              entityName="kế hoạch mua hàng"
-              totalCount={vm.statsAll?.totalCount}
-              unusedPolicyText="Chỉ xóa các phiếu nháp, chờ duyệt hoặc đã hủy chưa gắn đơn mua hàng (PO)."
-              linkedPolicyText="Các phiếu đã duyệt hoặc đã gắn PO sẽ được giữ nguyên để bảo toàn lịch sử hệ thống."
-              onClear={() => purchasePlansService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.purchasePlans.all })}
-            />
             {!vm.isAdhoc ? (
               <Button
                 type="button"
@@ -126,6 +112,7 @@ export default function PurchasePlansPage({ kind = 'plan' }: Props) {
           isAdhoc={vm.isAdhoc}
           codeLabel={vm.codeLabel}
           detailBase={vm.detailBase}
+          canUpdate={vm.canUpdate}
           canSubmit={vm.canSubmit}
           canApproveL1={vm.canApproveL1}
           canApproveL2={vm.canApproveL2}
@@ -133,6 +120,7 @@ export default function PurchasePlansPage({ kind = 'plan' }: Props) {
           canRemake={vm.canRemake}
           isAdmin={vm.isAdmin}
           onNavigateDetail={vm.navigateDetail}
+          onOpenPendingRevision={vm.navigatePendingRevision}
           onOpenCreate={() => { vm.setEditCode(null); vm.setCreateOpen(true); }}
           onOpenEdit={code => { vm.setEditCode(code); vm.setCreateOpen(true); }}
           onRequestDelete={vm.setDeleteCode}

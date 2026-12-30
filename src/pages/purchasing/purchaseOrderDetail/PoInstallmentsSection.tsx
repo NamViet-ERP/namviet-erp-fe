@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Download, FileText, Image as ImageIcon, Trash2, Upload } from 'lucide-react';
 import Button from '../../../components/ui/Button';
@@ -85,16 +85,16 @@ function PoInstallmentStage({
     : -1;
   const showImageLightbox = activeLightboxIndex >= 0;
   const showFallbackModal = Boolean(previewDoc && !showImageLightbox);
-  const imageDocsRef = useRef(imageDocs);
-  imageDocsRef.current = imageDocs;
   const imageDocIdsKey = imageDocs.map(doc => doc.id).join(',');
 
   useEffect(() => {
     let alive = true;
     const created: string[] = [];
-    const docsToLoad = imageDocsRef.current;
+    const docIds = imageDocIdsKey
+      ? imageDocIdsKey.split(',').map(Number).filter(id => Number.isFinite(id))
+      : [];
 
-    if (docsToLoad.length === 0) {
+    if (docIds.length === 0) {
       setImageUrls({});
       setImageFailed({});
       return () => { alive = false; };
@@ -104,20 +104,20 @@ function PoInstallmentStage({
       const nextUrls: Record<number, string> = {};
       const nextFailed: Record<number, boolean> = {};
       await Promise.all(
-        docsToLoad.map(async doc => {
+        docIds.map(async docId => {
           try {
             const blob = await purchaseOrdersService.downloadInstallmentDocument(
               poCode,
               installment.stageNumber,
-              doc.id,
+              docId,
             );
             if (!alive || !blob) return;
             const url = URL.createObjectURL(blob);
             created.push(url);
-            nextUrls[doc.id] = url;
+            nextUrls[docId] = url;
           } catch {
             if (!alive) return;
-            nextFailed[doc.id] = true;
+            nextFailed[docId] = true;
           }
         }),
       );

@@ -6,6 +6,7 @@ import {
   Eye,
   FolderLock,
   FolderOpen,
+  GitBranch,
   Pencil,
   Send,
   Trash2,
@@ -37,6 +38,7 @@ interface PurchasePlansTableProps {
   isAdhoc: boolean;
   codeLabel: string;
   detailBase: string;
+  canUpdate?: boolean;
   canSubmit: boolean;
   canApproveL1: boolean;
   canApproveL2: boolean;
@@ -44,6 +46,7 @@ interface PurchasePlansTableProps {
   canRemake: boolean;
   isAdmin?: boolean;
   onNavigateDetail: (code: string) => void;
+  onOpenPendingRevision?: (code: string, revisionId: number) => void;
   onOpenCreate: () => void;
   onOpenEdit: (code: string) => void;
   onRequestDelete: (code: string) => void;
@@ -66,6 +69,7 @@ export default function PurchasePlansTable({
   isAdhoc,
   codeLabel,
   detailBase,
+  canUpdate = false,
   canSubmit,
   canApproveL1,
   canApproveL2,
@@ -73,6 +77,7 @@ export default function PurchasePlansTable({
   canRemake,
   isAdmin = false,
   onNavigateDetail,
+  onOpenPendingRevision,
   onOpenCreate,
   onOpenEdit,
   onRequestDelete,
@@ -124,12 +129,33 @@ export default function PurchasePlansTable({
         const isRejected = row.status === 'rejected';
         const isClosed = row.status === 'closed';
 
+        const displayVersion = Math.max(row.revisionNumber ?? 1, row.currentRevisionNumber ?? 1);
+        const displayCount = Math.max(row.revisionCount ?? 1, displayVersion);
+        const hasPendingInPlace = row.pendingRevisionId != null && Boolean(row.pendingRevisionStatus);
+        const pendingRevHref = hasPendingInPlace
+          ? `${detailBase}/${encodeURIComponent(row.code)}?revisionId=${row.pendingRevisionId}`
+          : null;
+        const pendingRevStatusText = hasPendingInPlace ? planStatusLabel(row.pendingRevisionStatus) : '';
+        const pendingRevLabel = hasPendingInPlace
+          ? `Điều chỉnh v${row.pendingRevisionNumber ?? '?'}: ${pendingRevStatusText}`
+          : null;
+
         const actionItems: DropdownItem[] = [
           {
             label: 'Xem chi tiết',
             icon: Eye,
             onClick: () => onNavigateDetail(row.code),
           },
+          ...(hasPendingInPlace
+            ? [{
+                label: `Xem điều chỉnh v${row.pendingRevisionNumber ?? ''}`.trim(),
+                icon: GitBranch,
+                onClick: () =>
+                  onOpenPendingRevision
+                    ? onOpenPendingRevision(row.code, row.pendingRevisionId!)
+                    : onNavigateDetail(row.code),
+              }]
+            : []),
           ...(isDraft && canSubmit
             ? [{ label: 'Gửi duyệt', icon: Send, onClick: () => onSubmitPlan(row.code) }]
             : []),
@@ -148,16 +174,16 @@ export default function PurchasePlansTable({
           ...(isRejected && canRemake
             ? [{ label: 'Lập phiếu mới', icon: CopyPlus, onClick: () => onRemakePlan(row.code) }]
             : []),
-          ...(isClosed
+          ...(isClosed && canUpdate
             ? [{ label: 'Mở lại', icon: FolderOpen, onClick: () => onReopen(row.code) }]
             : []),
-          ...(isApproved
+          ...(isApproved && canUpdate
             ? [{ label: 'Đóng', icon: FolderLock, danger: true, onClick: () => onRequestClose(row.code) }]
             : []),
-          ...(isDraft
+          ...(isDraft && canUpdate
             ? [{ label: 'Sửa', icon: Pencil, onClick: () => onOpenEdit(row.code) }]
             : []),
-          ...((isDraft || isAdmin) && !row.isUsed
+          ...(((isDraft && canUpdate) || isAdmin) && !row.isUsed
             ? [{ label: 'Xóa', icon: Trash2, danger: true, onClick: () => onRequestDelete(row.code) }]
             : []),
         ];
@@ -181,15 +207,23 @@ export default function PurchasePlansTable({
                 to={`${detailBase}/${encodeURIComponent(row.code)}`}
                 voucher={{ createdAt: row.createdAt, createdBy: row.createdByName }}
                 codeBadge={
-                  (row.revisionCount ?? 1) > 1 || (row.revisionNumber ?? 1) > 1 ? (
+                  displayCount > 1 || displayVersion > 1 ? (
                     <span className="pur-plan-code-cell__ver">
-                      {`v${row.revisionNumber ?? 1}`}
-                      {(row.revisionCount ?? 1) > 1 ? ` (${row.revisionCount} phiên bản)` : ''}
+                      {`v${displayVersion}`}
+                      {displayCount > 1 ? ` (${displayCount} phiên bản)` : ''}
                     </span>
                   ) : undefined
                 }
                 subline={
-                  row.pendingRevisionCode && row.pendingRevisionCode !== row.code ? (
+                  pendingRevHref && pendingRevLabel ? (
+                    <Link
+                      to={pendingRevHref}
+                      onClick={e => e.stopPropagation()}
+                      className="pur-plan-code-cell__pending"
+                    >
+                      {pendingRevLabel}
+                    </Link>
+                  ) : row.pendingRevisionCode && row.pendingRevisionCode !== row.code ? (
                     <Link
                       to={`${detailBase}/${encodeURIComponent(row.pendingRevisionCode)}`}
                       onClick={e => e.stopPropagation()}
@@ -229,6 +263,16 @@ export default function PurchasePlansTable({
                   <span className="nv-approval-actor__time" title={row.rejectReason}>
                     {row.rejectReason}
                   </span>
+                ) : null}
+                {pendingRevHref ? (
+                  <Link
+                    to={pendingRevHref}
+                    onClick={e => e.stopPropagation()}
+                    className="pur-plan-code-cell__pending mt-1"
+                    title={`Mở bản điều chỉnh v${row.pendingRevisionNumber ?? '?'} (${pendingRevStatusText})`}
+                  >
+                    {`v${row.pendingRevisionNumber ?? '?'} · ${pendingRevStatusText}`}
+                  </Link>
                 ) : null}
               </div>
             </td>

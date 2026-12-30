@@ -32,11 +32,12 @@ vi.mock('../../auth/AuthProvider', () => ({
   useSession: vi.fn(),
 }));
 
+const mockHas = vi.fn((_perm: string) => true);
 vi.mock('../../hooks/usePermission', () => ({
   usePermission: () => ({
-    has: () => true,
-    hasAny: () => true,
-    hasAll: () => true,
+    has: (perm: string) => mockHas(perm),
+    hasAny: (perms: string[]) => perms.some(p => mockHas(p)),
+    hasAll: (perms: string[]) => perms.every(p => mockHas(p)),
   }),
 }));
 
@@ -112,6 +113,7 @@ let client: QueryClient;
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.resetAllMocks();
+  mockHas.mockImplementation(() => true);
   vi.mocked(useSession).mockReturnValue(nonAdminSession as never);
   vi.mocked(purchasePlansService.list).mockResolvedValue({
     items: mockPlans as never,
@@ -446,6 +448,55 @@ describe('PurchasePlansPage UX Polish (toolbar alignment, project deduplication,
     expect(toggleBtn?.className).toContain('min-h-[36px]');
     expect(toggleBtn?.querySelector('svg')).toBeTruthy();
   });
+
+  it('renders in-place pending revision badge, status link, and dropdown action pointing to ?revisionId', async () => {
+    vi.mocked(purchasePlansService.list).mockResolvedValue({
+      items: [
+        {
+          ...mockPlans[0],
+          code: 'KHMH-0019',
+          status: 'approved',
+          currentRevisionNumber: 3,
+          revisionCount: 3,
+          pendingRevisionId: 27,
+          pendingRevisionNumber: 2,
+          pendingRevisionStatus: 'pending_l2',
+        },
+      ] as never,
+      totalCount: 1,
+      page: 1,
+      pageSize: 15,
+      totalPages: 1,
+    });
+
+    await renderPage();
+
+    const codeMain = container.querySelector('tbody tr .nv-code-cell__main') as HTMLElement;
+    expect(codeMain.querySelector('.pur-plan-code-cell__ver')?.textContent?.trim()).toBe('v3 (3 phiên bản)');
+
+    const pendingLinks = [...container.querySelectorAll('tbody tr a.pur-plan-code-cell__pending')] as HTMLAnchorElement[];
+    expect(pendingLinks).toHaveLength(2);
+    expect(pendingLinks[0]?.getAttribute('href')).toBe('/purchasing/plans/KHMH-0019?revisionId=27');
+    expect(pendingLinks[0]?.textContent?.trim()).toBe('Điều chỉnh v2: Chờ duyệt cấp 2');
+    expect(pendingLinks[1]?.getAttribute('href')).toBe('/purchasing/plans/KHMH-0019?revisionId=27');
+    expect(pendingLinks[1]?.textContent?.trim()).toBe('v2 · Chờ duyệt cấp 2');
+
+    // Dropdown action "Xem điều chỉnh v2"
+    const rowTrigger = container.querySelector('tbody tr button[aria-haspopup="menu"]') as HTMLButtonElement;
+    expect(rowTrigger).toBeTruthy();
+    act(() => {
+      rowTrigger.click();
+    });
+    const revAction = [...document.body.querySelectorAll('[role="menuitem"]')].find(
+      el => el.textContent?.trim() === 'Xem điều chỉnh v2',
+    ) as HTMLButtonElement | undefined;
+    expect(revAction).toBeTruthy();
+
+    act(() => {
+      revAction!.click();
+    });
+    expect(mockNavigate).toHaveBeenCalledWith('/purchasing/plans/KHMH-0019?revisionId=27');
+  });
 });
 
 describe('PurchasePlansPage Admin Delete for Unused Plans', () => {
@@ -540,5 +591,27 @@ describe('PurchasePlansPage Admin Delete for Unused Plans', () => {
     expect(getRowMenuLabels(1)).not.toContain('Xóa');
     expect(getRowMenuLabels(2)).not.toContain('Xóa');
     expect(getRowMenuLabels(3)).not.toContain('Xóa');
+  });
+
+  it('hides Mở lại, Đóng, Sửa, and Xóa for read-only viewer without purchasing.plans.update', async () => {
+    vi.mocked(useSession).mockReturnValue(nonAdminSession as never);
+    mockHas.mockImplementation(perm => perm === 'purchasing.plans.view');
+    vi.mocked(purchasePlansService.list).mockResolvedValue({
+      items: [
+        { ...mockPlans[0], code: 'KHMH-DRAFT', status: 'draft', isUsed: false },
+        { ...mockPlans[0], code: 'KHMH-APP', status: 'approved', isUsed: false },
+        { ...mockPlans[0], code: 'KHMH-CLOSED', status: 'closed', isUsed: false },
+      ] as never,
+      totalCount: 3,
+      page: 1,
+      pageSize: 15,
+      totalPages: 1,
+    });
+
+    await renderPage();
+
+    expect(getRowMenuLabels(0)).toEqual(['Xem chi tiết']);
+    expect(getRowMenuLabels(1)).toEqual(['Xem chi tiết']);
+    expect(getRowMenuLabels(2)).toEqual(['Xem chi tiết']);
   });
 });

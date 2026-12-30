@@ -1,6 +1,6 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '../../auth/AuthProvider';
@@ -1046,5 +1046,76 @@ describe('PurchasePlanDetailPage characterization', () => {
       el.textContent?.trim(),
     );
     expect(stripLabels).toEqual(['PHIÊN BẢN KHMH', 'Lịch sử mã cũ']);
+  });
+
+  it('auto-opens PlanRevisionModal from ?revisionId query param and clears ?revisionId cleanly on close', async () => {
+    const plan = makePlanDetail({
+      code: 'KHMH-2026-014',
+      status: 'approved',
+      currentRevisionNumber: 1,
+    });
+    vi.mocked(purchasePlansService.getByCode).mockResolvedValue(plan);
+    vi.mocked(purchasePlansService.listRevisions).mockResolvedValue([
+      {
+        id: 27,
+        planCode: 'KHMH-2026-014',
+        revisionNumber: 2,
+        status: 'pending_l2',
+        reason: 'Điều chỉnh khối lượng thép',
+        budgetTotal: 190_000_000,
+        previousBudgetTotal: 185_000_000,
+        createdAt: '2026-12-20T08:00:00Z',
+        lines: [],
+        diffLines: [],
+      },
+    ]);
+
+    function LocationProbe() {
+      const loc = useLocation();
+      return createElement('span', { 'data-testid': 'location-search' }, loc.search);
+    }
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            { initialEntries: ['/purchasing/plans/KHMH-2026-014?revisionId=27'] },
+            createElement(
+              Routes,
+              null,
+              createElement(Route, {
+                path: '/purchasing/plans/:code',
+                element: createElement(
+                  'div',
+                  null,
+                  createElement(LocationProbe),
+                  createElement(PurchasePlanDetailPage),
+                ),
+              }),
+            ),
+          ),
+        ),
+      );
+    });
+    await flushQueries();
+
+    const searchProbe = container.querySelector('[data-testid="location-search"]') as HTMLElement;
+    expect(searchProbe.textContent).toBe('?revisionId=27');
+
+    const modalDialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+    expect(modalDialog).toBeTruthy();
+    expect(modalDialog.textContent).toContain('Điều chỉnh KHMH KHMH-2026-014 · v2');
+
+    const closeBtn = findButtonByText(modalDialog, 'Đóng');
+    await act(async () => {
+      closeBtn.click();
+    });
+    await flushQueries();
+
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(searchProbe.textContent).toBe('');
   });
 });

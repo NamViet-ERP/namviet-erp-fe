@@ -496,6 +496,38 @@ describe('PurchaseOrdersPage characterization', () => {
     const urlInput = container.querySelector('input[aria-label="Lọc nhà cung cấp"]') as HTMLInputElement;
     expect(urlInput.value).toBe('Vinamilk');
   });
+
+  it('renders PO version badge and clickable ?revisionId links when pending revision exists', async () => {
+    vi.mocked(purchaseOrdersService.list).mockResolvedValue({
+      items: [
+        {
+          ...sampleOrders[1],
+          code: 'PO-2026-099',
+          currentRevisionNumber: 2,
+          revisionCount: 2,
+          pendingRevisionId: 12,
+          pendingRevisionNumber: 2,
+          pendingRevisionStatus: 'pending_l2',
+        },
+      ],
+      totalCount: 1,
+      page: 1,
+      pageSize: 15,
+      totalPages: 1,
+    });
+
+    await renderPage();
+
+    const verBadge = container.querySelector('tbody tr .pur-plan-code-cell__ver') as HTMLElement;
+    expect(verBadge?.textContent?.trim()).toBe('v2 (2 phiên bản)');
+
+    const pendingLinks = [...container.querySelectorAll('tbody tr a.pur-plan-code-cell__pending')] as HTMLAnchorElement[];
+    expect(pendingLinks).toHaveLength(2);
+    expect(pendingLinks[0]?.getAttribute('href')).toBe('/purchasing/orders/PO-2026-099?revisionId=12');
+    expect(pendingLinks[0]?.textContent?.trim()).toBe('Điều chỉnh v2: Chờ duyệt cấp 2');
+    expect(pendingLinks[1]?.getAttribute('href')).toBe('/purchasing/orders/PO-2026-099?revisionId=12');
+    expect(pendingLinks[1]?.textContent?.trim()).toBe('v2 · Chờ duyệt cấp 2');
+  });
 });
 
 describe('findSupplierByName', () => {

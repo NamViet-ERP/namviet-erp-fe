@@ -14,6 +14,7 @@ import {
   supplierPriceBookService,
   type SupplierPriceBookListResponseDto,
   type SupplierPriceBookSettingsDto,
+  type SupplierPriceEntryDto,
 } from '../services/supplierPriceBookService';
 import { adminUsersListQueryKey, useToggleAdminUserStatus } from './useAdminUsers';
 import {
@@ -77,7 +78,7 @@ vi.mock('../services/adminUsersService', async () => {
   };
 });
 
-describe('Optimistic UI mutations (useDepartments & useSupplierPriceBook)', () => {
+describe('Hook mutations (optimistic settings/admin vs server-confirmed price book workflow)', () => {
   let container: HTMLDivElement;
   let root: Root;
   let qc: QueryClient;
@@ -250,125 +251,169 @@ describe('Optimistic UI mutations (useDepartments & useSupplierPriceBook)', () =
     expect(qc.getQueryData<DepartmentApiDto[]>(listKey)).toHaveLength(1);
   });
 
-  it('useSupplierPriceBook mutations optimistically update status & summary counts and rollback on error', async () => {
+  it('useSupplierPriceBook workflow mutations stay unchanged while pending and on error, invalidating only after HTTP 200', async () => {
     const listKey = queryKeys.supplierPriceBook.list({});
+    const initialEntry: SupplierPriceEntryDto = {
+      id: 'p1',
+      materialCode: 'M-01',
+      materialName: 'Thép I200',
+      supplierId: 10,
+      supplierName: 'Hòa Phát',
+      unit: 'Cây',
+      kgPerUnit: 25,
+      unitPrice: 500000,
+      currency: 'VND',
+      vatIncluded: false,
+      vatRate: null,
+      minQty: null,
+      leadTimeDays: null,
+      validFrom: '2026-12-01',
+      validTo: null,
+      status: 'Pending',
+      source: 'Manual',
+      note: null,
+      rejectReason: null,
+      priceDeviationReason: null,
+      createdById: 'u1',
+      createdByName: 'Admin',
+      approvedById: null,
+      approvedByName: null,
+      approvedAt: null,
+      createdAt: '2026-12-01T00:00:00Z',
+      updatedAt: '2026-12-01T00:00:00Z',
+    };
     const initialList: SupplierPriceBookListResponseDto = {
-      items: [
-        {
-          id: 'p1',
-          materialCode: 'M-01',
-          materialName: 'Thép I200',
-          supplierId: 10,
-          supplierName: 'Hòa Phát',
-          unit: 'Cây',
-          kgPerUnit: 25,
-          unitPrice: 500000,
-          currency: 'VND',
-          vatIncluded: false,
-          vatRate: null,
-          minQty: null,
-          leadTimeDays: null,
-          validFrom: '2026-12-01',
-          validTo: null,
-          status: 'Pending',
-          source: 'Manual',
-          note: null,
-          rejectReason: null,
-          priceDeviationReason: null,
-          createdById: 'u1',
-          createdByName: 'Admin',
-          approvedById: null,
-          approvedByName: null,
-          approvedAt: null,
-          createdAt: '2026-12-01T00:00:00Z',
-          updatedAt: '2026-12-01T00:00:00Z',
-        },
-      ],
+      items: [initialEntry],
       summary: { total: 1, active: 0, pending: 1, rejected: 0, superseded: 0, expired: 0 },
     };
     qc.setQueryData(listKey, initialList);
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
 
-    // Approve: Pending -> Active
+    // Approve: stays Pending while pending and on error, invalidates on resolve
+    let resolveApprove!: (val: SupplierPriceEntryDto) => void;
     let rejectApprove!: (err: Error) => void;
-    vi.mocked(supplierPriceBookService.approve).mockImplementation(
-      () => new Promise((_, rej) => { rejectApprove = rej; }),
-    );
+    vi.mocked(supplierPriceBookService.approve)
+      .mockImplementationOnce(() => new Promise((_, rej) => { rejectApprove = rej; }))
+      .mockImplementationOnce(() => new Promise(res => { resolveApprove = res; }));
     const approveHook = renderHook(() => useApproveSupplierPriceEntry());
+
     let p!: Promise<unknown>;
     await act(async () => {
       p = approveHook.current.mutateAsync('p1');
       await Promise.resolve();
     });
-    let cached = qc.getQueryData<SupplierPriceBookListResponseDto>(listKey);
-    expect(cached?.items[0].status).toBe('Active');
-    expect(cached?.summary).toEqual({ total: 1, active: 1, pending: 0, rejected: 0, superseded: 0, expired: 0 });
+    expect(qc.getQueryData<SupplierPriceBookListResponseDto>(listKey)).toEqual(initialList);
 
     await act(async () => {
       rejectApprove(new Error('Approve failed'));
       await p.catch(() => {});
     });
     expect(qc.getQueryData<SupplierPriceBookListResponseDto>(listKey)).toEqual(initialList);
+    expect(invalidateSpy).not.toHaveBeenCalled();
 
-    // Reject: Pending -> Rejected
+    await act(async () => {
+      p = approveHook.current.mutateAsync('p1');
+      await Promise.resolve();
+    });
+    expect(qc.getQueryData<SupplierPriceBookListResponseDto>(listKey)?.items[0].status).toBe('Pending');
+    await act(async () => {
+      resolveApprove({ ...initialEntry, status: 'Active' });
+      await p;
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.supplierPriceBook.all });
+
+    // Reject
+    invalidateSpy.mockClear();
     let rejectReject!: (err: Error) => void;
-    vi.mocked(supplierPriceBookService.reject).mockImplementation(
-      () => new Promise((_, rej) => { rejectReject = rej; }),
-    );
+    let resolveReject!: (val: SupplierPriceEntryDto) => void;
+    vi.mocked(supplierPriceBookService.reject)
+      .mockImplementationOnce(() => new Promise((_, rej) => { rejectReject = rej; }))
+      .mockImplementationOnce(() => new Promise(res => { resolveReject = res; }));
     const rejectHook = renderHook(() => useRejectSupplierPriceEntry());
+
     await act(async () => {
       p = rejectHook.current.mutateAsync({ id: 'p1', rejectReason: 'Giá cao' });
       await Promise.resolve();
     });
-    cached = qc.getQueryData<SupplierPriceBookListResponseDto>(listKey);
-    expect(cached?.items[0].status).toBe('Rejected');
-    expect(cached?.items[0].rejectReason).toBe('Giá cao');
-    expect(cached?.summary.rejected).toBe(1);
-    expect(cached?.summary.pending).toBe(0);
+    expect(qc.getQueryData<SupplierPriceBookListResponseDto>(listKey)).toEqual(initialList);
     await act(async () => {
       rejectReject(new Error('Reject failed'));
       await p.catch(() => {});
     });
-    expect(qc.getQueryData<SupplierPriceBookListResponseDto>(listKey)).toEqual(initialList);
+    expect(invalidateSpy).not.toHaveBeenCalled();
 
-    // Deactivate: Pending -> Superseded
+    await act(async () => {
+      p = rejectHook.current.mutateAsync({ id: 'p1', rejectReason: 'Giá cao' });
+      await Promise.resolve();
+    });
+    await act(async () => {
+      resolveReject({ ...initialEntry, status: 'Rejected', rejectReason: 'Giá cao' });
+      await p;
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.supplierPriceBook.all });
+
+    // Deactivate
+    invalidateSpy.mockClear();
     let rejectDeactivate!: (err: Error) => void;
-    vi.mocked(supplierPriceBookService.deactivate).mockImplementation(
-      () => new Promise((_, rej) => { rejectDeactivate = rej; }),
-    );
+    let resolveDeactivate!: (val: SupplierPriceEntryDto) => void;
+    vi.mocked(supplierPriceBookService.deactivate)
+      .mockImplementationOnce(() => new Promise((_, rej) => { rejectDeactivate = rej; }))
+      .mockImplementationOnce(() => new Promise(res => { resolveDeactivate = res; }));
     const deactivateHook = renderHook(() => useDeactivateSupplierPriceEntry());
+
     await act(async () => {
       p = deactivateHook.current.mutateAsync('p1');
       await Promise.resolve();
     });
-    cached = qc.getQueryData<SupplierPriceBookListResponseDto>(listKey);
-    expect(cached?.items[0].status).toBe('Superseded');
-    expect(cached?.summary.superseded).toBe(1);
+    expect(qc.getQueryData<SupplierPriceBookListResponseDto>(listKey)).toEqual(initialList);
     await act(async () => {
       rejectDeactivate(new Error('Deactivate failed'));
       await p.catch(() => {});
     });
-    expect(qc.getQueryData<SupplierPriceBookListResponseDto>(listKey)).toEqual(initialList);
+    expect(invalidateSpy).not.toHaveBeenCalled();
 
-    // Delete: removes item and decrements total & pending
+    await act(async () => {
+      p = deactivateHook.current.mutateAsync('p1');
+      await Promise.resolve();
+    });
+    await act(async () => {
+      resolveDeactivate({ ...initialEntry, status: 'Superseded' });
+      await p;
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.supplierPriceBook.all });
+
+    // Delete
+    invalidateSpy.mockClear();
     let rejectDelete!: (err: Error) => void;
-    vi.mocked(supplierPriceBookService.remove).mockImplementation(
-      () => new Promise((_, rej) => { rejectDelete = rej; }),
-    );
+    let resolveDelete!: () => void;
+    vi.mocked(supplierPriceBookService.remove)
+      .mockImplementationOnce(() => new Promise((_, rej) => { rejectDelete = rej; }))
+      .mockImplementationOnce(() => new Promise(res => { resolveDelete = () => res(undefined); }));
     const deleteHook = renderHook(() => useDeleteSupplierPriceEntry());
+
     await act(async () => {
       p = deleteHook.current.mutateAsync('p1');
       await Promise.resolve();
     });
-    cached = qc.getQueryData<SupplierPriceBookListResponseDto>(listKey);
-    expect(cached?.items).toHaveLength(0);
-    expect(cached?.summary).toEqual({ total: 0, active: 0, pending: 0, rejected: 0, superseded: 0, expired: 0 });
+    expect(qc.getQueryData<SupplierPriceBookListResponseDto>(listKey)).toEqual(initialList);
     await act(async () => {
       rejectDelete(new Error('Delete failed'));
       await p.catch(() => {});
     });
-    expect(qc.getQueryData<SupplierPriceBookListResponseDto>(listKey)).toEqual(initialList);
+    expect(invalidateSpy).not.toHaveBeenCalled();
 
-    // Update settings optimistic + rollback
+    await act(async () => {
+      p = deleteHook.current.mutateAsync('p1');
+      await Promise.resolve();
+    });
+    await act(async () => {
+      resolveDelete();
+      await p;
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.supplierPriceBook.all });
+  });
+
+  it('useUpdateSupplierPriceBookSettings updates settings optimistically and rolls back on error', async () => {
     const initialSettings: SupplierPriceBookSettingsDto = {
       deviationThresholdPercent: 30,
       expiringSoonDays: 15,
@@ -381,6 +426,7 @@ describe('Optimistic UI mutations (useDepartments & useSupplierPriceBook)', () =
       () => new Promise((_, rej) => { rejectSettings = rej; }),
     );
     const settingsHook = renderHook(() => useUpdateSupplierPriceBookSettings());
+    let p!: Promise<unknown>;
     await act(async () => {
       p = settingsHook.current.mutateAsync({ ...initialSettings, blockExpiredOnPo: true });
       await Promise.resolve();

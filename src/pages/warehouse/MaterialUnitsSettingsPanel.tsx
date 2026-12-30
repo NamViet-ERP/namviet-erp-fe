@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ruler, Plus, Trash2, Package, Pencil, Upload } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import SectionCard from '../../components/ui/SectionCard';
 import SearchBar from '../../components/ui/SearchBar';
@@ -15,7 +14,6 @@ import { getApiErrorMessage } from '../../lib/apiClient';
 import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { WMS_ERROR } from '../../lib/wms/messages';
 import { UI_LOADING } from '../../lib/uiMessages';
-import { materialUnitsService } from '../../services/materialUnitsService';
 import { queryKeys } from '../../services/queryKeys';
 import MaterialUnitImportModal from './MaterialUnitImportModal';
 import {
@@ -132,13 +130,6 @@ export default function MaterialUnitsSettingsPanel() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <AdminClearCatalogAction
-                title="Dọn sạch toàn bộ danh mục đơn vị tính"
-                entityName="đơn vị tính"
-                totalCount={units.length}
-                onClear={() => materialUnitsService.clearAll()}
-                onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.materialUnits.all })}
-              />
               <Button
                 type="button"
                 variant="outlined"

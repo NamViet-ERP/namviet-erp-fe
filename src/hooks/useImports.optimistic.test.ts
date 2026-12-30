@@ -61,7 +61,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-describe('useUpdateImportInvoice optimistic UI + rollback', () => {
+describe('useUpdateImportInvoice server-confirmed behavior', () => {
   let container: HTMLDivElement;
   let root: Root;
   let client: QueryClient;
@@ -100,7 +100,7 @@ describe('useUpdateImportInvoice optimistic UI + rollback', () => {
     return mutateAsync;
   }
 
-  it('optimistically updates list and detail queries, leaves non-array queries intact, and rolls back on error', async () => {
+  it('does not mutate cache while pending or on error, and preserves non-list subqueries', async () => {
     const listKeyDefault = [...queryKeys.imports.all, '', ''] as const;
     const listKeyFiltered = [...queryKeys.imports.all, '2026-12-01', '2026-12-31'] as const;
     const detailKey = queryKeys.imports.detail('imp-1');
@@ -117,6 +117,7 @@ describe('useUpdateImportInvoice optimistic UI + rollback', () => {
 
     const def = deferred<Import>();
     vi.mocked(importsService.updateInvoice).mockReturnValueOnce(def.promise);
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
 
     const mutateAsync = renderHook();
 
@@ -129,26 +130,12 @@ describe('useUpdateImportInvoice optimistic UI + rollback', () => {
       });
     });
 
-    // Optimistic state before server resolves
-    expect(client.getQueryData<Import[]>(listKeyDefault)?.[0]).toMatchObject({
-      id: 'imp-1',
-      invoiceNumber: 'HD-NEW-001',
-      isInvoiced: true,
-    });
-    expect(client.getQueryData<Import[]>(listKeyDefault)?.[1]).toEqual(otherImport);
-    expect(client.getQueryData<Import[]>(listKeyFiltered)?.[0]).toMatchObject({
-      id: 'imp-1',
-      invoiceNumber: 'HD-NEW-001',
-      isInvoiced: true,
-    });
-    expect(client.getQueryData<Import>(detailKey)).toMatchObject({
-      id: 'imp-1',
-      invoiceNumber: 'HD-NEW-001',
-      isInvoiced: true,
-    });
+    // Must remain unchanged while pending
+    expect(client.getQueryData<Import[]>(listKeyDefault)).toEqual([initialTarget, otherImport]);
+    expect(client.getQueryData<Import[]>(listKeyFiltered)).toEqual([initialTarget]);
+    expect(client.getQueryData<Import>(detailKey)).toEqual(initialTarget);
     expect(client.getQueryData(poPreviewKey)).toEqual(poPreviewPayload);
 
-    // Reject -> rollback all snapshotted list + detail queries
     await act(async () => {
       def.reject(new Error('Invoice update failed'));
       await mutPromise.catch(() => {});
@@ -158,9 +145,10 @@ describe('useUpdateImportInvoice optimistic UI + rollback', () => {
     expect(client.getQueryData<Import[]>(listKeyFiltered)).toEqual([initialTarget]);
     expect(client.getQueryData<Import>(detailKey)).toEqual(initialTarget);
     expect(client.getQueryData(poPreviewKey)).toEqual(poPreviewPayload);
+    expect(invalidateSpy).not.toHaveBeenCalled();
   });
 
-  it('preserves isInvoiced when omitted, applies server payload on success, and invalidates imports + wmsReports', async () => {
+  it('syncs server payload to list and detail only after resolve and invalidates imports + wmsReports', async () => {
     const listKey = [...queryKeys.imports.all, '', ''] as const;
     const detailKey = queryKeys.imports.detail('imp-1');
     const reportsKey = [...queryKeys.wmsReports.all, 'accounting-summary', '2026-12-01', '2026-12-31'] as const;
@@ -184,14 +172,8 @@ describe('useUpdateImportInvoice optimistic UI + rollback', () => {
       });
     });
 
-    expect(client.getQueryData<Import[]>(listKey)?.[0]).toMatchObject({
-      invoiceNumber: 'HD-SAVED-999',
-      isInvoiced: true,
-    });
-    expect(client.getQueryData<Import>(detailKey)).toMatchObject({
-      invoiceNumber: 'HD-SAVED-999',
-      isInvoiced: true,
-    });
+    expect(client.getQueryData<Import[]>(listKey)?.[0]).toEqual(initialTarget);
+    expect(client.getQueryData<Import>(detailKey)).toEqual(initialTarget);
 
     const serverResponse = makeImport({
       id: 'imp-1',
@@ -214,7 +196,7 @@ describe('useUpdateImportInvoice optimistic UI + rollback', () => {
   });
 });
 
-describe('useImports workflow, edit, and delete optimistic UI + rollback', () => {
+describe('useImports workflow, edit, and delete server-confirmed behavior', () => {
   let container: HTMLDivElement;
   let root: Root;
   let client: QueryClient;
@@ -252,7 +234,7 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
     return result;
   }
 
-  it('optimistically transitions useSubmitImport, useApproveImport, and useUnapproveImport while leaving preview keys intact and rolling back on error', async () => {
+  it('keeps workflow status unchanged while pending or on error, and updates only after server resolve', async () => {
     const listKey = [...queryKeys.imports.all, '', ''] as const;
     const detailKey = queryKeys.imports.detail('imp-1');
     const previewKey = [...queryKeys.imports.all, 'from-po-preview', 'PO-2026-001', ''] as const;
@@ -265,7 +247,7 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
     client.setQueryData(detailKey, draftImp);
     client.setQueryData(previewKey, previewPayload);
 
-    // 1. Submit: draft -> pending + rollback on error
+    // 1. Submit: stays draft while pending, stays draft on error, transitions on resolve
     const submitFail = deferred<Import>();
     vi.mocked(importsService.submit).mockReturnValueOnce(submitFail.promise);
     const submitHook = renderHook(useSubmitImport);
@@ -275,15 +257,8 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
       submitPromise = submitHook.current.mutateAsync('imp-1');
     });
 
-    expect(client.getQueryData<Import[]>(listKey)?.[0]).toMatchObject({
-      status: 'pending',
-      warehouseApproval: 'pending',
-    });
-    expect(client.getQueryData<Import>(detailKey)).toMatchObject({
-      status: 'pending',
-      warehouseApproval: 'pending',
-    });
-    expect(client.getQueryData<Import[]>(listKey)?.[1]).toEqual(otherImp);
+    expect(client.getQueryData<Import[]>(listKey)?.[0]).toEqual(draftImp);
+    expect(client.getQueryData<Import>(detailKey)).toEqual(draftImp);
     expect(client.getQueryData(previewKey)).toEqual(previewPayload);
 
     await act(async () => {
@@ -294,7 +269,21 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
     expect(client.getQueryData<Import[]>(listKey)?.[0]).toEqual(draftImp);
     expect(client.getQueryData<Import>(detailKey)).toEqual(draftImp);
 
-    // 2. Approve: pending -> approved, and rolls back cleanly on ImportBudgetExceeded / error
+    const submitOk = deferred<Import>();
+    vi.mocked(importsService.submit).mockReturnValueOnce(submitOk.promise);
+    await act(async () => {
+      submitPromise = submitHook.current.mutateAsync('imp-1');
+    });
+    expect(client.getQueryData<Import>(detailKey)?.status).toBe('draft');
+    const submittedImp = makeImport({ id: 'imp-1', status: 'pending', warehouseApproval: 'pending', approvedBy: '' });
+    await act(async () => {
+      submitOk.resolve(submittedImp);
+      await submitPromise;
+    });
+    expect(client.getQueryData<Import[]>(listKey)?.[0]).toEqual(submittedImp);
+    expect(client.getQueryData<Import>(detailKey)).toEqual(submittedImp);
+
+    // 2. Approve: stays pending while pending and on error, transitions only after resolve
     const pendingImp = makeImport({ id: 'imp-1', status: 'pending', warehouseApproval: 'pending', approvedBy: '' });
     client.setQueryData(listKey, [pendingImp, otherImp]);
     client.setQueryData(detailKey, pendingImp);
@@ -308,15 +297,8 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
       approvePromise = approveHook.current.mutateAsync({ id: 'imp-1' });
     });
 
-    expect(client.getQueryData<Import[]>(listKey)?.[0]).toMatchObject({
-      status: 'approved',
-      warehouseApproval: 'approved',
-    });
-    expect(client.getQueryData<Import>(detailKey)).toMatchObject({
-      status: 'approved',
-      warehouseApproval: 'approved',
-    });
-    expect(client.getQueryData(previewKey)).toEqual(previewPayload);
+    expect(client.getQueryData<Import[]>(listKey)?.[0]).toEqual(pendingImp);
+    expect(client.getQueryData<Import>(detailKey)).toEqual(pendingImp);
 
     await act(async () => {
       approveFail.reject(new Error('ImportBudgetExceeded'));
@@ -326,7 +308,12 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
     expect(client.getQueryData<Import[]>(listKey)?.[0]).toEqual(pendingImp);
     expect(client.getQueryData<Import>(detailKey)).toEqual(pendingImp);
 
-    // 3. Unapprove: approved -> pending + rollback on error
+    const approveOk = deferred<Import>();
+    vi.mocked(importsService.approve).mockReturnValueOnce(approveOk.promise);
+    await act(async () => {
+      approvePromise = approveHook.current.mutateAsync({ id: 'imp-1' });
+    });
+    expect(client.getQueryData<Import>(detailKey)?.status).toBe('pending');
     const approvedImp = makeImport({
       id: 'imp-1',
       status: 'approved',
@@ -334,6 +321,13 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
       approvedBy: 'Trần Minh Quang',
       approvedAt: '2026-12-20T09:00:00Z',
     });
+    await act(async () => {
+      approveOk.resolve(approvedImp);
+      await approvePromise;
+    });
+    expect(client.getQueryData<Import>(detailKey)).toEqual(approvedImp);
+
+    // 3. Unapprove: stays approved while pending and on error, transitions only after resolve
     client.setQueryData(listKey, [approvedImp, otherImp]);
     client.setQueryData(detailKey, approvedImp);
 
@@ -346,17 +340,8 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
       unapprovePromise = unapproveHook.current.mutateAsync('imp-1');
     });
 
-    expect(client.getQueryData<Import[]>(listKey)?.[0]).toMatchObject({
-      status: 'pending',
-      warehouseApproval: 'pending',
-      approvedBy: '',
-      approvedAt: undefined,
-    });
-    expect(client.getQueryData<Import>(detailKey)).toMatchObject({
-      status: 'pending',
-      warehouseApproval: 'pending',
-      approvedBy: '',
-    });
+    expect(client.getQueryData<Import[]>(listKey)?.[0]).toEqual(approvedImp);
+    expect(client.getQueryData<Import>(detailKey)).toEqual(approvedImp);
 
     await act(async () => {
       unapproveFail.reject(new Error('Unapprove failed'));
@@ -365,9 +350,21 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
 
     expect(client.getQueryData<Import[]>(listKey)?.[0]).toEqual(approvedImp);
     expect(client.getQueryData<Import>(detailKey)).toEqual(approvedImp);
+
+    const unapproveOk = deferred<Import>();
+    vi.mocked(importsService.unapprove).mockReturnValueOnce(unapproveOk.promise);
+    await act(async () => {
+      unapprovePromise = unapproveHook.current.mutateAsync('imp-1');
+    });
+    expect(client.getQueryData<Import>(detailKey)?.status).toBe('approved');
+    await act(async () => {
+      unapproveOk.resolve(pendingImp);
+      await unapprovePromise;
+    });
+    expect(client.getQueryData<Import>(detailKey)).toEqual(pendingImp);
   });
 
-  it('optimistically updates scalar fields in useUpdateImport, deletes in useDeleteImport, and rolls back on error', async () => {
+  it('keeps scalar fields and list items untouched while pending/on error in useUpdateImport and useDeleteImport, updating only on resolve', async () => {
     const listKey = [...queryKeys.imports.all, '', ''] as const;
     const detailKey = queryKeys.imports.detail('imp-1');
     const previewKey = [...queryKeys.imports.all, 'from-po-preview', 'PO-2026-001', ''] as const;
@@ -379,9 +376,8 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
     client.setQueryData(detailKey, imp1);
     client.setQueryData(previewKey, previewPayload);
 
-    // Update optimistic + rollback
-    const updateFail = deferred<Import>();
-    vi.mocked(importsService.update).mockReturnValueOnce(updateFail.promise);
+    const updateDef = deferred<Import>();
+    vi.mocked(importsService.update).mockReturnValueOnce(updateDef.promise);
     const updateHook = renderHook(useUpdateImport);
 
     let updatePromise!: Promise<Import>;
@@ -392,30 +388,30 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
       });
     });
 
-    expect(client.getQueryData<Import[]>(listKey)?.[0]).toMatchObject({
-      supplier: 'Công ty Thép Miền Nam',
-      totalValue: 75_000_000,
-      note: 'Đã cập nhật',
-      referenceCode: 'PO-2026-001',
-    });
-    expect(client.getQueryData<Import>(detailKey)).toMatchObject({
-      supplier: 'Công ty Thép Miền Nam',
-      totalValue: 75_000_000,
-      note: 'Đã cập nhật',
-    });
-    expect(client.getQueryData(previewKey)).toEqual(previewPayload);
-
-    await act(async () => {
-      updateFail.reject(new Error('Update failed'));
-      await updatePromise.catch(() => {});
-    });
-
     expect(client.getQueryData<Import[]>(listKey)).toEqual([imp1, imp2]);
     expect(client.getQueryData<Import>(detailKey)).toEqual(imp1);
+    expect(client.getQueryData(previewKey)).toEqual(previewPayload);
 
-    // Delete optimistic + rollback
+    const updatedImp1 = makeImport({
+      id: 'imp-1',
+      status: 'draft',
+      warehouseApproval: 'draft',
+      supplier: 'Công ty Thép Miền Nam',
+      totalValue: 75_000_000,
+      note: 'Đã cập nhật',
+    });
+    await act(async () => {
+      updateDef.resolve(updatedImp1);
+      await updatePromise;
+    });
+
+    expect(client.getQueryData<Import[]>(listKey)?.[0]).toEqual(updatedImp1);
+    expect(client.getQueryData<Import>(detailKey)).toEqual(updatedImp1);
+
+    // Delete: list stays untouched while pending and on error; invalidates only on resolve
     const deleteFail = deferred<void>();
     vi.mocked(importsService.remove).mockReturnValueOnce(deleteFail.promise);
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
     const deleteHook = renderHook(useDeleteImport);
 
     let deletePromise!: Promise<void>;
@@ -423,14 +419,26 @@ describe('useImports workflow, edit, and delete optimistic UI + rollback', () =>
       deletePromise = deleteHook.current.mutateAsync('imp-1');
     });
 
-    expect(client.getQueryData<Import[]>(listKey)?.map(i => i.id)).toEqual(['imp-2']);
-    expect(client.getQueryData(previewKey)).toEqual(previewPayload);
+    expect(client.getQueryData<Import[]>(listKey)?.map(i => i.id)).toEqual(['imp-1', 'imp-2']);
 
     await act(async () => {
       deleteFail.reject(new Error('Delete failed'));
       await deletePromise.catch(() => {});
     });
 
-    expect(client.getQueryData<Import[]>(listKey)).toEqual([imp1, imp2]);
+    expect(client.getQueryData<Import[]>(listKey)?.map(i => i.id)).toEqual(['imp-1', 'imp-2']);
+    expect(invalidateSpy).not.toHaveBeenCalled();
+
+    const deleteOk = deferred<void>();
+    vi.mocked(importsService.remove).mockReturnValueOnce(deleteOk.promise);
+    await act(async () => {
+      deletePromise = deleteHook.current.mutateAsync('imp-1');
+    });
+    expect(client.getQueryData<Import[]>(listKey)?.map(i => i.id)).toEqual(['imp-1', 'imp-2']);
+    await act(async () => {
+      deleteOk.resolve(undefined);
+      await deletePromise;
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.imports.all });
   });
 });

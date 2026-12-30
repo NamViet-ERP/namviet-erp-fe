@@ -65,6 +65,8 @@ export type PurchasePlanApiDto = Omit<
   revisionCount?: number;
   pendingRevisionCode?: string | null;
   pendingRevisionStatus?: string | null;
+  pendingRevisionId?: number | null;
+  pendingRevisionNumber?: number | null;
   isUsed?: boolean;
   lineCount?: number;
 };
@@ -304,13 +306,26 @@ export type PurchaseOrderApprovalStatus =
 
 export type PurchaseOrderApiDto = Omit<
   Schemas['PurchaseOrderDto'],
-  'targetScope' | 'planTotalAmount' | 'priceVarianceAmount' | 'currentRevisionNumber' | 'vatAmount' | 'totalAfterVat'
+  | 'targetScope'
+  | 'planTotalAmount'
+  | 'priceVarianceAmount'
+  | 'currentRevisionNumber'
+  | 'revisionCount'
+  | 'pendingRevisionId'
+  | 'pendingRevisionNumber'
+  | 'pendingRevisionStatus'
+  | 'vatAmount'
+  | 'totalAfterVat'
 > & {
   targetScope?: PurchaseTargetScope | string;
   targetWarehouseId?: string | null;
   planTotalAmount?: number;
   priceVarianceAmount?: number;
   currentRevisionNumber?: number;
+  revisionCount?: number;
+  pendingRevisionId?: number | null;
+  pendingRevisionNumber?: number | null;
+  pendingRevisionStatus?: string | null;
   vatAmount?: number;
   totalAfterVat?: number;
 };

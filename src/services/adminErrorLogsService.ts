@@ -6,10 +6,13 @@ export interface AdminErrorLogItem {
   id: number | string;
   traceId: string;
   errorCode?: string | null;
+  statusCode?: number | null;
   httpStatus?: number | null;
   httpMethod?: string | null;
+  requestPath?: string | null;
   path?: string | null;
   queryString?: string | null;
+  title?: string | null;
   userId?: string | null;
   userName?: string | null;
   userEmail?: string | null;
@@ -23,6 +26,14 @@ export interface AdminErrorLogItem {
   resolvedByName?: string | null;
   resolutionNote?: string | null;
   createdAt: string;
+}
+
+function normalizeErrorLogItem(item: AdminErrorLogItem): AdminErrorLogItem {
+  return {
+    ...item,
+    httpStatus: item.httpStatus ?? item.statusCode ?? null,
+    path: item.path ?? item.requestPath ?? null,
+  };
 }
 
 export interface AdminErrorLogListParams {
@@ -53,22 +64,30 @@ export interface ResolveAdminErrorLogDto {
 
 export const adminErrorLogsService = {
   async list(params: AdminErrorLogListParams = {}): Promise<AdminErrorLogPagedResult> {
-    return apiClient.get<AdminErrorLogPagedResult>(ERROR_LOGS_ENDPOINT, {
+    const res = await apiClient.get<AdminErrorLogPagedResult>(ERROR_LOGS_ENDPOINT, {
       page: params.page ?? 1,
       pageSize: params.pageSize ?? 15,
       search: params.search?.trim() || undefined,
       isResolved: params.isResolved,
     });
+    return {
+      ...res,
+      items: (res.items ?? []).map(normalizeErrorLogItem),
+    };
   },
 
   async getById(id: number | string): Promise<AdminErrorLogItem> {
-    return apiClient.get<AdminErrorLogItem>(`${ERROR_LOGS_ENDPOINT}/${encodeURIComponent(String(id))}`);
+    const raw = await apiClient.get<AdminErrorLogItem>(
+      `${ERROR_LOGS_ENDPOINT}/${encodeURIComponent(String(id))}`,
+    );
+    return normalizeErrorLogItem(raw);
   },
 
   async resolve(id: number | string, dto: ResolveAdminErrorLogDto = {}): Promise<AdminErrorLogItem> {
-    return apiClient.patch<AdminErrorLogItem>(
+    const raw = await apiClient.post<AdminErrorLogItem>(
       `${ERROR_LOGS_ENDPOINT}/${encodeURIComponent(String(id))}/resolve`,
       { resolutionNote: dto.resolutionNote?.trim() || undefined },
     );
+    return normalizeErrorLogItem(raw);
   },
 };

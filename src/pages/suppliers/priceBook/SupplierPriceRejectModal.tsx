@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Button from '../../../components/ui/Button';
 import FormField from '../../../components/ui/FormField';
 import Modal from '../../../components/ui/Modal';
@@ -27,7 +27,7 @@ export default function SupplierPriceRejectModal({
     }
   }, [entry]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!entry) return;
     const trimmed = reason.trim();

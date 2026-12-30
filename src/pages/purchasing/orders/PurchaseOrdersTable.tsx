@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { Link } from 'react-router-dom';
 import { Check, Send } from 'lucide-react';
 import ApprovalActorBlock from '../../../components/shared/ApprovalActorBlock';
 import Dropdown from '../../../components/ui/Dropdown';
@@ -20,6 +21,7 @@ import {
 import type { DropdownItem } from '../../../types';
 import type { PurchaseOrderApiDto } from '../../../types/api/purchasingApi';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
+import { planStatusLabel } from '../plans/planStatusHelpers';
 
 const COL_COUNT_BASE = 11;
 
@@ -157,6 +159,16 @@ function PoApprovalStatusCell({
           {rejectReason}
         </span>
       ) : null}
+      {row.pendingRevisionId != null && row.pendingRevisionStatus ? (
+        <Link
+          to={`/purchasing/orders/${encodeURIComponent(row.code)}?revisionId=${row.pendingRevisionId}`}
+          onClick={e => e.stopPropagation()}
+          className="pur-plan-code-cell__pending mt-1"
+          title={`Mở bản điều chỉnh v${row.pendingRevisionNumber ?? '?'} (${planStatusLabel(row.pendingRevisionStatus)})`}
+        >
+          {`v${row.pendingRevisionNumber ?? '?'} · ${planStatusLabel(row.pendingRevisionStatus)}`}
+        </Link>
+      ) : null}
     </div>
   );
 }
@@ -242,6 +254,14 @@ export default function PurchaseOrdersTable({
           : `${varianceAmount > 0 ? '+' : '-'}${formatCurrencyFull(Math.abs(varianceAmount))}`;
         const varianceTitle = `Giá trị theo kế hoạch: ${formatCurrencyFull(planTotal)} (chênh lệch ${varianceAmount > 0 ? '+' : ''}${formatCurrencyFull(varianceAmount)})`;
 
+        const displayVersion = row.currentRevisionNumber ?? 1;
+        const displayCount = Math.max(row.revisionCount ?? 1, displayVersion);
+        const hasPendingRev = row.pendingRevisionId != null && Boolean(row.pendingRevisionStatus);
+        const pendingRevHref = hasPendingRev
+          ? `/purchasing/orders/${encodeURIComponent(row.code)}?revisionId=${row.pendingRevisionId}`
+          : null;
+        const pendingRevStatusText = hasPendingRev ? planStatusLabel(row.pendingRevisionStatus) : '';
+
         return (
           <tr
             key={row.code}
@@ -254,6 +274,25 @@ export default function PurchaseOrdersTable({
                 code={row.code}
                 to={`/purchasing/orders/${encodeURIComponent(row.code)}`}
                 voucher={{ createdAt: row.createdAt, createdBy: row.createdByName }}
+                codeBadge={
+                  displayCount > 1 || displayVersion > 1 ? (
+                    <span className="pur-plan-code-cell__ver">
+                      {`v${displayVersion}`}
+                      {displayCount > 1 ? ` (${displayCount} phiên bản)` : ''}
+                    </span>
+                  ) : undefined
+                }
+                subline={
+                  pendingRevHref ? (
+                    <Link
+                      to={pendingRevHref}
+                      onClick={e => e.stopPropagation()}
+                      className="pur-plan-code-cell__pending"
+                    >
+                      {`Điều chỉnh v${row.pendingRevisionNumber ?? '?'}: ${pendingRevStatusText}`}
+                    </Link>
+                  ) : undefined
+                }
               />
             </td>
             <td className="pur-erp__td-code" onClick={e => e.stopPropagation()}>

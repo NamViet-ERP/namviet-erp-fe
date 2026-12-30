@@ -1,95 +1,14 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../services/queryKeys';
 import {
   supplierPriceBookService,
   type CreateSupplierPriceEntryRequest,
   type SupplierPriceBookListParams,
-  type SupplierPriceBookListResponseDto,
   type SupplierPriceBookSettingsDto,
-  type SupplierPriceBookSummaryDto,
-  type SupplierPriceEntryDto,
   type SupplierPriceImportCommitRequest,
   type UpdateSupplierPriceBookSettingsRequest,
   type UpdateSupplierPriceEntryRequest,
 } from '../services/supplierPriceBookService';
-
-type QuerySnapshots = Array<[readonly unknown[], unknown]>;
-
-const LIST_QUERY_PREFIX = ['supplierPriceBook', 'list'] as const;
-
-function restoreSnapshots(queryClient: QueryClient, snapshots?: QuerySnapshots) {
-  snapshots?.forEach(([queryKey, data]) => {
-    queryClient.setQueryData(queryKey, data);
-  });
-}
-
-function statusToSummaryKey(status: string): keyof SupplierPriceBookSummaryDto | null {
-  switch (status) {
-    case 'Active':
-      return 'active';
-    case 'Pending':
-      return 'pending';
-    case 'Rejected':
-      return 'rejected';
-    case 'Superseded':
-      return 'superseded';
-    case 'Expired':
-      return 'expired';
-    default:
-      return null;
-  }
-}
-
-function updateSummaryForTransition(
-  summary: SupplierPriceBookSummaryDto,
-  oldStatus: string,
-  newStatus: string | null,
-): SupplierPriceBookSummaryDto {
-  const next = { ...summary };
-  const oldKey = statusToSummaryKey(oldStatus);
-  if (oldKey) {
-    next[oldKey] = Math.max(0, next[oldKey] - 1);
-  }
-  if (newStatus === null) {
-    next.total = Math.max(0, next.total - 1);
-  } else {
-    const newKey = statusToSummaryKey(newStatus);
-    if (newKey) {
-      next[newKey] = next[newKey] + 1;
-    }
-  }
-  return next;
-}
-
-function applyOptimisticEntryUpdate(
-  queryClient: QueryClient,
-  id: string,
-  newStatus: string | null,
-  patch?: Partial<SupplierPriceEntryDto>,
-) {
-  queryClient.setQueriesData<SupplierPriceBookListResponseDto>(
-    { queryKey: LIST_QUERY_PREFIX },
-    old => {
-      if (!old) return old;
-      const target = old.items.find(item => item.id === id);
-      if (!target) return old;
-
-      const items =
-        newStatus === null
-          ? old.items.filter(item => item.id !== id)
-          : old.items.map(item =>
-              item.id === id ? { ...item, status: newStatus, ...patch } : item,
-            );
-
-      const summary =
-        target.status === newStatus
-          ? old.summary
-          : updateSummaryForTransition(old.summary, target.status, newStatus);
-
-      return { ...old, items, summary };
-    },
-  );
-}
 
 export function useSupplierPriceBookList(
   params: SupplierPriceBookListParams = {},
@@ -164,16 +83,7 @@ export function useApproveSupplierPriceEntry() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => supplierPriceBookService.approve(id),
-    onMutate: async (id: string) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.supplierPriceBook.all });
-      const snapshots = queryClient.getQueriesData({ queryKey: LIST_QUERY_PREFIX });
-      applyOptimisticEntryUpdate(queryClient, id, 'Active');
-      return { snapshots };
-    },
-    onError: (_err, _id, context) => {
-      restoreSnapshots(queryClient, context?.snapshots);
-    },
-    onSettled: () => {
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.supplierPriceBook.all });
     },
   });
@@ -184,16 +94,7 @@ export function useRejectSupplierPriceEntry() {
   return useMutation({
     mutationFn: ({ id, rejectReason }: { id: string; rejectReason: string }) =>
       supplierPriceBookService.reject(id, { rejectReason }),
-    onMutate: async ({ id, rejectReason }) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.supplierPriceBook.all });
-      const snapshots = queryClient.getQueriesData({ queryKey: LIST_QUERY_PREFIX });
-      applyOptimisticEntryUpdate(queryClient, id, 'Rejected', { rejectReason });
-      return { snapshots };
-    },
-    onError: (_err, _vars, context) => {
-      restoreSnapshots(queryClient, context?.snapshots);
-    },
-    onSettled: () => {
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.supplierPriceBook.all });
     },
   });
@@ -203,16 +104,7 @@ export function useDeactivateSupplierPriceEntry() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => supplierPriceBookService.deactivate(id),
-    onMutate: async (id: string) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.supplierPriceBook.all });
-      const snapshots = queryClient.getQueriesData({ queryKey: LIST_QUERY_PREFIX });
-      applyOptimisticEntryUpdate(queryClient, id, 'Superseded');
-      return { snapshots };
-    },
-    onError: (_err, _id, context) => {
-      restoreSnapshots(queryClient, context?.snapshots);
-    },
-    onSettled: () => {
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.supplierPriceBook.all });
     },
   });
@@ -222,16 +114,7 @@ export function useDeleteSupplierPriceEntry() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => supplierPriceBookService.remove(id),
-    onMutate: async (id: string) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.supplierPriceBook.all });
-      const snapshots = queryClient.getQueriesData({ queryKey: LIST_QUERY_PREFIX });
-      applyOptimisticEntryUpdate(queryClient, id, null);
-      return { snapshots };
-    },
-    onError: (_err, _id, context) => {
-      restoreSnapshots(queryClient, context?.snapshots);
-    },
-    onSettled: () => {
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.supplierPriceBook.all });
     },
   });

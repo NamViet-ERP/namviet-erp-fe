@@ -1,20 +1,15 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
-import { purchaseOrdersService } from '../../services/purchaseOrdersService';
-import { queryKeys } from '../../services/queryKeys';
 import PurchaseOrdersFilterBar from './orders/PurchaseOrdersFilterBar';
 import PurchaseOrdersTable from './orders/PurchaseOrdersTable';
 import { usePurchaseOrdersController } from './orders/usePurchaseOrdersController';
 
 /** Danh sách đơn hàng PO — cột + bộ lọc theo spec. */
 export default function PurchaseOrdersPage() {
-  const queryClient = useQueryClient();
   const vm = usePurchaseOrdersController();
 
   return (
@@ -25,14 +20,6 @@ export default function PurchaseOrdersPage() {
         subtitle="PO theo KHMH — theo dõi đặt hàng, giao hàng và thanh toán"
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <AdminClearCatalogAction
-              title="Dọn sạch danh sách đơn mua hàng (PO)"
-              entityName="đơn hàng PO"
-              unusedPolicyText="Chỉ xóa các đơn hàng nháp hoặc đã hủy chưa phát sinh nhập kho / thanh toán."
-              linkedPolicyText="Các đơn hàng đã duyệt, đang giao hoặc đã nhập kho / thanh toán sẽ được giữ nguyên để bảo toàn lịch sử."
-              onClear={() => purchaseOrdersService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all })}
-            />
             <Button
               type="button"
               variant="filled"

@@ -337,6 +337,7 @@ export default function FactoryPurchasingPage() {
               isAdhoc={plansVm.isAdhoc}
               codeLabel={plansVm.codeLabel}
               detailBase={plansVm.detailBase}
+              canUpdate={plansVm.canUpdate}
               canSubmit={plansVm.canSubmit}
               canApproveL1={plansVm.canApproveL1}
               canApproveL2={plansVm.canApproveL2}
@@ -344,6 +345,7 @@ export default function FactoryPurchasingPage() {
               canRemake={plansVm.canRemake}
               isAdmin={plansVm.isAdmin}
               onNavigateDetail={plansVm.navigateDetail}
+              onOpenPendingRevision={plansVm.navigatePendingRevision}
               onOpenCreate={() => { plansVm.setEditCode(null); plansVm.setCreateOpen(true); }}
               onOpenEdit={code => { plansVm.setEditCode(code); plansVm.setCreateOpen(true); }}
               onRequestDelete={plansVm.setDeleteCode}

@@ -1,5 +1,5 @@
 import { AlertTriangle, Lock, Save, ShieldAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
 import FormField from '../../components/ui/FormField';
@@ -35,7 +35,7 @@ export default function SupplierSettingsPage() {
     setBlockExpiredOnPo(Boolean(data.blockExpiredOnPo));
   }, [settingsQuery.data]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
 

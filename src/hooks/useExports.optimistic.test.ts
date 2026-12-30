@@ -63,7 +63,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-describe('useExports & useUpdateProjectInventoryMinStock optimistic updates', () => {
+describe('useExports (server-confirmed) & useUpdateProjectInventoryMinStock (optimistic)', () => {
   let container: HTMLDivElement;
   let root: Root;
   let client: QueryClient;
@@ -89,12 +89,12 @@ describe('useExports & useUpdateProjectInventoryMinStock optimistic updates', ()
     vi.unstubAllGlobals();
   });
 
-  it('useSubmitExport updates status to pending optimistically and rolls back on error', async () => {
+  it('useSubmitExport keeps status as draft while pending and on error, updating only after resolve', async () => {
     const listKey = [...queryKeys.exports.all, '', ''] as const;
     client.setQueryData(listKey, [makeExport({ id: 'exp-1', status: 'draft' })]);
 
-    const def = deferred<Export>();
-    vi.mocked(exportsService.submit).mockReturnValueOnce(def.promise);
+    const failDef = deferred<Export>();
+    vi.mocked(exportsService.submit).mockReturnValueOnce(failDef.promise);
 
     let mutateFn!: (id: string) => Promise<Export>;
     function Harness() {
@@ -112,21 +112,30 @@ describe('useExports & useUpdateProjectInventoryMinStock optimistic updates', ()
       pendingPromise = mutateFn('exp-1');
     });
 
-    // Optimistic state before server resolves
-    const optimisticList = client.getQueryData<Export[]>(listKey);
-    expect(optimisticList?.[0]?.status).toBe('pending');
+    expect(client.getQueryData<Export[]>(listKey)?.[0]?.status).toBe('draft');
 
-    // Reject -> rollback to draft
     await act(async () => {
-      def.reject(new Error('Submit failed'));
+      failDef.reject(new Error('Submit failed'));
       await pendingPromise.catch(() => {});
     });
 
-    const rolledBackList = client.getQueryData<Export[]>(listKey);
-    expect(rolledBackList?.[0]?.status).toBe('draft');
+    expect(client.getQueryData<Export[]>(listKey)?.[0]?.status).toBe('draft');
+
+    const okDef = deferred<Export>();
+    vi.mocked(exportsService.submit).mockReturnValueOnce(okDef.promise);
+    await act(async () => {
+      pendingPromise = mutateFn('exp-1');
+    });
+    expect(client.getQueryData<Export[]>(listKey)?.[0]?.status).toBe('draft');
+
+    await act(async () => {
+      okDef.resolve(makeExport({ id: 'exp-1', status: 'pending' }));
+      await pendingPromise;
+    });
+    expect(client.getQueryData<Export[]>(listKey)?.[0]?.status).toBe('pending');
   });
 
-  it('useApproveExport and useUnapproveExport update status optimistically', async () => {
+  it('useApproveExport and useUnapproveExport update status only after server resolves', async () => {
     const listKey = [...queryKeys.exports.all, '', ''] as const;
     client.setQueryData(listKey, [makeExport({ id: 'exp-2', status: 'pending' })]);
 
@@ -151,12 +160,13 @@ describe('useExports & useUpdateProjectInventoryMinStock optimistic updates', ()
     await act(async () => {
       approvePromise = approveFn('exp-2');
     });
-    expect(client.getQueryData<Export[]>(listKey)?.[0]?.status).toBe('approved');
+    expect(client.getQueryData<Export[]>(listKey)?.[0]?.status).toBe('pending');
 
     await act(async () => {
       approveDef.resolve(makeExport({ id: 'exp-2', status: 'approved' }));
       await approvePromise;
     });
+    expect(client.getQueryData<Export[]>(listKey)?.[0]?.status).toBe('approved');
 
     const unapproveDef = deferred<Export>();
     vi.mocked(exportsService.unapprove).mockReturnValueOnce(unapproveDef.promise);
@@ -165,23 +175,25 @@ describe('useExports & useUpdateProjectInventoryMinStock optimistic updates', ()
     await act(async () => {
       unapprovePromise = unapproveFn('exp-2');
     });
-    expect(client.getQueryData<Export[]>(listKey)?.[0]?.status).toBe('pending');
+    expect(client.getQueryData<Export[]>(listKey)?.[0]?.status).toBe('approved');
 
     await act(async () => {
       unapproveDef.resolve(makeExport({ id: 'exp-2', status: 'pending' }));
       await unapprovePromise;
     });
+    expect(client.getQueryData<Export[]>(listKey)?.[0]?.status).toBe('pending');
   });
 
-  it('useDeleteExport removes export optimistically and rolls back on error', async () => {
+  it('useDeleteExport leaves list untouched while pending and on error, invalidating only after resolve', async () => {
     const listKey = [...queryKeys.exports.all, '', ''] as const;
     client.setQueryData(listKey, [
       makeExport({ id: 'exp-1', status: 'draft' }),
       makeExport({ id: 'exp-2', status: 'approved' }),
     ]);
 
-    const def = deferred<void>();
-    vi.mocked(exportsService.remove).mockReturnValueOnce(def.promise);
+    const failDef = deferred<void>();
+    vi.mocked(exportsService.remove).mockReturnValueOnce(failDef.promise);
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
 
     let deleteFn!: (id: string) => Promise<void>;
     function Harness() {
@@ -199,14 +211,28 @@ describe('useExports & useUpdateProjectInventoryMinStock optimistic updates', ()
       deletePromise = deleteFn('exp-1');
     });
 
-    expect(client.getQueryData<Export[]>(listKey)?.map(e => e.id)).toEqual(['exp-2']);
+    expect(client.getQueryData<Export[]>(listKey)?.map(e => e.id)).toEqual(['exp-1', 'exp-2']);
 
     await act(async () => {
-      def.reject(new Error('Delete failed'));
+      failDef.reject(new Error('Delete failed'));
       await deletePromise.catch(() => {});
     });
 
     expect(client.getQueryData<Export[]>(listKey)?.map(e => e.id)).toEqual(['exp-1', 'exp-2']);
+    expect(invalidateSpy).not.toHaveBeenCalled();
+
+    const okDef = deferred<void>();
+    vi.mocked(exportsService.remove).mockReturnValueOnce(okDef.promise);
+    await act(async () => {
+      deletePromise = deleteFn('exp-1');
+    });
+    expect(client.getQueryData<Export[]>(listKey)?.map(e => e.id)).toEqual(['exp-1', 'exp-2']);
+
+    await act(async () => {
+      okDef.resolve(undefined);
+      await deletePromise;
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.exports.all });
   });
 
   it('useUpdateProjectInventoryMinStock updates minStockQty optimistically and rolls back on error', async () => {

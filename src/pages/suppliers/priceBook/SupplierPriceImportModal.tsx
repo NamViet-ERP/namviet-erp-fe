@@ -10,7 +10,7 @@ import {
   type SupplierPriceImportPreviewResponseDto,
   type SupplierPriceImportPreviewRowDto,
 } from '../../../services/supplierPriceBookService';
-import { formatEntryUnitPrice, formatShortDate } from './supplierPriceBookHelpers';
+import { formatEntryUnitPrice, formatShortDate } from './supplierPriceBookUtils';
 
 interface SupplierPriceImportModalProps {
   isOpen: boolean;

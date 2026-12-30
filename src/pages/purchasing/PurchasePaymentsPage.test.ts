@@ -25,11 +25,12 @@ vi.mock('../../services/purchasePaymentsService', () => ({
   },
 }));
 
+const mockHas = vi.fn((_perm: string) => true);
 vi.mock('../../hooks/usePermission', () => ({
   usePermission: () => ({
-    has: () => true,
-    hasAny: () => true,
-    hasAll: () => true,
+    has: (perm: string) => mockHas(perm),
+    hasAny: (perms: string[]) => perms.some(p => mockHas(p)),
+    hasAll: (perms: string[]) => perms.every(p => mockHas(p)),
   }),
 }));
 
@@ -76,6 +77,7 @@ describe('PurchasePaymentsPage row actions', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.resetAllMocks();
+    mockHas.mockImplementation(() => true);
     vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{} as DOMRect] as unknown as DOMRectList);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 24,
@@ -178,5 +180,61 @@ describe('PurchasePaymentsPage row actions', () => {
     await flush();
 
     expect(purchasePaymentsService.cancel).toHaveBeenCalledWith('DNTT-2026-011');
+  });
+
+  it('does NOT grant submit, pay, or cancel row actions when user only has purchasing.payments.create', async () => {
+    mockHas.mockImplementation(
+      perm => perm === 'purchasing.payments.view' || perm === 'purchasing.payments.create',
+    );
+    vi.mocked(purchasePaymentsService.list).mockResolvedValue({
+      items: [
+        samplePayments[0],
+        { ...samplePayments[1], status: 'submitted' },
+      ],
+      totalCount: 2,
+      page: 1,
+      pageSize: 15,
+      totalPages: 1,
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(MemoryRouter, null, createElement(PurchasePaymentsPage)),
+        ),
+      );
+    });
+    await flush();
+
+    expect(container.textContent).toContain('Tạo DNTT');
+
+    const rows = Array.from(container.querySelectorAll('tbody tr'));
+    const draftMenuBtn = rows[0].querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+    await act(async () => {
+      draftMenuBtn.click();
+    });
+    const draftLabels = Array.from(document.body.querySelectorAll('[role="menuitem"]')).map(el =>
+      el.textContent?.trim(),
+    );
+    expect(draftLabels).toContain('Xem chi tiết');
+    expect(draftLabels).not.toContain('Gửi đề nghị');
+    expect(draftLabels).not.toContain('Hủy đề nghị');
+
+    await act(async () => {
+      draftMenuBtn.click();
+    });
+
+    const submittedMenuBtn = rows[1].querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+    await act(async () => {
+      submittedMenuBtn.click();
+    });
+    const submittedLabels = Array.from(document.body.querySelectorAll('[role="menuitem"]')).map(el =>
+      el.textContent?.trim(),
+    );
+    expect(submittedLabels).toContain('Xem chi tiết');
+    expect(submittedLabels).not.toContain('Ghi nhận đã thanh toán');
+    expect(submittedLabels).not.toContain('Hủy đề nghị');
   });
 });

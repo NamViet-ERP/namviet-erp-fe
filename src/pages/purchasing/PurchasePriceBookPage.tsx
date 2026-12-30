@@ -1,8 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { Zap } from 'lucide-react';
 import HrmSelect from '../../components/hr/HrmSelect';
 import AdminMarkupSettingModal from '../../components/purchasing/AdminMarkupSettingModal';
-import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import EmptyState from '../../components/ui/EmptyState';
 import FilterToolbar from '../../components/ui/FilterToolbar';
@@ -11,8 +9,6 @@ import PageHeader from '../../components/ui/PageHeader';
 import PageShell from '../../components/ui/PageShell';
 import SectionCard from '../../components/ui/SectionCard';
 import { getApiErrorMessage } from '../../lib/apiClient';
-import { purchasePriceBookService } from '../../services/purchasePriceBookService';
-import { queryKeys } from '../../services/queryKeys';
 import RfqQuotesPanel from './RfqQuotesPanel';
 import { EstimateKpis, EstimatesTable, MarginKpis, MarginsTable } from './priceBook/PriceBookEstimatesAndMarginsPanels';
 import PriceBookHistoryModal from './priceBook/PriceBookHistoryModal';
@@ -34,7 +30,6 @@ import {
 } from './priceBook/usePriceBookController';
 
 export default function PurchasePriceBookPage() {
-  const queryClient = useQueryClient();
   const vm = usePriceBookController();
 
   return (
@@ -45,12 +40,6 @@ export default function PurchasePriceBookPage() {
         subtitle={PRICE_BOOK_TAB_INTRO[vm.tab]}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <AdminClearCatalogAction
-              title="Dọn sạch toàn bộ Sổ giá chào thầu"
-              entityName="dữ liệu sổ giá chào thầu"
-              onClear={() => purchasePriceBookService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.purchasePriceBook.all })}
-            />
             {vm.isBoss ? (
               <Button
                 type="button"

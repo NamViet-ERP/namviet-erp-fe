@@ -54,11 +54,11 @@ export default function PurchasePaymentsPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<ListPageSize>(DEFAULT_LIST_PAGE_SIZE);
-  const { has, hasAny } = usePermission();
+  const { has } = usePermission();
   const canCreate = has('purchasing.payments.create');
-  const canSubmit = hasAny(['purchasing.payments.submit', 'purchasing.payments.create']);
-  const canPay = hasAny(['purchasing.payments.pay', 'purchasing.payments.create']);
-  const canCancel = hasAny(['purchasing.payments.cancel', 'purchasing.payments.create']);
+  const canSubmit = has('purchasing.payments.submit');
+  const canPay = has('purchasing.payments.pay');
+  const canCancel = has('purchasing.payments.cancel');
 
   const submitMutation = useSubmitPurchasePayment();
   const payMutation = usePayPurchasePayment();

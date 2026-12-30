@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query';
 import {
   Ban,
   Building2,
@@ -19,7 +18,6 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -48,25 +46,23 @@ import { getInteractiveRowProps } from '../../lib/a11y/interactiveRow';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { resolveMediaUrl } from '../../lib/hrm/employeeApiMapper';
 import { createMaterialSortComparator } from '../../lib/wms/materialSortOrder';
-import { queryKeys } from '../../services/queryKeys';
 import { supplierPriceBookService, type SupplierPriceEntryDto } from '../../services/supplierPriceBookService';
 import type { DropdownItem } from '../../types';
 import SupplierPriceCreateModal from './priceBook/SupplierPriceCreateModal';
 import SupplierPriceHistoryModal from './priceBook/SupplierPriceHistoryModal';
 import SupplierPriceImportModal from './priceBook/SupplierPriceImportModal';
 import SupplierPriceRejectModal from './priceBook/SupplierPriceRejectModal';
+import { PriceStatusBadge } from './priceBook/PriceStatusBadge';
 import {
   formatEntryUnitPrice,
   formatShortDate,
   isExpiringSoon,
   PRICE_STATUS_OPTIONS,
-  PriceStatusBadge,
-} from './priceBook/supplierPriceBookHelpers';
+} from './priceBook/supplierPriceBookUtils';
 
 type ViewMode = 'by-supplier' | 'by-material';
 
 export default function SupplierPriceBookPage() {
-  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialSupplierId = searchParams.get('supplierId') ?? '';
 
@@ -302,12 +298,6 @@ export default function SupplierPriceBookPage() {
                 </Button>
               </>
             ) : null}
-            <AdminClearCatalogAction
-              title="Dọn sạch toàn bộ Sổ giá NCC"
-              entityName="đơn giá nhà cung cấp"
-              onClear={() => supplierPriceBookService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.supplierPriceBook.all })}
-            />
           </div>
         }
       />

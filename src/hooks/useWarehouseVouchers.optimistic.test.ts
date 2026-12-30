@@ -230,7 +230,7 @@ function makeMaterial(overrides: Partial<MaterialApiDto> = {}): MaterialApiDto {
   };
 }
 
-describe('Warehouse voucher hooks optimistic UI, cache safety, rollback & keepPreviousData', () => {
+describe('Warehouse voucher hooks server-confirmed behavior, cache safety & keepPreviousData', () => {
   let container: HTMLDivElement;
   let root: Root;
   let client: QueryClient;
@@ -268,6 +268,49 @@ describe('Warehouse voucher hooks optimistic UI, cache safety, rollback & keepPr
     return result;
   }
 
+  const spyInvalidateQueries = () => vi.spyOn(client, 'invalidateQueries');
+
+  async function verifyServerConfirmed<TVars, TResult>(
+    useHookFn: () => { mutateAsync: (vars: TVars) => Promise<TResult> },
+    mockFn: { mockReturnValueOnce: (p: Promise<TResult>) => unknown },
+    vars: TVars,
+    resolvedResult: TResult,
+    assertUnchanged: () => void,
+    assertConfirmed: (invalidateSpy: ReturnType<typeof spyInvalidateQueries>) => void,
+  ) {
+    const invalidateSpy = spyInvalidateQueries();
+    const failDef = deferred<TResult>();
+    mockFn.mockReturnValueOnce(failDef.promise);
+    const hook = renderHook(useHookFn);
+
+    let promise!: Promise<TResult>;
+    await act(async () => {
+      promise = hook.current.mutateAsync(vars);
+    });
+    assertUnchanged();
+
+    await act(async () => {
+      failDef.reject(new Error('Network error'));
+      await expect(promise).rejects.toThrow('Network error');
+    });
+    assertUnchanged();
+    expect(invalidateSpy).not.toHaveBeenCalled();
+
+    const okDef = deferred<TResult>();
+    mockFn.mockReturnValueOnce(okDef.promise);
+    await act(async () => {
+      promise = hook.current.mutateAsync(vars);
+    });
+    assertUnchanged();
+
+    await act(async () => {
+      okDef.resolve(resolvedResult);
+      await promise;
+    });
+    assertConfirmed(invalidateSpy);
+    invalidateSpy.mockRestore();
+  }
+
   async function verifyOptimisticAndRollback<TVars, TResult>(
     useHookFn: () => { mutateAsync: (vars: TVars) => Promise<TResult> },
     mockFn: { mockReturnValueOnce: (p: Promise<TResult>) => unknown },
@@ -294,7 +337,7 @@ describe('Warehouse voucher hooks optimistic UI, cache safety, rollback & keepPr
     assertRolledBack();
   }
 
-  it('useTransfers: optimistic submit, approve, unapprove, update and rollback on error', async () => {
+  it('useTransfers: submit, approve, unapprove, update remain unchanged until HTTP 200', async () => {
     const listKey = [...queryKeys.transfers.all, '', ''] as const;
     const detailKey = queryKeys.transfers.detail('tf-1');
 
@@ -305,82 +348,79 @@ describe('Warehouse voucher hooks optimistic UI, cache safety, rollback & keepPr
       return t;
     };
 
-    seed({ status: 'draft' });
-    await verifyOptimisticAndRollback(
+    const draft = seed({ status: 'draft' });
+    const submitted = makeTransfer({ status: 'pending' });
+    await verifyServerConfirmed(
       useSubmitTransfer,
       vi.mocked(transfersService.submit),
       'tf-1',
+      submitted,
       () => {
-        expect(client.getQueryData<Transfer[]>(listKey)?.[0]?.status).toBe('pending');
-        expect(client.getQueryData<Transfer>(detailKey)?.status).toBe('pending');
+        expect(client.getQueryData<Transfer[]>(listKey)?.[0]).toEqual(draft);
+        expect(client.getQueryData<Transfer>(detailKey)).toEqual(draft);
       },
       () => {
-        expect(client.getQueryData<Transfer[]>(listKey)?.[0]?.status).toBe('draft');
-        expect(client.getQueryData<Transfer>(detailKey)?.status).toBe('draft');
+        expect(client.getQueryData<Transfer[]>(listKey)?.[0]).toEqual(submitted);
+        expect(client.getQueryData<Transfer>(detailKey)).toEqual(submitted);
       },
     );
 
-    seed({ status: 'pending' });
-    await verifyOptimisticAndRollback(
+    const pending = seed({ status: 'pending' });
+    const approved = makeTransfer({ status: 'approved', approvedBy: 'Trần Thủ Kho' });
+    await verifyServerConfirmed(
       useApproveTransfer,
       vi.mocked(transfersService.approve),
       'tf-1',
+      approved,
+      () => {
+        expect(client.getQueryData<Transfer[]>(listKey)?.[0]).toEqual(pending);
+        expect(client.getQueryData<Transfer>(detailKey)).toEqual(pending);
+      },
+      () => {
+        expect(client.getQueryData<Transfer[]>(listKey)?.[0]).toEqual(approved);
+        expect(client.getQueryData<Transfer>(detailKey)).toEqual(approved);
+      },
+    );
+
+    seed({ status: 'approved', approvedBy: 'Trần Thủ Kho', approvedAt: '2026-12-20T09:00:00Z' });
+    const unapproved = makeTransfer({ status: 'pending', approvedBy: '', approvedAt: undefined });
+    await verifyServerConfirmed(
+      useUnapproveTransfer,
+      vi.mocked(transfersService.unapprove),
+      'tf-1',
+      unapproved,
       () => {
         expect(client.getQueryData<Transfer[]>(listKey)?.[0]?.status).toBe('approved');
         expect(client.getQueryData<Transfer>(detailKey)?.status).toBe('approved');
       },
       () => {
-        expect(client.getQueryData<Transfer[]>(listKey)?.[0]?.status).toBe('pending');
-        expect(client.getQueryData<Transfer>(detailKey)?.status).toBe('pending');
-      },
-    );
-
-    seed({ status: 'approved', approvedBy: 'Trần Thủ Kho', approvedAt: '2026-12-20T09:00:00Z' });
-    await verifyOptimisticAndRollback(
-      useUnapproveTransfer,
-      vi.mocked(transfersService.unapprove),
-      'tf-1',
-      () => {
-        expect(client.getQueryData<Transfer[]>(listKey)?.[0]).toMatchObject({
-          status: 'pending',
-          approvedBy: '',
-          approvedAt: undefined,
-        });
-        expect(client.getQueryData<Transfer>(detailKey)?.status).toBe('pending');
-      },
-      () => {
-        expect(client.getQueryData<Transfer[]>(listKey)?.[0]).toMatchObject({
-          status: 'approved',
-          approvedBy: 'Trần Thủ Kho',
-        });
+        expect(client.getQueryData<Transfer[]>(listKey)?.[0]).toEqual(unapproved);
+        expect(client.getQueryData<Transfer>(detailKey)).toEqual(unapproved);
       },
     );
 
     const initial = seed({ status: 'draft', note: 'Ghi chú cũ', exportPurpose: 'che_tao' });
-    await verifyOptimisticAndRollback(
+    const updated = makeTransfer({ status: 'draft', note: 'Ghi chú mới', exportPurpose: 'lap_dat', toProject: 'DA-VSIP3' });
+    await verifyServerConfirmed(
       useUpdateTransfer,
       vi.mocked(transfersService.update),
       {
         id: 'tf-1',
         dto: { note: 'Ghi chú mới', exportPurpose: 'lap_dat', toProject: 'DA-VSIP3' },
       },
-      () => {
-        expect(client.getQueryData<Transfer[]>(listKey)?.[0]).toMatchObject({
-          note: 'Ghi chú mới',
-          exportPurpose: 'lap_dat',
-          toProject: 'DA-VSIP3',
-          project: 'DA-CRM2',
-        });
-        expect(client.getQueryData<Transfer>(detailKey)?.note).toBe('Ghi chú mới');
-      },
+      updated,
       () => {
         expect(client.getQueryData<Transfer[]>(listKey)?.[0]).toEqual(initial);
         expect(client.getQueryData<Transfer>(detailKey)).toEqual(initial);
       },
+      () => {
+        expect(client.getQueryData<Transfer[]>(listKey)?.[0]).toEqual(updated);
+        expect(client.getQueryData<Transfer>(detailKey)).toEqual(updated);
+      },
     );
   });
 
-  it('useExportReturns: optimistic submit, approve, unapprove, update and NEVER corrupts returnable subqueries', async () => {
+  it('useExportReturns: submit, approve, unapprove, update remain unchanged until HTTP 200 and NEVER corrupt returnable subqueries', async () => {
     const listKey = [...queryKeys.exportReturns.all, '', ''] as const;
     const detailKey = queryKeys.exportReturns.detail('er-1');
     const returnableExportsKey = queryKeys.exportReturns.returnableExports('DA-CRM2');
@@ -403,57 +443,61 @@ describe('Warehouse voucher hooks optimistic UI, cache safety, rollback & keepPr
       return r;
     };
 
-    seed({ status: 'draft' });
-    await verifyOptimisticAndRollback(
+    const draft = seed({ status: 'draft' });
+    const submitted = makeExportReturn({ status: 'pending' });
+    await verifyServerConfirmed(
       useSubmitExportReturn,
       vi.mocked(exportReturnsService.submit),
       'er-1',
+      submitted,
       () => {
-        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]?.status).toBe('pending');
-        expect(client.getQueryData<ExportReturn>(detailKey)?.status).toBe('pending');
-        // Array query under ['exportReturns', 'returnable', ...] MUST NOT be mutated even with matching id!
+        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]).toEqual(draft);
+        expect(client.getQueryData<ExportReturn>(detailKey)).toEqual(draft);
         expect(client.getQueryData(returnableExportsKey)).toEqual(returnableExportsData);
       },
       () => {
-        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]?.status).toBe('draft');
+        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]).toEqual(submitted);
         expect(client.getQueryData(returnableExportsKey)).toEqual(returnableExportsData);
       },
     );
 
-    seed({ status: 'pending' });
-    await verifyOptimisticAndRollback(
+    const pending = seed({ status: 'pending' });
+    const approved = makeExportReturn({ status: 'approved' });
+    await verifyServerConfirmed(
       useApproveExportReturn,
       vi.mocked(exportReturnsService.approve),
       'er-1',
+      approved,
+      () => {
+        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]).toEqual(pending);
+        expect(client.getQueryData(returnableExportsKey)).toEqual(returnableExportsData);
+      },
+      () => {
+        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]).toEqual(approved);
+        expect(client.getQueryData(returnableExportsKey)).toEqual(returnableExportsData);
+      },
+    );
+
+    seed({ status: 'approved', approvedBy: 'Trần Thủ Kho', approvedAt: '2026-12-20T09:00:00Z' });
+    const unapproved = makeExportReturn({ status: 'pending', approvedBy: '', approvedAt: undefined });
+    await verifyServerConfirmed(
+      useUnapproveExportReturn,
+      vi.mocked(exportReturnsService.unapprove),
+      'er-1',
+      unapproved,
       () => {
         expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]?.status).toBe('approved');
         expect(client.getQueryData(returnableExportsKey)).toEqual(returnableExportsData);
       },
       () => {
-        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]?.status).toBe('pending');
-      },
-    );
-
-    seed({ status: 'approved', approvedBy: 'Trần Thủ Kho', approvedAt: '2026-12-20T09:00:00Z' });
-    await verifyOptimisticAndRollback(
-      useUnapproveExportReturn,
-      vi.mocked(exportReturnsService.unapprove),
-      'er-1',
-      () => {
-        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]).toMatchObject({
-          status: 'pending',
-          approvedBy: '',
-          approvedAt: undefined,
-        });
+        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]).toEqual(unapproved);
         expect(client.getQueryData(returnableExportsKey)).toEqual(returnableExportsData);
-      },
-      () => {
-        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]?.approvedBy).toBe('Trần Thủ Kho');
       },
     );
 
     const initial = seed({ status: 'draft', note: 'Ghi chú hoàn trả cũ' });
-    await verifyOptimisticAndRollback(
+    const updated = makeExportReturn({ status: 'draft', note: 'Cập nhật ghi chú hoàn trả' });
+    await verifyServerConfirmed(
       useUpdateExportReturn,
       vi.mocked(exportReturnsService.update),
       {
@@ -468,18 +512,20 @@ describe('Warehouse voucher hooks optimistic UI, cache safety, rollback & keepPr
           note: 'Cập nhật ghi chú hoàn trả',
         },
       },
+      updated,
       () => {
-        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]?.note).toBe('Cập nhật ghi chú hoàn trả');
-        expect(client.getQueryData<ExportReturn>(detailKey)?.note).toBe('Cập nhật ghi chú hoàn trả');
+        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]).toEqual(initial);
         expect(client.getQueryData(returnableExportsKey)).toEqual(returnableExportsData);
       },
       () => {
-        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]).toEqual(initial);
+        expect(client.getQueryData<ExportReturn[]>(listKey)?.[0]).toEqual(updated);
+        expect(client.getQueryData<ExportReturn>(detailKey)).toEqual(updated);
+        expect(client.getQueryData(returnableExportsKey)).toEqual(returnableExportsData);
       },
     );
   });
 
-  it('useStocktakes: optimistic approve, unapprove, update (isFrozen & cancel) and rollback on error', async () => {
+  it('useStocktakes: approve, unapprove, update remain unchanged until HTTP 200', async () => {
     const listKey = queryKeys.stocktakes.all;
     const detailKey = queryKeys.stocktakes.detail('st-1');
 
@@ -490,80 +536,57 @@ describe('Warehouse voucher hooks optimistic UI, cache safety, rollback & keepPr
       return s;
     };
 
-    seed({ status: 'pending', isFrozen: true });
-    await verifyOptimisticAndRollback(
+    const pending = seed({ status: 'pending', isFrozen: true });
+    const approved = makeStocktake({ status: 'approved', isFrozen: false });
+    await verifyServerConfirmed(
       useApproveStocktake,
       vi.mocked(stocktakesService.approve),
       'st-1',
+      approved,
       () => {
-        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]).toMatchObject({
-          status: 'approved',
-          isFrozen: false,
-        });
-        expect(client.getQueryData<Stocktake>(detailKey)).toMatchObject({
-          status: 'approved',
-          isFrozen: false,
-        });
+        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]).toEqual(pending);
+        expect(client.getQueryData<Stocktake>(detailKey)).toEqual(pending);
       },
       () => {
-        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]).toMatchObject({
-          status: 'pending',
-          isFrozen: true,
-        });
+        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]).toEqual(approved);
+        expect(client.getQueryData<Stocktake>(detailKey)).toEqual(approved);
       },
     );
 
     seed({ status: 'approved', isFrozen: false });
-    await verifyOptimisticAndRollback(
+    const unapproved = makeStocktake({ status: 'pending', isFrozen: false });
+    await verifyServerConfirmed(
       useUnapproveStocktake,
       vi.mocked(stocktakesService.unapprove),
       'st-1',
-      () => {
-        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]?.status).toBe('pending');
-        expect(client.getQueryData<Stocktake>(detailKey)?.status).toBe('pending');
-      },
+      unapproved,
       () => {
         expect(client.getQueryData<Stocktake[]>(listKey)?.[0]?.status).toBe('approved');
       },
-    );
-
-    seed({ status: 'pending', isFrozen: true, note: 'Ban đầu' });
-    await verifyOptimisticAndRollback(
-      useUpdateStocktake,
-      vi.mocked(stocktakesService.update),
-      { id: 'st-1', dto: { isFrozen: false } },
       () => {
-        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]).toMatchObject({
-          isFrozen: false,
-          status: 'pending',
-          note: 'Ban đầu',
-        });
-      },
-      () => {
-        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]?.isFrozen).toBe(true);
+        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]).toEqual(unapproved);
+        expect(client.getQueryData<Stocktake>(detailKey)).toEqual(unapproved);
       },
     );
 
-    await verifyOptimisticAndRollback(
+    const initial = seed({ status: 'pending', isFrozen: true, note: 'Ban đầu' });
+    const cancelled = makeStocktake({ status: 'cancelled', isFrozen: false, note: 'Ban đầu' });
+    await verifyServerConfirmed(
       useUpdateStocktake,
       vi.mocked(stocktakesService.update),
       { id: 'st-1', dto: { status: 'cancelled', isFrozen: false } },
+      cancelled,
       () => {
-        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]).toMatchObject({
-          status: 'cancelled',
-          isFrozen: false,
-        });
+        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]).toEqual(initial);
       },
       () => {
-        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]).toMatchObject({
-          status: 'pending',
-          isFrozen: true,
-        });
+        expect(client.getQueryData<Stocktake[]>(listKey)?.[0]).toEqual(cancelled);
+        expect(client.getQueryData<Stocktake>(detailKey)).toEqual(cancelled);
       },
     );
   });
 
-  it('useDefects: optimistic workflow, processingPhase transition, items, delete & leaves eligiblePos intact', async () => {
+  it('useDefects: workflow, processingPhase, items & delete remain unchanged until HTTP 200 and leave eligiblePos intact', async () => {
     const listKey = queryKeys.defects.all;
     const detailKey = queryKeys.defects.detail('HL-2026-001');
     const eligiblePosKey = queryKeys.defects.eligiblePos;
@@ -587,105 +610,88 @@ describe('Warehouse voucher hooks optimistic UI, cache safety, rollback & keepPr
       return d;
     };
 
-    // Submit by ticketCode
-    seed({ status: 'draft', processingPhase: 'draft' });
-    await verifyOptimisticAndRollback(
+    const draft = seed({ status: 'draft', processingPhase: 'draft' });
+    const pending = makeDefect({ status: 'pending', processingPhase: 'pending' });
+    await verifyServerConfirmed(
       useSubmitDefect,
       vi.mocked(defectsService.submit),
       'HL-2026-001',
+      pending,
       () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toMatchObject({
-          status: 'pending',
-          processingPhase: 'pending',
-        });
-        expect(client.getQueryData<PurchaseDefectApiDto>(detailKey)?.processingPhase).toBe('pending');
+        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toEqual(draft);
+        expect(client.getQueryData<PurchaseDefectApiDto>(detailKey)).toEqual(draft);
         expect(client.getQueryData(eligiblePosKey)).toEqual(eligiblePosPayload);
       },
       () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]?.status).toBe('draft');
+        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toEqual(pending);
+        expect(client.getQueryData<PurchaseDefectApiDto>(detailKey)).toEqual(pending);
       },
     );
 
-    // Approve by ticketCode
     seed({ status: 'pending', processingPhase: 'pending' });
-    await verifyOptimisticAndRollback(
+    const approved = makeDefect({ status: 'approved', processingPhase: 'approved' });
+    await verifyServerConfirmed(
       useApproveDefect,
       vi.mocked(defectsService.approve),
       'HL-2026-001',
+      approved,
       () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toMatchObject({
-          status: 'approved',
-          processingPhase: 'approved',
-        });
-        expect(client.getQueryData(eligiblePosKey)).toEqual(eligiblePosPayload);
+        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toEqual(pending);
       },
       () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]?.status).toBe('pending');
+        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toEqual(approved);
       },
     );
 
-    // Unapprove
-    seed({
+    const approvedWithMeta = seed({
       status: 'approved',
       processingPhase: 'approved',
       approvedByName: 'Trần Thủ Kho',
       approvedAt: '2026-12-20T10:00:00Z',
     });
-    await verifyOptimisticAndRollback(
+    const unapproved = makeDefect({
+      status: 'pending',
+      processingPhase: 'pending',
+      approvedByName: null,
+      approvedAt: null,
+    });
+    await verifyServerConfirmed(
       useUnapproveDefect,
       vi.mocked(defectsService.unapprove),
       'HL-2026-001',
+      unapproved,
       () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toMatchObject({
-          status: 'pending',
-          processingPhase: 'pending',
-          approvedByName: null,
-          approvedAt: null,
-        });
+        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toEqual(approvedWithMeta);
       },
       () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]?.approvedByName).toBe('Trần Thủ Kho');
+        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toEqual(unapproved);
       },
     );
 
-    // Cancel
     seed({ status: 'pending', processingPhase: 'pending' });
-    await verifyOptimisticAndRollback(
+    const cancelled = makeDefect({ status: 'rejected', processingPhase: 'rejected' });
+    await verifyServerConfirmed(
       useCancelDefect,
       vi.mocked(defectsService.cancel),
       'HL-2026-001',
+      cancelled,
       () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toMatchObject({
-          status: 'rejected',
-          processingPhase: 'rejected',
-        });
+        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toEqual(pending);
       },
       () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]?.status).toBe('pending');
+        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toEqual(cancelled);
       },
     );
 
-    // UpdateProcessing: approved -> processing (1 field) -> processed (3 fields) + rollback
     seed({ status: 'approved', processingPhase: 'approved' });
-    await verifyOptimisticAndRollback(
-      useUpdateDefectProcessing,
-      vi.mocked(defectsService.updateProcessing),
-      {
-        id: 'HL-2026-001',
-        request: { causeSource: 'supplier', supplierFeedback: '', handlingMethod: null },
-      },
-      () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toMatchObject({
-          causeSource: 'supplier',
-          processingPhase: 'processing',
-        });
-      },
-      () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]?.processingPhase).toBe('approved');
-      },
-    );
-
-    await verifyOptimisticAndRollback(
+    const processed = makeDefect({
+      status: 'approved',
+      processingPhase: 'processed',
+      causeSource: 'supplier',
+      supplierFeedback: 'NCC đồng ý đổi hàng',
+      handlingMethod: 'replace',
+    });
+    await verifyServerConfirmed(
       useUpdateDefectProcessing,
       vi.mocked(defectsService.updateProcessing),
       {
@@ -696,56 +702,56 @@ describe('Warehouse voucher hooks optimistic UI, cache safety, rollback & keepPr
           handlingMethod: 'replace',
         },
       },
+      processed,
       () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toMatchObject({
-          causeSource: 'supplier',
-          supplierFeedback: 'NCC đồng ý đổi hàng',
-          handlingMethod: 'replace',
-          processingPhase: 'processed',
-        });
+        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toEqual(approved);
       },
       () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]?.processingPhase).toBe('approved');
+        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]).toEqual(processed);
       },
     );
 
-    // UpdateItems
     seed({ status: 'draft', processingPhase: 'draft' });
-    await verifyOptimisticAndRollback(
+    const updatedItems = makeDefect({
+      status: 'draft',
+      processingPhase: 'draft',
+      items: [
+        { id: 101, poItemId: 501, materialCode: 'VT-THEP-01', name: 'Thép hình H300', unit: 'Cây', quantity: 3 },
+      ],
+    });
+    await verifyServerConfirmed(
       useUpdateDefectItems,
       vi.mocked(defectsService.updateItems),
       {
         id: 'HL-2026-001',
         request: { items: [{ id: 101, quantity: 3 }] },
       },
-      () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]?.items[0]?.quantity).toBe(3);
-        expect(client.getQueryData<PurchaseDefectApiDto>(detailKey)?.items[0]?.quantity).toBe(3);
-      },
+      updatedItems,
       () => {
         expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]?.items[0]?.quantity).toBe(5);
       },
+      () => {
+        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.[0]?.items[0]?.quantity).toBe(3);
+      },
     );
 
-    // Delete
     const d1 = makeDefect({ ticketCode: 'HL-2026-001', status: 'draft' });
     const d2 = makeDefect({ id: 'def-uuid-2', ticketCode: 'HL-2026-002', status: 'pending' });
     client.setQueryData(listKey, [d1, d2]);
-    await verifyOptimisticAndRollback(
+    await verifyServerConfirmed(
       useDeleteDefect,
       vi.mocked(defectsService.remove),
       'HL-2026-001',
-      () => {
-        expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.map(d => d.ticketCode)).toEqual([
-          'HL-2026-002',
-        ]);
-        expect(client.getQueryData(eligiblePosKey)).toEqual(eligiblePosPayload);
-      },
+      undefined,
       () => {
         expect(client.getQueryData<PurchaseDefectApiDto[]>(listKey)?.map(d => d.ticketCode)).toEqual([
           'HL-2026-001',
           'HL-2026-002',
         ]);
+        expect(client.getQueryData(eligiblePosKey)).toEqual(eligiblePosPayload);
+      },
+      invalidateSpy => {
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.defects.all });
       },
     );
   });
@@ -855,7 +861,6 @@ describe('Warehouse voucher hooks optimistic UI, cache safety, rollback & keepPr
     expect(currentMatData?.items[0]?.materialCode).toBe('VT-PAGE-1');
     expect(currentTfData?.[0]?.id).toBe('tf-prev');
 
-    // Switch filter params while next page / filtered query is pending
     await act(async () => {
       root.render(
         createElement(
@@ -866,7 +871,6 @@ describe('Warehouse voucher hooks optimistic UI, cache safety, rollback & keepPr
       );
     });
 
-    // Previous data stays visible instead of flashing undefined / empty
     expect(currentMatData?.items[0]?.materialCode).toBe('VT-PAGE-1');
     expect(currentTfData?.[0]?.id).toBe('tf-prev');
 

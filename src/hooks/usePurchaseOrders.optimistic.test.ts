@@ -120,7 +120,7 @@ function makeRevisions(): PurchaseOrderRevisionApiDto[] {
   ];
 }
 
-describe('usePurchaseOrders optimistic UI + rollback', () => {
+describe('usePurchaseOrders server-confirmed mutations', () => {
   let container: HTMLDivElement;
   let root: Root;
   let qc: QueryClient;
@@ -157,15 +157,18 @@ describe('usePurchaseOrders optimistic UI + rollback', () => {
     return result;
   }
 
-  async function verifyOptimisticAndRollback<TVars>(
-    useHookFn: () => { mutateAsync: (vars: TVars) => Promise<unknown> },
+  async function verifyServerConfirmed<TVars, TResult>(
+    useHookFn: () => { mutateAsync: (vars: TVars) => Promise<TResult> },
     mockFn: ReturnType<typeof vi.fn>,
     vars: TVars,
-    assertOptimistic: () => void,
-    assertRolledBack: () => void,
+    resolvedResult: TResult,
+    assertUnchanged: () => void,
+    assertConfirmed: () => void,
   ) {
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
+
     let rejectFn!: (err: Error) => void;
-    mockFn.mockImplementation(
+    mockFn.mockImplementationOnce(
       () =>
         new Promise((_, rej) => {
           rejectFn = rej;
@@ -173,102 +176,144 @@ describe('usePurchaseOrders optimistic UI + rollback', () => {
     );
 
     const hook = renderHook(useHookFn);
-    let promise!: Promise<unknown>;
+    let promise!: Promise<TResult>;
     await act(async () => {
       promise = hook.current.mutateAsync(vars);
     });
-
-    assertOptimistic();
+    assertUnchanged();
 
     await act(async () => {
       rejectFn(new Error('Simulated network failure'));
       await expect(promise).rejects.toThrow('Simulated network failure');
     });
+    assertUnchanged();
+    expect(invalidateSpy).not.toHaveBeenCalled();
 
-    assertRolledBack();
+    let resolveFn!: (val: TResult) => void;
+    mockFn.mockImplementationOnce(
+      () =>
+        new Promise(res => {
+          resolveFn = res;
+        }),
+    );
+    await act(async () => {
+      promise = hook.current.mutateAsync(vars);
+    });
+    assertUnchanged();
+
+    await act(async () => {
+      resolveFn(resolvedResult);
+      await promise;
+    });
+    assertConfirmed();
+    expect(invalidateSpy).toHaveBeenCalled();
+    invalidateSpy.mockRestore();
   }
 
-  it('optimistically updates PO workflow statuses and rolls back on error', async () => {
+  it('keeps PO workflow statuses unchanged while pending and on error, updating only after HTTP 200', async () => {
     const detailKey = queryKeys.purchaseOrders.detail(PO_CODE);
 
     qc.setQueryData(detailKey, makeOrder({ approvalStatus: 'draft' }));
-    await verifyOptimisticAndRollback(
+    await verifyServerConfirmed(
       useSubmitPurchaseOrder,
       vi.mocked(purchaseOrdersService.submit),
       PO_CODE,
-      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('pending_l1'),
+      makeOrder({ approvalStatus: 'pending_l1' }),
       () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('draft'),
+      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('pending_l1'),
     );
 
     qc.setQueryData(detailKey, makeOrder({ approvalStatus: 'pending_l1' }));
-    await verifyOptimisticAndRollback(
+    await verifyServerConfirmed(
       useApprovePurchaseOrderL1,
       vi.mocked(purchaseOrdersService.approveL1),
       PO_CODE,
-      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('pending_l2'),
+      makeOrder({ approvalStatus: 'pending_l2' }),
       () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('pending_l1'),
+      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('pending_l2'),
     );
 
     qc.setQueryData(detailKey, makeOrder({ approvalStatus: 'pending_l2' }));
-    await verifyOptimisticAndRollback(
+    await verifyServerConfirmed(
       useApprovePurchaseOrderL2,
       vi.mocked(purchaseOrdersService.approveL2),
       PO_CODE,
-      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('approved'),
+      makeOrder({ approvalStatus: 'approved' }),
       () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('pending_l2'),
+      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('approved'),
     );
 
     qc.setQueryData(detailKey, makeOrder({ approvalStatus: 'pending_l1' }));
-    await verifyOptimisticAndRollback(
+    await verifyServerConfirmed(
       useRejectPurchaseOrder,
       vi.mocked(purchaseOrdersService.reject),
       { code: PO_CODE, reason: 'Sai giá' },
-      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('rejected'),
+      makeOrder({ approvalStatus: 'rejected' }),
       () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('pending_l1'),
+      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('rejected'),
     );
 
     qc.setQueryData(detailKey, makeOrder({ approvalStatus: 'approved', orderPlacementStatus: 'placed' }));
-    await verifyOptimisticAndRollback(
+    await verifyServerConfirmed(
       useUnapprovePurchaseOrder,
       vi.mocked(purchaseOrdersService.unapprove),
       PO_CODE,
-      () => {
-        const cached = qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey);
-        expect(cached?.approvalStatus).toBe('draft');
-        expect(cached?.orderPlacementStatus).toBe('not_placed');
-      },
+      makeOrder({ approvalStatus: 'draft', orderPlacementStatus: 'not_placed' }),
       () => {
         const cached = qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey);
         expect(cached?.approvalStatus).toBe('approved');
         expect(cached?.orderPlacementStatus).toBe('placed');
       },
+      () => {
+        const cached = qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey);
+        expect(cached?.approvalStatus).toBe('draft');
+        expect(cached?.orderPlacementStatus).toBe('not_placed');
+      },
     );
 
     qc.setQueryData(detailKey, makeOrder({ approvalStatus: 'approved', orderPlacementStatus: 'not_placed' }));
-    await verifyOptimisticAndRollback(
+    await verifyServerConfirmed(
       usePlacePurchaseOrder,
       vi.mocked(purchaseOrdersService.place),
       PO_CODE,
-      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.orderPlacementStatus).toBe('placed'),
+      makeOrder({ approvalStatus: 'approved', orderPlacementStatus: 'placed' }),
       () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.orderPlacementStatus).toBe('not_placed'),
+      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.orderPlacementStatus).toBe('placed'),
     );
 
     qc.setQueryData(detailKey, makeOrder({ approvalStatus: 'draft' }));
-    await verifyOptimisticAndRollback(
+    await verifyServerConfirmed(
       useCancelPurchaseOrder,
       vi.mocked(purchaseOrdersService.cancel),
       { code: PO_CODE, reason: 'Hủy đơn' },
-      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('cancelled'),
+      makeOrder({ approvalStatus: 'cancelled' }),
       () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('draft'),
+      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)?.approvalStatus).toBe('cancelled'),
     );
   });
 
-  it('optimistically updates PO detail fields and lines in useUpdatePurchaseOrder and rolls back on error', async () => {
+  it('keeps PO detail fields and lines unchanged while pending and on error in useUpdatePurchaseOrder, updating only on resolve', async () => {
     const detailKey = queryKeys.purchaseOrders.detail(PO_CODE);
     const initial = makeOrder();
+    const updatedOrder = makeOrder({
+      note: 'Ghi chú mới',
+      orderDate: '2026-12-15',
+      lines: [
+        {
+          ...initial.lines[0],
+          ordered: 5,
+          poPrice: 1_500_000,
+          vatPercent: 10,
+          expectedDeliveryDate: '2026-12-22',
+          note: 'Giao cổng B',
+          warrantyMonths: 24,
+          warrantyAnchorType: 'invoice',
+        },
+      ],
+    });
     qc.setQueryData(detailKey, initial);
 
-    await verifyOptimisticAndRollback(
+    await verifyServerConfirmed(
       useUpdatePurchaseOrder,
       vi.mocked(purchaseOrdersService.update),
       {
@@ -290,33 +335,26 @@ describe('usePurchaseOrders optimistic UI + rollback', () => {
           ],
         },
       },
-      () => {
-        const cached = qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey);
-        expect(cached?.note).toBe('Ghi chú mới');
-        expect(cached?.orderDate).toBe('2026-12-15');
-        expect(cached?.lines[0]?.ordered).toBe(5);
-        expect(cached?.lines[0]?.poPrice).toBe(1_500_000);
-        expect(cached?.lines[0]?.vatPercent).toBe(10);
-        expect(cached?.lines[0]?.expectedDeliveryDate).toBe('2026-12-22');
-        expect(cached?.lines[0]?.note).toBe('Giao cổng B');
-        expect(cached?.lines[0]?.warrantyMonths).toBe(24);
-        expect(cached?.lines[0]?.warrantyAnchorType).toBe('invoice');
-      },
-      () => {
-        expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)).toEqual(initial);
-      },
+      updatedOrder,
+      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)).toEqual(initial),
+      () => expect(qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey)).toEqual(updatedOrder),
     );
   });
 
-  it('optimistically updates PO revisions and detail summary, and rolls back on error', async () => {
+  it('keeps PO revisions unchanged while pending and on error, updating only after HTTP 200', async () => {
     const detailKey = queryKeys.purchaseOrders.detail(PO_CODE);
     const revKey = queryKeys.purchaseOrders.revisions(PO_CODE);
 
     qc.setQueryData(detailKey, makeOrder());
     qc.setQueryData(revKey, makeRevisions());
 
-    // 1. Update revision metadata
-    await verifyOptimisticAndRollback(
+    const rev2Updated: PurchaseOrderRevisionApiDto = {
+      ...makeRevisions()[1],
+      reason: 'Lý do mới',
+      orderDate: '2026-12-09',
+      note: 'Ghi chú mới',
+    };
+    await verifyServerConfirmed(
       useUpdatePoRevision,
       vi.mocked(purchaseOrdersService.updateRevision),
       {
@@ -324,103 +362,76 @@ describe('usePurchaseOrders optimistic UI + rollback', () => {
         revisionId: 2,
         body: { reason: 'Lý do mới', orderDate: '2026-12-09', note: 'Ghi chú mới', lines: [] },
       },
-      () => {
-        const rev2 = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2);
-        expect(rev2?.reason).toBe('Lý do mới');
-        expect(rev2?.orderDate).toBe('2026-12-09');
-        expect(rev2?.note).toBe('Ghi chú mới');
-      },
+      rev2Updated,
       () => {
         const rev2 = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2);
         expect(rev2?.reason).toBe('Điều chỉnh đơn giá');
-        expect(rev2?.note).toBe('Bản nháp');
+      },
+      () => {
+        const rev2 = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2);
+        expect(rev2?.reason).toBe('Lý do mới');
       },
     );
 
-    // 2. Submit revision
-    await verifyOptimisticAndRollback(
+    qc.setQueryData(revKey, makeRevisions());
+    await verifyServerConfirmed(
       useSubmitPoRevision,
       vi.mocked(purchaseOrdersService.submitRevision),
       { code: PO_CODE, revisionId: 2 },
-      () => {
-        const rev2 = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2);
-        expect(rev2?.status).toBe('pending_l1');
-      },
-      () => {
-        const rev2 = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2);
-        expect(rev2?.status).toBe('draft');
-      },
+      { ...makeRevisions()[1], status: 'pending_l1' },
+      () => expect(qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2)?.status).toBe('draft'),
+      () => expect(qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2)?.status).toBe('pending_l1'),
     );
 
-    // 3. Approve revision L1
-    await verifyOptimisticAndRollback(
+    qc.setQueryData(revKey, makeRevisions());
+    await verifyServerConfirmed(
       useApprovePoRevisionL1,
       vi.mocked(purchaseOrdersService.approveRevisionL1),
       { code: PO_CODE, revisionId: 2 },
-      () => {
-        const rev2 = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2);
-        expect(rev2?.status).toBe('pending_l2');
-      },
-      () => {
-        const rev2 = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2);
-        expect(rev2?.status).toBe('draft');
-      },
+      { ...makeRevisions()[1], status: 'pending_l2' },
+      () => expect(qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2)?.status).toBe('draft'),
+      () => expect(qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2)?.status).toBe('pending_l2'),
     );
 
-    // 4. Approve revision L2 (marks prior approved as superseded & updates PO detail)
-    await verifyOptimisticAndRollback(
+    qc.setQueryData(revKey, makeRevisions());
+    await verifyServerConfirmed(
       useApprovePoRevisionL2,
       vi.mocked(purchaseOrdersService.approveRevisionL2),
       { code: PO_CODE, revisionId: 2 },
-      () => {
-        const revs = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey);
-        expect(revs?.find(r => r.id === 1)?.status).toBe('superseded');
-        expect(revs?.find(r => r.id === 2)?.status).toBe('approved');
-        const detail = qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey);
-        expect(detail?.currentRevisionNumber).toBe(2);
-        expect(detail?.totalAmount).toBe(3_000_000);
-      },
+      { ...makeRevisions()[1], status: 'approved' },
       () => {
         const revs = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey);
         expect(revs?.find(r => r.id === 1)?.status).toBe('approved');
         expect(revs?.find(r => r.id === 2)?.status).toBe('draft');
-        const detail = qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey);
-        expect(detail?.currentRevisionNumber).toBe(1);
-        expect(detail?.totalAmount).toBe(2_400_000);
+      },
+      () => {
+        const revs = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey);
+        expect(revs?.find(r => r.id === 2)?.status).toBe('approved');
       },
     );
 
-    // 5. Reject revision
-    await verifyOptimisticAndRollback(
+    qc.setQueryData(revKey, makeRevisions());
+    await verifyServerConfirmed(
       useRejectPoRevision,
       vi.mocked(purchaseOrdersService.rejectRevision),
       { code: PO_CODE, revisionId: 2, reason: 'Không hợp lệ' },
+      { ...makeRevisions()[1], status: 'rejected', rejectReason: 'Không hợp lệ' },
+      () => expect(qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2)?.status).toBe('draft'),
       () => {
         const rev2 = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2);
         expect(rev2?.status).toBe('rejected');
         expect(rev2?.rejectReason).toBe('Không hợp lệ');
       },
-      () => {
-        const rev2 = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)?.find(r => r.id === 2);
-        expect(rev2?.status).toBe('draft');
-        expect(rev2?.rejectReason).toBeUndefined();
-      },
     );
 
-    // 6. Delete revision
-    await verifyOptimisticAndRollback(
+    qc.setQueryData(revKey, makeRevisions());
+    await verifyServerConfirmed(
       useDeletePoRevision,
       vi.mocked(purchaseOrdersService.deleteRevision),
       { code: PO_CODE, revisionId: 2 },
-      () => {
-        const revs = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey);
-        expect(revs).toHaveLength(1);
-        expect(revs?.[0]?.id).toBe(1);
-      },
-      () => {
-        const revs = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey);
-        expect(revs).toHaveLength(2);
-      },
+      undefined,
+      () => expect(qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)).toHaveLength(2),
+      () => expect(qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revKey)).toHaveLength(2),
     );
   });
 });

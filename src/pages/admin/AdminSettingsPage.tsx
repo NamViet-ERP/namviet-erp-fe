@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Shield, Plus, Trash2, UserCog, Pencil, KeyRound, Building2 } from 'lucide-react';
+import { Shield, Plus, Trash2, UserCog, Pencil, KeyRound, Building2, Database } from 'lucide-react';
 import DepartmentsSettingsPanel from '../../components/hr/DepartmentsSettingsPanel';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -10,22 +10,27 @@ import PageShell from '../../components/ui/PageShell';
 import SearchBar from '../../components/ui/SearchBar';
 import SectionCard from '../../components/ui/SectionCard';
 import { showToast } from '../../components/ui/Toast';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
 import { useRoles, useCreateRole, useDeleteRole, useToggleRoleStatus } from '../../hooks/useRoles';
+import { usePermissionCatalog } from '../../hooks/useRolePermissions';
 import { getApiErrorMessage } from '../../lib/apiClient';
 import { UI_LOADING } from '../../lib/uiMessages';
 import { matchesVietnameseSearch } from '../../lib/vietnamese';
 import { isSameRoleLabel, type SystemRole } from '../../services/rolesService';
+import AdminMaintenancePanel from './settings/AdminMaintenancePanel';
 import AdminRoleEditModal from './settings/AdminRoleEditModal';
 
 export default function AdminSettingsPage() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'roles' | 'departments'>('roles');
+  const isAdmin = useIsAdmin();
+  const [activeTab, setActiveTab] = useState<'roles' | 'departments' | 'maintenance'>('roles');
   const [label, setLabel] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{ code: string; label: string } | null>(null);
   const [editTarget, setEditTarget] = useState<SystemRole | null>(null);
 
   const { data: allRoles = [], isLoading } = useRoles();
+  const { data: permissionCatalog = [] } = usePermissionCatalog();
   const createMutation = useCreateRole();
   const deleteMutation = useDeleteRole();
   const toggleMutation = useToggleRoleStatus();
@@ -115,10 +120,28 @@ export default function AdminSettingsPage() {
           <Building2 size={16} aria-hidden />
           Quản lý Phòng ban
         </button>
+        {isAdmin ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'maintenance'}
+            onClick={() => setActiveTab('maintenance')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors ${
+              activeTab === 'maintenance'
+                ? 'bg-[var(--md-surface)] text-[var(--md-primary)] shadow-sm'
+                : 'text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]'
+            }`}
+          >
+            <Database size={16} aria-hidden />
+            Bảo trì dữ liệu
+          </button>
+        ) : null}
       </div>
 
       {activeTab === 'departments' ? (
         <DepartmentsSettingsPanel canUpdate />
+      ) : activeTab === 'maintenance' && isAdmin ? (
+        <AdminMaintenancePanel />
       ) : (
       <div className="hrm-settings-grid hrm-settings-grid--recruitment">
         <SectionCard className="hrm-settings-card hrm-settings-card--featured">
@@ -236,7 +259,13 @@ export default function AdminSettingsPage() {
             </div>
           </div>
           <ul className="hrm-settings-list">
-            <li><strong>Quyền hạn:</strong> Mở ma trận quyền theo catalog hệ thống (61 quyền pilot).</li>
+            <li>
+              <strong>Quyền hạn:</strong> Mở ma trận quyền theo catalog hệ thống{' '}
+              {permissionCatalog.length > 0
+                ? `(${permissionCatalog.length} quyền hệ thống)`
+                : '(catalog quyền hệ thống)'}
+              .
+            </li>
             <li><strong>Sửa tên:</strong> Chỉ đổi tên hiển thị — quyền và người dùng đang gán không đổi.</li>
             <li><strong>Bật:</strong> Vai trò hiển thị khi cấp tài khoản hoặc đổi quyền.</li>
             <li><strong>Tắt:</strong> Ẩn khỏi danh sách chọn — không xóa người dùng đang dùng vai trò đó.</li>

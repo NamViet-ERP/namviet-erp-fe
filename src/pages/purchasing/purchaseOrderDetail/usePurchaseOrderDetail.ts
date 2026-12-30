@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { PoVoucherModel } from '../../../components/purchasing/PoVoucherPreview';
 import { formatProjectNameWithCode } from '../../../components/purchasing/ProjectAutocomplete';
 import { showToast } from '../../../components/ui/Toast';
@@ -47,6 +47,7 @@ export type PoEditLineDraft = {
 
 export function usePurchaseOrderDetail(code: string) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { data: order, isLoading, isError, error, refetch } = usePurchaseOrder(code);
   const revisionsQuery = usePurchaseOrderRevisions(code);
   const revisions = useMemo(() => revisionsQuery.data ?? [], [revisionsQuery.data]);
@@ -101,6 +102,29 @@ export function usePurchaseOrderDetail(code: string) {
   const [editLines, setEditLines] = useState<Record<number, PoEditLineDraft>>({});
   const [selectedRevisionId, setSelectedRevisionId] = useState<number | null>(null);
   const [revisionFallback, setRevisionFallback] = useState<PurchaseOrderRevisionApiDto | null>(null);
+  const autoOpenedRevisionIdRef = useRef<number | null>(null);
+
+  const rawRevisionId = searchParams.get('revisionId');
+  const requestedRevisionId =
+    rawRevisionId && /^\d+$/.test(rawRevisionId.trim()) ? Number(rawRevisionId.trim()) : null;
+
+  useEffect(() => {
+    autoOpenedRevisionIdRef.current = null;
+  }, [code]);
+
+  useEffect(() => {
+    if (requestedRevisionId == null) {
+      autoOpenedRevisionIdRef.current = null;
+      return;
+    }
+    if (autoOpenedRevisionIdRef.current === requestedRevisionId) return;
+    const matched = revisions.find(r => r.id === requestedRevisionId);
+    if (!matched) return;
+    autoOpenedRevisionIdRef.current = requestedRevisionId;
+    setRevisionFallback(matched);
+    setSelectedRevisionId(matched.id);
+  }, [revisions, requestedRevisionId]);
+
   const selectedRevision = useMemo(() => {
     if (selectedRevisionId == null) return null;
     return revisions.find(r => r.id === selectedRevisionId) ?? revisionFallback;
@@ -114,6 +138,16 @@ export function usePurchaseOrderDetail(code: string) {
   const closeRevision = () => {
     setSelectedRevisionId(null);
     setRevisionFallback(null);
+    if (searchParams.has('revisionId')) {
+      setSearchParams(
+        prev => {
+          const next = new URLSearchParams(prev);
+          next.delete('revisionId');
+          return next;
+        },
+        { replace: true },
+      );
+    }
   };
 
   const handleRevisionUpdated = (rev: PurchaseOrderRevisionApiDto) => {

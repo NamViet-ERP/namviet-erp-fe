@@ -1,10 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { Globe, Package, Tag, Layers } from 'lucide-react';
-import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import SectionCard from '../../components/ui/SectionCard';
-import { materialOriginsService } from '../../services/materialOriginsService';
-import { queryKeys } from '../../services/queryKeys';
 import { useMaterialOrigins } from '../../hooks/useMaterialOrigins';
 import { useMaterialRegions } from '../../hooks/useMaterialRegions';
 import { useMaterialBrands } from '../../hooks/useMaterialBrands';
@@ -20,7 +16,6 @@ function parseOriginsSubtab(raw: string | null): OriginsSubtab {
 }
 
 export default function MaterialOriginsSettingsPanel() {
-  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = parseOriginsSubtab(searchParams.get('subtab'));
   const setActiveTab = (nextTab: OriginsSubtab) => {
@@ -54,13 +49,6 @@ export default function MaterialOriginsSettingsPanel() {
               </p>
             </div>
           </div>
-          <AdminClearCatalogAction
-            title="Dọn sạch toàn bộ danh mục xuất xứ"
-            entityName="xuất xứ"
-            totalCount={origins.length}
-            onClear={() => materialOriginsService.clearAll()}
-            onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.materialOrigins.all })}
-          />
         </div>
 
         {/* Sub-tab Pill Switcher */}

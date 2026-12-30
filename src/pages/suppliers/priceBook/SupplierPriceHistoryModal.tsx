@@ -10,13 +10,13 @@ import {
 import { getApiErrorMessage } from '../../../lib/apiClient';
 import { resolveMediaUrl } from '../../../lib/hrm/employeeApiMapper';
 import type { SupplierPriceEntryDto } from '../../../services/supplierPriceBookService';
+import { PriceStatusBadge } from './PriceStatusBadge';
 import {
   formatEntryUnitPrice,
   formatPriceSource,
   formatShortDate,
   isExpiringSoon,
-  PriceStatusBadge,
-} from './supplierPriceBookHelpers';
+} from './supplierPriceBookUtils';
 
 interface SupplierPriceHistoryModalProps {
   entry: SupplierPriceEntryDto | null;

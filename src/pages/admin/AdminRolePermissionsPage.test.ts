@@ -379,4 +379,28 @@ describe('AdminRolePermissionsPage characterization', () => {
     expect(container.textContent).toContain('Hủy duyệt đơn hàng');
     expect(container.textContent).not.toContain('Gửi duyệt đơn hàng');
   });
+
+  it('renders inline helper notes for sensitive permissions wms.prices.view and wms.warehouse_projects.operate_all', async () => {
+    vi.mocked(rolePermissionsService.getCatalog).mockResolvedValueOnce([
+      { key: 'wms.prices.view', module: 'WMS', resource: 'Prices', label: 'Xem đơn giá & thành tiền kho' },
+      {
+        key: 'wms.warehouse_projects.operate_all',
+        module: 'WMS',
+        resource: 'Projects',
+        label: 'Thao tác trên tất cả dự án',
+      },
+    ]);
+    vi.mocked(rolesService.listAsync).mockResolvedValueOnce([
+      { code: 'storekeeper', label: 'Thủ kho công trình', isActive: true },
+    ]);
+
+    await renderPage('storekeeper');
+
+    expect(container.textContent).toContain(
+      'Lưu ý: Bật quyền này sẽ hiển thị đơn giá & thành tiền kho cho vai trò.',
+    );
+    expect(container.textContent).toContain(
+      'Tắt quyền này để giới hạn vai trò chỉ thao tác trên dự án được phân công.',
+    );
+  });
 });

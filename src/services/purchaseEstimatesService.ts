@@ -68,13 +68,6 @@ export const purchaseEstimatesService = {
     );
   },
 
-  approveL2(id: string, body: RejectPurchaseEstimateRequest = {}) {
-    return apiClient.post<PurchaseEstimateDetailApiDto>(
-      `${ENDPOINT}/${encodeURIComponent(id)}/approve-l2`,
-      body,
-    );
-  },
-
   reject(id: string, body: RejectPurchaseEstimateRequest = {}) {
     return apiClient.post<PurchaseEstimateDetailApiDto>(`${ENDPOINT}/${encodeURIComponent(id)}/reject`, body);
   },

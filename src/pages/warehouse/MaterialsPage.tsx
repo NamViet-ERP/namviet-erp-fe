@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Upload } from 'lucide-react';
 import { useSession } from '../../auth/AuthProvider';
 import PermissionGate from '../../components/auth/PermissionGate';
-import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import PageHeader from '../../components/ui/PageHeader';
@@ -238,18 +237,6 @@ function MaterialsPage({ initialHighlight }: { initialHighlight?: string }) {
         subtitle="Lọc theo cây 5 cấp, bấm dòng để mở chi tiết."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <AdminClearCatalogAction
-              title="Dọn sạch toàn bộ danh mục vật tư"
-              entityName="vật tư"
-              totalCount={totalCount}
-              unusedPolicyText="Các vật tư chưa phát sinh giao dịch sẽ được xóa hoàn toàn khỏi cơ sở dữ liệu."
-              linkedPolicyText="Các vật tư đã có phát sinh giao dịch sẽ được chuyển sang trạng thái lưu trữ để bảo toàn lịch sử phiếu kho."
-              onClear={() => materialsService.clearAll()}
-              onCleared={async () => {
-                await qc.invalidateQueries({ queryKey: queryKeys.materials.all });
-                setPage(1);
-              }}
-            />
             <PermissionGate permission="wms.materials.view:all">
               <Button
                 type="button"

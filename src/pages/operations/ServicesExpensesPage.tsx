@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { Briefcase, Coins, Download, Plus, RotateCcw, Upload } from 'lucide-react';
-import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import PageHeader from '../../components/ui/PageHeader';
@@ -10,7 +8,6 @@ import SearchBar from '../../components/ui/SearchBar';
 import SectionCard from '../../components/ui/SectionCard';
 import { showToast } from '../../components/ui/Toast';
 import { getApiErrorMessage } from '../../lib/apiClient';
-import { queryKeys } from '../../services/queryKeys';
 import { serviceExpenseItemsService } from '../../services/serviceExpenseItemsService';
 import ServiceExpenseImportModal from './ServiceExpenseImportModal';
 import ServiceExpenseFormModal from './services/ServiceExpenseFormModal';
@@ -18,7 +15,6 @@ import ServicesExpensesTable from './services/ServicesExpensesTable';
 import { useServicesExpensesController } from './services/useServicesExpensesController';
 
 export default function ServicesExpensesPage() {
-  const queryClient = useQueryClient();
   const vm = useServicesExpensesController();
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -49,13 +45,6 @@ export default function ServicesExpensesPage() {
         subtitle="Mã định danh chuẩn cho dịch vụ thi công, thầu phụ và chi phí ngoài dự án (dùng trong KHMH, PO và DNTT)"
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <AdminClearCatalogAction
-              title="Dọn sạch toàn bộ danh mục Dịch vụ & Chi phí"
-              entityName="dịch vụ / chi phí"
-              totalCount={vm.total ?? vm.items.length}
-              onClear={() => serviceExpenseItemsService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.serviceExpenseItems.all })}
-            />
             <Button
               type="button"
               variant="outlined"

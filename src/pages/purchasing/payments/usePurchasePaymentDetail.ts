@@ -148,11 +148,11 @@ export function usePurchasePaymentDetail() {
   const [searchParams] = useSearchParams();
   const isCreate = !code || code === 'new';
   const navigate = useNavigate();
-  const { has, hasAny } = usePermission();
+  const { has } = usePermission();
   const canCreate = has('purchasing.payments.create');
-  const canSubmit = hasAny(['purchasing.payments.submit', 'purchasing.payments.create']);
-  const canPay = hasAny(['purchasing.payments.pay', 'purchasing.payments.create']);
-  const canCancel = hasAny(['purchasing.payments.cancel', 'purchasing.payments.create']);
+  const canSubmit = has('purchasing.payments.submit');
+  const canPay = has('purchasing.payments.pay');
+  const canCancel = has('purchasing.payments.cancel');
   const sessionUser = getSessionUser();
 
   const [poCode, setPoCode] = useState(searchParams.get('po')?.trim() || '');

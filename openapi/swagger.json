@@ -58,17 +58,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/SystemErrorLogSummaryDtoPagedResult"
+                  "$ref": "#/components/schemas/AdminErrorLogPagedResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SystemErrorLogSummaryDtoPagedResult"
+                  "$ref": "#/components/schemas/AdminErrorLogPagedResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SystemErrorLogSummaryDtoPagedResult"
+                  "$ref": "#/components/schemas/AdminErrorLogPagedResponse"
                 }
               }
             }
@@ -168,6 +168,35 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemErrorLogDetailDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/maintenance/status": {
+      "get": {
+        "tags": [
+          "AdminMaintenance"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMaintenanceStatusDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMaintenanceStatusDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMaintenanceStatusDto"
                 }
               }
             }
@@ -23822,6 +23851,80 @@
         },
         "additionalProperties": false
       },
+      "AdminErrorLogPagedResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "summary",
+          "totalCount",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemErrorLogSummaryDto"
+            }
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AdminErrorLogSummaryCountsDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminErrorLogSummaryCountsDto": {
+        "required": [
+          "resolved",
+          "total",
+          "unresolved"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unresolved": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "resolved": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminMaintenanceStatusDto": {
+        "required": [
+          "enableClearAll"
+        ],
+        "type": "object",
+        "properties": {
+          "enableClearAll": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "AdminRoleDto": {
         "required": [
           "code",
@@ -32504,6 +32607,7 @@
           "planCode",
           "planTotalAmount",
           "priceVarianceAmount",
+          "revisionCount",
           "supplierPaymentTermsDays",
           "targetScope",
           "totalAfterVat",
@@ -32668,6 +32772,24 @@
           "totalAfterVat": {
             "type": "number",
             "format": "double"
+          },
+          "revisionCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingRevisionId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "pendingRevisionNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "pendingRevisionStatus": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -33944,6 +34066,16 @@
           "currentRevisionNumber": {
             "type": "integer",
             "format": "int32"
+          },
+          "pendingRevisionId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "pendingRevisionNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -36764,6 +36896,10 @@
         "type": "object",
         "properties": {
           "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "resolutionNote": {
             "type": "string",
             "nullable": true
           }
@@ -39963,52 +40099,6 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
-          }
-        },
-        "additionalProperties": false
-      },
-      "SystemErrorLogSummaryDtoPagedResult": {
-        "required": [
-          "hasNextPage",
-          "hasPreviousPage",
-          "items",
-          "page",
-          "pageSize",
-          "totalCount",
-          "totalPages"
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SystemErrorLogSummaryDto"
-            }
-          },
-          "totalCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "page": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "pageSize": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "totalPages": {
-            "type": "integer",
-            "format": "int32",
-            "readOnly": true
-          },
-          "hasNextPage": {
-            "type": "boolean",
-            "readOnly": true
-          },
-          "hasPreviousPage": {
-            "type": "boolean",
-            "readOnly": true
           }
         },
         "additionalProperties": false

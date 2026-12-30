@@ -9,6 +9,16 @@ import {
 } from '../../../lib/permissions/groupPermissionCatalog';
 import { countSelected, keysOfGroup } from './rolePermissionHelpers';
 
+function getPermissionHelperNote(key: string): string | null {
+  if (key === 'wms.prices.view') {
+    return 'Lưu ý: Bật quyền này sẽ hiển thị đơn giá & thành tiền kho cho vai trò.';
+  }
+  if (key === 'wms.warehouse_projects.operate_all') {
+    return 'Tắt quyền này để giới hạn vai trò chỉ thao tác trên dự án được phân công.';
+  }
+  return null;
+}
+
 function highlightMatch(text: string, query: string) {
   const trimmed = query.trim().toLowerCase();
   if (!trimmed) return text;
@@ -134,6 +144,7 @@ export default function PermissionMatrixTable({
                     entry.key,
                     entry.label,
                   );
+                  const helperNote = getPermissionHelperNote(entry.key);
 
                   return (
                     <tr
@@ -195,6 +206,11 @@ export default function PermissionMatrixTable({
                               </span>
                             )}
                           </div>
+                          {helperNote && (
+                            <p className="text-xs text-[var(--md-on-surface-variant)] leading-relaxed">
+                              {helperNote}
+                            </p>
+                          )}
                           {showTechnicalKeys && (
                             <code className="admin-role-permissions-tech-key">
                               {highlightMatch(entry.key, search)}

@@ -67,11 +67,12 @@ vi.mock('../../services/purchasePaymentDocTypesService', async () => {
   };
 });
 
+const mockHas = vi.fn((_perm: string) => true);
 vi.mock('../../hooks/usePermission', () => ({
   usePermission: () => ({
-    has: () => true,
-    hasAny: () => true,
-    hasAll: () => true,
+    has: (perm: string) => mockHas(perm),
+    hasAny: (perms: string[]) => perms.some(p => mockHas(p)),
+    hasAll: (perms: string[]) => perms.every(p => mockHas(p)),
   }),
 }));
 
@@ -203,6 +204,7 @@ let client: QueryClient;
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.resetAllMocks();
+  mockHas.mockImplementation(() => true);
   vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{} as DOMRect] as unknown as DOMRectList);
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
     x: 24,
@@ -1193,5 +1195,28 @@ describe('PurchasePaymentDetailPage characterization', () => {
     expect(paidSubtitle).toContain('Đã thanh toán');
     expect(paidSubtitle).toContain('Trần Thị Kế Toán');
     expect(paidSubtitle).toContain('Người tạo: Nguyễn Văn Hoàng');
+  });
+
+  it('detail mode: hides Gửi đề nghị, Ghi nhận đã thanh toán, and Hủy đề nghị when user only has purchasing.payments.create', async () => {
+    mockHas.mockImplementation(
+      perm => perm === 'purchasing.payments.view' || perm === 'purchasing.payments.create',
+    );
+    const draftPayment = makePayment({ status: 'draft' });
+    vi.mocked(purchasePaymentsService.getByCode).mockResolvedValue(draftPayment);
+
+    await renderPaymentPage('/purchasing/payments/DNTT-2026-009');
+
+    const btnLabels = Array.from(container.querySelectorAll('button')).map(b => b.textContent?.trim() ?? '');
+    expect(btnLabels.some(l => l.includes('Gửi đề nghị'))).toBe(false);
+    expect(btnLabels.some(l => l.includes('Hủy đề nghị'))).toBe(false);
+
+    const submittedPayment = makePayment({ status: 'submitted' });
+    vi.mocked(purchasePaymentsService.getByCode).mockResolvedValue(submittedPayment);
+
+    await renderPaymentPage('/purchasing/payments/DNTT-2026-009');
+
+    const submittedLabels = Array.from(container.querySelectorAll('button')).map(b => b.textContent?.trim() ?? '');
+    expect(submittedLabels.some(l => l.includes('Ghi nhận đã thanh toán'))).toBe(false);
+    expect(submittedLabels.some(l => l.includes('Hủy đề nghị'))).toBe(false);
   });
 });

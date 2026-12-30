@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { showToast } from '../../../components/ui/Toast';
 import { useIsAdmin } from '../../../hooks/useIsAdmin';
 import { usePermission } from '../../../hooks/usePermission';
@@ -39,6 +39,7 @@ export function usePurchasePlanDetailController() {
   const { code } = useParams<{ code: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { has } = usePermission();
 
   const planQuery = usePurchasePlan(code);
@@ -68,6 +69,28 @@ export function usePurchasePlanDetailController() {
   const [rejectReason, setRejectReason] = useState('');
   const [selectedRevisionId, setSelectedRevisionId] = useState<number | null>(null);
   const [revisionFallback, setRevisionFallback] = useState<PurchasePlanRevisionApiDto | null>(null);
+  const autoOpenedRevisionIdRef = useRef<number | null>(null);
+
+  const rawRevisionId = searchParams.get('revisionId');
+  const requestedRevisionId =
+    rawRevisionId && /^\d+$/.test(rawRevisionId.trim()) ? Number(rawRevisionId.trim()) : null;
+
+  useEffect(() => {
+    autoOpenedRevisionIdRef.current = null;
+  }, [code]);
+
+  useEffect(() => {
+    if (requestedRevisionId == null) {
+      autoOpenedRevisionIdRef.current = null;
+      return;
+    }
+    if (autoOpenedRevisionIdRef.current === requestedRevisionId) return;
+    const matched = inPlaceRevisions.find(r => r.id === requestedRevisionId);
+    if (!matched) return;
+    autoOpenedRevisionIdRef.current = requestedRevisionId;
+    setRevisionFallback(matched);
+    setSelectedRevisionId(matched.id);
+  }, [inPlaceRevisions, requestedRevisionId]);
 
   const selectedRevision = useMemo(() => {
     if (selectedRevisionId == null) return null;
@@ -82,6 +105,16 @@ export function usePurchasePlanDetailController() {
   const closeRevision = () => {
     setSelectedRevisionId(null);
     setRevisionFallback(null);
+    if (searchParams.has('revisionId')) {
+      setSearchParams(
+        prev => {
+          const next = new URLSearchParams(prev);
+          next.delete('revisionId');
+          return next;
+        },
+        { replace: true },
+      );
+    }
   };
 
   const handleRevisionUpdated = (rev: PurchasePlanRevisionApiDto) => {

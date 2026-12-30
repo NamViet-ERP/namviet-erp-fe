@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { Check, Download, Eye, FileText, Lock, Plus, Undo2, Unlock, XCircle } from 'lucide-react';
 import PermissionGate from '../../components/auth/PermissionGate';
-import AdminClearCatalogAction from '../../components/shared/AdminClearCatalogAction';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -31,8 +29,6 @@ import { showApiErrorToast } from '../../lib/apiErrorToast';
 import { UI_ERROR } from '../../lib/uiMessages';
 import { printVoucherWithFeedback } from '../../lib/wms/printVoucher';
 import { buildStocktakePrintPayload } from '../../lib/wms/voucherPrintBuilders';
-import { queryKeys } from '../../services/queryKeys';
-import { stocktakesService } from '../../services/stocktakesService';
 import type { DropdownItem, Stocktake } from '../../types';
 import StocktakeCreateModal from './StocktakeCreateModal';
 import StocktakeDetailModal from './StocktakeDetailModal';
@@ -49,7 +45,6 @@ export default function StocktakeListPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const openVoucherCode = (location.state as { openVoucherCode?: string } | null)?.openVoucherCode;
-  const queryClient = useQueryClient();
   const { data: list = [], isLoading, isError, error } = useStocktakes();
   const { data: projectsPage } = useProjects({ pageSize: 200, status: 'Active' });
   const { data: materialsPage } = useMaterials({ pageSize: 500 });
@@ -211,15 +206,6 @@ export default function StocktakeListPage() {
         title="Kiểm kê kho dự án"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <AdminClearCatalogAction
-              title="Dọn sạch danh sách phiếu kiểm kê"
-              entityName="phiếu kiểm kê"
-              totalCount={list.length}
-              unusedPolicyText="Chỉ xóa các phiếu kiểm kê nháp hoặc đã hủy chưa điều chỉnh tồn kho."
-              linkedPolicyText="Các phiếu kiểm kê đã duyệt điều chỉnh tồn kho sẽ được giữ nguyên để bảo toàn lịch sử."
-              onClear={() => stocktakesService.clearAll()}
-              onCleared={() => queryClient.invalidateQueries({ queryKey: queryKeys.stocktakes.all })}
-            />
             <Button type="button" variant="outlined" size="sm" leftIcon={Download} onClick={() => void exportStocktakesCsv(filtered)} disabled={isLoading}>
               Xuất Excel
             </Button>

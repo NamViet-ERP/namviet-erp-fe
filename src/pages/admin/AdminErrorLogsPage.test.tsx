@@ -124,8 +124,17 @@ describe('AdminErrorLogsPage', () => {
     expect(container.textContent).toContain('Nhật ký lỗi hệ thống');
     expect(container.textContent).toContain('ERR-2026-0101');
     expect(container.textContent).toContain('WMS_STOCK_CONFLICT');
+    expect(container.textContent).toContain('[409] POST /api/exports/44/approve');
     expect(container.textContent).toContain('Chưa xử lý');
     expect(container.textContent).toContain('Đã xử lý');
+
+    // Verify tab summary counts rendered from summary object
+    const tabTexts = [...container.querySelectorAll('.tab-filter__tab')].map(el =>
+      el.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(tabTexts.some(t => t?.includes('Tất cả') && t.includes('2'))).toBe(true);
+    expect(tabTexts.some(t => t?.includes('Chưa xử lý') && t.includes('1'))).toBe(true);
+    expect(tabTexts.some(t => t?.includes('Đã xử lý') && t.includes('1'))).toBe(true);
 
     // Switch tab to "Chưa xử lý"
     const unresolvedTab = [...container.querySelectorAll('.tab-filter__tab')].find(btn =>

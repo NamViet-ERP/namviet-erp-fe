@@ -101,17 +101,6 @@ export function useApproveEstimateL1() {
   });
 }
 
-export function useApproveEstimateL2() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, note }: { id: string; note?: string | null }) =>
-      purchaseEstimatesService.approveL2(id, { note }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: LIST_KEY });
-    },
-  });
-}
-
 export function useRejectEstimateApproval() {
   const qc = useQueryClient();
   return useMutation({

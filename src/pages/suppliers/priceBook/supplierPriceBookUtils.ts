@@ -1,4 +1,3 @@
-import Badge from '../../../components/ui/Badge';
 import type { SupplierPriceEntryDto } from '../../../services/supplierPriceBookService';
 import { formatCurrencyFull } from '../../../utils/formatCurrency';
 
@@ -28,11 +27,6 @@ export function getPriceStatusMeta(status: string): {
     default:
       return { label: status, badgeStatus: 'neutral' };
   }
-}
-
-export function PriceStatusBadge({ status }: { status: string }) {
-  const meta = getPriceStatusMeta(status);
-  return <Badge status={meta.badgeStatus} label={meta.label} />;
 }
 
 export function formatPriceSource(source: string): string {

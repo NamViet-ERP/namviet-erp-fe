@@ -32,9 +32,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["SystemErrorLogSummaryDtoPagedResult"];
-                        "application/json": components["schemas"]["SystemErrorLogSummaryDtoPagedResult"];
-                        "text/json": components["schemas"]["SystemErrorLogSummaryDtoPagedResult"];
+                        "text/plain": components["schemas"]["AdminErrorLogPagedResponse"];
+                        "application/json": components["schemas"]["AdminErrorLogPagedResponse"];
+                        "text/json": components["schemas"]["AdminErrorLogPagedResponse"];
                     };
                 };
             };
@@ -125,6 +125,43 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/maintenance/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminMaintenanceStatusDto"];
+                        "application/json": components["schemas"]["AdminMaintenanceStatusDto"];
+                        "text/json": components["schemas"]["AdminMaintenanceStatusDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19580,6 +19617,29 @@ export interface components {
             softDeletedCount: number;
             message: string;
         };
+        AdminErrorLogPagedResponse: {
+            items: components["schemas"]["SystemErrorLogSummaryDto"][];
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalPages: number;
+            summary: components["schemas"]["AdminErrorLogSummaryCountsDto"];
+        };
+        AdminErrorLogSummaryCountsDto: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            unresolved: number;
+            /** Format: int32 */
+            resolved: number;
+        };
+        AdminMaintenanceStatusDto: {
+            enableClearAll: boolean;
+        };
         AdminRoleDto: {
             code: string;
             label: string;
@@ -22148,6 +22208,13 @@ export interface components {
             vatAmount: number;
             /** Format: double */
             totalAfterVat: number;
+            /** Format: int32 */
+            revisionCount: number;
+            /** Format: int32 */
+            pendingRevisionId?: number | null;
+            /** Format: int32 */
+            pendingRevisionNumber?: number | null;
+            pendingRevisionStatus?: string | null;
         };
         PurchaseOrderInstallmentDocumentDto: {
             /** Format: int32 */
@@ -22554,6 +22621,10 @@ export interface components {
             isUsed: boolean;
             /** Format: int32 */
             currentRevisionNumber: number;
+            /** Format: int32 */
+            pendingRevisionId?: number | null;
+            /** Format: int32 */
+            pendingRevisionNumber?: number | null;
         };
         PurchasePlanImportColumnMapDto: {
             field: string;
@@ -23430,6 +23501,7 @@ export interface components {
         };
         ResolveSystemErrorLogRequest: {
             note?: string | null;
+            resolutionNote?: string | null;
         };
         RolePermissionsDto: {
             roleCode: string;
@@ -24402,19 +24474,6 @@ export interface components {
             resolvedByName?: string | null;
             /** Format: date-time */
             createdAt: string;
-        };
-        SystemErrorLogSummaryDtoPagedResult: {
-            items: components["schemas"]["SystemErrorLogSummaryDto"][];
-            /** Format: int32 */
-            totalCount: number;
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            pageSize: number;
-            /** Format: int32 */
-            readonly totalPages: number;
-            readonly hasNextPage: boolean;
-            readonly hasPreviousPage: boolean;
         };
         TopProductDto: {
             sku: string;

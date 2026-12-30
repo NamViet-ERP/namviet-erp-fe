@@ -8,7 +8,6 @@ import type {
   AcceptServicesRequest,
   CreatePurchaseOrderRequest,
   CreatePurchaseOrderRevisionRequest,
-  PurchaseOrderDetailApiDto,
   PurchaseOrderRevisionApiDto,
   UpdatePurchaseOrderRequest,
   UpdatePurchaseOrderRevisionRequest,
@@ -45,80 +44,15 @@ function invalidatePurchaseOrders(qc: QueryClient, code?: string) {
   if (code) qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.detail(code) });
 }
 
-type PoCacheSnapshot = {
-  detail?: PurchaseOrderDetailApiDto;
-  revisions?: PurchaseOrderRevisionApiDto[];
-};
-
-function patchPoDetailCache(
+function syncPoRevisionInCache(
   qc: QueryClient,
   code: string,
-  updater: (old: PurchaseOrderDetailApiDto) => PurchaseOrderDetailApiDto,
+  updated: PurchaseOrderRevisionApiDto,
 ) {
-  qc.setQueryData<PurchaseOrderDetailApiDto>(queryKeys.purchaseOrders.detail(code), old =>
-    old ? updater(old) : old,
+  qc.setQueryData<PurchaseOrderRevisionApiDto[]>(
+    queryKeys.purchaseOrders.revisions(code),
+    old => (old ? old.map(rev => (rev.id === updated.id ? updated : rev)) : old),
   );
-}
-
-function patchPoRevisionsCache(
-  qc: QueryClient,
-  code: string,
-  updater: (old: PurchaseOrderRevisionApiDto[]) => PurchaseOrderRevisionApiDto[],
-) {
-  qc.setQueryData<PurchaseOrderRevisionApiDto[]>(queryKeys.purchaseOrders.revisions(code), old =>
-    old ? updater(old) : old,
-  );
-}
-
-function rollbackPoCaches(qc: QueryClient, code: string, snapshot?: PoCacheSnapshot) {
-  if (!snapshot) return;
-  if ('detail' in snapshot) {
-    qc.setQueryData(queryKeys.purchaseOrders.detail(code), snapshot.detail);
-  }
-  if ('revisions' in snapshot) {
-    qc.setQueryData(queryKeys.purchaseOrders.revisions(code), snapshot.revisions);
-  }
-}
-
-async function preparePoDetailOptimistic(
-  qc: QueryClient,
-  code: string,
-  updater: (old: PurchaseOrderDetailApiDto) => PurchaseOrderDetailApiDto,
-): Promise<PoCacheSnapshot> {
-  const detailKey = queryKeys.purchaseOrders.detail(code);
-  await qc.cancelQueries({ queryKey: detailKey });
-  const snapshot: PoCacheSnapshot = {
-    detail: qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey),
-  };
-  patchPoDetailCache(qc, code, updater);
-  return snapshot;
-}
-
-async function preparePoRevisionOptimistic(
-  qc: QueryClient,
-  code: string,
-  patchRevisions: (old: PurchaseOrderRevisionApiDto[]) => PurchaseOrderRevisionApiDto[],
-  patchDetail?: (
-    old: PurchaseOrderDetailApiDto,
-    revisions: PurchaseOrderRevisionApiDto[] | undefined,
-  ) => PurchaseOrderDetailApiDto,
-): Promise<PoCacheSnapshot> {
-  const detailKey = queryKeys.purchaseOrders.detail(code);
-  const revisionsKey = queryKeys.purchaseOrders.revisions(code);
-  await Promise.all([
-    qc.cancelQueries({ queryKey: detailKey }),
-    qc.cancelQueries({ queryKey: revisionsKey }),
-  ]);
-  const prevRevisions = qc.getQueryData<PurchaseOrderRevisionApiDto[]>(revisionsKey);
-  const snapshot: PoCacheSnapshot = {
-    detail: qc.getQueryData<PurchaseOrderDetailApiDto>(detailKey),
-    revisions: prevRevisions,
-  };
-  patchPoRevisionsCache(qc, code, patchRevisions);
-  if (patchDetail) {
-    patchPoDetailCache(qc, code, old => patchDetail(old, prevRevisions));
-  }
-  return snapshot;
 }
 
 export function useCreatePurchaseOrder() {
@@ -126,6 +60,7 @@ export function useCreatePurchaseOrder() {
   return useMutation({
     mutationFn: (body: CreatePurchaseOrderRequest) => purchaseOrdersService.create(body),
     onSuccess: created => {
+      qc.setQueryData(queryKeys.purchaseOrders.detail(created.code), created);
       invalidatePurchaseOrders(qc, created.code);
     },
   });
@@ -136,34 +71,10 @@ export function useUpdatePurchaseOrder() {
   return useMutation({
     mutationFn: ({ code, body }: { code: string; body: UpdatePurchaseOrderRequest }) =>
       purchaseOrdersService.update(code, body),
-    onMutate: ({ code, body }) =>
-      preparePoDetailOptimistic(qc, code, old => ({
-        ...old,
-        note: body.note !== undefined ? body.note : old.note,
-        orderDate: body.orderDate ?? old.orderDate,
-        lines: body.lines
-          ? old.lines.map(line => {
-              const updated = body.lines?.find(b => b.planLineId === line.planLineId);
-              if (!updated) return line;
-              return {
-                ...line,
-                ordered: updated.qty,
-                poPrice: updated.unitPrice,
-                vatPercent: updated.vatPercent ?? line.vatPercent ?? 0,
-                expectedDeliveryDate:
-                  updated.expectedDeliveryDate !== undefined
-                    ? updated.expectedDeliveryDate
-                    : line.expectedDeliveryDate,
-                note: updated.note !== undefined ? updated.note : line.note,
-                warrantyMonths: updated.warrantyMonths ?? line.warrantyMonths,
-                warrantyAnchorType:
-                  updated.warrantyAnchorType ?? line.warrantyAnchorType,
-              };
-            })
-          : old.lines,
-      })),
-    onError: (_err, vars, ctx) => rollbackPoCaches(qc, vars.code, ctx),
-    onSettled: (_data, _err, vars) => invalidatePurchaseOrders(qc, vars.code),
+    onSuccess: (updated, vars) => {
+      if (updated) qc.setQueryData(queryKeys.purchaseOrders.detail(vars.code), updated);
+      invalidatePurchaseOrders(qc, vars.code);
+    },
   });
 }
 
@@ -171,10 +82,10 @@ export function useSubmitPurchaseOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (code: string) => purchaseOrdersService.submit(code),
-    onMutate: code =>
-      preparePoDetailOptimistic(qc, code, old => ({ ...old, approvalStatus: 'pending_l1' })),
-    onError: (_err, code, ctx) => rollbackPoCaches(qc, code, ctx),
-    onSettled: (_data, _err, code) => invalidatePurchaseOrders(qc, code),
+    onSuccess: (updated, code) => {
+      if (updated) qc.setQueryData(queryKeys.purchaseOrders.detail(code), updated);
+      invalidatePurchaseOrders(qc, code);
+    },
   });
 }
 
@@ -182,10 +93,10 @@ export function useApprovePurchaseOrderL1() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (code: string) => purchaseOrdersService.approveL1(code),
-    onMutate: code =>
-      preparePoDetailOptimistic(qc, code, old => ({ ...old, approvalStatus: 'pending_l2' })),
-    onError: (_err, code, ctx) => rollbackPoCaches(qc, code, ctx),
-    onSettled: (_data, _err, code) => invalidatePurchaseOrders(qc, code),
+    onSuccess: (updated, code) => {
+      if (updated) qc.setQueryData(queryKeys.purchaseOrders.detail(code), updated);
+      invalidatePurchaseOrders(qc, code);
+    },
   });
 }
 
@@ -193,10 +104,10 @@ export function useApprovePurchaseOrderL2() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (code: string) => purchaseOrdersService.approveL2(code),
-    onMutate: code =>
-      preparePoDetailOptimistic(qc, code, old => ({ ...old, approvalStatus: 'approved' })),
-    onError: (_err, code, ctx) => rollbackPoCaches(qc, code, ctx),
-    onSettled: (_data, _err, code) => invalidatePurchaseOrders(qc, code),
+    onSuccess: (updated, code) => {
+      if (updated) qc.setQueryData(queryKeys.purchaseOrders.detail(code), updated);
+      invalidatePurchaseOrders(qc, code);
+    },
   });
 }
 
@@ -205,10 +116,10 @@ export function useRejectPurchaseOrder() {
   return useMutation({
     mutationFn: ({ code, reason }: { code: string; reason?: string }) =>
       purchaseOrdersService.reject(code, reason),
-    onMutate: ({ code }) =>
-      preparePoDetailOptimistic(qc, code, old => ({ ...old, approvalStatus: 'rejected' })),
-    onError: (_err, vars, ctx) => rollbackPoCaches(qc, vars.code, ctx),
-    onSettled: (_data, _err, vars) => invalidatePurchaseOrders(qc, vars.code),
+    onSuccess: (updated, vars) => {
+      if (updated) qc.setQueryData(queryKeys.purchaseOrders.detail(vars.code), updated);
+      invalidatePurchaseOrders(qc, vars.code);
+    },
   });
 }
 
@@ -216,14 +127,10 @@ export function useUnapprovePurchaseOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (code: string) => purchaseOrdersService.unapprove(code),
-    onMutate: code =>
-      preparePoDetailOptimistic(qc, code, old => ({
-        ...old,
-        approvalStatus: 'draft',
-        orderPlacementStatus: 'not_placed',
-      })),
-    onError: (_err, code, ctx) => rollbackPoCaches(qc, code, ctx),
-    onSettled: (_data, _err, code) => invalidatePurchaseOrders(qc, code),
+    onSuccess: (updated, code) => {
+      if (updated) qc.setQueryData(queryKeys.purchaseOrders.detail(code), updated);
+      invalidatePurchaseOrders(qc, code);
+    },
   });
 }
 
@@ -231,10 +138,10 @@ export function usePlacePurchaseOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (code: string) => purchaseOrdersService.place(code),
-    onMutate: code =>
-      preparePoDetailOptimistic(qc, code, old => ({ ...old, orderPlacementStatus: 'placed' })),
-    onError: (_err, code, ctx) => rollbackPoCaches(qc, code, ctx),
-    onSettled: (_data, _err, code) => invalidatePurchaseOrders(qc, code),
+    onSuccess: (updated, code) => {
+      if (updated) qc.setQueryData(queryKeys.purchaseOrders.detail(code), updated);
+      invalidatePurchaseOrders(qc, code);
+    },
   });
 }
 
@@ -243,10 +150,10 @@ export function useCancelPurchaseOrder() {
   return useMutation({
     mutationFn: ({ code, reason }: { code: string; reason?: string }) =>
       purchaseOrdersService.cancel(code, reason),
-    onMutate: ({ code }) =>
-      preparePoDetailOptimistic(qc, code, old => ({ ...old, approvalStatus: 'cancelled' })),
-    onError: (_err, vars, ctx) => rollbackPoCaches(qc, vars.code, ctx),
-    onSettled: (_data, _err, vars) => invalidatePurchaseOrders(qc, vars.code),
+    onSuccess: (updated, vars) => {
+      if (updated) qc.setQueryData(queryKeys.purchaseOrders.detail(vars.code), updated);
+      invalidatePurchaseOrders(qc, vars.code);
+    },
   });
 }
 
@@ -289,14 +196,6 @@ export function useCreatePoRevision() {
   });
 }
 
-function updateRevisionItem(
-  revisions: PurchaseOrderRevisionApiDto[],
-  revisionId: number,
-  updater: (rev: PurchaseOrderRevisionApiDto) => PurchaseOrderRevisionApiDto,
-): PurchaseOrderRevisionApiDto[] {
-  return revisions.map(rev => (rev.id === revisionId ? updater(rev) : rev));
-}
-
 export function useUpdatePoRevision() {
   const qc = useQueryClient();
   return useMutation({
@@ -309,17 +208,10 @@ export function useUpdatePoRevision() {
       revisionId: number;
       body: UpdatePurchaseOrderRevisionRequest;
     }) => purchaseOrdersService.updateRevision(code, revisionId, body),
-    onMutate: ({ code, revisionId, body }) =>
-      preparePoRevisionOptimistic(qc, code, old =>
-        updateRevisionItem(old, revisionId, rev => ({
-          ...rev,
-          reason: body.reason !== undefined ? body.reason : rev.reason,
-          orderDate: body.orderDate !== undefined ? body.orderDate : rev.orderDate,
-          note: body.note !== undefined ? body.note : rev.note,
-        })),
-      ),
-    onError: (_err, vars, ctx) => rollbackPoCaches(qc, vars.code, ctx),
-    onSettled: (_data, _err, vars) => invalidatePoRevisions(qc, vars.code),
+    onSuccess: (updated, vars) => {
+      if (updated) syncPoRevisionInCache(qc, vars.code, updated);
+      invalidatePoRevisions(qc, vars.code);
+    },
   });
 }
 
@@ -328,12 +220,10 @@ export function useSubmitPoRevision() {
   return useMutation({
     mutationFn: ({ code, revisionId }: { code: string; revisionId: number }) =>
       purchaseOrdersService.submitRevision(code, revisionId),
-    onMutate: ({ code, revisionId }) =>
-      preparePoRevisionOptimistic(qc, code, old =>
-        updateRevisionItem(old, revisionId, rev => ({ ...rev, status: 'pending_l1' })),
-      ),
-    onError: (_err, vars, ctx) => rollbackPoCaches(qc, vars.code, ctx),
-    onSettled: (_data, _err, vars) => invalidatePoRevisions(qc, vars.code),
+    onSuccess: (updated, vars) => {
+      if (updated) syncPoRevisionInCache(qc, vars.code, updated);
+      invalidatePoRevisions(qc, vars.code);
+    },
   });
 }
 
@@ -342,12 +232,10 @@ export function useApprovePoRevisionL1() {
   return useMutation({
     mutationFn: ({ code, revisionId }: { code: string; revisionId: number }) =>
       purchaseOrdersService.approveRevisionL1(code, revisionId),
-    onMutate: ({ code, revisionId }) =>
-      preparePoRevisionOptimistic(qc, code, old =>
-        updateRevisionItem(old, revisionId, rev => ({ ...rev, status: 'pending_l2' })),
-      ),
-    onError: (_err, vars, ctx) => rollbackPoCaches(qc, vars.code, ctx),
-    onSettled: (_data, _err, vars) => invalidatePoRevisions(qc, vars.code),
+    onSuccess: (updated, vars) => {
+      if (updated) syncPoRevisionInCache(qc, vars.code, updated);
+      invalidatePoRevisions(qc, vars.code);
+    },
   });
 }
 
@@ -356,28 +244,10 @@ export function useApprovePoRevisionL2() {
   return useMutation({
     mutationFn: ({ code, revisionId }: { code: string; revisionId: number }) =>
       purchaseOrdersService.approveRevisionL2(code, revisionId),
-    onMutate: ({ code, revisionId }) =>
-      preparePoRevisionOptimistic(
-        qc,
-        code,
-        old =>
-          old.map(rev => {
-            if (rev.id === revisionId) return { ...rev, status: 'approved' };
-            if (rev.status === 'approved') return { ...rev, status: 'superseded' };
-            return rev;
-          }),
-        (oldDetail, revisions) => {
-          const target = revisions?.find(r => r.id === revisionId);
-          if (!target) return oldDetail;
-          return {
-            ...oldDetail,
-            currentRevisionNumber: target.revisionNumber,
-            totalAmount: target.totalAmount,
-          };
-        },
-      ),
-    onError: (_err, vars, ctx) => rollbackPoCaches(qc, vars.code, ctx),
-    onSettled: (_data, _err, vars) => invalidatePoRevisions(qc, vars.code),
+    onSuccess: (updated, vars) => {
+      if (updated) syncPoRevisionInCache(qc, vars.code, updated);
+      invalidatePoRevisions(qc, vars.code);
+    },
   });
 }
 
@@ -386,16 +256,10 @@ export function useRejectPoRevision() {
   return useMutation({
     mutationFn: ({ code, revisionId, reason }: { code: string; revisionId: number; reason?: string }) =>
       purchaseOrdersService.rejectRevision(code, revisionId, reason),
-    onMutate: ({ code, revisionId, reason }) =>
-      preparePoRevisionOptimistic(qc, code, old =>
-        updateRevisionItem(old, revisionId, rev => ({
-          ...rev,
-          status: 'rejected',
-          rejectReason: reason !== undefined ? reason : rev.rejectReason,
-        })),
-      ),
-    onError: (_err, vars, ctx) => rollbackPoCaches(qc, vars.code, ctx),
-    onSettled: (_data, _err, vars) => invalidatePoRevisions(qc, vars.code),
+    onSuccess: (updated, vars) => {
+      if (updated) syncPoRevisionInCache(qc, vars.code, updated);
+      invalidatePoRevisions(qc, vars.code);
+    },
   });
 }
 
@@ -404,9 +268,6 @@ export function useDeletePoRevision() {
   return useMutation({
     mutationFn: ({ code, revisionId }: { code: string; revisionId: number }) =>
       purchaseOrdersService.deleteRevision(code, revisionId),
-    onMutate: ({ code, revisionId }) =>
-      preparePoRevisionOptimistic(qc, code, old => old.filter(rev => rev.id !== revisionId)),
-    onError: (_err, vars, ctx) => rollbackPoCaches(qc, vars.code, ctx),
-    onSettled: (_data, _err, vars) => invalidatePoRevisions(qc, vars.code),
+    onSuccess: (_data, vars) => invalidatePoRevisions(qc, vars.code),
   });
 }
